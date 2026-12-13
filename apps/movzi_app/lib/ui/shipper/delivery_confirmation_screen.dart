@@ -1,0 +1,154 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/formatting/cairo_date.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_spacing.dart';
+import '../../data/models/job.dart';
+import '../../data/models/proof.dart';
+import '../../data/state/jobs_controller.dart';
+import '../../l10n/app_localizations.dart';
+import '../shared/async_state_view.dart';
+import '../shared/primary_action_button.dart';
+import '../shared/section_card.dart';
+import 'rating_screen.dart';
+
+/// The shipper's side of the proof of delivery: the photos the driver took,
+/// when it happened, and the two buttons that matter, "it arrived" and
+/// "something went wrong".
+class DeliveryConfirmationScreen extends ConsumerWidget {
+  const DeliveryConfirmationScreen({required this.jobId, super.key});
+
+  final String jobId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final ThemeData theme = Theme.of(context);
+    final AsyncValue<Job> jobAsync = ref.watch(jobDetailProvider(jobId));
+
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.deliveryConfirmTitle)),
+      body: AsyncStateView<Job>(
+        value: jobAsync,
+        onRetry: () => ref.read(jobDetailProvider(jobId).notifier).refresh(),
+        builder: (BuildContext context, Job job) {
+          final JobProof? proof = job.proof;
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.screen,
+              AppSpacing.md,
+              AppSpacing.screen,
+              AppSpacing.xxl,
+            ),
+            children: <Widget>[
+              Container(
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                decoration: BoxDecoration(
+                  color: AppColors.successTint,
+                  borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+                ),
+                child: Column(
+                  children: <Widget>[
+                    const Icon(Icons.check_circle_rounded,
+                        color: AppColors.success, size: 44),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      l10n.deliveryConfirmTitle,
+                      style: theme.textTheme.headlineSmall,
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      l10n.deliveryConfirmBody,
+                      style: theme.textTheme.bodyMedium,
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              if (proof != null)
+                SectionCard(
+                  title: l10n.proofPhotos,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      if (proof.photoUrls.isNotEmpty)
+                        Wrap(
+                          spacing: AppSpacing.xs,
+                          runSpacing: AppSpacing.xs,
+                          children: <Widget>[
+                            for (final String url in proof.photoUrls)
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                                child: Image.network(
+                                  url,
+                                  width: 96,
+                                  height: 96,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (BuildContext context, Object error,
+                                      StackTrace? stack) {
+                                    return Container(
+                                      width: 96,
+                                      height: 96,
+                                      color: AppColors.greenTint,
+                                      child: const Icon(
+                                        Icons.image_not_supported_outlined,
+                                        color: AppColors.inkMuted,
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ),
+                          ],
+                        ),
+                      const SizedBox(height: AppSpacing.sm),
+                      DetailRow(
+                        label: l10n.statusDelivered,
+                        value: CairoDate.dateTime(proof.capturedAt, arabic: l10n.isArabic),
+                      ),
+                      DetailRow(
+                        label: l10n.jobOtpTitle,
+                        value: proof.otpVerified ? l10n.podOtpOk : l10n.podOtpWrong,
+                      ),
+                    ],
+                  ),
+                ),
+              const SizedBox(height: AppSpacing.lg),
+              PrimaryActionButton(
+                label: l10n.confirmReceipt,
+                icon: Icons.check_rounded,
+                height: 60,
+                onPressed: () => Navigator.of(context).pushReplacement<void, void>(
+                  MaterialPageRoute<void>(
+                    builder: (_) => RatingScreen(jobId: job.id),
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              PrimaryActionButton(
+                label: l10n.reportProblem,
+                tone: ActionTone.danger,
+                height: 56,
+                onPressed: () => showDialog<void>(
+                  context: context,
+                  builder: (BuildContext context) => AlertDialog(
+                    title: Text(l10n.reportProblem),
+                    content: Text(l10n.reportProblemBody),
+                    actions: <Widget>[
+                      TextButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        child: Text(l10n.close),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
