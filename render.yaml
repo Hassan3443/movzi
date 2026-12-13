@@ -1,0 +1,16 @@
+# Render blueprint: a free Node web service that serves the API and the demo app.
+services:
+  - type: web
+    name: movzi
+    runtime: node
+    plan: free
+    region: frankfurt
+    rootDir: backend
+    buildCommand: npm ci && npm run build
+    startCommand: npm run seed:prod && npm start
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # The demo signs in with one tap only when the server returns the OTP code.
+      - key: MOVZI_DEV
+        value: "1"
