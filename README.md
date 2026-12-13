@@ -1,5 +1,71 @@
 # MOVZI
 
-You Book. We Move.
+**You Book. We Move.**
 
-MOVZI is in v1 build.
+MOVZI is a light-freight marketplace for Egypt. A person or a business needs something moved —
+a fridge, an appliance, cartons of stock, a small commercial load — and an independent driver
+with a ربع نقل, a نص نقل or a جامبو takes the job. MOVZI arranges the job, prices it, tracks
+it and settles it. It does not own vehicles.
+
+This repository is the v1 build: the product design, the architecture, a working backend, a
+clickable web demo of all three surfaces, and the Flutter client source.
+
+---
+
+## What is in here
+
+```
+docs/          product spec, architecture, the features that differentiate it, the API contract
+backend/       the API and the web demo, Node + TypeScript + SQLite, one command to run
+apps/          the Flutter client: shipper and driver from one codebase
+```
+
+Start with `docs/ARCHITECTURE.md` if you want to understand the system, and
+`docs/FEATURES.md` if you want to understand why anyone would use it.
+
+## Run the demo
+
+```bash
+cd backend
+npm install
+npm run seed
+npm run dev
+```
+
+Then open http://localhost:4000 and pick a role from the landing screen: shipper, driver, or
+ops. The seed is a populated product — a month of jobs, drivers in different verification
+states, a wallet with history — not an empty shell.
+
+## The three surfaces
+
+**Shipper.** Say what you are moving, from where to where and when. Attach a photo. MOVZI picks
+the vehicle that actually fits and prices the job immediately, with the reasoning shown. Book,
+track, confirm delivery, rate.
+
+**Driver.** A job feed with the real payout, the distance, the zones and the timing. Accept or
+skip. Advance the job through pickup and transit. Capture proof of delivery: the receiver's
+code, geotagged photos, a signature. See the wallet, what is owed in cash commission, and the
+payout history.
+
+**Ops.** The dashboard numbers, the KYC queue with the documents, every live job with manual
+dispatch, and the ledger.
+
+## The four things that make it different
+
+1. **Photo to quote** — the price in seconds, in the customer's own vocabulary, without a
+   phone call.
+2. **The return leg** — a driver going back empty gets a load; the customer pays less than a
+   one-way job.
+3. **Proof that settles an argument** — code, geofence, photos, signature, one record.
+4. **The driver's money** — paid on completion, with the cash commission tracked against the
+   same ledger.
+
+`docs/FEATURES.md` explains each one, what it costs, and how you would know it works.
+
+## Status
+
+v1. The backend and the web demo run. The Flutter source is complete and has not been compiled
+in this environment — see `apps/README.md` for what to expect when you build it.
+
+Not in v1, on purpose: heavy freight, cold chain, a wallet holding customer funds, live ETA
+e-invoicing, route optimisation. `docs/ARCHITECTURE.md` says why for each.
