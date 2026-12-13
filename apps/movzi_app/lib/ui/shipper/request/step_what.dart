@@ -1,0 +1,440 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../data/state/request_flow_controller.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../shared/photo_picker.dart';
+import '../../shared/section_card.dart';
+
+/// Step 1: what is being moved, and a photo of it.
+///
+/// The photo is the point of the product: it is stored as evidence, and the
+/// estimator prices from the item list. Asking for dimensions is optional
+/// because a customer standing in front of a fridge does not know them.
+class StepWhat extends ConsumerWidget {
+  const StepWhat({super.key});
+
+  static const List<String> categories = <String>[
+    'furniture',
+    'appliance',
+    'cartons',
+    'stock',
+    'other',
+  ];
+
+  static String categoryLabel(AppLocalizations l10n, String category) {
+    switch (category) {
+      case 'furniture':
+        return l10n.categoryFurniture;
+      case 'appliance':
+        return l10n.categoryAppliance;
+      case 'cartons':
+        return l10n.categoryCartons;
+      case 'stock':
+        return l10n.categoryStock;
+      default:
+        return l10n.categoryOther;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final RequestDraft draft = ref.watch(requestFlowProvider);
+    final RequestFlowController controller = ref.read(requestFlowProvider.notifier);
+    final ThemeData theme = Theme.of(context);
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.screen,
+        AppSpacing.md,
+        AppSpacing.screen,
+        AppSpacing.lg,
+      ),
+      children: <Widget>[
+        Text(l10n.whatSubtitle, style: theme.textTheme.bodyMedium),
+        const SizedBox(height: AppSpacing.md),
+        SectionCard(
+          title: l10n.itemCategoryLabel,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              if (draft.items.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+                  child: Text(
+                    l10n.emptyBody,
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ),
+              for (int i = 0; i < draft.items.length; i++)
+                _ItemRow(
+                  item: draft.items[i],
+                  label: categoryLabel(l10n, draft.items[i].category),
+                  quantity: l10n.itemQuantity,
+                  onEdit: () => _openEditor(context, ref, index: i),
+                  onRemove: () => controller.removeItem(i),
+                ),
+              const SizedBox(height: AppSpacing.sm),
+              OutlinedButton.icon(
+                onPressed: () => _openEditor(context, ref),
+                icon: const Icon(Icons.add_rounded, size: 20),
+                label: Text(l10n.addItem),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        SectionCard(
+          title: l10n.photosTitle,
+          trailing: Text(
+            l10n.photosCount('${draft.photoPaths.length}'),
+            style: theme.textTheme.bodySmall,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Text(l10n.photosSubtitle, style: theme.textTheme.bodySmall),
+              const SizedBox(height: AppSpacing.sm),
+              Wrap(
+                spacing: AppSpacing.xs,
+                runSpacing: AppSpacing.xs,
+                children: <Widget>[
+                  for (final String path in draft.photoPaths)
+                    PhotoTile(
+                      path: path,
+                      onRemove: () => controller.removePhoto(path),
+                    ),
+                  if (draft.photoPaths.length < 4)
+                    AddPhotoTile(
+                      label: l10n.addPhoto,
+                      onTap: () async {
+                        final String? path = await const PhotoPicker().pickFromCamera();
+                        if (path != null) {
+                          controller.addPhoto(path);
+                        }
+                      },
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        SectionCard(
+          title: l10n.needsLoadingHelp,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              SwitchListTile.adaptive(
+                contentPadding: EdgeInsets.zero,
+                value: draft.needsLoadingHelp,
+                activeColor: AppColors.deepGreen,
+                title: Text(l10n.needsLoadingHelp),
+                subtitle: Text(
+                  l10n.needsLoadingHelpHint,
+                  style: theme.textTheme.bodySmall,
+                ),
+                onChanged: (bool value) =>
+                    controller.setExtras(needsLoadingHelp: value),
+              ),
+              const Divider(),
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(l10n.stairsLabel, style: theme.textTheme.titleSmall),
+                        Text(l10n.stairsHint, style: theme.textTheme.bodySmall),
+                      ],
+                    ),
+                  ),
+                  _Stepper(
+                    value: draft.stairsFloors,
+                    onChanged: (int value) => controller.setExtras(stairsFloors: value),
+                    semanticDecrease: l10n.remove,
+                    semanticIncrease: l10n.add,
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _openEditor(BuildContext context, WidgetRef ref, {int? index}) async {
+    final RequestDraft draft = ref.read(requestFlowProvider);
+    final QuoteItemDraft? existing = index == null ? null : draft.items[index];
+    final QuoteItemDraft? result = await showModalBottomSheet<QuoteItemDraft>(
+      context: context,
+      isScrollControlled: true,
+      builder: (BuildContext context) => _ItemEditorSheet(initial: existing),
+    );
+    if (result == null) {
+      return;
+    }
+    final RequestFlowController controller = ref.read(requestFlowProvider.notifier);
+    if (index == null) {
+      controller.addItem(result);
+    } else {
+      controller.updateItem(index, result);
+    }
+  }
+}
+
+class _ItemRow extends StatelessWidget {
+  const _ItemRow({
+    required this.item,
+    required this.label,
+    required this.quantity,
+    required this.onEdit,
+    required this.onRemove,
+  });
+
+  final QuoteItemDraft item;
+  final String label;
+  final String quantity;
+  final VoidCallback onEdit;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(label, style: Theme.of(context).textTheme.titleSmall),
+                Text(
+                  '$quantity: ${item.quantity}',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            onPressed: onEdit,
+            icon: const Icon(Icons.edit_outlined, size: 20),
+            tooltip: AppLocalizations.of(context).edit,
+          ),
+          IconButton(
+            onPressed: onRemove,
+            icon: const Icon(Icons.delete_outline_rounded, size: 20, color: AppColors.danger),
+            tooltip: AppLocalizations.of(context).remove,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ItemEditorSheet extends StatefulWidget {
+  const _ItemEditorSheet({this.initial});
+
+  final QuoteItemDraft? initial;
+
+  @override
+  State<_ItemEditorSheet> createState() => _ItemEditorSheetState();
+}
+
+class _ItemEditorSheetState extends State<_ItemEditorSheet> {
+  late String _category = widget.initial?.category ?? 'furniture';
+  late int _quantity = widget.initial?.quantity ?? 1;
+  late final TextEditingController _length =
+      TextEditingController(text: widget.initial?.lengthCm?.toString() ?? '');
+  late final TextEditingController _width =
+      TextEditingController(text: widget.initial?.widthCm?.toString() ?? '');
+  late final TextEditingController _height =
+      TextEditingController(text: widget.initial?.heightCm?.toString() ?? '');
+  late final TextEditingController _weight =
+      TextEditingController(text: widget.initial?.weightKg?.toString() ?? '');
+
+  @override
+  void dispose() {
+    _length.dispose();
+    _width.dispose();
+    _height.dispose();
+    _weight.dispose();
+    super.dispose();
+  }
+
+  double? _parse(TextEditingController controller) {
+    final String raw = controller.text.trim();
+    if (raw.isEmpty) {
+      return null;
+    }
+    return double.tryParse(raw);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final ThemeData theme = Theme.of(context);
+    return Padding(
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+      ),
+      child: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Text(l10n.itemCategoryLabel, style: theme.textTheme.titleMedium),
+              const SizedBox(height: AppSpacing.sm),
+              Wrap(
+                spacing: AppSpacing.xs,
+                runSpacing: AppSpacing.xs,
+                children: <Widget>[
+                  for (final String category in StepWhat.categories)
+                    ChoiceChip(
+                      label: Text(StepWhat.categoryLabel(l10n, category)),
+                      selected: _category == category,
+                      onSelected: (_) => setState(() => _category = category),
+                    ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Text(l10n.itemQuantity, style: theme.textTheme.titleSmall),
+                  ),
+                  _Stepper(
+                    value: _quantity,
+                    min: 1,
+                    max: 99,
+                    onChanged: (int value) => setState(() => _quantity = value),
+                    semanticDecrease: l10n.remove,
+                    semanticIncrease: l10n.add,
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Text(l10n.itemDimensions, style: theme.textTheme.titleSmall),
+              const SizedBox(height: AppSpacing.xs),
+              Row(
+                children: <Widget>[
+                  Expanded(child: _NumberField(controller: _length, label: l10n.itemLength)),
+                  const SizedBox(width: AppSpacing.xs),
+                  Expanded(child: _NumberField(controller: _width, label: l10n.itemWidth)),
+                  const SizedBox(width: AppSpacing.xs),
+                  Expanded(child: _NumberField(controller: _height, label: l10n.itemHeight)),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              _NumberField(controller: _weight, label: l10n.itemWeight),
+              const SizedBox(height: AppSpacing.lg),
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      child: Text(l10n.cancel),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: () {
+                        Navigator.of(context).pop(
+                          QuoteItemDraft(
+                            category: _category,
+                            quantity: _quantity,
+                            lengthCm: _parse(_length),
+                            widthCm: _parse(_width),
+                            heightCm: _parse(_height),
+                            weightKg: _parse(_weight),
+                          ),
+                        );
+                      },
+                      child: Text(l10n.save),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NumberField extends StatelessWidget {
+  const _NumberField({required this.controller, required this.label});
+
+  final TextEditingController controller;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      controller: controller,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      textDirection: TextDirection.ltr,
+      inputFormatters: <TextInputFormatter>[
+        FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+        LengthLimitingTextInputFormatter(6),
+      ],
+      decoration: InputDecoration(labelText: label, isDense: true),
+    );
+  }
+}
+
+class _Stepper extends StatelessWidget {
+  const _Stepper({
+    required this.value,
+    required this.onChanged,
+    required this.semanticDecrease,
+    required this.semanticIncrease,
+    this.min = 0,
+    this.max = 30,
+  });
+
+  final int value;
+  final ValueChanged<int> onChanged;
+  final String semanticDecrease;
+  final String semanticIncrease;
+  final int min;
+  final int max;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        IconButton(
+          onPressed: value > min ? () => onChanged(value - 1) : null,
+          icon: const Icon(Icons.remove_circle_outline_rounded),
+          tooltip: semanticDecrease,
+          iconSize: 26,
+        ),
+        SizedBox(
+          width: 32,
+          child: Text(
+            '$value',
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+        ),
+        IconButton(
+          onPressed: value < max ? () => onChanged(value + 1) : null,
+          icon: const Icon(Icons.add_circle_outline_rounded),
+          tooltip: semanticIncrease,
+          iconSize: 26,
+        ),
+      ],
+    );
+  }
+}
