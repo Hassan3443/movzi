@@ -1,0 +1,175 @@
+import type { DB } from '../db/index.js';
+import { walletFor, ledgerTotals, checkJobLedgerInvariant } from '../domain/ledger.js';
+
+export interface SeedSummary {
+  zones: number;
+  users: number;
+  drivers: number;
+  shippers: number;
+  fleets: number;
+  kycOpen: number;
+  jobs: number;
+  jobsCompleted: number;
+  jobsInFlight: number;
+  jobsCancelled: number;
+  jobsWaiting: number;
+  ratings: number;
+  ledgerRows: number;
+  ledgerRowsWithJob: number;
+  ledgerCommission: number;
+  ledgerCashCommission: number;
+  ledgerPayout: number;
+  gmv: number;
+  takeRate: number;
+  activeDrivers: number;
+}
+
+function fail(message: string): never {
+  throw new Error(`Seed consistency check failed: ${message}`);
+}
+
+/**
+ * Every number in the seed has to add up. The seed runs this and refuses to finish
+ * quietly if the ledger, the ratings or the state history disagree with the jobs.
+ */
+export function verifySeed(db: DB): SeedSummary {
+  const count = (sql: string, ...params: unknown[]) =>
+    (db.prepare(sql).get(...params) as { n: number }).n;
+
+  // 1. Money splits correctly on every job.
+  const badSplit = db
+    .prepare('SELECT id, price_total, commission, driver_payout FROM jobs WHERE price_total <> commission + driver_payout')
+    .all() as { id: string; price_total: number; commission: number; driver_payout: number }[];
+  if (badSplit.length) fail(`${badSplit.length} job(s) where total != commission + payout, e.g. ${badSplit[0].id}`);
+
+  // 2. Per job, the ledger sums to the customer charge minus the driver payout.
+  const ledgerJobs = db.prepare('SELECT DISTINCT job_id FROM ledger_entries WHERE job_id IS NOT NULL').all() as {
+    job_id: string;
+  }[];
+  for (const { job_id } of ledgerJobs) {
+    const check = checkJobLedgerInvariant(db, job_id);
+    if (!check.ok) {
+      fail(
+        `job ${job_id}: platform rows ${check.actual} (expected ${check.expected}) and rows allocate ${check.allocated} of a ${check.charge} charge`,
+      );
+    }
+  }
+
+  // 3. The ledger total equals the jobs total.
+  const jobTotals = db
+    .prepare(
+      "SELECT COALESCE(SUM(commission),0) AS commission, COALESCE(SUM(driver_payout),0) AS payout, COALESCE(SUM(price_total),0) AS gmv FROM jobs WHERE status IN ('completed','disputed')",
+    )
+    .get() as { commission: number; payout: number; gmv: number };
+  const totals = ledgerTotals(db);
+  const platformCredits = totals.commission;
+  const expectedPlatform = jobTotals.gmv - jobTotals.payout - totals.adjustment;
+  if (platformCredits !== expectedPlatform) {
+    fail(`ledger platform rows ${platformCredits} != job charge minus driver share ${expectedPlatform}`);
+  }
+  if (totals.commission !== jobTotals.commission) {
+    fail(`ledger commission ${totals.commission} != job commission ${jobTotals.commission}`);
+  }
+
+  // 4. Completed jobs carry proof, a rating and full timestamps.
+  const missingProof = count(
+    "SELECT count(*) AS n FROM jobs j LEFT JOIN proofs p ON p.job_id = j.id WHERE j.status IN ('completed','disputed') AND p.id IS NULL",
+  );
+  if (missingProof) fail(`${missingProof} completed job(s) without a proof of delivery`);
+  const missingRating = count(
+    "SELECT count(*) AS n FROM jobs j LEFT JOIN ratings r ON r.job_id = j.id WHERE j.status IN ('completed','disputed') AND r.id IS NULL",
+  );
+  if (missingRating) fail(`${missingRating} completed job(s) without a rating`);
+  const missingStamps = count(
+    "SELECT count(*) AS n FROM jobs WHERE status IN ('completed','disputed') AND (assigned_at IS NULL OR delivered_at IS NULL OR completed_at IS NULL)",
+  );
+  if (missingStamps) fail(`${missingStamps} completed job(s) missing state timestamps`);
+
+  // 5. Driver rating aggregates equal the ratings.
+  const driverMismatch = db
+    .prepare(
+      `SELECT d.user_id, d.rating_sum, d.rating_count,
+              COALESCE((SELECT SUM(stars) FROM ratings r WHERE r.driver_id = d.user_id), 0) AS real_sum,
+              (SELECT count(*) FROM ratings r WHERE r.driver_id = d.user_id) AS real_count
+       FROM drivers d
+       WHERE d.rating_sum <> COALESCE((SELECT SUM(stars) FROM ratings r WHERE r.driver_id = d.user_id), 0)
+          OR d.rating_count <> (SELECT count(*) FROM ratings r WHERE r.driver_id = d.user_id)`,
+    )
+    .all();
+  if (driverMismatch.length) fail(`${driverMismatch.length} driver rating aggregate(s) do not match the ratings table`);
+
+  // 6. The event history of every job is one legal chain.
+  const jobIds = db.prepare('SELECT id FROM jobs').all() as { id: string }[];
+  for (const { id } of jobIds) {
+    const events = db
+      .prepare('SELECT from_state, to_state FROM job_events WHERE job_id = ? ORDER BY at ASC, rowid ASC')
+      .all(id) as { from_state: string | null; to_state: string | null }[];
+    let previous: string | null = null;
+    for (const e of events) {
+      if (e.to_state === null) continue;
+      if (previous !== null && e.from_state !== previous) {
+        fail(`job ${id}: event chain jumps from ${previous} to ${e.from_state ?? 'null'}`);
+      }
+      previous = e.to_state;
+    }
+    const job = db.prepare('SELECT status FROM jobs WHERE id = ?').get(id) as { status: string };
+    if (previous !== job.status) fail(`job ${id}: last event state ${previous} != job status ${job.status}`);
+  }
+
+  // 7. Wallets: balance is settled wallet earnings minus settled deductions.
+  for (const { user_id } of db.prepare('SELECT user_id FROM drivers').all() as { user_id: string }[]) {
+    const wallet = walletFor(db, user_id);
+    const expectedBalance = (
+      db
+        .prepare(
+          `SELECT COALESCE(SUM(CASE WHEN kind='payout' AND channel='wallet' AND status='settled' THEN amount ELSE 0 END),0)
+                + COALESCE(SUM(CASE WHEN kind IN ('reversal','cancellation_fee') AND status='settled' THEN amount ELSE 0 END),0)
+                - COALESCE(SUM(CASE WHEN kind='deduction' AND status='settled' THEN amount ELSE 0 END),0) AS b
+           FROM ledger_entries WHERE driver_id = ?`,
+        )
+        .get(user_id) as { b: number }
+    ).b;
+    if (wallet.balance !== expectedBalance) fail(`driver ${user_id}: wallet balance ${wallet.balance} != ${expectedBalance}`);
+  }
+
+  // 8. Stats derive from the jobs, so they must equal the job table.
+  const summary: SeedSummary = {
+    zones: count('SELECT count(*) AS n FROM zones'),
+    users: count('SELECT count(*) AS n FROM users'),
+    drivers: count('SELECT count(*) AS n FROM drivers'),
+    shippers: count("SELECT count(*) AS n FROM users WHERE role = 'shipper'"),
+    fleets: count('SELECT count(*) AS n FROM fleets'),
+    kycOpen: count("SELECT count(*) AS n FROM kyc_submissions WHERE status = 'submitted'"),
+    jobs: count('SELECT count(*) AS n FROM jobs'),
+    jobsCompleted: count("SELECT count(*) AS n FROM jobs WHERE status IN ('completed','disputed')"),
+    jobsInFlight: count(
+      "SELECT count(*) AS n FROM jobs WHERE status IN ('requested','assigned','en_route_pickup','at_pickup','loaded','in_transit','at_dropoff')",
+    ),
+    jobsCancelled: count("SELECT count(*) AS n FROM jobs WHERE status = 'cancelled'"),
+    jobsWaiting: count("SELECT count(*) AS n FROM jobs WHERE status = 'requested' AND driver_id IS NULL"),
+    ratings: count('SELECT count(*) AS n FROM ratings'),
+    ledgerRows: count('SELECT count(*) AS n FROM ledger_entries'),
+    ledgerRowsWithJob: count(
+      "SELECT count(*) AS n FROM ledger_entries WHERE job_id IS NOT NULL AND kind <> 'payout_settled'",
+    ),
+    ledgerCommission: totals.commission,
+    ledgerCashCommission: totals.cashCommission,
+    ledgerPayout: totals.payout,
+    gmv: jobTotals.gmv,
+    takeRate: Math.round((totals.takeRate || 0) * 1000) / 1000,
+    activeDrivers: count("SELECT count(*) AS n FROM drivers WHERE kyc_status = 'approved' AND available = 1"),
+  };
+
+  if (summary.zones !== 14) fail(`expected 14 zones, got ${summary.zones}`);
+  if (summary.drivers !== 6) fail(`expected 6 drivers, got ${summary.drivers}`);
+  if (summary.shippers !== 3) fail(`expected 3 shippers, got ${summary.shippers}`);
+  if (summary.kycOpen !== 2) fail(`expected 2 open KYC submissions, got ${summary.kycOpen}`);
+  if (summary.jobsWaiting !== 1) fail(`expected 1 job waiting for a driver, got ${summary.jobsWaiting}`);
+  if (summary.jobs !== 13) fail(`expected 13 jobs (12 historical + 1 waiting), got ${summary.jobs}`);
+  if (summary.jobsCompleted !== 11) fail(`expected 11 completed jobs, got ${summary.jobsCompleted}`);
+  if (summary.ledgerRowsWithJob !== summary.jobsCompleted * 2) {
+    fail(`expected ${summary.jobsCompleted * 2} job-linked ledger rows, got ${summary.ledgerRowsWithJob}`);
+  }
+
+  return summary;
+}
