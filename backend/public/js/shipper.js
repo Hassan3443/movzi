@@ -1,0 +1,464 @@
+import { api } from './api.js';
+import { t, tc, lang } from './i18n.js';
+import * as ui from './ui.js';
+
+const CATS = ['furniture', 'appliance', 'cartons', 'stock', 'electronics', 'mattress', 'building_materials', 'other'];
+const state = { items: [{ category: 'appliance', quantity: 1 }], quote: null, photos: [], zones: [] };
+
+async function loadZones() {
+  if (!state.zones.length) state.zones = await api('/zones');
+  return state.zones;
+}
+
+function zoneOptions(selected) {
+  return state.zones
+    .map((z) => `<option value="${z.id}" ${selected === z.id ? 'selected' : ''}>${ui.esc(lang() === 'ar' ? z.nameAr : z.name)} · ${ui.esc(z.city)}</option>`)
+    .join('');
+}
+
+function itemsEditor() {
+  return `
+    <div class="stack">
+      <div class="chips" id="cat-chips">
+        ${CATS.map((c) => `<button type="button" class="chip" data-cat="${c}">+ ${ui.esc(tc(c))}</button>`).join('')}
+      </div>
+      <div class="list" id="item-list">
+        ${state.items
+          .map(
+            (it, i) => `
+          <div class="item tight row between">
+            <strong>${ui.esc(tc(it.category))}</strong>
+            <div class="row">
+              <button type="button" class="btn sm outline" data-qty="${i}" data-delta="-1">−</button>
+              <span style="min-width:28px;text-align:center;font-weight:700">${ui.num(it.quantity)}</span>
+              <button type="button" class="btn sm outline" data-qty="${i}" data-delta="1">+</button>
+            </div>
+          </div>`,
+          )
+          .join('')}
+      </div>
+    </div>`;
+}
+
+function newRequestCard() {
+  const tomorrow = new Date(Date.now() + 86_400_000);
+  tomorrow.setMinutes(0, 0, 0);
+  const local = new Date(tomorrow.getTime() - tomorrow.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  return `
+    <div class="card">
+      <div class="between"><h2>${ui.esc(t('newRequest'))}</h2><span class="badge lime">${ui.esc(t('heroBadge'))}</span></div>
+      <form id="request-form" class="stack" style="margin-top:16px">
+        <div class="field"><label>${ui.esc(t('whatMoving'))}</label>${itemsEditor()}</div>
+        <div class="two">
+          <div class="field"><label>${ui.esc(t('pickupZone'))}</label><select class="input" name="pickupZoneId">${zoneOptions('zn_nasr_city')}</select></div>
+          <div class="field"><label>${ui.esc(t('dropoffZone'))}</label><select class="input" name="dropoffZoneId">${zoneOptions('zn_heliopolis')}</select></div>
+        </div>
+        <div class="two">
+          <div class="field"><label>${ui.esc(t('address'))} — ${ui.esc(t('from'))}</label><input class="input" name="pickupAddress" value="12 Abbas El Akkad, Nasr City" /></div>
+          <div class="field"><label>${ui.esc(t('address'))} — ${ui.esc(t('to'))}</label><input class="input" name="dropoffAddress" value="5 Baghdad St, Heliopolis" /></div>
+        </div>
+        <div class="two">
+          <div class="field"><label>${ui.esc(t('when'))}</label><input class="input" type="datetime-local" name="scheduledAt" value="${local}" /></div>
+          <div class="field"><label>${ui.esc(t('stairs'))}</label><input class="input" type="number" min="0" max="20" name="stairsFloors" value="0" /></div>
+        </div>
+        <div class="two">
+          <label class="row" style="gap:8px"><input type="checkbox" name="needsLoadingHelp" /> ${ui.esc(t('loadingHelp'))}</label>
+          <div class="field"><label>${ui.esc(t('photos'))}</label><input class="input" type="file" name="photos" accept="image/*" multiple /></div>
+        </div>
+        <button class="btn lime big block" type="submit">${ui.esc(t('getQuote'))} →</button>
+      </form>
+    </div>`;
+}
+
+function quoteCard(q) {
+  const lines = q.lineItems
+    .map((li) => `<div class="between small"><span class="muted">${ui.esc(ui.lineLabel(li))}</span><span>${ui.money(li.amount)}</span></div>`)
+    .join('');
+  const alts = q.alternatives
+    .map((a) => `<div class="between small"><span>${ui.esc(lang() === 'ar' ? a.name : a.nameEn)} · ${a.vehicleCode}</span><span>${ui.money(a.total)}</span></div>`)
+    .join('');
+  const overflow = q.estimate.overflow
+    ? `<div class="badge red" style="margin-top:10px">${ui.esc(q.estimate.notes?.[0] || 'Load exceeds the largest class')}</div>`
+    : '';
+  return `
+    <div class="card dark" style="margin-top:18px">
+      <div class="between">
+        <div>
+          <div class="tag">${ui.esc(t('recommended'))}</div>
+          <h2 style="margin-top:4px">${ui.esc(ui.vehicleName(q.vehicle))} <span class="muted small">${ui.esc(q.vehicle.code)}</span></h2>
+        </div>
+        <div class="right"><div class="tag">${ui.esc(t('total'))}</div><div style="font-size:30px;font-weight:800;color:#C8F04B">${ui.money(q.total)}</div></div>
+      </div>
+      <p class="small" dir="auto" style="margin-top:10px;color:#CFE0D6;text-align:start">${ui.esc(
+        lang() === 'ar' ? q.estimate.reasonAr || q.vehicle.reason : q.vehicle.reason,
+      )}</p>
+      <div class="row wrap small" style="margin-top:10px;color:#9DBBAE">
+        <span>${ui.esc(t('distance'))}: ${ui.num(q.distanceKm)} ${lang() === 'ar' ? 'كم' : 'km'}</span>
+        <span>· ${ui.num(q.estimate.volumeM3)} m³</span>
+        <span>· ${ui.num(q.estimate.weightKg)} kg</span>
+        <span>· ${ui.esc(q.pickup.zoneName)} → ${ui.esc(q.dropoff.zoneName)}</span>
+      </div>
+      ${overflow}
+    </div>
+    <div class="card" style="margin-top:14px">
+      <h3>${ui.esc(t('priceDetails'))}</h3>
+      <div class="stack" style="margin-top:10px">${lines}</div>
+      <div class="between" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--line)">
+        <strong>${ui.esc(t('total'))}</strong><strong>${ui.money(q.total)}</strong>
+      </div>
+      <div class="between small muted" style="margin-top:6px"><span>${ui.esc(t('commission'))} 15%</span><span>${ui.money(q.commission)}</span></div>
+      <div class="between small muted"><span>${ui.esc(t('payout'))} 85%</span><span>${ui.money(q.driverPayout)}</span></div>
+      ${alts ? `<div style="margin-top:14px"><div class="tag">${ui.esc(t('alternatives'))}</div><div class="stack" style="margin-top:8px">${alts}</div></div>` : ''}
+      ${
+        q.returnLeg?.available
+          ? `<div class="card tight" style="margin-top:14px;background:rgba(200,240,75,.25);border-color:transparent">
+               <div class="between"><strong>${ui.esc(t('returnLeg'))}</strong><strong>${ui.money(q.returnLeg.priceFrom)}</strong></div>
+               <div class="small muted" style="margin-top:4px">${ui.esc(q.returnLeg.note || t('returnLegNote'))}</div>
+             </div>`
+          : ''
+      }
+      <div class="row" style="margin-top:16px">
+        <button class="btn lime grow" data-action="book">${ui.esc(t('book'))} →</button>
+        <button class="btn outline" data-action="requote">${ui.esc(t('getQuote'))}</button>
+      </div>
+      <p class="tiny muted" style="margin-top:8px">${ui.esc(t('photos'))}: ${ui.num(state.photos.length)}</p>
+    </div>`;
+}
+
+function jobCard(job) {
+  return `
+    <div class="item clickable" data-job="${job.id}">
+      <div class="top">
+        <div class="route">${ui.esc(ui.zoneName(job.pickup))} <span class="arrow">→</span> ${ui.esc(ui.zoneName(job.dropoff))}</div>
+        ${ui.badge(job.status)}
+      </div>
+      <div class="meta">
+        <span>${ui.esc(job.vehicle.code)}</span>
+        <span>${ui.num(job.distanceKm)} ${lang() === 'ar' ? 'كم' : 'km'}</span>
+        <span>${ui.esc(ui.dt(job.scheduledAt))}</span>
+        ${job.driver ? `<span>${ui.esc(job.driver.name)}</span>` : ''}
+      </div>
+      <div class="between" style="margin-top:4px">
+        <span class="money">${ui.money(job.pricing.total)}</span>
+        <span class="small muted">${job.isReturnLeg ? ui.esc(t('returnLeg')) : ''}</span>
+      </div>
+    </div>`;
+}
+
+async function renderList(host) {
+  const res = await api('/jobs');
+  const wrap = host.querySelector('#my-jobs');
+  if (!wrap) return;
+  wrap.innerHTML = res.jobs.length ? `<div class="list">${res.jobs.map(jobCard).join('')}</div>` : ui.empty();
+  wrap.querySelectorAll('[data-job]').forEach((el) =>
+    el.addEventListener('click', () => { location.hash = `#/job/${el.dataset.job}`; }),
+  );
+}
+
+export async function renderShipper(host, params = {}) {
+  if (params.jobId) return renderJobDetail(host, params.jobId);
+  await loadZones();
+  host.innerHTML = `
+    <div class="page-head"><h1>${ui.esc(t('shipper'))}</h1><p class="muted">${ui.esc(t('heroSub'))}</p></div>
+    <div class="split">
+      <div id="quote-area">${newRequestCard()}<div id="quote-result"></div></div>
+      <div class="card">
+        <div class="between"><h3>${ui.esc(t('myJobs'))}</h3></div>
+        <div id="my-jobs" style="margin-top:12px">${ui.loading()}</div>
+      </div>
+    </div>`;
+
+  host.querySelector('#request-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const form = e.target;
+    const values = ui.formValues(form);
+    const fileInput = form.querySelector('input[type=file]');
+    state.photos = fileInput?.files ? Array.from(fileInput.files) : [];
+    const btn = form.querySelector('button[type=submit]');
+    btn.disabled = true;
+    btn.textContent = t('loading');
+    try {
+      const quote = await api('/quotes', {
+        method: 'POST',
+        body: {
+          pickupZoneId: values.pickupZoneId,
+          dropoffZoneId: values.dropoffZoneId,
+          pickupAddress: values.pickupAddress,
+          dropoffAddress: values.dropoffAddress,
+          scheduledAt: new Date(values.scheduledAt).toISOString(),
+          items: state.items,
+          needsLoadingHelp: Boolean(values.needsLoadingHelp),
+          stairsFloors: Number(values.stairsFloors || 0),
+          photoIds: [],
+        },
+      });
+      for (const file of state.photos.slice(0, 4)) {
+        const form = new FormData();
+        form.append('photo', file);
+        await api(`/quotes/${quote.quoteId}/photos`, { method: 'POST', form });
+      }
+      state.quote = quote;
+      const result = host.querySelector('#quote-result');
+      result.innerHTML = quoteCard(quote);
+      bindQuote(host, quote);
+      result.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    } catch (err) {
+      ui.toast(err.message, 'err');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = `${t('getQuote')} →`;
+    }
+  });
+
+  host.querySelector('#request-form').addEventListener('click', (e) => {
+    const add = e.target.closest('[data-cat]');
+    if (add) {
+      const category = add.dataset.cat;
+      const existing = state.items.find((i) => i.category === category);
+      if (existing) existing.quantity += 1;
+      else state.items.push({ category, quantity: 1 });
+      host.querySelector('.field').innerHTML = `<label>${ui.esc(t('whatMoving'))}</label>${itemsEditor()}`;
+      return;
+    }
+    const qty = e.target.closest('[data-qty]');
+    if (qty) {
+      const i = Number(qty.dataset.qty);
+      state.items[i].quantity += Number(qty.dataset.delta);
+      if (state.items[i].quantity < 1) state.items[i].quantity = 1;
+      host.querySelector('.field').innerHTML = `<label>${ui.esc(t('whatMoving'))}</label>${itemsEditor()}`;
+    }
+  });
+
+  renderList(host);
+}
+
+function bindQuote(host, quote) {
+  host.querySelector('[data-action="requote"]')?.addEventListener('click', () => {
+    host.querySelector('#quote-result').innerHTML = '';
+    state.quote = null;
+  });
+  host.querySelector('[data-action="book"]')?.addEventListener('click', () => openBookModal(quote));
+}
+
+function openBookModal(quote) {
+  const modal = ui.modal(`
+    <h2>${ui.esc(t('bookNow'))}</h2>
+    <p class="muted small" style="margin-top:6px">${ui.esc(quote.vehicle.name)} · ${ui.money(quote.total)}</p>
+    <form id="book-form" class="stack" style="margin-top:16px">
+      <div class="two">
+        <div class="field"><label>${ui.esc(t('receiver'))}</label><input class="input" name="receiverName" value="Mona Hassan" required /></div>
+        <div class="field"><label>${ui.esc(t('receiverPhone'))}</label><input class="input" name="receiverPhone" value="+201000000010" required /></div>
+      </div>
+      <div class="field"><label>${ui.esc(t('payment'))}</label>
+        <select class="input" name="paymentMethod">
+          <option value="cod">${ui.esc(t('payCod'))}</option>
+          <option value="online">${ui.esc(t('payOnline'))}</option>
+        </select>
+      </div>
+      <div class="field"><label>${ui.esc(t('notes') || 'Notes')}</label><input class="input" name="notes" placeholder="..." /></div>
+      <div class="row">
+        <button class="btn lime grow" type="submit">${ui.esc(t('confirm'))}</button>
+        <button class="btn outline" type="button" data-action="close">${ui.esc(t('cancel'))}</button>
+      </div>
+    </form>`);
+  modal.querySelector('[data-action="close"]').addEventListener('click', ui.closeModal);
+  modal.querySelector('#book-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const v = ui.formValues(e.target);
+    const btn = e.target.querySelector('button[type=submit]');
+    btn.disabled = true;
+    try {
+      const job = await api('/jobs', {
+        method: 'POST',
+        body: {
+          quoteId: quote.quoteId,
+          paymentMethod: v.paymentMethod,
+          receiverName: v.receiverName,
+          receiverPhone: v.receiverPhone,
+          notes: v.notes || undefined,
+        },
+      });
+      ui.closeModal();
+      ui.toast(t('saved'), 'ok');
+      location.hash = `#/job/${job.id}`;
+      renderJobDetail(document.getElementById('view'), job.id);
+    } catch (err) {
+      ui.toast(err.message, 'err');
+      btn.disabled = false;
+    }
+  });
+}
+
+const FLOW = ['requested', 'assigned', 'en_route_pickup', 'at_pickup', 'loaded', 'in_transit', 'at_dropoff', 'delivered', 'completed'];
+
+function timeline(job) {
+  const currentIdx = FLOW.indexOf(job.status);
+  const at = {
+    requested: job.createdAt,
+    assigned: job.assignedAt,
+    loaded: job.pickedUpAt,
+    delivered: job.deliveredAt,
+    completed: job.completedAt,
+  };
+  return `
+    <div class="timeline">
+      ${FLOW.map((s, i) => {
+        const done = currentIdx >= i;
+        return `<div class="step ${done ? 'done' : ''} ${currentIdx === i ? 'now' : ''}">
+          <div class="marker">${done ? '✓' : i + 1}</div>
+          <div><div class="label">${ui.esc(ui.statusText ? ui.statusText(s) : s)}</div>
+          <div class="when">${at[s] ? ui.esc(ui.dt(at[s])) : ''}</div></div>
+        </div>`;
+      }).join('')}
+    </div>`;
+}
+
+export async function renderJobDetail(host, id) {
+  host.innerHTML = ui.loading();
+  let job;
+  try {
+    job = await api(`/jobs/${id}`);
+  } catch (err) {
+    host.innerHTML = `<div class="page-head"><h1>${ui.esc(err.message)}</h1></div>`;
+    return;
+  }
+  const driver = job.driver
+    ? `<div class="card tight" style="margin-top:12px"><div class="between"><div><div class="tag">${ui.esc(t('driver'))}</div>
+        <strong>${ui.esc(job.driver.name)}</strong><div class="small muted">${ui.esc(job.driver.plate || '')} · ${ui.esc(job.driver.vehicleCode || '')}</div></div>
+        <div class="right"><div class="badge lime">★ ${job.driver.rating ?? '—'}</div></div></div></div>`
+    : '';
+
+  const otp = job.podOtp
+    ? `<div class="card lime" style="margin-top:12px">
+         <div class="between"><strong>${ui.esc(t('otp'))}</strong><span class="small">${ui.esc(t('otpHelp'))}</span></div>
+         <div class="otp big">${String(job.podOtp).split('').map((d) => `<span>${ui.esc(d)}</span>`).join('')}</div>
+       </div>`
+    : '';
+
+  const ratingBlock =
+    job.status === 'completed'
+      ? job.rating
+        ? `<div class="card tight" style="margin-top:12px"><div class="between"><strong>${ui.esc(t('stars'))}</strong><span>${'★'.repeat(job.rating.stars)}${'☆'.repeat(5 - job.rating.stars)}</span></div>
+             ${job.rating.comment ? `<p class="small muted" style="margin-top:6px">${ui.esc(job.rating.comment)}</p>` : ''}</div>`
+        : `<div class="card" style="margin-top:12px"><h3>${ui.esc(t('rate'))}</h3>
+             <div class="stars" id="stars" style="margin-top:10px">${[1, 2, 3, 4, 5].map((n) => `<button class="star" data-star="${n}">★</button>`).join('')}</div>
+             <div class="field" style="margin-top:10px"><label>${ui.esc(t('notes') || 'Comment')}</label><input class="input" id="rating-comment" /></div>
+             <button class="btn lime" style="margin-top:10px" data-action="rate">${ui.esc(t('rate'))}</button>
+           </div>`
+      : '';
+
+  const proofBlock = job.proof
+    ? `<div class="card tight" style="margin-top:12px"><div class="tag">${ui.esc(t('proof'))}</div>
+        <div class="photos" style="margin-top:8px">${job.proof.photos.map((p) => `<img src="${ui.esc(p)}" alt="proof" />`).join('')}<img src="${ui.esc(job.proof.signatureUrl)}" alt="signature" /></div>
+        <div class="small muted" style="margin-top:8px">${ui.num(Math.round(job.proof.distanceM))} m · ${ui.esc(ui.dt(job.proof.createdAt))}</div></div>`
+    : '';
+
+  host.innerHTML = `
+    <div class="page-head">
+      <div class="between wrap">
+        <div><a href="#/shipper" class="small muted">← ${ui.esc(t('myJobs'))}</a>
+          <h1 style="margin-top:6px">${ui.esc(ui.zoneName(job.pickup))} → ${ui.esc(ui.zoneName(job.dropoff))}</h1>
+          <div class="row wrap small muted" style="margin-top:6px"><span>#${ui.esc(job.id)}</span><span>· ${ui.esc(ui.dt(job.scheduledAt))}</span><span>· ${ui.esc(job.paymentMethod === 'cod' ? t('payCod') : t('payOnline'))}</span></div>
+        </div>
+        <div class="right">${ui.badge(job.status)}<div class="money" style="margin-top:8px;font-size:24px">${ui.money(job.pricing.total)}</div></div>
+      </div>
+    </div>
+    <div class="split">
+      <div>
+        <div class="card">
+          <div class="between"><h3>${ui.esc(t('timeline'))}</h3>
+            <div class="row">${job.actions.canCancel ? `<button class="btn sm danger" data-action="cancel">${ui.esc(t('cancel'))}</button>` : ''}
+            ${job.returnLeg?.available && !job.returnLegJobId && !['completed', 'cancelled'].includes(job.status) ? `<button class="btn sm outline" data-action="return-leg">${ui.esc(t('addReturnLeg'))}</button>` : ''}</div>
+          </div>
+          ${timeline(job)}
+        </div>
+        ${otp}
+        ${driver}
+        ${proofBlock}
+        ${ratingBlock}
+        ${job.returnLegJobId ? `<div class="card tight" style="margin-top:12px"><div class="between"><strong>${ui.esc(t('returnLeg'))}</strong><a class="btn sm outline" href="#/job/${job.returnLegJobId}">${ui.esc(job.returnLegJobId)}</a></div></div>` : ''}
+      </div>
+      <div>
+        <div class="card">
+          <div class="tag">${ui.esc(t('priceDetails'))}</div>
+          <div class="stack" style="margin-top:10px">
+            ${job.pricing.lineItems.map((li) => `<div class="between small"><span class="muted">${ui.esc(ui.lineLabel(li))}</span><span>${ui.money(li.amount)}</span></div>`).join('')}
+          </div>
+          <div class="between" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"><strong>${ui.esc(t('total'))}</strong><strong>${ui.money(job.pricing.total)}</strong></div>
+          <div class="between small muted" style="margin-top:8px"><span>${ui.esc(t('commission'))}</span><span>${ui.money(job.pricing.commission)}</span></div>
+          <div class="between small muted"><span>${ui.esc(t('payout'))}</span><span>${ui.money(job.pricing.driverPayout)}</span></div>
+        </div>
+        <div class="card" style="margin-top:14px">
+          <div class="tag">${ui.esc(t('items'))}</div>
+          <div class="stack" style="margin-top:8px">${job.items.map((i) => `<div class="between small"><span>${ui.esc(i.label)}</span><span class="muted">${ui.num(i.quantity)} · ${ui.num(i.volumeM3)} m³</span></div>`).join('')}</div>
+          <div class="tag" style="margin-top:14px">${ui.esc(t('receiver'))}</div>
+          <div class="small" style="margin-top:4px">${ui.esc(job.receiver.name)} · ${ui.esc(job.receiver.phone)}</div>
+          <div class="tag" style="margin-top:14px">${ui.esc(t('address'))}</div>
+          <div class="small" style="margin-top:4px">${ui.esc(job.pickup.address || '—')}<br/>${ui.esc(job.dropoff.address || '—')}</div>
+        </div>
+      </div>
+    </div>`;
+
+  if (job.status === 'completed' && !job.rating) {
+    let stars = 5;
+    host.querySelectorAll('[data-star]').forEach((btn) => {
+      btn.classList.toggle('on', Number(btn.dataset.star) <= stars);
+      btn.addEventListener('click', () => {
+        stars = Number(btn.dataset.star);
+        host.querySelectorAll('[data-star]').forEach((b) => b.classList.toggle('on', Number(b.dataset.star) <= stars));
+      });
+    });
+    host.querySelector('[data-action="rate"]').addEventListener('click', async () => {
+      try {
+        await api(`/jobs/${job.id}/rating`, {
+          method: 'POST',
+          body: { stars, tags: stars >= 4 ? ['careful'] : ['late'], comment: host.querySelector('#rating-comment').value || undefined },
+        });
+        ui.toast(t('saved'), 'ok');
+        renderJobDetail(host, job.id);
+      } catch (err) { ui.toast(err.message, 'err'); }
+    });
+  }
+
+  host.querySelector('[data-action="cancel"]')?.addEventListener('click', () => {
+    const m = ui.modal(`<h2>${ui.esc(t('cancel'))}</h2>
+      <div class="field" style="margin-top:12px"><label>${ui.esc(t('cancelReason'))}</label><input class="input" id="cancel-reason" value="Plans changed" /></div>
+      <div class="row" style="margin-top:14px"><button class="btn danger grow" data-action="do-cancel">${ui.esc(t('confirm'))}</button>
+      <button class="btn outline" data-action="close">${ui.esc(t('cancel'))}</button></div>`);
+    m.querySelector('[data-action="close"]').addEventListener('click', ui.closeModal);
+    m.querySelector('[data-action="do-cancel"]').addEventListener('click', async () => {
+      try {
+        await api(`/jobs/${job.id}/cancel`, { method: 'POST', body: { reason: m.querySelector('#cancel-reason').value } });
+        ui.closeModal();
+        ui.toast(t('saved'), 'ok');
+        renderJobDetail(host, job.id);
+      } catch (err) { ui.toast(err.message, 'err'); }
+    });
+  });
+
+  host.querySelector('[data-action="return-leg"]')?.addEventListener('click', () => {
+    const when = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 16);
+    const m = ui.modal(`<h2>${ui.esc(t('addReturnLeg'))}</h2>
+      <p class="small muted" style="margin-top:6px">${ui.esc(job.returnLeg.note || '')}</p>
+      <div class="field" style="margin-top:12px"><label>${ui.esc(t('when'))}</label><input class="input" type="datetime-local" id="leg-when" value="${when}" /></div>
+      <div class="row" style="margin-top:14px"><button class="btn lime grow" data-action="do-leg">${ui.esc(t('confirm'))}</button>
+      <button class="btn outline" data-action="close">${ui.esc(t('cancel'))}</button></div>`);
+    m.querySelector('[data-action="close"]').addEventListener('click', ui.closeModal);
+    m.querySelector('[data-action="do-leg"]').addEventListener('click', async () => {
+      try {
+        const leg = await api(`/jobs/${job.id}/return-leg`, {
+          method: 'POST',
+          body: {
+            pickupZoneId: job.dropoff.zoneId,
+            dropoffZoneId: job.pickup.zoneId,
+            scheduledAt: new Date(m.querySelector('#leg-when').value).toISOString(),
+          },
+        });
+        ui.closeModal();
+        ui.toast(t('saved'), 'ok');
+        location.hash = `#/job/${leg.id}`;
+        renderJobDetail(host, leg.id);
+      } catch (err) { ui.toast(err.message, 'err'); }
+    });
+  });
+      }
