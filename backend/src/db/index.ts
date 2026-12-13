@@ -1,0 +1,37 @@
+import Database from 'better-sqlite3';
+import fs from 'node:fs';
+import path from 'node:path';
+import { config } from '../config.js';
+
+export type DB = Database.Database;
+
+export function openDb(dbPath: string = config.dbPath): DB {
+  if (dbPath !== ':memory:') fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+  const db = new Database(dbPath);
+  db.pragma('journal_mode = WAL');
+  db.pragma('foreign_keys = ON');
+  return db;
+}
+
+/** Applies the checked-in schema. Idempotent: every statement is IF NOT EXISTS. */
+export function migrate(db: DB): void {
+  const schema = fs.readFileSync(new URL('./schema.sql', import.meta.url), 'utf8');
+  db.exec(schema);
+  const applied = db.prepare('SELECT id FROM migrations WHERE id = 1').get();
+  if (!applied) {
+    db.prepare('INSERT INTO migrations (id, name, applied_at) VALUES (1, ?, ?)').run(
+      '001_initial',
+      new Date().toISOString(),
+    );
+  }
+}
+
+/** Drops every table. Used by the seed and by tests. */
+export function resetDb(db: DB): void {
+  const tables = db
+    .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")
+    .all() as { name: string }[];
+  db.pragma('foreign_keys = OFF');
+  for (const t of tables) db.exec(`DROP TABLE IF EXISTS "${t.name}"`);
+  db.pragma('foreign_keys = ON');
+}
