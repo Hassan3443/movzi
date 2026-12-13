@@ -65,10 +65,10 @@ function podPanel(job) {
           <button class="btn" data-otp="${job.id}">✓</button></div>
         </div>
         <div class="field"><label>${ui.esc(t('photosProof'))}</label><input class="input" type="file" id="photos-${job.id}" accept="image/*" multiple /></div>
+        <div class="field"><label>${ui.esc(t('conditionPhotos'))}</label><input class="input" type="file" id="cond-${job.id}" accept="image/*" multiple /></div>
       </div>
       <div class="field" style="margin-top:10px"><label>${ui.esc(t('signature'))}</label>
         <canvas class="sig" id="sig-${job.id}"></canvas>
-        <div class="tiny muted">${ui.esc(t('signature'))}</div>
       </div>
       <button class="btn lime block" style="margin-top:12px" data-pod="${job.id}" data-lat="${job.dropoff.lat}" data-lng="${job.dropoff.lng}">${ui.esc(t('submitProof'))}</button>
     </div>`;
@@ -138,6 +138,7 @@ async function load(host) {
         <div class="between" style="margin-top:10px"><span class="muted small">${ui.esc(t('balance'))}</span><strong>${ui.money(wallet.balance)}</strong></div>
         <div class="between"><span class="muted small">${ui.esc(t('pending'))}</span><span>${ui.money(wallet.pendingPayout)}</span></div>
         <div class="between"><span class="muted small">${ui.esc(t('owed'))}</span><span>${ui.money(wallet.commissionOwed)}</span></div>
+        ${wallet.commissionOwed > 0 ? `<button class="btn sm outline block" style="margin-top:10px" data-remit="${wallet.commissionOwed}">${ui.esc(t('settle'))}</button>` : ''}
         <div class="tag" style="margin-top:14px">${ui.esc(t('ledger'))}</div>
         <div class="list" style="margin-top:8px;max-height:340px;overflow:auto">
           ${wallet.entries.slice(0, 12).map((e) => `
@@ -197,10 +198,13 @@ async function load(host) {
       const id = btn.dataset.pod;
       const canvas = host.querySelector(`#sig-${id}`);
       const files = host.querySelector(`#photos-${id}`).files;
+      const cond = host.querySelector(`#cond-${id}`).files;
       if (!files || !files.length) { ui.toast(t('photosProof'), 'err'); return; }
+      if (!cond || !cond.length) { ui.toast(t('conditionPhotos'), 'err'); return; }
       if (!canvas.dataset.dirty) { ui.toast(t('signature'), 'err'); return; }
       const form = new FormData();
       Array.from(files).slice(0, 4).forEach((f) => form.append('photos', f));
+      Array.from(cond).slice(0, 4).forEach((f) => form.append('conditionPhotos', f));
       form.append('signature', canvas.toDataURL('image/png'));
       form.append('lat', btn.dataset.lat);
       form.append('lng', btn.dataset.lng);
@@ -212,6 +216,16 @@ async function load(host) {
       } catch (err) { ui.toast(err.message, 'err'); btn.disabled = false; }
     }),
   );
+  host.querySelector('[data-remit]')?.addEventListener('click', async (e) => {
+    try {
+      const res = await api('/driver/remittance', {
+        method: 'POST',
+        body: { amount: Number(e.currentTarget.dataset.remit), method: 'cash' },
+      });
+      ui.toast(`${t('settle')} ✓ ${ui.money(res.remitted)}`, 'ok');
+      load(host);
+    } catch (err) { ui.toast(err.message, 'err'); }
+  });
   host.querySelector('[data-avail]')?.addEventListener('click', async (e) => {
     try {
       await api('/driver/availability', { method: 'POST', body: { available: e.currentTarget.dataset.avail === 'true' } });
