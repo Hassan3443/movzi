@@ -21,6 +21,8 @@ input,select,textarea{font-family:inherit;font-size:15px;color:var(--ink)}
 .small{font-size:13px}
 .tiny{font-size:12px}
 .row{display:flex;gap:12px;align-items:center}
+.row .input{flex:1;min-width:0}
+.row .btn{flex:0 0 auto}
 .between{display:flex;gap:12px;align-items:center;justify-content:space-between}
 .wrap{flex-wrap:wrap}
 .grow{flex:1;min-width:0}
