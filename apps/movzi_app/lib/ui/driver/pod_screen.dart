@@ -1,0 +1,470 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_spacing.dart';
+import '../../data/api/api_exception.dart';
+import '../../data/local/location_service.dart';
+import '../../data/local/offline_queue.dart';
+import '../../data/models/job.dart';
+import '../../data/models/zone.dart';
+import '../../data/state/jobs_controller.dart';
+import '../../data/state/providers.dart';
+import '../../data/state/sync_controller.dart';
+import '../../data/state/zones_controller.dart';
+import '../../l10n/app_localizations.dart';
+import '../shared/async_state_view.dart';
+import '../shared/photo_picker.dart';
+import '../shared/primary_action_button.dart';
+import '../shared/section_card.dart';
+import '../shared/signature_pad.dart';
+
+/// Proof of delivery, in the order the server checks it: the receiver's code,
+/// then photos, then a signature on the screen, all taken where the drop-off
+/// actually is.
+///
+/// The 500 m rule is enforced by the API, but it is checked here first: a
+/// driver who is two kilometres away should be told to drive, not have a
+/// four-photo upload rejected at the end.
+class PodScreen extends ConsumerStatefulWidget {
+  const PodScreen({required this.jobId, super.key});
+
+  final String jobId;
+
+  @override
+  ConsumerState<PodScreen> createState() => _PodScreenState();
+}
+
+class _PodScreenState extends ConsumerState<PodScreen> {
+  static const double _geofenceMeters = 500;
+
+  final TextEditingController _code = TextEditingController();
+  final SignatureController _signature = SignatureController();
+  final List<String> _photos = <String>[];
+  final GlobalKey _padKey = GlobalKey();
+
+  int _step = 0;
+  bool _busy = false;
+  bool _otpOk = false;
+  String? _error;
+  String? _notice;
+  bool _queued = false;
+  double? _distanceMeters;
+
+  @override
+  void dispose() {
+    _code.dispose();
+    _signature.dispose();
+    super.dispose();
+  }
+
+  Future<void> _verifyCode() async {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    if (_code.text.trim().length < 4) {
+      setState(() => _error = l10n.invalidCode);
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final bool ok =
+        await ref.read(jobDetailProvider(widget.jobId).notifier).verifyOtp(_code.text.trim());
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _busy = false;
+      _otpOk = ok;
+      _error = ok ? null : l10n.podOtpWrong;
+      if (ok) {
+        _step = 1;
+      }
+    });
+  }
+
+  Future<void> _addPhoto() async {
+    if (_photos.length >= 4) {
+      return;
+    }
+    final String? path = await const PhotoPicker().pickFromCamera();
+    if (path == null) {
+      return;
+    }
+    setState(() => _photos.add(path));
+  }
+
+  Future<double?> _distanceToDropoff(Job job) async {
+    final List<Zone> zones = ref.read(zonesProvider).valueOrNull ?? const <Zone>[];
+    Zone? dropoff;
+    for (final Zone zone in zones) {
+      if (zone.id == job.dropoffZoneId) {
+        dropoff = zone;
+      }
+    }
+    if (dropoff == null) {
+      // Without the zone's coordinates the server still checks; do not block
+      // the driver on a missing client-side datum.
+      return null;
+    }
+    final LocationFix? fix = await ref.read(locationServiceProvider).current();
+    if (fix == null) {
+      return null;
+    }
+    return ref.read(locationServiceProvider).distanceMeters(
+          fromLat: fix.lat,
+          fromLng: fix.lng,
+          toLat: dropoff.lat,
+          toLng: dropoff.lng,
+        );
+  }
+
+  Future<void> _submit() async {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    if (!_signature.isSigned) {
+      setState(() => _error = l10n.podSignatureRequired);
+      return;
+    }
+    if (_photos.isEmpty) {
+      setState(() => _error = l10n.podPhotosBody);
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+      _notice = null;
+    });
+
+    final AsyncValue<Job> jobAsync = ref.read(jobDetailProvider(widget.jobId));
+    final Job? job = jobAsync.valueOrNull;
+    if (job == null) {
+      setState(() {
+        _busy = false;
+        _error = l10n.errUnknown;
+      });
+      return;
+    }
+
+    final LocationFix? fix = await ref.read(locationServiceProvider).current();
+    if (!mounted) {
+      return;
+    }
+    if (fix == null) {
+      setState(() {
+        _busy = false;
+        _error = l10n.errLocationDenied;
+      });
+      return;
+    }
+
+    final double? distance = await _distanceToDropoff(job);
+    if (!mounted) {
+      return;
+    }
+    if (distance != null && distance > _geofenceMeters) {
+      setState(() {
+        _busy = false;
+        _distanceMeters = distance;
+        _error = l10n.podGeofenceWarning(distance.round().toString());
+      });
+      return;
+    }
+
+    final RenderBox? box = _padKey.currentContext?.findRenderObject() as RenderBox?;
+    final Size padSize = box?.size ?? const Size(320, 180);
+    final List<int>? png = await _signature.toPng(size: padSize);
+    if (png == null) {
+      setState(() {
+        _busy = false;
+        _error = l10n.podSignatureRequired;
+      });
+      return;
+    }
+
+    try {
+      // Called on the repository, not through the job controller: the proof
+      // needs its network failure surfaced so it can be queued rather than
+      // collapsed into a generic "action failed".
+      await ref.read(jobRepositoryProvider).submitPod(
+            jobId: widget.jobId,
+            photoPaths: _photos,
+            signaturePng: png,
+            lat: fix.lat,
+            lng: fix.lng,
+          );
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _busy = false;
+        _queued = false;
+      });
+      ref.invalidate(jobDetailProvider(widget.jobId));
+      ref.invalidate(walletProvider);
+      Navigator.of(context).pop(true);
+    } on ApiException catch (error) {
+      if (!mounted) {
+        return;
+      }
+      if (error.failure == ApiFailure.network || error.failure == ApiFailure.timeout) {
+        // No signal at the door: keep the evidence on the phone and let the
+        // queue send it. Nothing is lost and the driver can drive away.
+        await ref.read(offlineQueueProvider).enqueue(
+              QueuedOp.proof(
+                jobId: widget.jobId,
+                photoPaths: _photos,
+                signaturePngBase64: base64Encode(png),
+                lat: fix.lat,
+                lng: fix.lng,
+              ),
+            );
+        await ref.read(syncProvider.notifier).refreshCount();
+        ref.read(syncProvider.notifier).startLoop();
+        if (!mounted) {
+          return;
+        }
+        setState(() {
+          _busy = false;
+          _queued = true;
+          _notice = l10n.podOfflineQueued;
+        });
+        return;
+      }
+      setState(() {
+        _busy = false;
+        _error = error.message;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final ThemeData theme = Theme.of(context);
+    final AsyncValue<Job> jobAsync = ref.watch(jobDetailProvider(widget.jobId));
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(l10n.podTitle),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(46),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.driverScreen,
+              0,
+              AppSpacing.driverScreen,
+              AppSpacing.sm,
+            ),
+            child: Row(
+              children: <Widget>[
+                for (int i = 0; i < 3; i++) ...<Widget>[
+                  Expanded(
+                    child: Container(
+                      height: 6,
+                      margin: const EdgeInsetsDirectional.only(end: 4),
+                      decoration: BoxDecoration(
+                        color: i <= _step ? AppColors.deepGreen : AppColors.divider,
+                        borderRadius: BorderRadius.circular(3),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+      body: AsyncStateView<Job>(
+        value: jobAsync,
+        onRetry: () => ref.read(jobDetailProvider(widget.jobId).notifier).refresh(),
+        builder: (BuildContext context, Job job) {
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.driverScreen,
+              AppSpacing.md,
+              AppSpacing.driverScreen,
+              AppSpacing.xxl,
+            ),
+            children: <Widget>[
+              if (_queued) ...<Widget>[
+                _Notice(text: _notice ?? l10n.podOfflineQueued, tone: AppColors.warning),
+                const SizedBox(height: AppSpacing.md),
+              ],
+              if (_step == 0) ...<Widget>[
+                SectionCard(
+                  title: l10n.podStepOtp,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      Text(l10n.podOtpBody, style: theme.textTheme.bodyMedium),
+                      const SizedBox(height: AppSpacing.md),
+                      TextField(
+                        controller: _code,
+                        keyboardType: TextInputType.number,
+                        textAlign: TextAlign.center,
+                        maxLength: 4,
+                        textDirection: TextDirection.ltr,
+                        inputFormatters: <TextInputFormatter>[
+                          FilteringTextInputFormatter.digitsOnly,
+                          LengthLimitingTextInputFormatter(4),
+                        ],
+                        style: theme.textTheme.headlineMedium?.copyWith(letterSpacing: 16),
+                        decoration: InputDecoration(
+                          counterText: '',
+                          labelText: l10n.podOtpHint,
+                          filled: true,
+                        ),
+                        onSubmitted: (_) => _verifyCode(),
+                      ),
+                      if (_otpOk) ...<Widget>[
+                        const SizedBox(height: AppSpacing.xs),
+                        Row(
+                          children: <Widget>[
+                            const Icon(Icons.check_circle_rounded,
+                                color: AppColors.success, size: 18),
+                            const SizedBox(width: 4),
+                            Text(
+                              l10n.podOtpOk,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: AppColors.success,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                      const SizedBox(height: AppSpacing.md),
+                      PrimaryActionButton(
+                        label: l10n.podOtpVerify,
+                        icon: Icons.password_rounded,
+                        busy: _busy,
+                        onPressed: _busy ? null : _verifyCode,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              if (_step == 1) ...<Widget>[
+                SectionCard(
+                  title: l10n.podPhotosTitle,
+                  trailing: Text(
+                    '${_photos.length}/4',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      Text(l10n.podPhotosBody, style: theme.textTheme.bodyMedium),
+                      const SizedBox(height: AppSpacing.sm),
+                      Wrap(
+                        spacing: AppSpacing.xs,
+                        runSpacing: AppSpacing.xs,
+                        children: <Widget>[
+                          for (final String path in _photos)
+                            PhotoTile(
+                              path: path,
+                              onRemove: () => setState(() => _photos.remove(path)),
+                            ),
+                          if (_photos.length < 4)
+                            AddPhotoTile(
+                              label: l10n.addPhoto,
+                              size: 96,
+                              onTap: _addPhoto,
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      PrimaryActionButton(
+                        label: l10n.continueLabel,
+                        icon: Icons.arrow_forward_rounded,
+                        onPressed: _photos.isEmpty
+                            ? null
+                            : () => setState(() {
+                                  _step = 2;
+                                  _error = null;
+                                }),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              if (_step == 2) ...<Widget>[
+                SectionCard(
+                  title: l10n.podSignatureTitle,
+                  trailing: TextButton(
+                    onPressed: () => setState(_signature.clear),
+                    child: Text(l10n.podSignatureClear),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      Text(l10n.podSignatureBody, style: theme.textTheme.bodyMedium),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        l10n.podSignatureHint,
+                        style: theme.textTheme.bodySmall,
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      SignaturePad(
+                        key: _padKey,
+                        controller: _signature,
+                        height: 200,
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      PrimaryActionButton(
+                        label: l10n.podSubmit,
+                        icon: Icons.verified_rounded,
+                        busy: _busy,
+                        height: 72,
+                        onPressed: _busy ? null : _submit,
+                      ),
+                      if (_distanceMeters != null && _distanceMeters! <= _geofenceMeters)
+                        Padding(
+                          padding: const EdgeInsets.only(top: AppSpacing.xs),
+                          child: Text(
+                            l10n.podGeofenceOk,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: AppColors.success,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+              if (_error != null) ...<Widget>[
+                const SizedBox(height: AppSpacing.md),
+                _Notice(text: _error!, tone: AppColors.danger),
+              ],
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _Notice extends StatelessWidget {
+  const _Notice({required this.text, required this.tone});
+
+  final String text;
+  final Color tone;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: tone == AppColors.danger ? AppColors.dangerTint : AppColors.warningTint,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+        border: Border.all(color: tone),
+      ),
+      child: Text(
+        text,
+        style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: tone),
+      ),
+    );
+  }
+}
