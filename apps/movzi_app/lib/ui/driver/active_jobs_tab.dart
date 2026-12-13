@@ -1,0 +1,95 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_spacing.dart';
+import '../../data/models/job.dart';
+import '../../data/state/jobs_controller.dart';
+import '../../l10n/app_localizations.dart';
+import '../shared/async_state_view.dart';
+import '../shared/job_card.dart';
+import '../shared/offline_banner.dart';
+import 'active_job_screen.dart';
+
+/// The loads this driver has in hand. Normally one; the list exists because
+/// a driver finishing a job can already be carrying the next.
+class ActiveJobsTab extends ConsumerStatefulWidget {
+  const ActiveJobsTab({super.key});
+
+  @override
+  ConsumerState<ActiveJobsTab> createState() => _ActiveJobsTabState();
+}
+
+class _ActiveJobsTabState extends ConsumerState<ActiveJobsTab> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(driverJobsProvider.notifier).refresh();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final JobListState jobs = ref.watch(driverJobsProvider);
+    final List<Job> active = jobs.active;
+
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.myActiveJobs)),
+      body: RefreshIndicator(
+        color: AppColors.deepGreen,
+        onRefresh: () => ref.read(driverJobsProvider.notifier).refresh(),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.driverScreen,
+            AppSpacing.xs,
+            AppSpacing.driverScreen,
+            AppSpacing.xxl,
+          ),
+          children: <Widget>[
+            const OfflineBanner(),
+            if (jobs.loading && !jobs.loadedOnce)
+              const Padding(
+                padding: EdgeInsets.only(top: AppSpacing.xxl),
+                child: LoadingView(),
+              )
+            else if (jobs.error != null && !jobs.loadedOnce)
+              ErrorView(
+                message: jobs.error!,
+                onRetry: () => ref.read(driverJobsProvider.notifier).refresh(),
+              )
+            else if (active.isEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.xl),
+                child: EmptyView(
+                  title: l10n.noActiveJobs,
+                  body: l10n.noActiveJobsBody,
+                ),
+              )
+            else
+              for (final Job job in active)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                  child: JobCard(
+                    job: job,
+                    arabic: l10n.isArabic,
+                    showPayout: true,
+                    onTap: () async {
+                      await Navigator.of(context).push<void>(
+                        MaterialPageRoute<void>(
+                          builder: (_) => ActiveJobScreen(jobId: job.id),
+                        ),
+                      );
+                      if (mounted) {
+                        await ref.read(driverJobsProvider.notifier).refresh();
+                      }
+                    },
+                  ),
+                ),
+          ],
+        ),
+      ),
+    );
+  }
+}
