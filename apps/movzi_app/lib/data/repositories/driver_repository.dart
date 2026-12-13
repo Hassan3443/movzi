@@ -1,0 +1,93 @@
+import 'package:http/http.dart' as http;
+
+import '../api/api_client.dart';
+import '../models/driver_profile.dart';
+import '../models/json_utils.dart';
+import '../models/requests.dart';
+import '../models/wallet.dart';
+
+class DriverRepository {
+  DriverRepository(this._api);
+
+  final ApiClient _api;
+
+  Future<DriverProfile> profile() async {
+    final Map<String, Object?> body = await _api.get('/driver/profile');
+    final Object? nested = body['driverProfile'] ?? body['profile'];
+    return DriverProfile.fromJson(nested is Map ? readMap(nested) : body);
+  }
+
+  Future<DriverProfile> updateProfile(DriverProfilePatch patch) async {
+    final Map<String, Object?> body = await _api.patch(
+      '/driver/profile',
+      body: patch.toJson(),
+    );
+    final Object? nested = body['driverProfile'] ?? body['profile'];
+    return DriverProfile.fromJson(nested is Map ? readMap(nested) : body);
+  }
+
+  /// Five papers plus the vehicle class and plate. The field names are the
+  /// ones API.md names, because the server matches on them.
+  Future<DriverProfile> submitKyc({
+    required String idFrontPath,
+    required String idBackPath,
+    required String licencePath,
+    required String registrationPath,
+    required String vehiclePhotoPath,
+    required String vehicleCode,
+    required String plate,
+    String? idempotencyKey,
+  }) async {
+    final List<http.MultipartFile> files = <http.MultipartFile>[
+      await _api.file('idFront', idFrontPath, filename: 'id-front.jpg'),
+      await _api.file('idBack', idBackPath, filename: 'id-back.jpg'),
+      await _api.file('licence', licencePath, filename: 'licence.jpg'),
+      await _api.file('vehicleRegistration', registrationPath,
+          filename: 'registration.jpg'),
+      await _api.file('vehiclePhoto', vehiclePhotoPath, filename: 'vehicle.jpg'),
+    ];
+    final Map<String, Object?> body = await _api.postMultipart(
+      '/driver/kyc',
+      fields: <String, String>{
+        'vehicleCode': vehicleCode,
+        'plate': plate,
+      },
+      files: files,
+      idempotencyKey: idempotencyKey ?? ApiClient.newIdempotencyKey(),
+    );
+    final Object? nested = body['driverProfile'] ?? body['profile'];
+    return DriverProfile.fromJson(nested is Map ? readMap(nested) : body);
+  }
+
+  Future<Wallet> wallet() async {
+    final Map<String, Object?> body = await _api.get('/driver/wallet');
+    return Wallet.fromJson(body);
+  }
+
+  Future<Earnings> earnings({DateTime? from, DateTime? to}) async {
+    final Map<String, Object?> body = await _api.get(
+      '/driver/earnings',
+      query: <String, String>{
+        if (from != null) 'from': from.toUtc().toIso8601String(),
+        if (to != null) 'to': to.toUtc().toIso8601String(),
+      },
+    );
+    return Earnings.fromJson(body);
+  }
+
+  Future<DriverProfile> setAvailability({
+    required bool available,
+    required String zoneId,
+  }) async {
+    final Map<String, Object?> body = await _api.post(
+      '/driver/availability',
+      body: AvailabilityBody(available: available, zoneId: zoneId).toJson(),
+      idempotencyKey: ApiClient.newIdempotencyKey(),
+    );
+    final Object? nested = body['driverProfile'] ?? body['profile'];
+    if (nested is Map) {
+      return DriverProfile.fromJson(readMap(nested));
+    }
+    return DriverProfile.fromJson(body);
+  }
+}
