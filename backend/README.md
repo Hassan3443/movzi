@@ -133,9 +133,19 @@ docs/API.md           the API as built
   cap (`MOVZI_COMMISSION_CAP_EGP`, default 2000). The cap returns `commission_cap_reached`.
 * **Payout settlement**: earnings land in the wallet `MOVZI_PAYOUT_SETTLE_MINUTES` after
   completion (default 60, the "fast payout" window); until then they show as `pendingPayout`.
-* **Commission ledger**: `commission` rows are settled for online jobs (the platform holds the
-  money) and `pending` for cash jobs (the driver owes it); `payout` rows are `cash` when the
-  driver already took the cash. `deduction` rows are the mechanism for settling owed commission.
+* **Commission ledger**: online jobs write a settled `commission` row; cash jobs write a pending
+  `cash_commission_owed` row, because the driver holds the cash and owes MOVZI its 15%. The debt
+  is cleared with `POST /driver/remittance` (oldest debt first), which is allowed while over the
+  cap — settling is how a driver comes back. `payout` rows are `cash` when the driver already has
+  the money and `wallet` when it lands after the payout window. Per job, the rows allocate the
+  charge exactly: `commission + cash_commission_owed == price_total − driver_payout`.
+* **Adjustments**: nothing is re-priced silently. The driver or ops raises a pending
+  `stairs`/`loading`/`waiting`/`other` adjustment, the shipper approves or declines, and only an
+  approval moves the job total and writes a ledger row (passed through to the driver in full).
+  A booked quote is immutable.
+* **Offline proof**: a proof captured with no signal may drain before the `at_dropoff` ping. It is
+  accepted up to two hours after capture and the `at_dropoff` edge is replayed as `system`.
+  The device shows delivered locally; the server agrees when the queue empties.
 * **Photos** need a quote id, because `POST /quotes/:id/photos` is keyed by quote; the demo
   creates the quote first and attaches the photos to it as evidence.
 * **OTP visibility**: the receiver code is returned to the owning shipper and to ops, never to
