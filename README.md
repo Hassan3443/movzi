@@ -28,9 +28,14 @@ Start with `docs/ARCHITECTURE.md` if you want to understand the system, and
 ```bash
 cd backend
 npm install
+cp .env.example .env      # MOVZI_DEV=1 is what makes the demo sign-in work without SMS
 npm run seed
 npm run dev
 ```
+
+Skipping the `cp` is the one way to get a broken first screen: without it the server runs in
+production mode, the demo account switcher is disabled, and the role cards on the landing page
+come up empty.
 
 Then open http://localhost:4000 and pick a role from the landing screen: shipper, driver, or
 ops. The seed is a populated product — a month of jobs, drivers in different verification
