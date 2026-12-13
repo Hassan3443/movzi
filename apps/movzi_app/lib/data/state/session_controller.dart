@@ -1,0 +1,186 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../local/session_store.dart';
+import '../models/requests.dart';
+import '../models/user.dart';
+import '../repositories/auth_repository.dart';
+import 'providers.dart';
+
+enum SessionStatus { booting, signedOut, signedIn }
+
+class SessionState {
+  const SessionState({
+    required this.status,
+    this.user,
+    this.token,
+    this.error,
+    this.busy = false,
+  });
+
+  const SessionState.booting()
+      : status = SessionStatus.booting,
+        user = null,
+        token = null,
+        error = null,
+        busy = false;
+
+  const SessionState.signedOut({this.error})
+      : status = SessionStatus.signedOut,
+        user = null,
+        token = null,
+        busy = false;
+
+  final SessionStatus status;
+  final User? user;
+  final String? token;
+  final String? error;
+  final bool busy;
+
+  bool get isSignedIn => status == SessionStatus.signedIn && user != null;
+
+  SessionState copyWith({
+    SessionStatus? status,
+    User? user,
+    String? token,
+    String? error,
+    bool? busy,
+    bool clearError = false,
+  }) {
+    return SessionState(
+      status: status ?? this.status,
+      user: user ?? this.user,
+      token: token ?? this.token,
+      error: clearError ? null : (error ?? this.error),
+      busy: busy ?? this.busy,
+    );
+  }
+}
+
+/// Owns sign-in. The token goes into [TokenHolder] before any repository call
+/// so the very next request is authenticated, and is persisted so a driver
+/// reopening the app in a dead zone stays signed in.
+class SessionController extends StateNotifier<SessionState> {
+  SessionController({
+    required AuthRepository auth,
+    required SessionStore store,
+    required TokenHolder holder,
+  })  : _auth = auth,
+        _store = store,
+        _holder = holder,
+        super(const SessionState.booting()) {
+    _restore();
+  }
+
+  final AuthRepository _auth;
+  final SessionStore _store;
+  final TokenHolder _holder;
+
+  Future<void> _restore() async {
+    final StoredSession? stored = await _store.load();
+    if (stored == null) {
+      state = const SessionState.signedOut();
+      return;
+    }
+    _holder.set(stored.token);
+    final Map<String, Object?>? rawUser = stored.user;
+    if (rawUser != null) {
+      try {
+        state = SessionState(
+          status: SessionStatus.signedIn,
+          user: User.fromJson(rawUser),
+          token: stored.token,
+        );
+      } on Object {
+        state = const SessionState.signedOut();
+        return;
+      }
+    } else {
+      state = const SessionState.signedOut();
+      return;
+    }
+    // Refresh in the background: a stale name or a newly approved KYC shows
+    // up without blocking the first frame.
+    await refreshMe();
+  }
+
+  Future<OtpRequestResult?> requestOtp(String phone) async {
+    state = state.copyWith(busy: true, clearError: true);
+    try {
+      final OtpRequestResult result = await _auth.requestOtp(phone);
+      state = state.copyWith(busy: false);
+      return result;
+    } on Object catch (error) {
+      state = state.copyWith(busy: false, error: '$error');
+      return null;
+    }
+  }
+
+  /// Returns true when the code was accepted and the session is live.
+  Future<bool> verifyOtp({
+    required String requestId,
+    required String code,
+    required UserRole role,
+    String? name,
+  }) async {
+    state = state.copyWith(busy: true, clearError: true);
+    try {
+      final AuthSession session = await _auth.verifyOtp(
+        requestId: requestId,
+        code: code,
+        role: role,
+        name: name,
+      );
+      _holder.set(session.token);
+      await _store.save(token: session.token, user: session.user.toJson());
+      state = SessionState(
+        status: SessionStatus.signedIn,
+        user: session.user,
+        token: session.token,
+      );
+      return true;
+    } on Object catch (error) {
+      state = state.copyWith(busy: false, error: '$error');
+      return false;
+    }
+  }
+
+  Future<void> refreshMe() async {
+    if (_holder.token == null) {
+      return;
+    }
+    try {
+      final User user = await _auth.me();
+      await _store.saveUser(user.toJson());
+      state = state.copyWith(user: user);
+    } on Object {
+      // Keep the cached user: a dead zone at 6am must not sign a driver out.
+    }
+  }
+
+  Future<void> signOut() async {
+    _holder.clear();
+    await _store.clear();
+    state = const SessionState.signedOut();
+  }
+
+  void clearError() {
+    if (state.error != null) {
+      state = state.copyWith(clearError: true);
+    }
+  }
+}
+
+final StateNotifierProvider<SessionController, SessionState> sessionProvider =
+    StateNotifierProvider<SessionController, SessionState>((Ref ref) {
+  return SessionController(
+    auth: ref.watch(authRepositoryProvider),
+    store: ref.watch(sessionStoreProvider),
+    holder: ref.watch(tokenHolderProvider),
+  );
+});
+
+/// The signed-in user, or null. Screens read this instead of digging into the
+/// session state for one field.
+final Provider<User?> currentUserProvider = Provider<User?>((Ref ref) {
+  return ref.watch(sessionProvider).user;
+});
