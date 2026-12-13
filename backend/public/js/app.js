@@ -105,9 +105,17 @@ function landing() {
         });
       });
     })
-    .catch((err) => {
+    .catch(() => {
       const host = document.getElementById('accounts');
-      if (host) host.innerHTML = `<div class="empty">${ui.esc(err.message)}</div>`;
+      if (!host) return;
+      host.innerHTML = `<div class="card" style="grid-column:1/-1">
+        <h3>${ui.esc(lang() === 'ar' ? 'الحسابات التجريبية مش مفعّلة' : 'Demo accounts are off')}</h3>
+        <p class="muted small" style="margin-top:6px">${ui.esc(
+          lang() === 'ar'
+            ? 'السيرفر شغال من غير .env. اعمل cp .env.example .env في فولدر backend وأعد تشغيله، وهتلاقي حسابات العميل والسواق والتشغيل هنا.'
+            : 'This server is running without .env. Copy .env.example to .env in backend/ and restart, and the shipper, driver and ops accounts appear here.',
+        )}</p>
+      </div>`;
     });
 }
 

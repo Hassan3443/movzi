@@ -352,4 +352,4 @@ export function registerOpsRoutes(app: FastifyInstance, db: DB, auth: ReturnType
       window: { from: windowStart, to: nowIso(), timezone: config.timezone },
     };
   });
-                                                          }
+}

@@ -386,4 +386,4 @@ export function isEligibleDriver(db: DB, driverId: string, vehicleCode: string):
   if (!d || d.kyc_status !== 'approved') return false;
   if (d.vehicle_code !== vehicleCode) return false;
   return true;
-    }
+}

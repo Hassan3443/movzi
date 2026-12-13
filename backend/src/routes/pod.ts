@@ -288,4 +288,4 @@ export function registerPodRoutes(app: FastifyInstance, db: DB, auth: ReturnType
       driverRatingCount: driverRow.rating_count,
     };
   });
-  }
+}
