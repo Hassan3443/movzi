@@ -1,0 +1,56 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
+/** Minimal .env loader: no dependency, no surprises. Real env always wins. */
+function loadEnvFile(file: string) {
+  if (!fs.existsSync(file)) return;
+  for (const raw of fs.readFileSync(file, 'utf8').split('\n')) {
+    const line = raw.trim();
+    if (!line || line.startsWith('#')) continue;
+    const eq = line.indexOf('=');
+    if (eq === -1) continue;
+    const key = line.slice(0, eq).trim();
+    let value = line.slice(eq + 1).trim();
+    if (
+      (value.startsWith('"') && value.endsWith('"')) ||
+      (value.startsWith("'") && value.endsWith("'"))
+    ) {
+      value = value.slice(1, -1);
+    }
+    if (process.env[key] === undefined) process.env[key] = value;
+  }
+}
+
+const root = process.cwd();
+loadEnvFile(path.join(root, '.env'));
+
+function num(name: string, fallback: number): number {
+  const v = process.env[name];
+  if (v === undefined || v === '') return fallback;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : fallback;
+}
+
+export const config = {
+  root,
+  port: num('PORT', 4000),
+  host: process.env.HOST ?? '0.0.0.0',
+  dbPath: process.env.MOVZI_DB ?? path.join(root, 'data', 'movzi.db'),
+  uploadsDir: process.env.MOVZI_UPLOADS ?? path.join(root, 'data', 'uploads'),
+  publicDir: path.join(root, 'public'),
+  /** MOVZI_DEV=1 returns the OTP code in the response so the demo needs no SMS. */
+  dev: process.env.MOVZI_DEV === '1',
+  otpTtlSeconds: num('MOVZI_OTP_TTL_SECONDS', 300),
+  quoteTtlMinutes: num('MOVZI_QUOTE_TTL_MINUTES', 30),
+  tokenTtlDays: num('MOVZI_TOKEN_TTL_DAYS', 30),
+  commissionRate: 0.15,
+  podGeofenceMeters: num('MOVZI_POD_GEOFENCE_METERS', 500),
+  /** Fast payout: earnings settle to the wallet this long after completion. */
+  payoutSettleMinutes: num('MOVZI_PAYOUT_SETTLE_MINUTES', 60),
+  /** Cash commission cap: a driver over this balance stops receiving new jobs. */
+  commissionCapEgp: num('MOVZI_COMMISSION_CAP_EGP', 2000),
+  currency: 'EGP',
+  timezone: 'Africa/Cairo',
+} as const;
+
+export type Config = typeof config;
