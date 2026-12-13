@@ -1,0 +1,486 @@
+{
+  "@@locale": "en",
+  "appName": "MOVZI",
+  "appTagline": "You Book. We Move.",
+  "roleShipper": "I'm sending something",
+  "roleDriver": "I'm a driver",
+  "continueLabel": "Continue",
+  "back": "Back",
+  "cancel": "Cancel",
+  "confirm": "Confirm",
+  "retry": "Try again",
+  "save": "Save",
+  "close": "Close",
+  "done": "Done",
+  "next": "Next",
+  "add": "Add",
+  "remove": "Remove",
+  "edit": "Edit",
+  "loading": "Loading…",
+  "errorTitle": "Something went wrong",
+  "errorBody": "We could not load this. Check your connection and try again.",
+  "emptyTitle": "Nothing here yet",
+  "emptyBody": "New items will appear here.",
+  "offlineTitle": "You are offline",
+  "offlineBody": "We saved your work. It will send itself when the signal comes back.",
+  "syncing": "Sending saved work…",
+  "synced": "All saved work is sent",
+  "pendingSync": "{count} waiting to send",
+  "@pendingSync": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "requiredField": "This field is required",
+  "invalidPhone": "Enter a phone number like 01012345678",
+  "invalidCode": "Enter the 4 digits",
+  "logout": "Sign out",
+  "language": "Language",
+  "signInTitle": "Sign in to MOVZI",
+  "signInSubtitle": "We send a 4-digit code to your phone. No password.",
+  "phoneLabel": "Mobile number",
+  "phoneHint": "01012345678",
+  "sendCode": "Send the code",
+  "otpTitle": "Enter the code",
+  "otpSubtitle": "Sent to {phone}",
+  "@otpSubtitle": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "otpLabel": "4-digit code",
+  "verifyCode": "Verify",
+  "resendCode": "Send again",
+  "devCodeNotice": "Test build: the code is {code}",
+  "@devCodeNotice": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "nameLabel": "Your name",
+  "nameHint": "Mohamed Adel",
+  "signInAsDriver": "Sign in as a driver",
+  "signInAsShipper": "Sign in as a customer",
+  "driverSignInHint": "Driver accounts need an approved licence and vehicle papers.",
+  "shipperHomeTitle": "Where to today?",
+  "shipperGreeting": "Hello, {name}",
+  "@shipperGreeting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "newMove": "New move",
+  "newMoveBody": "Photos, two addresses, a price in a minute.",
+  "activeMove": "Happening now",
+  "noActiveMove": "No move in progress",
+  "noActiveMoveBody": "When you book, you can follow the van here.",
+  "recentMoves": "Recent moves",
+  "seeAll": "See all",
+  "priceFrom": "From {amount}",
+  "@priceFrom": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "howItWorksTitle": "How MOVZI works",
+  "howItWorks1": "Photograph the load and say what it is.",
+  "howItWorks2": "We pick the right vehicle and show the price.",
+  "howItWorks3": "A driver takes it. You watch it move.",
+  "stepOf": "Step {step} of {total}",
+  "@stepOf": {
+    "placeholders": {
+      "step": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "stepWhat": "What are you moving?",
+  "stepWhere": "From where, to where?",
+  "stepWhen": "When?",
+  "stepPrice": "Your vehicle and price",
+  "stepConfirm": "Confirm the booking",
+  "whatTitle": "What are you moving?",
+  "whatSubtitle": "Add each kind of item. Photos help us size it right.",
+  "itemCategoryLabel": "Kind of item",
+  "addItem": "Add another kind",
+  "itemQuantity": "How many",
+  "itemDimensions": "Size in cm (optional)",
+  "itemLength": "Length",
+  "itemWidth": "Width",
+  "itemHeight": "Height",
+  "itemWeight": "Weight in kg (optional)",
+  "categoryFurniture": "Furniture",
+  "categoryAppliance": "Appliance",
+  "categoryCartons": "Cartons",
+  "categoryStock": "Shop stock",
+  "categoryOther": "Something else",
+  "photosTitle": "Photos of the load",
+  "photosSubtitle": "Up to 4. One clear photo of the biggest item is enough.",
+  "addPhoto": "Take a photo",
+  "photosCount": "{count} of 4 added",
+  "@photosCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "needsLoadingHelp": "I need help loading",
+  "needsLoadingHelpHint": "Adds 100 EGP. The driver brings a second pair of hands.",
+  "stairsLabel": "Floors with stairs",
+  "stairsHint": "Ground floor is 0. Each floor after the first adds 40 EGP.",
+  "whereTitle": "From where, to where?",
+  "whereSubtitle": "Pick the area, then the street and building. The driver sees the exact address only after taking the job.",
+  "pickupLabel": "Pickup area",
+  "pickupHint": "Choose the area you are moving from",
+  "dropoffLabel": "Drop-off area",
+  "dropoffHint": "Choose the area you are moving to",
+  "pickupAddressLabel": "Pickup address",
+  "pickupAddressHint": "Street, building, floor",
+  "dropoffAddressLabel": "Drop-off address",
+  "dropoffAddressHint": "Street, building, floor",
+  "selectZone": "Choose an area",
+  "zoneSearchHint": "Search areas",
+  "distanceLabel": "Distance",
+  "sameZoneWarning": "Pickup and drop-off are the same area. That is fine for a short move.",
+  "whenTitle": "When should we come?",
+  "whenSubtitle": "Now means the driver leaves as soon as one accepts.",
+  "whenNow": "Now",
+  "whenNowHint": "As soon as a driver accepts, usually under 10 minutes",
+  "whenScheduled": "Pick a time",
+  "whenScheduledHint": "Today or any day in the next two weeks",
+  "pickDate": "Date",
+  "pickTime": "Time",
+  "scheduledFor": "Scheduled for {when}",
+  "@scheduledFor": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "priceTitle": "Your vehicle and price",
+  "priceSubtitle": "One price, no haggling. It holds for 15 minutes.",
+  "recommendedVehicle": "We recommend",
+  "whyThisVehicle": "Why this one",
+  "changeVehicle": "Change the vehicle",
+  "vehicleCapacity": "{payload} kg · {volume} m³",
+  "@vehicleCapacity": {
+    "placeholders": {
+      "payload": {
+        "type": "String"
+      },
+      "volume": {
+        "type": "String"
+      }
+    }
+  },
+  "priceBreakdownTitle": "How the price is built",
+  "baseFare": "Base fare",
+  "distanceCharge": "Distance",
+  "loadingHelp": "Loading help",
+  "stairsCharge": "Stairs",
+  "waitingCharge": "Waiting",
+  "returnLeg": "Return leg",
+  "totalLabel": "You pay",
+  "commissionLabel": "MOVZI commission",
+  "driverPayoutLabel": "The driver gets",
+  "alternativesTitle": "Other vehicles",
+  "quoteExpiresIn": "Price holds for {time}",
+  "@quoteExpiresIn": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "quoteExpired": "This price expired. Get a fresh one.",
+  "refreshQuote": "Get the price again",
+  "getPrice": "Show me the price",
+  "returnLegAvailable": "Return trip available",
+  "returnLegNote": "A van is already going back that way. Ask for a return load at a lower price.",
+  "confirmTitle": "Confirm the booking",
+  "confirmSubtitle": "Check the details. The driver calls the receiver before arriving.",
+  "paymentMethod": "How you pay",
+  "payCash": "Cash on delivery",
+  "payCashHint": "Pay the driver when the load arrives. MOVZI takes its commission from the driver.",
+  "payOnline": "Pay now by card",
+  "payOnlineHint": "Card payment is not live yet. Choose cash for now.",
+  "payOnlineUnavailable": "Card payment opens in the next release. Book with cash today.",
+  "receiverName": "Who receives it",
+  "receiverPhone": "Receiver's mobile",
+  "notesLabel": "Anything the driver should know",
+  "notesHint": "Gate code, which entrance, fragile, call before arriving",
+  "summaryTitle": "Summary",
+  "confirmBooking": "Book the move",
+  "bookingSuccess": "Booked",
+  "bookingSuccessBody": "We are offering your move to drivers nearby. You will see the van on the map as soon as one accepts.",
+  "viewTracking": "Follow the move",
+  "trackingTitle": "Your move",
+  "statusTimeline": "Progress",
+  "statusDraft": "Draft",
+  "statusQuoted": "Priced",
+  "statusRequested": "Finding a driver",
+  "statusAssigned": "Driver assigned",
+  "statusEnRoutePickup": "Driver on the way",
+  "statusAtPickup": "Driver at pickup",
+  "statusLoaded": "Loaded",
+  "statusInTransit": "On the road",
+  "statusAtDropoff": "At the drop-off",
+  "statusDelivered": "Delivered",
+  "statusCompleted": "Completed",
+  "statusCancelled": "Cancelled",
+  "statusExpired": "Expired",
+  "statusDisputed": "Under review",
+  "driverLabel": "Driver",
+  "callDriver": "Call the driver",
+  "jobOtpTitle": "Give this code to the driver",
+  "jobOtpBody": "The driver types it at your door. It is how we know the load arrived.",
+  "cancelJob": "Cancel the move",
+  "cancelJobTitle": "Cancel this move?",
+  "cancelJobBody": "You can cancel free until the van is loaded. After that the driver is already carrying your load.",
+  "cancelReasonLabel": "Why are you cancelling?",
+  "keepJob": "Keep the move",
+  "cancelConfirm": "Yes, cancel",
+  "trackLastUpdate": "Updated {when}",
+  "@trackLastUpdate": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "awaitingDriver": "Waiting for a driver",
+  "awaitingDriverBody": "Drivers nearby have your request. Usually one accepts within ten minutes.",
+  "noTrackYet": "The map fills in when the driver starts moving.",
+  "pickupLabelShort": "Pickup",
+  "dropoffLabelShort": "Drop-off",
+  "otpShareHint": "Share it only when the load is in your hands.",
+  "deliveryConfirmTitle": "Did it arrive?",
+  "deliveryConfirmBody": "The driver recorded delivery. Confirm and rate, or tell us what went wrong.",
+  "confirmReceipt": "Yes, it arrived",
+  "reportProblem": "Something went wrong",
+  "proofPhotos": "Delivery photos",
+  "deliveredAt": "Delivered {when}",
+  "@deliveredAt": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "rateDriver": "Rate the driver",
+  "ratingTitle": "How was the move?",
+  "ratingSubtitle": "Your rating decides which drivers get the next job.",
+  "ratingCommentHint": "A sentence helps the next customer",
+  "ratingTagsTitle": "What went well?",
+  "tagOnTime": "On time",
+  "tagCareful": "Careful with the load",
+  "tagPolite": "Polite",
+  "tagGoodValue": "Fair price",
+  "tagHelped": "Helped carry",
+  "submitRating": "Send the rating",
+  "ratingThanks": "Thank you",
+  "ratingThanksBody": "Your rating is in. We keep the good drivers busy.",
+  "backToHome": "Back to home",
+  "starsLabel": "{count} out of 5",
+  "@starsLabel": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "historyTitle": "Your moves",
+  "historyEmpty": "No moves yet",
+  "historyEmptyBody": "Book your first move and it will show up here with its price and driver.",
+  "filterAll": "All",
+  "filterActive": "Active",
+  "filterCompleted": "Completed",
+  "filterCancelled": "Cancelled",
+  "jobNumber": "Job {id}",
+  "@jobNumber": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "repeatJob": "Book it again",
+  "onboardingTitle": "Drive with MOVZI",
+  "onboardingSubtitle": "Four photos and your vehicle. We review in one working day.",
+  "kycTitle": "Your papers",
+  "kycSubtitle": "Photograph each one flat, all four corners visible, no glare.",
+  "kycIdFront": "National ID, front",
+  "kycIdBack": "National ID, back",
+  "kycLicence": "Driving licence",
+  "kycVehicleRegistration": "Vehicle registration",
+  "kycVehiclePhoto": "Photo of the vehicle",
+  "kycVehicleClass": "Vehicle class",
+  "kycPlate": "Plate number",
+  "plateHint": "س ط ع 1234",
+  "kycSubmit": "Send for review",
+  "kycSubmittedTitle": "Papers sent",
+  "kycSubmittedBody": "We review within one working day. You can watch your loads as soon as we approve.",
+  "kycPendingTitle": "Under review",
+  "kycPendingBody": "Your papers are with our team. Nothing else to do.",
+  "kycRejectedTitle": "We need better photos",
+  "kycRejectedBody": "Something in your papers was not readable. Send them again.",
+  "kycApprovedTitle": "You are approved",
+  "kycApprovedBody": "Turn on availability and loads start coming in.",
+  "kycAllRequired": "All five photos and the plate are required",
+  "kycPhotoHint": "Tap to photograph",
+  "kycRetake": "Retake",
+  "feedTitle": "Loads near you",
+  "feedAvailable": "Taking loads",
+  "feedUnavailable": "Not taking loads",
+  "feedAvailableBody": "You are visible to customers in {zone}",
+  "@feedAvailableBody": {
+    "placeholders": {
+      "zone": {
+        "type": "String"
+      }
+    }
+  },
+  "feedUnavailableBody": "Turn availability on to see loads.",
+  "feedEmpty": "No loads right now",
+  "feedEmptyBody": "We will show new loads here. Keep availability on.",
+  "acceptJob": "Take this load",
+  "bidJob": "Offer a price",
+  "bidAmount": "Your price in EGP",
+  "bidSubmit": "Send the offer",
+  "bidPlaced": "Offer sent. The customer picks.",
+  "jobDistance": "{km}",
+  "@jobDistance": {
+    "placeholders": {
+      "km": {
+        "type": "String"
+      }
+    }
+  },
+  "jobPayout": "You get {amount}",
+  "@jobPayout": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "offeredJobs": "Offered to you",
+  "myActiveJobs": "Your active loads",
+  "biddable": "Open to offers",
+  "noActiveJobs": "No load in hand",
+  "noActiveJobsBody": "Take one from the feed and it appears here with the next step.",
+  "activeJobTitle": "Current load",
+  "jobActionsTitle": "Next step",
+  "advanceToEnRoute": "I'm heading to pickup",
+  "advanceToAtPickup": "I've arrived at pickup",
+  "advanceToLoaded": "Load is on the truck",
+  "advanceToInTransit": "I'm on the road",
+  "advanceToAtDropoff": "I've arrived at drop-off",
+  "confirmAdvanceTitle": "Update the load?",
+  "confirmAdvanceBody": "The customer sees this straight away. It cannot be undone.",
+  "callShipper": "Call the customer",
+  "shipperLabel": "Customer",
+  "navigationHint": "Open the address in your maps app",
+  "waitingTimer": "Waiting {time}",
+  "@waitingTimer": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "waitingStart": "Start waiting clock",
+  "jobCompletedTitle": "Load delivered",
+  "jobCompletedBody": "Your payout is in the wallet. Commission is already deducted.",
+  "statusLocked": "Finish the current step first",
+  "podStart": "Capture proof of delivery",
+  "podTitle": "Proof of delivery",
+  "podStepOtp": "Code",
+  "podStepPhotos": "Photos",
+  "podStepSignature": "Signature",
+  "podOtpTitle": "The receiver's code",
+  "podOtpBody": "Ask the person receiving the load for the 4-digit code. It is on their phone.",
+  "podOtpHint": "4 digits",
+  "podOtpVerify": "Check the code",
+  "podOtpWrong": "That code is not right. Ask the receiver again.",
+  "podOtpOk": "Code accepted",
+  "podPhotosTitle": "Photos of the delivered load",
+  "podPhotosBody": "One to four. Shoot the load where it was put down, with the building in frame.",
+  "podSignatureTitle": "Signature on screen",
+  "podSignatureBody": "Ask the receiver to sign with a finger.",
+  "podSignatureClear": "Clear",
+  "podSignatureRequired": "A signature is required",
+  "podSubmit": "Finish the delivery",
+  "podSubmittedTitle": "Delivery recorded",
+  "podSubmittedBody": "The customer confirms and rates. Your payout lands in the wallet.",
+  "podOfflineQueued": "Saved on the phone. It sends itself when the signal returns.",
+  "podGeofenceWarning": "You are {meters} m from the drop-off. Move closer, or delivery will be refused.",
+  "@podGeofenceWarning": {
+    "placeholders": {
+      "meters": {
+        "type": "String"
+      }
+    }
+  },
+  "podGeofenceOk": "You are at the drop-off",
+  "podRetrySync": "Send now",
+  "walletTitle": "Wallet",
+  "walletBalance": "Available",
+  "walletPending": "On the way",
+  "walletCommissionOwed": "Commission you owe",
+  "walletEntries": "Recent movements",
+  "walletEmpty": "Nothing in the wallet yet",
+  "walletEmptyBody": "Your first completed load puts money here.",
+  "earningsToday": "Today",
+  "earningsWeek": "This week",
+  "earningsMonth": "This month",
+  "jobEarnings": "Per load",
+  "withdrawalInfo": "Payouts go to your wallet number every evening, Sunday to Thursday.",
+  "commissionCapWarning": "Your commission balance is high. Clear it to keep taking loads.",
+  "entryCommission": "Commission",
+  "entryPayout": "Payout",
+  "entryBonus": "Bonus",
+  "entryAdjustment": "Adjustment",
+  "errNetwork": "No connection. We saved what you did.",
+  "errTimeout": "The server took too long. Try again.",
+  "errUnauthorized": "Your session ended. Sign in again.",
+  "errForbidden": "Your account cannot do this.",
+  "errNotFound": "We could not find this.",
+  "errConflict": "Someone else moved this first. Pull to refresh.",
+  "errValidation": "Check the details and try again.",
+  "errServer": "MOVZI had a problem. Try again in a minute.",
+  "errUnknown": "Something unexpected happened.",
+  "errQuoteExpired": "This price expired. Get a fresh one.",
+  "errOfflineQueued": "No connection. Saved to send later.",
+  "errLocationDenied": "Turn on location for this to work.",
+  "errCameraDenied": "Camera permission is off. Enable it in settings.",
+  "reportProblemBody": "We open a case for this move and call you within the hour. The driver's proof stays on file.",
+  "reportProblemSent": "Case opened. Our team calls you within the hour.",
+  "podSignatureHint": "Receiver signs here with a finger",
+  "driverKycWaiting": "Your papers are with our team. You can still look around.",
+  "feedZoneLabel": "Working area",
+  "bidAmountHint": "e.g. 850",
+  "earningsEmpty": "No loads in this period",
+  "earningsEmptyBody": "Finish a load and its payout appears here.",
+  "walletPayout": "Payout to your wallet",
+  "activeJobNone": "Pick a load from the feed first",
+  "availabilityOn": "Availability is on",
+  "availabilityOff": "Availability is off",
+  "plateRequired": "Enter the plate number",
+  "vehicleRequired": "Choose your vehicle class"
+}
