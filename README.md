@@ -2,6 +2,17 @@
 
 **You Book. We Move.**
 
+## Live demo
+
+**https://movzi.onrender.com** — the seeded demo, nothing to install. Pick a role on the
+landing screen (shipper, driver or ops) and it signs you in with one tap.
+
+It runs with `MOVZI_DEV=1`, which is what returns the OTP code in the response instead of
+sending an SMS. That also means anyone with the link can sign in to the demo accounts and
+create jobs in the demo database; the data is the seed and there are no real SMS, maps or
+payments behind it. The host's free tier stops the instance when it is idle, so the first
+load after a quiet spell can take up to a minute.
+
 MOVZI is a light-freight marketplace for Egypt. A person or a business needs something moved —
 a fridge, an appliance, cartons of stock, a small commercial load — and an independent driver
 with a ربع نقل, a نص نقل or a جامبو takes the job. MOVZI arranges the job, prices it, tracks
