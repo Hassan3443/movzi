@@ -1,0 +1,55 @@
+import '../api/api_client.dart';
+import '../models/requests.dart';
+import '../models/user.dart';
+import '../models/json_utils.dart';
+
+/// A verified sign-in: the bearer token plus the user it belongs to.
+class AuthSession {
+  const AuthSession({required this.token, required this.user});
+
+  final String token;
+  final User user;
+}
+
+class AuthRepository {
+  AuthRepository(this._api);
+
+  final ApiClient _api;
+
+  Future<OtpRequestResult> requestOtp(String phone) async {
+    final Map<String, Object?> body = await _api.post(
+      '/auth/otp/request',
+      body: OtpRequestBody(phone: phone).toJson(),
+    );
+    return OtpRequestResult.fromJson(body);
+  }
+
+  Future<AuthSession> verifyOtp({
+    required String requestId,
+    required String code,
+    required UserRole role,
+    String? name,
+  }) async {
+    final Map<String, Object?> body = await _api.post(
+      '/auth/otp/verify',
+      body: OtpVerifyBody(
+        requestId: requestId,
+        code: code,
+        role: userRoleToWire(role),
+        name: name,
+      ).toJson(),
+    );
+    final Map<String, Object?> user = readMap(body['user']);
+    return AuthSession(
+      token: readString(body['token']),
+      user: User.fromJson(user),
+    );
+  }
+
+  Future<User> me() async {
+    final Map<String, Object?> body = await _api.get('/me');
+    // Some builds wrap the user; accept both.
+    final Map<String, Object?> user = body.containsKey('user') ? readMap(body['user']) : body;
+    return User.fromJson(user);
+  }
+}
