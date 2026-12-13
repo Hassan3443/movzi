@@ -1,0 +1,263 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../api/api_exception.dart';
+import '../models/job.dart';
+import '../models/paginated.dart';
+import '../models/rating.dart';
+import '../repositories/job_repository.dart';
+import 'providers.dart';
+
+class JobListState {
+  const JobListState({
+    this.jobs = const <Job>[],
+    this.loading = false,
+    this.loadingMore = false,
+    this.error,
+    this.nextCursor,
+    this.statusFilter,
+    this.loadedOnce = false,
+  });
+
+  final List<Job> jobs;
+  final bool loading;
+  final bool loadingMore;
+  final String? error;
+  final String? nextCursor;
+  final String? statusFilter;
+
+  /// Distinguishes "empty because there is nothing" from "empty because it
+  /// has not loaded yet", which is the difference between the empty state and
+  /// the loading state on every list screen.
+  final bool loadedOnce;
+
+  bool get isEmpty => loadedOnce && jobs.isEmpty && error == null;
+  bool get hasMore => nextCursor != null && nextCursor!.isNotEmpty;
+
+  /// Offered to this driver and not yet accepted.
+  List<Job> get offered =>
+      jobs.where((Job job) => job.status == JobStatus.requested).toList(growable: false);
+
+  /// Accepted and not finished: what the driver is actually working on.
+  List<Job> get active => jobs.where((Job job) => job.status.isActive).toList(growable: false);
+
+  List<Job> get history =>
+      jobs.where((Job job) => job.status.isTerminal).toList(growable: false);
+
+  JobListState copyWith({
+    List<Job>? jobs,
+    bool? loading,
+    bool? loadingMore,
+    String? error,
+    String? nextCursor,
+    String? statusFilter,
+    bool? loadedOnce,
+    bool clearError = false,
+    bool clearCursor = false,
+  }) {
+    return JobListState(
+      jobs: jobs ?? this.jobs,
+      loading: loading ?? this.loading,
+      loadingMore: loadingMore ?? this.loadingMore,
+      error: clearError ? null : (error ?? this.error),
+      nextCursor: clearCursor ? null : (nextCursor ?? this.nextCursor),
+      statusFilter: statusFilter ?? this.statusFilter,
+      loadedOnce: loadedOnce ?? this.loadedOnce,
+    );
+  }
+}
+
+/// One list controller serves both apps: the server already scopes the list
+/// by role, so the shipper provider and the driver provider differ only in
+/// which widget reads them.
+class JobListController extends StateNotifier<JobListState> {
+  JobListController(this._jobs) : super(const JobListState());
+
+  final JobRepository _jobs;
+
+  Future<void> refresh({String? status}) async {
+    state = state.copyWith(
+      loading: true,
+      clearError: true,
+      statusFilter: status,
+    );
+    try {
+      final Paginated<Job> page = await _jobs.listJobs(
+        status: status ?? state.statusFilter,
+        limit: 20,
+      );
+      state = JobListState(
+        jobs: page.items,
+        nextCursor: page.nextCursor,
+        statusFilter: status ?? state.statusFilter,
+        loadedOnce: true,
+      );
+    } on ApiException catch (error) {
+      state = state.copyWith(loading: false, error: error.message, loadedOnce: true);
+    } on Object catch (error) {
+      state = state.copyWith(loading: false, error: '$error', loadedOnce: true);
+    }
+  }
+
+  Future<void> loadMore() async {
+    if (!state.hasMore || state.loadingMore || state.loading) {
+      return;
+    }
+    state = state.copyWith(loadingMore: true);
+    try {
+      final Paginated<Job> page = await _jobs.listJobs(
+        status: state.statusFilter,
+        cursor: state.nextCursor,
+        limit: 20,
+      );
+      state = state.copyWith(
+        jobs: <Job>[...state.jobs, ...page.items],
+        nextCursor: page.nextCursor,
+        loadingMore: false,
+        clearCursor: page.nextCursor == null,
+      );
+    } on ApiException catch (error) {
+      state = state.copyWith(loadingMore: false, error: error.message);
+    }
+  }
+
+  /// Puts a freshly updated job at the top of the list without a round trip.
+  void replace(Job job) {
+    final List<Job> next = <Job>[
+      job,
+      ...state.jobs.where((Job existing) => existing.id != job.id),
+    ];
+    state = state.copyWith(jobs: next);
+  }
+
+  void remove(String jobId) {
+    state = state.copyWith(
+      jobs: state.jobs.where((Job job) => job.id != jobId).toList(growable: false),
+    );
+  }
+}
+
+final StateNotifierProvider<JobListController, JobListState> shipperJobsProvider =
+    StateNotifierProvider<JobListController, JobListState>(
+  (Ref ref) => JobListController(ref.watch(jobRepositoryProvider)),
+);
+
+final StateNotifierProvider<JobListController, JobListState> driverJobsProvider =
+    StateNotifierProvider<JobListController, JobListState>(
+  (Ref ref) => JobListController(ref.watch(jobRepositoryProvider)),
+);
+
+/// One job, with the actions the two apps are allowed to take on it. The
+/// server enforces the same rules; this class only surfaces the results.
+class JobDetailController extends StateNotifier<AsyncValue<Job>> {
+  JobDetailController({
+    required this.jobId,
+    required JobRepository jobs,
+  })  : _jobs = jobs,
+        super(const AsyncValue<Job>.loading()) {
+    refresh();
+  }
+
+  final String jobId;
+  final JobRepository _jobs;
+
+  /// The last failed action's message, so a screen can show the real reason
+  /// instead of a generic conflict.
+  String? lastError;
+
+  Future<void> refresh() async {
+    if (!state.hasValue) {
+      state = const AsyncValue<Job>.loading();
+    }
+    try {
+      final Job job = await _jobs.getJob(jobId);
+      state = AsyncValue<Job>.data(job);
+    } on ApiException catch (error, stack) {
+      // Keep the last good job on screen when there is one: a dropped refresh
+      // must not replace a live job with an error page mid-trip.
+      if (!state.hasValue) {
+        state = AsyncValue<Job>.error(error, stack);
+      }
+    }
+  }
+
+  Future<Job?> accept() => _mutate(() => _jobs.accept(jobId));
+  Future<Job?> bid(int amount) => _mutate(() => _jobs.bid(jobId, amount));
+  Future<Job?> advance(JobStatus to) => _mutate(() => _jobs.advance(jobId, to));
+  Future<Job?> cancel(String reason) => _mutate(() => _jobs.cancel(jobId, reason));
+
+  Future<bool> verifyOtp(String code) async {
+    try {
+      return await _jobs.verifyPodOtp(jobId, code);
+    } on ApiException {
+      return false;
+    }
+  }
+
+  Future<Job?> submitProof({
+    required List<String> photoPaths,
+    required List<int> signaturePng,
+    required double lat,
+    required double lng,
+  }) {
+    return _mutate(
+      () => _jobs.submitPod(
+        jobId: jobId,
+        photoPaths: photoPaths,
+        signaturePng: signaturePng,
+        lat: lat,
+        lng: lng,
+      ),
+    );
+  }
+
+  Future<JobRating?> rate({
+    required int stars,
+    required List<String> tags,
+    String? comment,
+  }) async {
+    try {
+      final JobRating rating =
+          await _jobs.rate(jobId, stars: stars, tags: tags, comment: comment);
+      final Job? current = state.valueOrNull;
+      if (current != null) {
+        state = AsyncValue<Job>.data(current.copyWith(rating: rating));
+      }
+      return rating;
+    } on ApiException catch (error, stack) {
+      state = AsyncValue<Job>.error(error, stack);
+      return null;
+    }
+  }
+
+  Future<Job?> _mutate(Future<Job> Function() action) async {
+    lastError = null;
+    try {
+      final Job job = await action();
+      state = AsyncValue<Job>.data(job);
+      return job;
+    } on ApiException catch (error, stack) {
+      lastError = error.message;
+      // A failed action must not replace a job that is on screen: the driver
+      // needs the address and the phone number even when the tap failed.
+      if (!state.hasValue) {
+        state = AsyncValue<Job>.error(error, stack);
+      }
+      return null;
+    }
+  }
+}
+
+final jobDetailProvider =
+    StateNotifierProvider.autoDispose.family<JobDetailController, AsyncValue<Job>, String>(
+  (Ref ref, String jobId) => JobDetailController(
+    jobId: jobId,
+    jobs: ref.watch(jobRepositoryProvider),
+  ),
+);
+
+/// The driver's track for a job, read by the shipper's map. Invalidated on a
+/// timer by the tracking screen while it is on screen.
+final jobTrackProvider =
+    FutureProvider.autoDispose.family<List<JobLocation>, String>(
+  (Ref ref, String jobId) => ref.watch(jobRepositoryProvider).track(jobId),
+);
