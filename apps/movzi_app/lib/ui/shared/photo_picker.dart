@@ -1,0 +1,194 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_spacing.dart';
+
+/// Camera and gallery capture, in one place.
+///
+/// Photos are downscaled to 1600 px and JPEG-encoded at quality 80 before they
+/// ever touch the network: a cheap Android phone produces 4 MB frames, and a
+/// driver uploading four of them on a 3G connection would time out.
+class PhotoPicker {
+  const PhotoPicker();
+
+  static const int _maxWidth = 1600;
+  static const int _quality = 80;
+
+  Future<String?> pickFromCamera() => _pick(ImageSource.camera);
+
+  Future<String?> pickFromGallery() => _pick(ImageSource.gallery);
+
+  Future<String?> _pick(ImageSource source) async {
+    try {
+      final ImagePicker picker = ImagePicker();
+      final XFile? file = await picker.pickImage(
+        source: source,
+        maxWidth: _maxWidth.toDouble(),
+        imageQuality: _quality,
+      );
+      return file?.path;
+    } on Object {
+      // A denied permission or a cancelled picker both land here; the caller
+      // treats null as "nothing was captured" and keeps the screen usable.
+      return null;
+    }
+  }
+}
+
+/// One captured photo, tappable to remove. Used for load photos, KYC papers
+/// and the proof of delivery, so all three look and behave the same.
+class PhotoTile extends StatelessWidget {
+  const PhotoTile({
+    required this.path,
+    this.onRemove,
+    this.size = 88,
+    this.label,
+    this.onTap,
+    super.key,
+  });
+
+  final String path;
+  final VoidCallback? onRemove;
+  final double size;
+  final String? label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Stack(
+        children: <Widget>[
+          Positioned.fill(
+            child: Material(
+              color: AppColors.greenTint,
+              borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: onTap,
+                child: Image.file(
+                  File(path),
+                  fit: BoxFit.cover,
+                  errorBuilder: (BuildContext context, Object error, StackTrace? stack) {
+                    return const Center(
+                      child: Icon(Icons.broken_image_rounded, color: AppColors.inkMuted),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+          if (label != null)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: Container(
+                color: const Color(0xD90B3D2E),
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                child: Text(
+                  label!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: AppColors.onDark,
+                        fontSize: 10,
+                      ),
+                ),
+              ),
+            ),
+          if (onRemove != null)
+            Positioned(
+              top: 2,
+              right: 2,
+              child: Material(
+                color: AppColors.danger,
+                shape: const CircleBorder(),
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: onRemove,
+                  child: const Padding(
+                    padding: EdgeInsets.all(4),
+                    child: Icon(Icons.close, size: 14, color: Colors.white),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The dashed "add a photo" slot next to the captured tiles.
+class AddPhotoTile extends StatelessWidget {
+  const AddPhotoTile({
+    required this.onTap,
+    required this.label,
+    this.size = 88,
+    this.icon = Icons.photo_camera_rounded,
+    this.filled = false,
+    super.key,
+  });
+
+  final VoidCallback onTap;
+  final String label;
+  final double size;
+  final IconData icon;
+
+  /// True once the slot has a photo: the tile then reads "retake".
+  final bool filled;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Material(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+              border: Border.all(
+                color: filled ? AppColors.success : AppColors.divider,
+                width: filled ? 2 : 1.4,
+              ),
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: <Widget>[
+                Icon(
+                  filled ? Icons.check_circle_rounded : icon,
+                  color: filled ? AppColors.success : AppColors.deepGreen,
+                  size: 26,
+                ),
+                const SizedBox(height: 4),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: AppColors.inkMuted,
+                          fontSize: 10,
+                        ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
