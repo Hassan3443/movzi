@@ -1,0 +1,372 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/config/vehicle_classes.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../data/models/driver_profile.dart';
+import '../../../data/state/driver_controller.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../shared/photo_picker.dart';
+import '../../shared/primary_action_button.dart';
+import '../../shared/section_card.dart';
+
+/// Driver onboarding: five papers, a vehicle class and a plate.
+///
+/// The screen is also the status screen. Before submission it is a form;
+/// while the review is open it is a waiting room with no controls to press;
+/// if the papers were rejected it is the form again with the reason.
+class KycScreen extends ConsumerStatefulWidget {
+  const KycScreen({required this.profile, super.key});
+
+  final DriverProfile profile;
+
+  @override
+  ConsumerState<KycScreen> createState() => _KycScreenState();
+}
+
+class _KycScreenState extends ConsumerState<KycScreen> {
+  String? _idFront;
+  String? _idBack;
+  String? _licence;
+  String? _registration;
+  String? _vehiclePhoto;
+  String _vehicleCode = 'V1';
+  final TextEditingController _plate = TextEditingController();
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _vehicleCode = widget.profile.vehicleCode ?? 'V1';
+    _plate.text = widget.profile.plate ?? '';
+  }
+
+  @override
+  void dispose() {
+    _plate.dispose();
+    super.dispose();
+  }
+
+  Future<void> _capture(void Function(String path) assign) async {
+    final String? path = await const PhotoPicker().pickFromCamera();
+    if (path == null) {
+      return;
+    }
+    setState(() => assign(path));
+  }
+
+  bool get _complete =>
+      _idFront != null &&
+      _idBack != null &&
+      _licence != null &&
+      _registration != null &&
+      _vehiclePhoto != null &&
+      _plate.text.trim().isNotEmpty;
+
+  Future<void> _submit() async {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    if (!_complete) {
+      setState(() => _error = l10n.kycAllRequired);
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final bool ok = await ref.read(driverProfileProvider.notifier).submitKyc(
+          idFrontPath: _idFront!,
+          idBackPath: _idBack!,
+          licencePath: _licence!,
+          registrationPath: _registration!,
+          vehiclePhotoPath: _vehiclePhoto!,
+          vehicleCode: _vehicleCode,
+          plate: _plate.text.trim(),
+        );
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _busy = false;
+      if (!ok) {
+        _error = AppLocalizations.of(context).errServer;
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final ThemeData theme = Theme.of(context);
+    final DriverProfile profile = widget.profile;
+
+    if (profile.kycStatus == KycStatus.submitted) {
+      return _StatusScaffold(
+        icon: Icons.hourglass_top_rounded,
+        tint: AppColors.warningTint,
+        color: AppColors.warning,
+        title: l10n.kycPendingTitle,
+        body: l10n.kycPendingBody,
+        footnote: l10n.driverKycWaiting,
+      );
+    }
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(l10n.kycTitle),
+        actions: <Widget>[
+          IconButton(
+            onPressed: () => ref.read(driverProfileProvider.notifier).load(),
+            icon: const Icon(Icons.refresh_rounded),
+            tooltip: l10n.retry,
+          ),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.driverScreen,
+          AppSpacing.md,
+          AppSpacing.driverScreen,
+          AppSpacing.xxl,
+        ),
+        children: <Widget>[
+          Text(l10n.onboardingTitle, style: theme.textTheme.headlineSmall),
+          const SizedBox(height: 4),
+          Text(l10n.onboardingSubtitle, style: theme.textTheme.bodyMedium),
+          const SizedBox(height: AppSpacing.lg),
+          if (profile.kycStatus == KycStatus.rejected) ...<Widget>[
+            Container(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              margin: const EdgeInsets.only(bottom: AppSpacing.md),
+              decoration: BoxDecoration(
+                color: AppColors.dangerTint,
+                borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    l10n.kycRejectedTitle,
+                    style: theme.textTheme.titleSmall?.copyWith(color: AppColors.danger),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    profile.rejectionReason ?? l10n.kycRejectedBody,
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+          ],
+          Text(l10n.kycSubtitle, style: theme.textTheme.bodySmall),
+          const SizedBox(height: AppSpacing.md),
+          SectionCard(
+            title: l10n.kycIdFront,
+            child: _PaperRow(
+              label: l10n.kycIdFront,
+              path: _idFront,
+              onTap: () => _capture((String path) => _idFront = path),
+              hint: l10n.kycPhotoHint,
+              retake: l10n.kycRetake,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          SectionCard(
+            title: l10n.kycIdBack,
+            child: _PaperRow(
+              label: l10n.kycIdBack,
+              path: _idBack,
+              onTap: () => _capture((String path) => _idBack = path),
+              hint: l10n.kycPhotoHint,
+              retake: l10n.kycRetake,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          SectionCard(
+            title: l10n.kycLicence,
+            child: _PaperRow(
+              label: l10n.kycLicence,
+              path: _licence,
+              onTap: () => _capture((String path) => _licence = path),
+              hint: l10n.kycPhotoHint,
+              retake: l10n.kycRetake,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          SectionCard(
+            title: l10n.kycVehicleRegistration,
+            child: _PaperRow(
+              label: l10n.kycVehicleRegistration,
+              path: _registration,
+              onTap: () => _capture((String path) => _registration = path),
+              hint: l10n.kycPhotoHint,
+              retake: l10n.kycRetake,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          SectionCard(
+            title: l10n.kycVehiclePhoto,
+            child: _PaperRow(
+              label: l10n.kycVehiclePhoto,
+              path: _vehiclePhoto,
+              onTap: () => _capture((String path) => _vehiclePhoto = path),
+              hint: l10n.kycPhotoHint,
+              retake: l10n.kycRetake,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          SectionCard(
+            title: l10n.kycVehicleClass,
+            child: Column(
+              children: <Widget>[
+                for (final VehicleClassInfo info in VehicleCatalog.all)
+                  RadioListTile<String>(
+                    value: info.code,
+                    groupValue: _vehicleCode,
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(
+                      info.name(arabic: l10n.isArabic),
+                      style: theme.textTheme.titleMedium,
+                    ),
+                    subtitle: Text(
+                      '${info.payloadKg} kg · ${info.volumeM3} m³',
+                      style: theme.textTheme.bodySmall,
+                    ),
+                    onChanged: (String? value) {
+                      if (value != null) {
+                        setState(() => _vehicleCode = value);
+                      }
+                    },
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          SectionCard(
+            title: l10n.kycPlate,
+            child: TextField(
+              controller: _plate,
+              textDirection: TextDirection.rtl,
+              style: theme.textTheme.titleLarge,
+              decoration: InputDecoration(
+                hintText: l10n.plateHint,
+                labelText: l10n.kycPlate,
+              ),
+              onChanged: (_) => setState(() {}),
+            ),
+          ),
+          if (_error != null) ...<Widget>[
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              _error!,
+              style: theme.textTheme.bodySmall?.copyWith(color: AppColors.danger),
+            ),
+          ],
+          const SizedBox(height: AppSpacing.lg),
+          PrimaryActionButton(
+            label: l10n.kycSubmit,
+            icon: Icons.upload_rounded,
+            busy: _busy,
+            onPressed: _busy ? null : _submit,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PaperRow extends StatelessWidget {
+  const _PaperRow({
+    required this.label,
+    required this.path,
+    required this.onTap,
+    required this.hint,
+    required this.retake,
+  });
+
+  final String label;
+  final String? path;
+  final VoidCallback onTap;
+  final String hint;
+  final String retake;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: <Widget>[
+        if (path == null)
+          AddPhotoTile(label: hint, onTap: onTap)
+        else
+          PhotoTile(path: path!, onTap: onTap),
+        const SizedBox(width: AppSpacing.md),
+        Expanded(
+          child: Text(
+            path == null ? hint : retake,
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
+        ),
+        IconButton(
+          onPressed: onTap,
+          icon: const Icon(Icons.photo_camera_rounded),
+          tooltip: hint,
+        ),
+      ],
+    );
+  }
+}
+
+class _StatusScaffold extends StatelessWidget {
+  const _StatusScaffold({
+    required this.icon,
+    required this.tint,
+    required this.color,
+    required this.title,
+    required this.body,
+    this.footnote,
+  });
+
+  final IconData icon;
+  final Color tint;
+  final Color color;
+  final String title;
+  final String body;
+  final String? footnote;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Container(
+                  width: 84,
+                  height: 84,
+                  decoration: BoxDecoration(color: tint, shape: BoxShape.circle),
+                  child: Icon(icon, size: 42, color: color),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                Text(title, style: theme.textTheme.headlineSmall, textAlign: TextAlign.center),
+                const SizedBox(height: AppSpacing.xs),
+                Text(body, style: theme.textTheme.bodyLarge, textAlign: TextAlign.center),
+                if (footnote != null) ...<Widget>[
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    footnote!,
+                    style: theme.textTheme.bodySmall,
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
