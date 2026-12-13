@@ -1,0 +1,355 @@
+import type { FastifyInstance } from 'fastify';
+import { z } from 'zod';
+import type { DB } from '../db/index.js';
+import { config } from '../config.js';
+import { badRequest, conflict, notFound } from '../lib/errors.js';
+import { nowIso, startOfCairoDay } from '../lib/time.js';
+import { parse } from '../lib/validate.js';
+import { encodeCursor, keyset, parsePaging } from '../lib/http.js';
+import { makeAuth } from '../lib/auth.js';
+import { applyTransition, loadJob, recordEvent, serializeJob, type JobRow } from '../domain/jobs.js';
+import { isJobState, type JobState } from '../domain/stateMachine.js';
+import { ledgerTotals } from '../domain/ledger.js';
+
+const RejectBody = z.object({ reason: z.string().min(3).max(300) });
+const AssignBody = z.object({ driverId: z.string().min(1) });
+const ResolveBody = z.object({
+  outcome: z.enum(['upheld_shipper', 'upheld_driver', 'split', 'no_action']),
+  note: z.string().min(3).max(600),
+});
+
+const OPS_ACTIVE = [
+  'requested',
+  'assigned',
+  'en_route_pickup',
+  'at_pickup',
+  'loaded',
+  'in_transit',
+  'at_dropoff',
+];
+
+export function registerOpsRoutes(app: FastifyInstance, db: DB, auth: ReturnType<typeof makeAuth>) {
+  app.get('/ops/kyc', { preHandler: [auth.requireRole('ops', 'admin')] }, async (req) => {
+    const q = req.query as Record<string, unknown>;
+    const status = typeof q.status === 'string' && q.status ? q.status : 'submitted';
+    if (!['submitted', 'approved', 'rejected', 'all'].includes(status)) {
+      throw badRequest('status: one of submitted, approved, rejected, all');
+    }
+    const { limit, cursor } = parsePaging(q);
+    const page = keyset(cursor);
+    const filter = status === 'all' ? '' : ' AND k.status = ?';
+    const params: unknown[] = status === 'all' ? [] : [status];
+    const rows = db
+      .prepare(
+        `SELECT k.*, u.name, u.phone, d.kyc_status, d.rating_sum, d.rating_count, d.fleet_id, f.name AS fleet_name
+         FROM kyc_submissions k
+         JOIN users u ON u.id = k.driver_id
+         LEFT JOIN drivers d ON d.user_id = k.driver_id
+         LEFT JOIN fleets f ON f.id = d.fleet_id
+         WHERE 1 = 1${filter}${page.sql}
+         ORDER BY k.submitted_at DESC, k.id DESC LIMIT ?`,
+      )
+      .all(...params, ...page.params, limit + 1) as any[];
+    const pageRows = rows.slice(0, limit);
+
+    return {
+      queue: pageRows.map((r) => ({
+        submissionId: r.id,
+        driverId: r.driver_id,
+        name: r.name,
+        phone: r.phone,
+        vehicleCode: r.vehicle_code,
+        plate: r.plate,
+        status: r.status,
+        reason: r.reason,
+        submittedAt: r.submitted_at,
+        reviewedAt: r.reviewed_at,
+        fleetName: r.fleet_name,
+        rating: r.rating_count ? Math.round((r.rating_sum / r.rating_count) * 10) / 10 : null,
+        documents: {
+          idFront: r.id_front,
+          idBack: r.id_back,
+          licence: r.licence,
+          vehicleRegistration: r.vehicle_registration,
+          vehiclePhoto: r.vehicle_photo,
+        },
+      })),
+      nextCursor:
+        rows.length > limit
+          ? encodeCursor(pageRows[pageRows.length - 1].submitted_at, pageRows[pageRows.length - 1].id)
+          : null,
+    };
+  });
+
+  app.post('/ops/kyc/:driverId/approve', { preHandler: [auth.requireRole('ops', 'admin')] }, async (req) => {
+    const { driverId } = req.params as { driverId: string };
+    const submission = db
+      .prepare("SELECT * FROM kyc_submissions WHERE driver_id = ? ORDER BY submitted_at DESC LIMIT 1")
+      .get(driverId) as { id: string; status: string } | undefined;
+    if (!submission) throw notFound('No KYC submission for this driver');
+    if (submission.status === 'approved') throw conflict('This submission is already approved');
+    const at = nowIso();
+    const tx = db.transaction(() => {
+      db.prepare(
+        "UPDATE kyc_submissions SET status = 'approved', reviewed_at = ?, reviewed_by = ?, reason = NULL WHERE id = ?",
+      ).run(at, req.user!.id, submission.id);
+      db.prepare("UPDATE drivers SET kyc_status = 'approved', kyc_reason = NULL WHERE user_id = ?").run(driverId);
+    });
+    tx();
+    return { driverId, kycStatus: 'approved', submissionId: submission.id, reviewedAt: at };
+  });
+
+  app.post('/ops/kyc/:driverId/reject', { preHandler: [auth.requireRole('ops', 'admin')] }, async (req) => {
+    const { driverId } = req.params as { driverId: string };
+    const body = parse(RejectBody, req.body);
+    const submission = db
+      .prepare("SELECT * FROM kyc_submissions WHERE driver_id = ? ORDER BY submitted_at DESC LIMIT 1")
+      .get(driverId) as { id: string; status: string } | undefined;
+    if (!submission) throw notFound('No KYC submission for this driver');
+    const at = nowIso();
+    const tx = db.transaction(() => {
+      db.prepare(
+        "UPDATE kyc_submissions SET status = 'rejected', reason = ?, reviewed_at = ?, reviewed_by = ? WHERE id = ?",
+      ).run(body.reason, at, req.user!.id, submission.id);
+      db.prepare("UPDATE drivers SET kyc_status = 'rejected', kyc_reason = ?, available = 0 WHERE user_id = ?").run(
+        body.reason,
+        driverId,
+      );
+    });
+    tx();
+    return { driverId, kycStatus: 'rejected', reason: body.reason, submissionId: submission.id, reviewedAt: at };
+  });
+
+  app.get('/ops/jobs', { preHandler: [auth.requireRole('ops', 'admin')] }, async (req) => {
+    const q = req.query as Record<string, unknown>;
+    const { limit, cursor } = parsePaging(q);
+    const where: string[] = [];
+    const params: unknown[] = [];
+    if (typeof q.status === 'string' && q.status) {
+      const statuses = q.status.split(',').map((s) => s.trim()).filter(Boolean);
+      for (const s of statuses) if (!isJobState(s)) throw badRequest(`status: unknown state "${s}"`);
+      where.push(`status IN (${statuses.map(() => '?').join(',')})`);
+      params.push(...statuses);
+    }
+    const page = keyset(cursor);
+    const rows = db
+      .prepare(
+        `SELECT * FROM jobs WHERE ${where.length ? where.join(' AND ') : '1 = 1'}${page.sql}
+         ORDER BY created_at DESC, id DESC LIMIT ?`,
+      )
+      .all(...params, ...page.params, limit + 1) as JobRow[];
+    const pageRows = rows.slice(0, limit);
+    return {
+      jobs: pageRows.map((j) => serializeJob(db, j, req.user!)),
+      nextCursor:
+        rows.length > limit
+          ? encodeCursor(pageRows[pageRows.length - 1].created_at, pageRows[pageRows.length - 1].id)
+          : null,
+    };
+  });
+
+  app.post('/ops/jobs/:id/assign', { preHandler: [auth.requireRole('ops', 'admin')] }, async (req) => {
+    const { id } = req.params as { id: string };
+    const body = parse(AssignBody, req.body);
+    const job = loadJob(db, id);
+    if (!job) throw notFound('Job not found');
+    const driver = db
+      .prepare(
+        `SELECT u.id, u.name, d.kyc_status, d.vehicle_code, d.available FROM users u
+         JOIN drivers d ON d.user_id = u.id WHERE u.id = ?`,
+      )
+      .get(body.driverId) as
+      | { id: string; name: string; kyc_status: string; vehicle_code: string | null; available: number }
+      | undefined;
+    if (!driver) throw notFound('Driver not found');
+    if (driver.kyc_status !== 'approved') {
+      throw conflict(`Driver ${driver.name} is ${driver.kyc_status.replace('_', ' ')} and cannot be dispatched`);
+    }
+    if (driver.vehicle_code !== job.vehicle_code) {
+      throw conflict(
+        `Job needs ${job.vehicle_code}; driver ${driver.name} runs ${driver.vehicle_code ?? 'no registered class'}`,
+      );
+    }
+    const updated = applyTransition(db, job, 'assigned', req.user!.role as 'ops' | 'admin', {
+      actorId: req.user!.id,
+      type: 'dispatched',
+      payload: { driverId: body.driverId, previousDriverId: job.driver_id },
+    });
+    db.prepare('UPDATE jobs SET driver_id = ?, assigned_at = ? WHERE id = ?').run(
+      body.driverId,
+      nowIso(),
+      job.id,
+    );
+    return serializeJob(db, loadJob(db, updated.id)!, req.user!, { events: true, otp: true });
+  });
+
+  app.get('/ops/ledger', { preHandler: [auth.requireRole('ops', 'admin')] }, async (req) => {
+    const q = req.query as Record<string, unknown>;
+    const { limit, cursor } = parsePaging(q);
+    const page = keyset(cursor);
+    const rows = db
+      .prepare(
+        `SELECT l.*, u.name AS driver_name, j.payment_method
+         FROM ledger_entries l JOIN users u ON u.id = l.driver_id
+         LEFT JOIN jobs j ON j.id = l.job_id
+         WHERE 1 = 1${page.sql} ORDER BY l.created_at DESC, l.id DESC LIMIT ?`,
+      )
+      .all(...page.params, limit + 1) as any[];
+    const pageRows = rows.slice(0, limit);
+    return {
+      entries: pageRows.map((r) => ({
+        id: r.id,
+        jobId: r.job_id,
+        driverId: r.driver_id,
+        driverName: r.driver_name,
+        kind: r.kind,
+        amount: r.amount,
+        channel: r.channel,
+        status: r.status,
+        note: r.note,
+        createdAt: r.created_at,
+        settledAt: r.settled_at,
+      })),
+      totals: ledgerTotals(db),
+      nextCursor:
+        rows.length > limit
+          ? encodeCursor(pageRows[pageRows.length - 1].created_at, pageRows[pageRows.length - 1].id)
+          : null,
+    };
+  });
+
+  app.get('/ops/disputes', { preHandler: [auth.requireRole('ops', 'admin')] }, async (req) => {
+    const q = req.query as Record<string, unknown>;
+    const { limit, cursor } = parsePaging(q);
+    const page = keyset(cursor, 'j');
+    const rows = db
+      .prepare(
+        `SELECT j.*, r.stars, r.comment, su.name AS shipper_name, du.name AS driver_name
+         FROM jobs j
+         LEFT JOIN ratings r ON r.job_id = j.id
+         LEFT JOIN users su ON su.id = j.shipper_id
+         LEFT JOIN users du ON du.id = j.driver_id
+         WHERE (j.dispute_flagged = 1 OR j.status = 'disputed')${page.sql}
+         ORDER BY j.created_at DESC, j.id DESC LIMIT ?`,
+      )
+      .all(...page.params, limit + 1) as any[];
+    const pageRows = rows.slice(0, limit);
+    return {
+      disputes: pageRows.map((r) => ({
+        jobId: r.id,
+        status: r.status,
+        reason: r.dispute_reason,
+        stars: r.stars ?? null,
+        comment: r.comment ?? null,
+        shipper: r.shipper_name,
+        driver: r.driver_name,
+        amount: r.price_total,
+        outcome: r.dispute_outcome,
+        note: r.dispute_note,
+        resolvedAt: r.resolved_at,
+        open: r.resolved_at === null,
+        createdAt: r.created_at,
+      })),
+      nextCursor:
+        rows.length > limit
+          ? encodeCursor(pageRows[pageRows.length - 1].created_at, pageRows[pageRows.length - 1].id)
+          : null,
+    };
+  });
+
+  app.post('/ops/jobs/:id/resolve', { preHandler: [auth.requireRole('ops', 'admin')] }, async (req) => {
+    const { id } = req.params as { id: string };
+    const body = parse(ResolveBody, req.body);
+    let job = loadJob(db, id);
+    if (!job) throw notFound('Job not found');
+    if (!job.dispute_flagged && job.status !== 'disputed') {
+      throw conflict('This job has no dispute to resolve');
+    }
+    const at = nowIso();
+    if (job.status === 'disputed') {
+      job = applyTransition(db, job, 'completed', req.user!.role as 'ops' | 'admin', {
+        actorId: req.user!.id,
+        type: 'dispute_resolved',
+        payload: { outcome: body.outcome, note: body.note },
+        at,
+      });
+    }
+    db.prepare(
+      'UPDATE jobs SET dispute_outcome = ?, dispute_note = ?, resolved_at = ?, resolved_by = ? WHERE id = ?',
+    ).run(body.outcome, body.note, at, req.user!.id, id);
+    recordEvent(db, {
+      jobId: id,
+      type: 'dispute_resolved',
+      actorId: req.user!.id,
+      actorRole: req.user!.role,
+      payload: { outcome: body.outcome, note: body.note },
+      at,
+    });
+    return serializeJob(db, loadJob(db, id)!, req.user!, { events: true, otp: true });
+  });
+
+  app.get('/ops/stats', { preHandler: [auth.requireRole('ops', 'admin')] }, async () => {
+    const dayStart = startOfCairoDay().toISOString();
+    const windowStart = new Date(Date.now() - 30 * 86_400_000).toISOString();
+
+    const today = db.prepare('SELECT count(*) AS n FROM jobs WHERE created_at >= ?').get(dayStart) as { n: number };
+    const completed = db
+      .prepare(
+        `SELECT count(*) AS jobs, COALESCE(SUM(price_total), 0) AS gmv, COALESCE(SUM(commission), 0) AS commission,
+                COALESCE(SUM(driver_payout), 0) AS payout,
+                COALESCE(SUM(CASE WHEN on_time = 1 THEN 1 ELSE 0 END), 0) AS on_time
+         FROM jobs WHERE status IN ('completed','disputed') AND completed_at >= ?`,
+      )
+      .get(windowStart) as { jobs: number; gmv: number; commission: number; payout: number; on_time: number };
+    const requested = db
+      .prepare(
+        `SELECT count(*) AS jobs, COALESCE(SUM(CASE WHEN driver_id IS NOT NULL THEN 1 ELSE 0 END), 0) AS filled
+         FROM jobs WHERE status NOT IN ('draft','quoted') AND created_at >= ?`,
+      )
+      .get(windowStart) as { jobs: number; filled: number };
+    const inFlight = db
+      .prepare(`SELECT count(*) AS n FROM jobs WHERE status IN (${OPS_ACTIVE.map(() => '?').join(',')})`)
+      .get(...OPS_ACTIVE) as { n: number };
+    const activeDrivers = db
+      .prepare("SELECT count(*) AS n FROM drivers WHERE kyc_status = 'approved' AND available = 1")
+      .get() as { n: number };
+    const totalDrivers = db.prepare('SELECT count(*) AS n FROM drivers').get() as { n: number };
+    const pendingKyc = db
+      .prepare("SELECT count(*) AS n FROM kyc_submissions WHERE status = 'submitted'")
+      .get() as { n: number };
+    const openDisputes = db
+      .prepare('SELECT count(*) AS n FROM jobs WHERE (dispute_flagged = 1 OR status = ?) AND resolved_at IS NULL')
+      .get('disputed') as { n: number };
+    const ratings = db.prepare('SELECT COALESCE(AVG(stars), 0) AS avg, count(*) AS n FROM ratings').get() as {
+      avg: number;
+      n: number;
+    };
+    const allJobs = db.prepare('SELECT count(*) AS n FROM jobs').get() as { n: number };
+    const ledger = ledgerTotals(db);
+
+    const round = (n: number) => Math.round(n * 1000) / 1000;
+    return {
+      currency: config.currency,
+      jobsToday: today.n,
+      gmv: completed.gmv,
+      takeRate: completed.gmv ? round(completed.commission / completed.gmv) : 0,
+      takeRatePct: completed.gmv ? round((completed.commission / completed.gmv) * 100) : 0,
+      fillRate: requested.jobs ? round(requested.filled / requested.jobs) : 0,
+      fillRatePct: requested.jobs ? round((requested.filled / requested.jobs) * 100) : 0,
+      onTimePct: completed.jobs ? round((completed.on_time / completed.jobs) * 100) : 0,
+      activeDrivers: activeDrivers.n,
+      totalDrivers: totalDrivers.n,
+      pendingKyc: pendingKyc.n,
+      openDisputes: openDisputes.n,
+      jobsInFlight: inFlight.n,
+      jobsTotal: allJobs.n,
+      completedJobs: completed.jobs,
+      commission: completed.commission,
+      driverPayout: completed.payout,
+      avgRating: round(ratings.avg),
+      ratingsCount: ratings.n,
+      ledger,
+      window: { from: windowStart, to: nowIso(), timezone: config.timezone },
+    };
+  });
+                                                          }
