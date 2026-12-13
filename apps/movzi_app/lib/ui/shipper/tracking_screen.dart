@@ -1,0 +1,462 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../core/formatting/cairo_date.dart';
+import '../../core/formatting/money_format.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_spacing.dart';
+import '../../data/models/job.dart';
+import '../../data/models/zone.dart';
+import '../../data/state/jobs_controller.dart';
+import '../../data/state/zones_controller.dart';
+import '../../l10n/app_localizations.dart';
+import '../shared/async_state_view.dart';
+import '../shared/job_status_labels.dart';
+import '../shared/primary_action_button.dart';
+import '../shared/section_card.dart';
+import '../shared/status_timeline.dart';
+import '../shared/tracking_map.dart';
+import 'delivery_confirmation_screen.dart';
+
+/// The shipper's live view of one move: where the van is, what state the job
+/// is in, the code the receiver will give at the door, and the way out if
+/// something goes wrong.
+class TrackingScreen extends ConsumerStatefulWidget {
+  const TrackingScreen({required this.jobId, super.key});
+
+  final String jobId;
+
+  @override
+  ConsumerState<TrackingScreen> createState() => _TrackingScreenState();
+}
+
+class _TrackingScreenState extends ConsumerState<TrackingScreen> {
+  Timer? _poll;
+
+  @override
+  void initState() {
+    super.initState();
+    // One refresh every twenty seconds while this screen is open. The driver
+    // pings more often than that; the shipper does not need every point, and
+    // a tighter poll would drain the customer's battery for no gain.
+    _poll = Timer.periodic(const Duration(seconds: 20), (_) {
+      if (!mounted) {
+        return;
+      }
+      ref.read(jobDetailProvider(widget.jobId).notifier).refresh();
+      ref.invalidate(jobTrackProvider(widget.jobId));
+    });
+  }
+
+  @override
+  void dispose() {
+    _poll?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _call(String phone) async {
+    final Uri uri = Uri(scheme: 'tel', path: phone);
+    final bool launched = await launchUrl(uri);
+    if (!launched && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocalizations.of(context).errUnknown)),
+      );
+    }
+  }
+
+  Future<void> _cancel(Job job) async {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final TextEditingController reason = TextEditingController();
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext context) => AlertDialog(
+        title: Text(l10n.cancelJobTitle),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Text(l10n.cancelJobBody),
+            const SizedBox(height: AppSpacing.md),
+            TextField(
+              controller: reason,
+              decoration: InputDecoration(labelText: l10n.cancelReasonLabel),
+            ),
+          ],
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.keepJob),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.cancelConfirm),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) {
+      reason.dispose();
+      return;
+    }
+    final Job? updated = await ref
+        .read(jobDetailProvider(widget.jobId).notifier)
+        .cancel(reason.text.trim().isEmpty ? l10n.cancelJob : reason.text.trim());
+    reason.dispose();
+    if (updated != null) {
+      ref.read(shipperJobsProvider.notifier).replace(updated);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final ThemeData theme = Theme.of(context);
+    final AsyncValue<Job> jobAsync = ref.watch(jobDetailProvider(widget.jobId));
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(l10n.trackingTitle),
+        actions: <Widget>[
+          IconButton(
+            onPressed: () {
+              ref.read(jobDetailProvider(widget.jobId).notifier).refresh();
+              ref.invalidate(jobTrackProvider(widget.jobId));
+            },
+            icon: const Icon(Icons.refresh_rounded),
+            tooltip: l10n.retry,
+          ),
+        ],
+      ),
+      body: AsyncStateView<Job>(
+        value: jobAsync,
+        onRetry: () => ref.read(jobDetailProvider(widget.jobId).notifier).refresh(),
+        builder: (BuildContext context, Job job) {
+          final AsyncValue<List<JobLocation>> track =
+              ref.watch(jobTrackProvider(widget.jobId));
+          final AsyncValue<List<Zone>> zones = ref.watch(zonesProvider);
+          final List<JobLocation> points = track.valueOrNull ?? const <JobLocation>[];
+
+          return RefreshIndicator(
+            color: AppColors.deepGreen,
+            onRefresh: () async {
+              await ref.read(jobDetailProvider(widget.jobId).notifier).refresh();
+              ref.invalidate(jobTrackProvider(widget.jobId));
+            },
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.screen,
+                AppSpacing.md,
+                AppSpacing.screen,
+                AppSpacing.xxl,
+              ),
+              children: <Widget>[
+                _StatusHeader(job: job),
+                const SizedBox(height: AppSpacing.md),
+                if (job.status == JobStatus.requested) ...<Widget>[
+                  SectionCard(
+                    child: Row(
+                      children: <Widget>[
+                        const SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(strokeWidth: 2.4),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Text(l10n.awaitingDriver, style: theme.textTheme.titleSmall),
+                              Text(l10n.awaitingDriverBody, style: theme.textTheme.bodySmall),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                ],
+                if (job.hasDriver) ...<Widget>[
+                  _DriverCard(job: job, onCall: () => _call(job.driverPhone ?? '')),
+                  const SizedBox(height: AppSpacing.md),
+                ],
+                if (job.otpCode != null && !job.status.isTerminal) ...<Widget>[
+                  _OtpCard(code: job.otpCode!),
+                  const SizedBox(height: AppSpacing.md),
+                ],
+                if (job.status.isActive || points.isNotEmpty) ...<Widget>[
+                  SectionCard(
+                    title: l10n.viewTracking,
+                    child: points.isEmpty
+                        ? Text(l10n.noTrackYet, style: theme.textTheme.bodySmall)
+                        : TrackingMap(
+                            track: points,
+                            pickup: _zonePoint(zones.valueOrNull, job.pickupZoneId),
+                            dropoff: _zonePoint(zones.valueOrNull, job.dropoffZoneId),
+                            driverPosition: points.isEmpty
+                                ? null
+                                : LatLng(points.last.lat, points.last.lng),
+                          ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                ],
+                SectionCard(
+                  title: l10n.statusTimeline,
+                  child: JobStatusTimeline(
+                    status: job.status,
+                    events: job.events,
+                    arabic: l10n.isArabic,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                SectionCard(
+                  title: l10n.summaryTitle,
+                  trailing: Text(
+                    MoneyFormat.egp(job.total, arabic: l10n.isArabic),
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      DetailRow(
+                        label: l10n.pickupLabelShort,
+                        value: job.pickupZoneName ?? l10n.pickupLabelShort,
+                      ),
+                      DetailRow(
+                        label: l10n.dropoffLabelShort,
+                        value: job.dropoffZoneName ?? l10n.dropoffLabelShort,
+                      ),
+                      DetailRow(
+                        label: l10n.stepWhen,
+                        value: job.scheduledAt == null
+                            ? l10n.whenNow
+                            : CairoDate.dateTime(job.scheduledAt!, arabic: l10n.isArabic),
+                      ),
+                      DetailRow(
+                        label: l10n.paymentMethod,
+                        value: job.isCashOnDelivery ? l10n.payCash : l10n.payOnline,
+                      ),
+                      if (job.receiverName != null)
+                        DetailRow(label: l10n.receiverName, value: job.receiverName!),
+                    ],
+                  ),
+                ),
+                if (job.status == JobStatus.delivered ||
+                    job.status == JobStatus.completed) ...<Widget>[
+                  const SizedBox(height: AppSpacing.md),
+                  PrimaryActionButton(
+                    label: job.rating == null ? l10n.rateDriver : l10n.deliveryConfirmTitle,
+                    icon: Icons.star_rounded,
+                    height: 56,
+                    onPressed: () => Navigator.of(context).push<void>(
+                      MaterialPageRoute<void>(
+                        builder: (_) => DeliveryConfirmationScreen(jobId: job.id),
+                      ),
+                    ),
+                  ),
+                ],
+                if (job.status.isCancellableByShipper) ...<Widget>[
+                  const SizedBox(height: AppSpacing.md),
+                  PrimaryActionButton(
+                    label: l10n.cancelJob,
+                    tone: ActionTone.danger,
+                    height: 52,
+                    onPressed: () => _cancel(job),
+                  ),
+                ],
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  LatLng? _zonePoint(List<Zone>? zones, String? zoneId) {
+    if (zones == null || zoneId == null) {
+      return null;
+    }
+    for (final Zone zone in zones) {
+      if (zone.id == zoneId) {
+        return LatLng(zone.lat, zone.lng);
+      }
+    }
+    return null;
+  }
+}
+
+class _StatusHeader extends StatelessWidget {
+  const _StatusHeader({required this.job});
+
+  final Job job;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final ThemeData theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: jobStatusFill(job.status),
+        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+      ),
+      child: Row(
+        children: <Widget>[
+          Icon(jobStatusIcon(job.status), size: 30, color: jobStatusColor(job.status)),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  jobStatusLabel(l10n, job.status),
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    color: jobStatusColor(job.status),
+                  ),
+                ),
+                Text(
+                  l10n.trackLastUpdate(
+                    CairoDate.relative(job.lastActivityAt, arabic: l10n.isArabic),
+                  ),
+                  style: theme.textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
+          Text(
+            '#${job.shortRef}',
+            style: theme.textTheme.labelMedium?.copyWith(color: AppColors.inkMuted),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DriverCard extends StatelessWidget {
+  const _DriverCard({required this.job, required this.onCall});
+
+  final Job job;
+  final VoidCallback onCall;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final ThemeData theme = Theme.of(context);
+    return SectionCard(
+      title: l10n.driverLabel,
+      child: Row(
+        children: <Widget>[
+          CircleAvatar(
+            radius: 24,
+            backgroundColor: AppColors.greenTint,
+            child: Text(
+              job.driverName == null || job.driverName!.trim().isEmpty
+                  ? '؟'
+                  : job.driverName!.trim().substring(0, 1),
+              style: theme.textTheme.titleMedium?.copyWith(color: AppColors.deepGreen),
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(job.driverName ?? l10n.driverLabel, style: theme.textTheme.titleSmall),
+                Row(
+                  children: <Widget>[
+                    const Icon(Icons.star_rounded, size: 14, color: AppColors.warning),
+                    const SizedBox(width: 2),
+                    Text(
+                      job.driverRating == null
+                          ? '—'
+                          : MoneyFormat.number(job.driverRating!, decimals: 1),
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          IconButton.filled(
+            onPressed: onCall,
+            style: IconButton.styleFrom(backgroundColor: AppColors.lime),
+            icon: const Icon(Icons.call_rounded, color: AppColors.deepGreen),
+            tooltip: l10n.callDriver,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _OtpCard extends StatelessWidget {
+  const _OtpCard({required this.code});
+
+  final String code;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final ThemeData theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: AppColors.deepGreen,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              const Icon(Icons.lock_outline_rounded, color: AppColors.lime, size: 20),
+              const SizedBox(width: AppSpacing.xs),
+              Expanded(
+                child: Text(
+                  l10n.jobOtpTitle,
+                  style: theme.textTheme.titleSmall?.copyWith(color: AppColors.onDark),
+                ),
+              ),
+              IconButton(
+                onPressed: () async {
+                  await Clipboard.setData(ClipboardData(text: code));
+                },
+                icon: const Icon(Icons.copy_rounded, size: 18, color: AppColors.onDarkMuted),
+                tooltip: l10n.save,
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            code.split('').join(' '),
+            textAlign: TextAlign.center,
+            textDirection: TextDirection.ltr,
+            style: theme.textTheme.displaySmall?.copyWith(
+              color: AppColors.lime,
+              letterSpacing: 6,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            l10n.jobOtpBody,
+            style: theme.textTheme.bodySmall?.copyWith(color: AppColors.onDarkMuted),
+          ),
+          Text(
+            l10n.otpShareHint,
+            style: theme.textTheme.bodySmall?.copyWith(color: AppColors.lime),
+          ),
+        ],
+      ),
+    );
+  }
+}
