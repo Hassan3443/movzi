@@ -1,0 +1,107 @@
+import path from 'node:path';
+import Fastify, { type FastifyInstance } from 'fastify';
+import multipart from '@fastify/multipart';
+import fastifyStatic from '@fastify/static';
+import { config } from './config.js';
+import { migrate, openDb, type DB } from './db/index.js';
+import { ApiError } from './lib/errors.js';
+import { makeAuth } from './lib/auth.js';
+import { registerIdempotency } from './lib/idempotency.js';
+import { registerAuthRoutes } from './routes/auth.js';
+import { registerZoneRoutes } from './routes/zones.js';
+import { registerQuoteRoutes } from './routes/quotes.js';
+import { registerJobRoutes } from './routes/jobs.js';
+import { registerPodRoutes } from './routes/pod.js';
+import { registerDriverRoutes } from './routes/driver.js';
+import { registerOpsRoutes } from './routes/ops.js';
+import { registerUploadRoutes } from './routes/uploads.js';
+
+export interface BuildOptions {
+  db?: DB;
+  dbPath?: string;
+  logger?: boolean;
+}
+
+export async function buildApp(opts: BuildOptions = {}): Promise<FastifyInstance> {
+  const db = opts.db ?? openDb(opts.dbPath ?? config.dbPath);
+  migrate(db);
+
+  const app = Fastify({
+    logger: opts.logger ?? false,
+    bodyLimit: 2 * 1024 * 1024,
+    trustProxy: true,
+  });
+
+  await app.register(multipart, {
+    limits: { fileSize: 10 * 1024 * 1024, files: 8, fields: 30 },
+  });
+
+  const auth = makeAuth(db);
+
+  app.setErrorHandler((err, req, reply) => {
+    if (err instanceof ApiError) {
+      reply.code(err.status).type('application/json').send(err.toBody());
+      return;
+    }
+    const anyErr = err as { statusCode?: number; code?: string; message?: string; validation?: unknown };
+    if (anyErr.validation) {
+      reply.code(400).send({
+        error: { code: 'validation_error', message: anyErr.message ?? 'Invalid request' },
+      });
+      return;
+    }
+    if (anyErr.statusCode && anyErr.statusCode >= 400 && anyErr.statusCode < 500) {
+      reply.code(anyErr.statusCode).send({
+        error: { code: anyErr.code === 'FST_ERR_CTP_INVALID_JSON_BODY' ? 'validation_error' : 'validation_error', message: anyErr.message ?? 'Bad request' },
+      });
+      return;
+    }
+    req.log?.error?.(err);
+    // eslint-disable-next-line no-console
+    console.error('[movzi] unhandled error', err);
+    reply.code(500).send({ error: { code: 'internal_error', message: 'Something went wrong' } });
+  });
+
+  // Authentication is global and fail-closed: a route is public only if it is listed.
+  app.addHook('onRequest', auth.authenticate);
+  registerIdempotency(app, db);
+
+  app.get('/api/v1/health', async () => ({ ok: true, service: 'movzi', version: '1.0.0' }));
+
+  registerUploadRoutes(app);
+
+  await app.register(
+    async (api) => {
+      registerAuthRoutes(api, db, auth);
+      registerZoneRoutes(api, db);
+      registerQuoteRoutes(api, db, auth);
+      registerJobRoutes(api, db, auth);
+      registerPodRoutes(api, db, auth);
+      registerDriverRoutes(api, db, auth);
+      registerOpsRoutes(api, db, auth);
+    },
+    { prefix: '/api/v1' },
+  );
+
+  // The demo app. Plain HTML/CSS/JS, no build step.
+  await app.register(fastifyStatic, {
+    root: config.publicDir,
+    prefix: '/',
+    index: ['index.html'],
+    wildcard: false,
+  });
+  app.setNotFoundHandler((req, reply) => {
+    if (req.method === 'GET' && !req.url.startsWith('/api/') && !req.url.startsWith('/uploads/')) {
+      return reply.sendFile('index.html');
+    }
+    reply.code(404).send({ error: { code: 'not_found', message: `No route for ${req.method} ${req.url}` } });
+  });
+
+  app.addHook('onClose', async () => {
+    if (!opts.db) db.close();
+  });
+
+  return app;
+}
+
+export { config };
