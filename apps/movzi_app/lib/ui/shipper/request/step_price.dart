@@ -1,0 +1,253 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/config/vehicle_classes.dart';
+import '../../../core/formatting/cairo_date.dart';
+import '../../../core/formatting/money_format.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../data/models/quote.dart';
+import '../../../data/state/request_flow_controller.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../shared/primary_action_button.dart';
+import '../../shared/price_breakdown_card.dart';
+import '../../shared/section_card.dart';
+import '../../shared/vehicle_class_picker.dart';
+
+/// Step 4: the estimator's answer.
+///
+/// The customer is shown one recommended class with the reason, the price
+/// itemised, and the classes above it at their own totals. Nothing here asks
+/// them to pick a vehicle first: the recommendation is the default, and
+/// changing it is a deliberate act.
+class StepPrice extends ConsumerStatefulWidget {
+  const StepPrice({super.key});
+
+  @override
+  ConsumerState<StepPrice> createState() => _StepPriceState();
+}
+
+class _StepPriceState extends ConsumerState<StepPrice> {
+  Timer? _ticker;
+
+  @override
+  void initState() {
+    super.initState();
+    _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) {
+        setState(() {});
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final ThemeData theme = Theme.of(context);
+    final RequestDraft draft = ref.watch(requestFlowProvider);
+    final RequestFlowController controller = ref.read(requestFlowProvider.notifier);
+    final Quote? quote = draft.quote;
+
+    if (quote == null) {
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.screen,
+          AppSpacing.md,
+          AppSpacing.screen,
+          AppSpacing.lg,
+        ),
+        children: <Widget>[
+          Text(l10n.priceSubtitle, style: theme.textTheme.bodyMedium),
+          const SizedBox(height: AppSpacing.lg),
+          SectionCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Icon(
+                  Icons.calculate_rounded,
+                  size: 40,
+                  color: AppColors.deepGreen.withAlpha(220),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  l10n.stepPrice,
+                  style: theme.textTheme.titleMedium,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  l10n.priceSubtitle,
+                  style: theme.textTheme.bodySmall,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: AppSpacing.md),
+                PrimaryActionButton(
+                  label: l10n.getPrice,
+                  icon: Icons.bolt_rounded,
+                  busy: draft.quoteBusy,
+                  onPressed: draft.quoteBusy ? null : () => controller.requestQuote(),
+                ),
+              ],
+            ),
+          ),
+        ],
+      );
+    }
+
+    final VehicleClassInfo? chosen = VehicleCatalog.byCode(draft.effectiveVehicleCode);
+    final bool expired = quote.isExpired;
+    final int selectedTotal = draft.total;
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.screen,
+        AppSpacing.md,
+        AppSpacing.screen,
+        AppSpacing.lg,
+      ),
+      children: <Widget>[
+        Container(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          decoration: BoxDecoration(
+            color: AppColors.deepGreen,
+            borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Text(
+                l10n.recommendedVehicle,
+                style: theme.textTheme.labelMedium?.copyWith(color: AppColors.onDarkMuted),
+              ),
+              const SizedBox(height: 4),
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Text(
+                      chosen?.name(arabic: l10n.isArabic) ?? quote.vehicle.name,
+                      style: theme.textTheme.headlineMedium?.copyWith(
+                        color: AppColors.lime,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    MoneyFormat.egp(selectedTotal, arabic: l10n.isArabic),
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      color: AppColors.onDark,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+              if (chosen != null) ...<Widget>[
+                const SizedBox(height: 4),
+                Text(
+                  l10n.vehicleCapacity(
+                    MoneyFormat.number(chosen.payloadKg),
+                    MoneyFormat.number(chosen.volumeM3),
+                  ),
+                  style: theme.textTheme.bodySmall?.copyWith(color: AppColors.onDarkMuted),
+                ),
+              ],
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                l10n.distanceLabel +
+                    ': ' +
+                    MoneyFormat.distanceKm(quote.distanceKm, arabic: l10n.isArabic),
+                style: theme.textTheme.bodySmall?.copyWith(color: AppColors.onDarkMuted),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        SectionCard(
+          title: l10n.whyThisVehicle,
+          trailing: IconButton(
+            onPressed: () => controller.requestQuote(),
+            icon: const Icon(Icons.refresh_rounded, size: 20),
+            tooltip: l10n.refreshQuote,
+          ),
+          child: Text(
+            quote.vehicle.reason,
+            style: theme.textTheme.bodyMedium,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        SectionCard(
+          title: l10n.changeVehicle,
+          child: VehicleClassPicker(
+            quote: quote,
+            selectedCode: draft.effectiveVehicleCode,
+            arabic: l10n.isArabic,
+            onSelected: controller.selectVehicle,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        PriceBreakdownCard(
+          quote: quote,
+          arabic: l10n.isArabic,
+          totalOverride: selectedTotal,
+        ),
+        if (quote.returnLeg.available) ...<Widget>[
+          const SizedBox(height: AppSpacing.md),
+          SectionCard(
+            title: l10n.returnLegAvailable,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Text(
+                  quote.returnLeg.note ?? l10n.returnLegNote,
+                  style: theme.textTheme.bodyMedium,
+                ),
+                if (quote.returnLeg.priceFrom != null) ...<Widget>[
+                  const SizedBox(height: AppSpacing.xs),
+                  DetailRow(
+                    label: l10n.returnLeg,
+                    value: MoneyFormat.egp(quote.returnLeg.priceFrom!, arabic: l10n.isArabic),
+                    valueColor: AppColors.success,
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+        const SizedBox(height: AppSpacing.md),
+        Row(
+          children: <Widget>[
+            Icon(
+              expired ? Icons.timer_off_rounded : Icons.timer_outlined,
+              size: 16,
+              color: expired ? AppColors.danger : AppColors.inkMuted,
+            ),
+            const SizedBox(width: AppSpacing.xs),
+            Expanded(
+              child: Text(
+                expired
+                    ? l10n.quoteExpired
+                    : l10n.quoteExpiresIn(
+                        CairoDate.countdown(quote.expiresAt, arabic: l10n.isArabic),
+                      ),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: expired ? AppColors.danger : AppColors.inkMuted,
+                ),
+              ),
+            ),
+            if (expired)
+              TextButton(
+                onPressed: () => controller.requestQuote(),
+                child: Text(l10n.refreshQuote),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
