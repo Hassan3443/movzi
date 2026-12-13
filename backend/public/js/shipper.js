@@ -289,6 +289,29 @@ function openBookModal(quote) {
   });
 }
 
+function adjustmentsBlock(job) {
+  if (!job.adjustments || !job.adjustments.length) return '';
+  return `
+    <div class="card tight" style="margin-top:12px">
+      <div class="tag">${ui.esc(t('adjustments'))}</div>
+      <div class="stack" style="margin-top:8px">
+        ${job.adjustments
+          .map(
+            (a) => `<div class="between small">
+              <div><div>${ui.esc(a.kind)} · ${ui.money(a.amount)}</div><div class="tiny muted">${ui.esc(a.note)}</div></div>
+              ${
+                a.status === 'pending'
+                  ? `<div class="row"><button class="btn sm lime" data-adj-ok="${ui.esc(a.id)}">${ui.esc(t('approveAdj'))}</button>
+                     <button class="btn sm outline" data-adj-no="${ui.esc(a.id)}">${ui.esc(t('declineAdj'))}</button></div>`
+                  : `<span class="badge ${a.status === 'approved' ? 'lime' : 'grey'}">${ui.esc(a.status)}</span>`
+              }
+            </div>`,
+          )
+          .join('')}
+      </div>
+    </div>`;
+}
+
 const FLOW = ['requested', 'assigned', 'en_route_pickup', 'at_pickup', 'loaded', 'in_transit', 'at_dropoff', 'delivered', 'completed'];
 
 function timeline(job) {
@@ -375,6 +398,7 @@ export async function renderJobDetail(host, id) {
         ${otp}
         ${driver}
         ${proofBlock}
+        ${adjustmentsBlock(job)}
         ${ratingBlock}
         ${job.returnLegJobId ? `<div class="card tight" style="margin-top:12px"><div class="between"><strong>${ui.esc(t('returnLeg'))}</strong><a class="btn sm outline" href="#/job/${job.returnLegJobId}">${ui.esc(job.returnLegJobId)}</a></div></div>` : ''}
       </div>
@@ -420,6 +444,20 @@ export async function renderJobDetail(host, id) {
     });
   }
 
+  host.querySelectorAll('[data-adj-ok],[data-adj-no]').forEach((btn) =>
+    btn.addEventListener('click', async () => {
+      const id = btn.dataset.adjOk || btn.dataset.adjNo;
+      try {
+        await api(`/jobs/${job.id}/adjustment/${id}/decide`, {
+          method: 'POST',
+          body: { approve: Boolean(btn.dataset.adjOk) },
+        });
+        ui.toast(t('saved'), 'ok');
+        renderJobDetail(host, job.id);
+      } catch (err) { ui.toast(err.message, 'err'); }
+    }),
+  );
+
   host.querySelector('[data-action="cancel"]')?.addEventListener('click', () => {
     const m = ui.modal(`<h2>${ui.esc(t('cancel'))}</h2>
       <div class="field" style="margin-top:12px"><label>${ui.esc(t('cancelReason'))}</label><input class="input" id="cancel-reason" value="Plans changed" /></div>
@@ -461,4 +499,4 @@ export async function renderJobDetail(host, id) {
       } catch (err) { ui.toast(err.message, 'err'); }
     });
   });
-      }
+}
