@@ -97,6 +97,11 @@ Rules encoded in the machine, not in the routes:
 - `delivered` is unreachable without a valid proof record; the state function refuses it.
 - `completed` writes the ledger rows in the same transaction that flips the state, so a job can
   never be completed without its money being recorded, or the other way round.
+- `delivered → completed` is owned by the system alone. No role can force it: it fires when the
+  proof is accepted and the ledger is written, which is what makes it safe to pay on.
+- A driver who vanishes is not a dead end. Ops and admin can return a job from `assigned` or
+  `at_pickup` to `requested`, which puts it back on the board, or cancel it. Without those
+  edges a single no-show strands a customer's load with no way to move it.
 
 Why a table rather than guards scattered in handlers: because the second person to add a route
 will forget a guard, and the bug will be a job that pays twice or a driver who skips the pickup.
@@ -149,14 +154,35 @@ it is mutable `updated_at`.
 - `job_track(id, job_id, lat, lng, at)` — location pings.
 - `pods(id, job_id, otp_verified_at, lat, lng, distance_m, signature_file_id, created_at)`.
 - `pod_photos(id, pod_id, file_id)`.
-- `ledger(id, job_id, kind, amount, currency, note, at)` — append only, never updated.
-  Kinds: `customer_charge`, `driver_payout`, `platform_commission`, `cash_commission_owed`.
+- `ledger(id, job_id, driver_id, kind, amount, currency, note, status, at)` — append only,
+  never updated. Kinds: `commission`, `cash_commission_owed`, `payout`, `payout_settled`,
+  `deduction`, `remittance`, `reversal`, `adjustment`, `cancellation_fee`.
 - `ratings(id, job_id, by_user_id, stars, tags_json, comment)`.
 - `files(id, owner_id, kind, path, mime, bytes, created_at)`.
 
 The ledger is the money. It is append-only, it is summed rather than trusted, and the wallet
 balance shown to a driver is a materialised sum of that driver's ledger rows, recomputed on
 write. There is no balance column that can drift out of agreement with the entries.
+
+Two invariants hold per job, and the seed verifier checks both for every job in the database:
+the job's rows allocate the customer total exactly (commission plus cash owed equals the total
+minus the payout), and the job's ledger sum equals that allocation with nothing left over. A
+job whose money does not add up cannot exist in a seeded or migrated database.
+
+**The cash loop has to close, and this is the part most marketplaces get wrong.** A driver who
+takes a cash job collected the whole fare, so the platform's commission is a debt he owes, not
+a deduction from a payout that will never arrive. Netting it against future payouts looks
+tidy and quietly grows the debt of exactly the drivers who never receive a payout. So the
+ledger carries `cash_commission_owed` as an explicit pending row, and the driver settles it
+with `remittance`, allocated oldest debt first. Settling is allowed at any balance, including
+over the cap: the cap stops new jobs being offered, and remittance is the way out of it, not a
+privilege of being under it.
+
+**Adjustments are approved, not applied.** Stairs, loading help and waiting are discovered at
+the door, after the customer has agreed a price. Re-pricing silently is how a marketplace
+loses a customer's trust in one booking. Instead the driver or ops raises an adjustment, the
+shipper approves or declines it, and only approval writes a ledger row and moves the total.
+The quote itself is immutable once booked.
 
 ---
 
