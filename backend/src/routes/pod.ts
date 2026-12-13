@@ -1,0 +1,291 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import type { FastifyInstance } from 'fastify';
+import { z } from 'zod';
+import type { DB } from '../db/index.js';
+import { config } from '../config.js';
+import { ApiError, conflict, forbidden, notFound } from '../lib/errors.js';
+import { newId } from '../lib/ids.js';
+import { nowIso } from '../lib/time.js';
+import { parse, zNum } from '../lib/validate.js';
+import { filesFor, readMultipart } from '../lib/multipart.js';
+import { makeAuth } from '../lib/auth.js';
+import { applyTransition, loadJob, recordEvent, serializeJob } from '../domain/jobs.js';
+import { validateProof } from '../domain/pod.js';
+import { findZone } from '../domain/zones.js';
+import { writeJobLedger } from '../domain/ledger.js';
+
+const OtpBody = z.object({ code: z.string().min(4).max(6) });
+const RatingBody = z.object({
+  stars: zNum(z.number().int().min(1).max(5)),
+  tags: z.array(z.string().max(40)).max(8).default([]),
+  comment: z.string().max(600).optional(),
+});
+
+const ON_TIME_GRACE_MINUTES = 60;
+/** How long an offline-captured proof may sit in the device queue and still replay. */
+const GRACE_MS = 2 * 60 * 60 * 1000;
+
+export function registerPodRoutes(app: FastifyInstance, db: DB, auth: ReturnType<typeof makeAuth>) {
+  app.post('/jobs/:id/pod/otp', { preHandler: [auth.requireRole('driver')] }, async (req) => {
+    const { id } = req.params as { id: string };
+    const body = parse(OtpBody, req.body);
+    const job = loadJob(db, id);
+    if (!job) throw notFound('Job not found');
+    if (job.driver_id !== req.user!.id) throw forbidden('Only the assigned driver can verify delivery');
+    if (job.pod_otp_verified_at) return { ok: true, verifiedAt: job.pod_otp_verified_at };
+    if (!['at_dropoff', 'in_transit'].includes(job.status)) {
+      throw conflict(
+        `The receiver OTP can only be verified at the dropoff; this job is ${job.status}`,
+        'illegal_transition',
+      );
+    }
+    if (body.code.trim() !== job.pod_otp) {
+      recordEvent(db, {
+        jobId: job.id,
+        type: 'pod_otp_failed',
+        actorId: req.user!.id,
+        actorRole: 'driver',
+        payload: { attempt: 'wrong code' },
+      });
+      throw new ApiError(
+        422,
+        'pod_otp',
+        'Wrong receiver OTP. Ask the receiver for the 4-digit code shown in their app.',
+      );
+    }
+    const at = nowIso();
+    db.prepare('UPDATE jobs SET pod_otp_verified_at = ?, updated_at = ? WHERE id = ?').run(at, at, job.id);
+    recordEvent(db, {
+      jobId: job.id,
+      type: 'pod_otp_verified',
+      actorId: req.user!.id,
+      actorRole: 'driver',
+      at,
+    });
+    return { ok: true, verifiedAt: at };
+  });
+
+  app.post('/jobs/:id/pod', { preHandler: [auth.requireRole('driver')] }, async (req) => {
+    const { id } = req.params as { id: string };
+    const job = loadJob(db, id);
+    if (!job) throw notFound('Job not found');
+    if (job.driver_id !== req.user!.id) throw forbidden('Only the assigned driver can submit proof');
+    const body = await readMultipart(req);
+    const captureRaw = body.fields.capturedAt;
+    const capturedAt = captureRaw ? new Date(captureRaw) : new Date();
+    if (Number.isNaN(capturedAt.getTime())) {
+      throw new ApiError(400, 'validation_error', 'capturedAt: must be an ISO-8601 timestamp');
+    }
+    // The driver's device queues the proof when it has no signal, so the proof can arrive
+    // before the last status ping. Accept it up to GRACE_MS after capture, and replay the
+    // at_dropoff edge the ping never delivered.
+    const replayed = job.status === 'in_transit';
+    if (!['at_dropoff', 'in_transit'].includes(job.status)) {
+      throw conflict(
+        `Proof of delivery is captured at the dropoff; this job is ${job.status}`,
+        'illegal_transition',
+      );
+    }
+    if (replayed && Math.abs(Date.now() - capturedAt.getTime()) > GRACE_MS) {
+      throw conflict(
+        `Proof arrived more than ${GRACE_MS / 3_600_000} hours after it was captured; it cannot be replayed onto this job.`,
+        'pod_stale',
+      );
+    }
+    const photos = filesFor(body, 'photos');
+    const conditionPhotos = filesFor(body, 'conditionPhotos');
+    const signatureFile = filesFor(body, 'signature')[0];
+    const signatureField = body.fields.signature ?? body.fields.signatureData;
+    const query = req.query as Record<string, string | undefined>;
+    const lat = Number(body.fields.lat ?? query.lat ?? NaN);
+    const lng = Number(body.fields.lng ?? query.lng ?? NaN);
+    const dropoffZone = findZone(job.dropoff_zone_id);
+    if (!dropoffZone) throw notFound('Dropoff zone not found');
+
+    const signatureValue = signatureFile
+      ? signatureFile.buffer.toString('base64')
+      : signatureField;
+
+    const check = validateProof({
+      otpVerified: Boolean(job.pod_otp_verified_at),
+      photoCount: photos.length,
+      conditionPhotoCount: conditionPhotos.length,
+      signature: signatureValue,
+      point: { lat, lng },
+      dropoffZone,
+      geofenceMeters: config.podGeofenceMeters,
+    });
+
+    if (!check.ok) {
+      recordEvent(db, {
+        jobId: job.id,
+        type: 'pod_rejected',
+        actorId: req.user!.id,
+        actorRole: 'driver',
+        payload: { check: check.code, reason: check.reason, distanceM: check.distanceM },
+      });
+      throw new ApiError(422, check.code, check.reason);
+    }
+
+    fs.mkdirSync(config.uploadsDir, { recursive: true });
+    const photoUrls: string[] = [];
+    for (const photo of photos) {
+      const photoId = newId('pod');
+      const ext = photo.mime.includes('png') ? 'png' : 'jpg';
+      fs.writeFileSync(path.join(config.uploadsDir, `${photoId}.${ext}`), photo.buffer);
+      photoUrls.push(`/uploads/${photoId}.${ext}`);
+    }
+    const conditionUrls: string[] = [];
+    for (const photo of conditionPhotos) {
+      const photoId = newId('cnd');
+      const ext = photo.mime.includes('png') ? 'png' : 'jpg';
+      fs.writeFileSync(path.join(config.uploadsDir, `${photoId}.${ext}`), photo.buffer);
+      conditionUrls.push(`/uploads/${photoId}.${ext}`);
+    }
+    const signatureId = newId('sig');
+    const signatureBuf = signatureFile
+      ? signatureFile.buffer
+      : Buffer.from(String(signatureValue).replace(/^data:image\/png;base64,/, ''), 'base64');
+    fs.writeFileSync(path.join(config.uploadsDir, `${signatureId}.png`), signatureBuf);
+
+    const proofId = newId('prf');
+    const at = nowIso();
+    const scheduledMs = Date.parse(job.scheduled_at);
+    const onTime = Date.parse(at) <= scheduledMs + ON_TIME_GRACE_MINUTES * 60_000;
+
+    const commit = db.transaction(() => {
+      db.prepare(
+        `INSERT INTO proofs (id, job_id, photos, condition_photos, captured_at, signature_path, lat, lng, distance_m, otp_verified, created_at, accepted_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+      ).run(
+        proofId,
+        job.id,
+        JSON.stringify(photoUrls),
+        JSON.stringify(conditionUrls),
+        capturedAt.toISOString(),
+        `/uploads/${signatureId}.png`,
+        lat,
+        lng,
+        check.distanceM,
+        at,
+        at,
+      );
+
+      let current = job;
+      if (replayed) {
+        current = applyTransition(db, job, 'at_dropoff', 'system', {
+          type: 'at_dropoff_replayed',
+          payload: { capturedAt: capturedAt.toISOString(), reason: 'proof queued offline arrived first' },
+          at,
+        });
+      }
+      let updated = applyTransition(db, current, 'delivered', 'driver', {
+        actorId: req.user!.id,
+        type: 'delivered',
+        payload: { proofId, distanceM: check.distanceM },
+        at,
+      });
+      db.prepare('UPDATE jobs SET on_time = ? WHERE id = ?').run(onTime ? 1 : 0, job.id);
+
+      updated = applyTransition(db, updated, 'completed', 'system', {
+        type: 'completed',
+        payload: { proofId, commission: job.commission, payout: job.driver_payout },
+        at,
+      });
+
+      writeJobLedger(db, {
+        id: job.id,
+        driver_id: job.driver_id!,
+        price_total: job.price_total,
+        commission: job.commission,
+        driver_payout: job.driver_payout,
+        payment_method: job.payment_method,
+        completed_at: at,
+      });
+      return updated;
+    });
+
+    const updated = commit();
+
+    const proof = db.prepare('SELECT * FROM proofs WHERE id = ?').get(proofId) as any;
+    return {
+      id: proof.id,
+      jobId: job.id,
+      photos: JSON.parse(proof.photos),
+      conditionPhotos: JSON.parse(proof.condition_photos || '[]'),
+      capturedAt: proof.captured_at,
+      signatureUrl: proof.signature_path,
+      lat: proof.lat,
+      lng: proof.lng,
+      distanceM: proof.distance_m,
+      otpVerified: Boolean(proof.otp_verified),
+      createdAt: proof.created_at,
+      acceptedAt: proof.accepted_at,
+      job: serializeJob(db, updated, req.user!, { events: true, otp: false }),
+    };
+  });
+
+  app.post('/jobs/:id/rating', { preHandler: [auth.requireRole('shipper')] }, async (req) => {
+    const { id } = req.params as { id: string };
+    const body = parse(RatingBody, req.body);
+    const job = loadJob(db, id);
+    if (!job) throw notFound('Job not found');
+    if (job.shipper_id !== req.user!.id) throw forbidden('This job belongs to another shipper');
+    if (job.status !== 'completed') {
+      throw conflict(`Only a completed job can be rated; this job is ${job.status}`, 'illegal_transition');
+    }
+    const existing = db.prepare('SELECT id FROM ratings WHERE job_id = ?').get(job.id);
+    if (existing) throw conflict('This job has already been rated');
+
+    const ratingId = newId('rat');
+    const at = nowIso();
+    const tx = db.transaction(() => {
+      db.prepare(
+        `INSERT INTO ratings (id, job_id, shipper_id, driver_id, stars, tags, comment, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      ).run(
+        ratingId,
+        job.id,
+        job.shipper_id,
+        job.driver_id,
+        body.stars,
+        JSON.stringify(body.tags),
+        body.comment ?? null,
+        at,
+      );
+      db.prepare(
+        'UPDATE drivers SET rating_sum = rating_sum + ?, rating_count = rating_count + 1 WHERE user_id = ?',
+      ).run(body.stars, job.driver_id);
+      if (body.stars < 3) {
+        db.prepare(
+          'UPDATE jobs SET dispute_flagged = 1, dispute_reason = ? WHERE id = ?',
+        ).run(`Rated ${body.stars}/5 by the shipper${body.comment ? `: ${body.comment}` : ''}`, job.id);
+        recordEvent(db, {
+          jobId: job.id,
+          type: 'flagged_low_rating',
+          actorId: req.user!.id,
+          actorRole: 'shipper',
+          payload: { stars: body.stars },
+          at,
+        });
+      }
+    });
+    tx();
+
+    const driverRow = db
+      .prepare('SELECT rating_sum, rating_count FROM drivers WHERE user_id = ?')
+      .get(job.driver_id) as { rating_sum: number; rating_count: number };
+    return {
+      id: ratingId,
+      jobId: job.id,
+      stars: body.stars,
+      tags: body.tags,
+      comment: body.comment ?? null,
+      createdAt: at,
+      flaggedForOps: body.stars < 3,
+      driverRating: Math.round((driverRow.rating_sum / driverRow.rating_count) * 10) / 10,
+      driverRatingCount: driverRow.rating_count,
+    };
+  });
+  }
