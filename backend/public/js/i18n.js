@@ -103,7 +103,7 @@ const dict = {
     demoOffBody: 'This server is running without .env. Copy .env.example to .env in backend/ and restart to get the shipper, driver and ops accounts.',
     demoRoute: 'Nasr City → Heliopolis',
     demoTotal: 'EGP 327',
-    whyBody: 'Size and weight decide the class: quarter truck, half truck or jumbo.',
+    whyBody: 'Size and weight decide the class: Light, Medium or Jumbo.',
     proofBody: 'Collection code, photos, a 500 m geofence and an electronic signature.',
     walletBody: '85% of the trip value to the driver on delivery, 15% MOVZI commission.',
     openSimulator: 'Open the live simulator',
@@ -193,6 +193,48 @@ export const statusLabel = {
     cancelled: 'Cancelled', expired: 'Expired', disputed: 'Disputed',
   },
 };
+
+/** A driver's KYC state, as ops and the driver see it. */
+export const kycLabel = {
+  ar: { approved: 'موثّق', submitted: 'قيد المراجعة', pending_kyc: 'بانتظار التوثيق', rejected: 'مرفوض' },
+  en: { approved: 'Approved', submitted: 'Submitted', pending_kyc: 'Pending KYC', rejected: 'Rejected' },
+};
+
+/** Wallet and ledger vocabulary: entry kinds, settlement states, payment channels. */
+export const ledgerKindLabel = {
+  ar: {
+    commission: 'عمولة', cash_commission_owed: 'عمولة كاش مستحقة', payout: 'تحويل للسائق',
+    payout_settled: 'تحويل مُسوّى', remittance: 'سداد عمولة', adjustment: 'تعديل', deduction: 'خصم',
+  },
+  en: {
+    commission: 'Commission', cash_commission_owed: 'Cash commission owed', payout: 'Driver payout',
+    payout_settled: 'Payout settled', remittance: 'Commission payment', adjustment: 'Adjustment',
+    deduction: 'Deduction',
+  },
+};
+
+export const ledgerStateLabel = {
+  ar: { settled: 'مُسوّى', pending: 'قيد التسوية' },
+  en: { settled: 'Settled', pending: 'Pending' },
+};
+
+export const channelLabel = {
+  ar: { cash: 'كاش', wallet: 'المحفظة' },
+  en: { cash: 'Cash', wallet: 'Wallet' },
+};
+
+export const cityLabel = {
+  ar: { Cairo: 'القاهرة', Giza: 'الجيزة', Alexandria: 'الإسكندرية' },
+  en: {},
+};
+
+export const kycText = (s) => kycLabel[lang()]?.[s] ?? s;
+export const ledgerKindText = (s) => ledgerKindLabel[lang()]?.[s] ?? s;
+export const ledgerStateText = (s) => ledgerStateLabel[lang()]?.[s] ?? s;
+export const channelText = (s) => channelLabel[lang()]?.[s] ?? s;
+export const cityText = (c) => cityLabel[lang()]?.[c] ?? c;
+/** The arrow that means "next" in the current direction. */
+export const arrow = () => (lang() === 'ar' ? '←' : '→');
 
 export const lang = () => (localStorage.getItem('movzi.lang') || 'ar');
 export function t(key) {

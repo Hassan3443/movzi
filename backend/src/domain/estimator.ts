@@ -25,6 +25,7 @@ export interface EstimatorInput {
 export interface ItemEstimate {
   category: string;
   label: string;
+  labelAr: string;
   quantity: number;
   volumeM3: number;
   weightKg: number;
@@ -130,6 +131,7 @@ export function estimateWithRules(input: EstimatorInput): Estimate {
     items.push({
       category: item.category,
       label: quantity > 1 ? plural(label, quantity) : label,
+      labelAr,
       quantity,
       volumeM3: round2(itemVolume),
       weightKg: round2(itemWeight),
@@ -156,7 +158,9 @@ export function estimateWithRules(input: EstimatorInput): Estimate {
   const overflow = !fitting;
 
   const parts = items.map((i) => `${i.quantity} × ${i.label}`);
+  const partsAr = items.map((i) => `${i.quantity} × ${i.labelAr}`);
   const load = parts.length ? parts.join(', ') : 'the described load';
+  const loadAr = partsAr.length ? partsAr.join('، ') : 'الحمولة الموصوفة';
   const v = getVehicle(chosen.code);
 
   let reason: string;
@@ -167,7 +171,7 @@ export function estimateWithRules(input: EstimatorInput): Estimate {
       `the largest class at ${v.volumeM3} m³ and ${v.payloadKg} kg. Quoted at the largest class with a note: ` +
       `this load needs more than one vehicle or a split shipment.`;
     reasonAr =
-      `${load} بحجم حوالي ${volumeM3} م³ ووزن ${weightKg} كجم — أكبر من ${v.name} ` +
+      `${loadAr} بحجم حوالي ${volumeM3} م³ ووزن ${weightKg} كجم — أكبر من ${v.name} ` +
       `(${v.volumeM3} م³ / ${v.payloadKg} كجم)، أكبر فئة متاحة. تم التسعير على أكبر فئة: الحمولة تحتاج أكتر من عربية أو تقسيم.`;
     notes.push('Load exceeds the largest vehicle class; the quote is for one Jumbo and the job needs a split.');
   } else {
@@ -175,7 +179,7 @@ export function estimateWithRules(input: EstimatorInput): Estimate {
       `${load} comes to about ${volumeM3} m³ and ${weightKg} kg. That fits ${v.name} (${v.nameEn}) — ` +
       `${v.volumeM3} m³ and ${v.payloadKg} kg payload.`;
     reasonAr =
-      `${load} بحجم حوالي ${volumeM3} م³ ووزن ${weightKg} كجم. يناسب ${v.name} — ${v.volumeM3} م³ وحمولة ${v.payloadKg} كجم.`;
+      `${loadAr} بحجم حوالي ${volumeM3} م³ ووزن ${weightKg} كجم. يناسب ${v.name} — ${v.volumeM3} م³ وحمولة ${v.payloadKg} كجم.`;
   }
 
   return {

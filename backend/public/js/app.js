@@ -111,7 +111,7 @@ function landing() {
           <div class="role">${ui.esc(lang() === 'ar' ? a.labelAr : a.label)}</div>
           <div class="name">${ui.esc(a.name)}</div>
           <div class="small muted" style="margin-top:4px">${ui.esc(lang() === 'ar' ? a.noteAr : a.note)}</div>
-          <div class="go">${ui.esc(t('signInAs'))} ${ui.esc(lang() === 'ar' ? a.labelAr : a.label)} ←</div>
+          <div class="go">${ui.esc(t('signInAs'))} ${ui.esc(lang() === 'ar' ? a.labelAr : a.label)} ${ui.arrow()}</div>
         </button>`,
         )
         .join('');

@@ -8,6 +8,12 @@ export function money(n) {
   return lang() === 'ar' ? `${formatted} ج.م` : `EGP ${formatted}`;
 }
 
+/** At most one decimal, and none when it is a whole number: 15%, 86.7%. */
+export function pct(n) {
+  const r = Math.round(Number(n || 0) * 10) / 10;
+  return num(Number.isInteger(r) ? r : r.toFixed(1));
+}
+
 export function num(n) {
   return new Intl.NumberFormat(lang() === 'ar' ? 'ar-EG' : 'en-EG').format(Number(n || 0));
 }
@@ -92,4 +98,4 @@ export function formValues(form) {
   return Object.fromEntries(new FormData(form).entries());
 }
 
-export { statusText } from './i18n.js';
+export { statusText, kycText, ledgerKindText, ledgerStateText, channelText, cityText, arrow } from './i18n.js';

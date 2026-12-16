@@ -26,7 +26,7 @@ export const SEED_ACCOUNTS: SeedAccount[] = [
     name: 'Mahmoud Abdel-Rahman',
     role: 'driver',
     label: 'Driver',
-    labelAr: 'سواق',
+    labelAr: 'سائق',
     note: 'Light truck · approved KYC · Nile Transport',
     noteAr: 'ربع نقل · توثيق مقبول · نيل ترانسبورت',
   },

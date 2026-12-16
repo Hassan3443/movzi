@@ -1,5 +1,5 @@
 import { api } from './api.js';
-import { t, lang } from './i18n.js';
+import { t, lang, tc } from './i18n.js';
 import * as ui from './ui.js';
 
 const ACTIVE = 'assigned,en_route_pickup,at_pickup,loaded,in_transit,at_dropoff';
@@ -23,7 +23,7 @@ function feedCard(job) {
         <span>${ui.num(job.distanceKm)} ${lang() === 'ar' ? 'كم' : 'km'}</span>
         <span>${ui.esc(ui.dt(job.scheduledAt))}</span>
         <span>${ui.esc(job.vehicle.code)}</span>
-        <span>${job.items.map((i) => `${ui.num(i.quantity)} ${ui.esc(i.label)}`).join(' · ')}</span>
+        <span>${job.items.map((i) => `${ui.num(i.quantity)} ${ui.esc(tc(i.category))}`).join(' · ')}</span>
       </div>
       <div class="row" style="margin-top:8px">
         <button class="btn lime grow" data-accept="${job.id}">${ui.esc(t('accept'))}</button>
@@ -48,7 +48,7 @@ function activeCard(job) {
         <span>${ui.esc(t('payout'))}: <strong>${ui.money(job.pricing.driverPayout)}</strong></span>
       </div>
       <div class="row wrap" style="margin-top:12px">
-        ${next ? `<button class="btn lime" data-advance="${job.id}" data-to="${next}">${ui.esc(ui.statusText(next))} →</button>` : ''}
+        ${next ? `<button class="btn lime" data-advance="${job.id}" data-to="${next}">${ui.esc(ui.statusText(next))} ${ui.arrow()}</button>` : ''}
         <button class="btn outline" data-ping="${job.id}" data-lat="${job.dropoff.lat}" data-lng="${job.dropoff.lng}">${ui.esc(t('track'))}</button>
       </div>
       ${pod ? podPanel(job) : ''}
@@ -186,7 +186,7 @@ async function load(host) {
       <div><h1>${ui.esc(t('driver'))}</h1>
         <div class="row wrap small muted" style="margin-top:6px">
           <span>${ui.esc(p.vehicleCode || '—')}</span><span>· ${ui.esc(p.plate || '')}</span>
-          <span>· ${ui.esc(p.kycStatus)}</span>
+          <span>· ${ui.esc(ui.kycText(p.kycStatus))}</span>
           ${p.fleetName ? `<span>· ${ui.esc(p.fleetName)}</span>` : ''}
           ${p.rating ? `<span>· ★ ${ui.num(p.rating)}</span>` : ''}
         </div>
@@ -218,7 +218,7 @@ async function load(host) {
         <div class="list" style="margin-top:8px;max-height:340px;overflow:auto">
           ${wallet.entries.slice(0, 12).map((e) => `
             <div class="between small" style="padding:6px 0;border-bottom:1px solid var(--line)">
-              <div><div>${ui.esc(e.note)}</div><div class="tiny muted">${ui.esc(ui.dt(e.createdAt))} · ${ui.esc(e.status)}</div></div>
+              <div><div>${ui.esc(e.note)}</div><div class="tiny muted">${ui.esc(ui.dt(e.createdAt))} · ${ui.esc(ui.ledgerStateText(e.status))}</div></div>
               <strong>${e.kind === 'payout' ? '+' : '−'}${ui.money(e.amount)}</strong>
             </div>`).join('')}
         </div>

@@ -65,7 +65,7 @@ function opsBar() {
   return `
     <div class="sim-ops-bar">
       ${cell(t('simGmv'), s ? ui.money(s.gmv) : '—', s ? `${ui.num(s.completedJobs)} ${t('completed')}` : '')}
-      ${cell(t('simCommission'), s ? ui.money(s.commission) : '—', s ? `${ui.num(s.takeRatePct)}%` : '')}
+      ${cell(t('simCommission'), s ? ui.money(s.commission) : '—', s ? `${ui.pct(s.takeRatePct)}%` : '')}
       ${cell(t('simState'), job ? ui.badge(job.status) : ui.esc(t('simNoJob')), job ? `#${ui.esc(job.id.slice(-6))}` : '')}
       <div class="sim-kpi"><div class="label">${ui.esc(t('inFlight'))}</div>
         <div class="value">${s ? ui.num(s.jobsInFlight) : '—'}</div>
@@ -111,7 +111,7 @@ function shipperForm() {
       <div class="field"><label>${ui.esc(t('stairs'))}</label><input class="input" type="number" min="0" max="20" id="sim-stairs" value="${state.stairs}" /></div>
       <label class="row" style="gap:8px;align-items:center"><input type="checkbox" id="sim-loading" ${state.loadingHelp ? 'checked' : ''} /> ${ui.esc(t('loadingHelp'))}</label>
     </div>
-    <button class="btn lime block" style="margin-top:14px" data-action="quote">${ui.esc(t('getQuote'))} →</button>
+    <button class="btn lime block" style="margin-top:14px" data-action="quote">${ui.esc(t('getQuote'))} ${ui.arrow()}</button>
     <div id="sim-quote"></div>`;
 }
 
@@ -136,7 +136,7 @@ function quoteBlock() {
         <span>· <span class="tnum">${ui.num(q.estimate.volumeM3)}</span> m³</span>
         <span>· <span class="tnum">${ui.num(q.estimate.weightKg)}</span> kg</span>
       </div>
-      <button class="btn lime block" style="margin-top:14px" data-action="book">${ui.esc(t('simBook'))} →</button>
+      <button class="btn lime block" style="margin-top:14px" data-action="book">${ui.esc(t('simBook'))} ${ui.arrow()}</button>
     </div>`;
 }
 
@@ -169,7 +169,7 @@ function shipperJobView() {
     ${otp}
     <div class="row wrap" style="margin-top:16px">
       <a class="btn outline" href="#/track/${ui.esc(job.id)}" target="_blank" rel="noopener">${ui.esc(t('trackShare'))}</a>
-      <button class="btn ghostbtn" data-action="reset">${ui.esc(t('simReset'))}</button>
+      <button class="btn lime sm" data-action="reset">${ui.esc(t('simReset'))}</button>
     </div>`;
 }
 

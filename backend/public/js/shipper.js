@@ -13,7 +13,7 @@ async function loadZones() {
 
 function zoneOptions(selected) {
   return state.zones
-    .map((z) => `<option value="${z.id}" ${selected === z.id ? 'selected' : ''}>${ui.esc(lang() === 'ar' ? z.nameAr : z.name)} · ${ui.esc(z.city)}</option>`)
+    .map((z) => `<option value="${z.id}" ${selected === z.id ? 'selected' : ''}>${ui.esc(lang() === 'ar' ? z.nameAr : z.name)} · ${ui.esc(ui.cityText(z.city))}</option>`)
     .join('');
 }
 
@@ -72,7 +72,7 @@ function newRequestCard() {
           <label class="row" style="gap:8px"><input type="checkbox" name="needsLoadingHelp" /> ${ui.esc(t('loadingHelp'))}</label>
           <div class="field"><label>${ui.esc(t('photos'))}</label><input class="input" type="file" name="photos" accept="image/*" multiple /></div>
         </div>
-        <button class="btn lime big block" type="submit">${ui.esc(t('getQuote'))} →</button>
+        <button class="btn lime big block" type="submit">${ui.esc(t('getQuote'))} ${ui.arrow()}</button>
       </form>
     </div>`;
 }
@@ -103,7 +103,7 @@ function quoteCard(q) {
         <span>${ui.esc(t('distance'))}: ${ui.num(q.distanceKm)} ${lang() === 'ar' ? 'كم' : 'km'}</span>
         <span>· ${ui.num(q.estimate.volumeM3)} m³</span>
         <span>· ${ui.num(q.estimate.weightKg)} kg</span>
-        <span>· ${ui.esc(q.pickup.zoneName)} → ${ui.esc(q.dropoff.zoneName)}</span>
+        <span>· ${ui.esc(zoneLabelById(q.pickup.zoneId))} ${ui.arrow()} ${ui.esc(zoneLabelById(q.dropoff.zoneId))}</span>
       </div>
       ${overflow}
     </div>
@@ -125,7 +125,7 @@ function quoteCard(q) {
           : ''
       }
       <div class="row" style="margin-top:16px">
-        <button class="btn lime grow" data-action="book">${ui.esc(t('book'))} →</button>
+        <button class="btn lime grow" data-action="book">${ui.esc(t('book'))} ${ui.arrow()}</button>
         <button class="btn outline" data-action="requote">${ui.esc(t('getQuote'))}</button>
       </div>
       <p class="tiny muted" style="margin-top:8px">${ui.esc(t('photos'))}: ${ui.num(state.photos.length)}</p>
@@ -218,7 +218,7 @@ export async function renderShipper(host, params = {}) {
       ui.toast(err.message, 'err');
     } finally {
       btn.disabled = false;
-      btn.textContent = `${t('getQuote')} →`;
+      btn.textContent = `${t('getQuote')} ${ui.arrow()}`;
     }
   });
 
@@ -391,7 +391,9 @@ export async function renderJobDetail(host, id) {
         <div class="right"><div class="badge lime">★ ${job.driver.rating ?? '—'}</div></div></div></div>`
     : '';
 
-  const otp = job.podOtp
+  // Once the move is over the code is spent: showing it invites a second handover.
+  const otpOpen = job.podOtp && !['delivered', 'completed', 'cancelled', 'expired'].includes(job.status);
+  const otp = otpOpen
     ? `<div class="card lime" style="margin-top:12px">
          <div class="between"><strong>${ui.esc(t('otp'))}</strong><span class="small">${ui.esc(t('otpHelp'))}</span></div>
          <div class="otp big">${String(job.podOtp).split('').map((d) => `<span>${ui.esc(d)}</span>`).join('')}</div>
@@ -455,7 +457,7 @@ export async function renderJobDetail(host, id) {
         </div>
         <div class="card" style="margin-top:14px">
           <div class="tag">${ui.esc(t('items'))}</div>
-          <div class="stack" style="margin-top:8px">${job.items.map((i) => `<div class="between small"><span>${ui.esc(i.label)}</span><span class="muted">${ui.num(i.quantity)} · ${ui.num(i.volumeM3)} m³</span></div>`).join('')}</div>
+          <div class="stack" style="margin-top:8px">${job.items.map((i) => `<div class="between small"><span>${ui.esc(tc(i.category))}</span><span class="muted">${ui.num(i.quantity)} · ${ui.num(i.volumeM3)} m³</span></div>`).join('')}</div>
           <div class="tag" style="margin-top:14px">${ui.esc(t('receiver'))}</div>
           <div class="small" style="margin-top:4px">${ui.esc(job.receiver.name)} · ${ui.esc(job.receiver.phone)}</div>
           <div class="tag" style="margin-top:14px">${ui.esc(t('address'))}</div>

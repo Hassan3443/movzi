@@ -28,9 +28,9 @@ async function load(host) {
     <div class="kpis">
       ${kpi(t('jobsToday'), ui.num(stats.jobsToday), ui.esc(t('jobs')))}
       ${kpi(t('gmv'), ui.money(stats.gmv), t('last30d'))}
-      ${kpi(t('takeRate'), `${ui.num(stats.takeRatePct)}%`, ui.money(stats.commission))}
-      ${kpi(t('fillRate'), `${ui.num(stats.fillRatePct)}%`, `${ui.num(stats.completedJobs)} ${ui.esc(t('completed'))}`)}
-      ${kpi(t('onTime'), `${ui.num(stats.onTimePct)}%`, t('deliveryWindow'))}
+      ${kpi(t('takeRate'), `${ui.pct(stats.takeRatePct)}%`, ui.money(stats.commission))}
+      ${kpi(t('fillRate'), `${ui.pct(stats.fillRatePct)}%`, `${ui.num(stats.completedJobs)} ${ui.esc(t('completed'))}`)}
+      ${kpi(t('onTime'), `${ui.pct(stats.onTimePct)}%`, t('deliveryWindow'))}
       ${kpi(t('activeDrivers'), ui.num(stats.activeDrivers), `${ui.num(stats.totalDrivers)} ${ui.esc(t('driver'))}`)}
       ${kpi(t('kycQueue'), ui.num(stats.pendingKyc), t('waitingReview'))}
       ${kpi(t('disputes'), ui.num(open.length), t('stateOpen'))}
@@ -64,10 +64,10 @@ async function load(host) {
               ${ledger.entries.map((e) => `
                 <tr>
                   <td>${ui.esc(e.driverName)}<div class="tiny muted">${ui.esc(e.jobId ? e.jobId.slice(-6) : '—')}</div></td>
-                  <td>${ui.esc(e.kind)}</td>
+                  <td>${ui.esc(ui.ledgerKindText(e.kind))}</td>
                   <td>${ui.money(e.amount)}</td>
-                  <td>${ui.esc(e.channel)}</td>
-                  <td><span class="badge ${e.status === 'settled' ? 'lime' : 'amber'}">${ui.esc(e.status)}</span></td>
+                  <td>${ui.esc(ui.channelText(e.channel))}</td>
+                  <td><span class="badge ${e.status === 'settled' ? 'lime' : 'amber'}">${ui.esc(ui.ledgerStateText(e.status))}</span></td>
                 </tr>`).join('')}
             </tbody>
           </table>
