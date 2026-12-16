@@ -136,13 +136,23 @@ class _TruckPainter extends CustomPainter {
       ..color = AppColors.divider;
     final Paint fill = Paint()..color = over ? AppColors.danger.withAlpha(120) : AppColors.lime;
 
-    // The box, then the load inside it, filling from the rear door on the right.
+    // The box, then the load inside it, filling from the rear door on the right. The load
+    // is clipped to the inside of the outline: a full box used to paint right up to the
+    // edge and past the rounded corner, so the fill showed outside the cargo box.
     final RRect box = RRect.fromRectAndRadius(_box, const Radius.circular(5));
     canvas.drawRRect(box, Paint()..color = AppColors.surface);
-    final double inner = _box.width - 6;
-    final double fillWidth = (inner * fillFraction).clamp(3, inner).toDouble();
-    final Rect load = Rect.fromLTWH(_box.right - 3 - fillWidth, _box.top + 3, fillWidth, _box.height - 6);
-    canvas.drawRRect(RRect.fromRectAndRadius(load, const Radius.circular(3)), fill);
+    final RRect inside = RRect.fromRectAndRadius(_box.deflate(2), const Radius.circular(3));
+    final double fillWidth = (inside.width * fillFraction).clamp(3, inside.width).toDouble();
+    canvas.save();
+    canvas.clipRRect(inside);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(inside.right - fillWidth, inside.top, fillWidth, inside.height),
+        const Radius.circular(3),
+      ),
+      fill,
+    );
+    canvas.restore();
     canvas.drawRRect(box, stroke);
 
     // Cab and window.
