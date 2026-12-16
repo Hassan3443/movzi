@@ -23,14 +23,21 @@ export function migrate(db: DB): void {
   addColumnIfMissing(db, 'otp_requests', 'attempts', 'INTEGER NOT NULL DEFAULT 0');
   // The public tracking link used to be the job id. Existing rows get a token of their own
   // so no link that is already in someone's WhatsApp stops working.
-  if (addColumnIfMissing(db, 'jobs', 'tracking_token', 'TEXT')) {
-    const rows = db.prepare('SELECT id FROM jobs WHERE tracking_token IS NULL').all() as {
-      id: string;
-    }[];
+  const addedToken = addColumnIfMissing(db, 'jobs', 'tracking_token', 'TEXT');
+  const missing = db
+    .prepare('SELECT id FROM jobs WHERE tracking_token IS NULL')
+    .all() as { id: string }[];
+  if (missing.length) {
     const set = db.prepare('UPDATE jobs SET tracking_token = ? WHERE id = ?');
     db.transaction((list: { id: string }[]) => {
       for (const r of list) set.run(newTrackingToken(), r.id);
-    })(rows);
+    })(missing);
+  }
+  // The index lives here, not in schema.sql: schema.sql is applied to old databases too, and
+  // it cannot reference a column that the ALTER above has not added yet. Creating it after
+  // the column (and its backfill) is what makes this upgrade work on a live database.
+  if (addedToken || missing.length) {
+    db.exec('CREATE UNIQUE INDEX IF NOT EXISTS jobs_tracking_token ON jobs(tracking_token)');
   }
   const applied = db.prepare('SELECT id FROM migrations WHERE id = 1').get();
   if (!applied) {
