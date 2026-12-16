@@ -51,11 +51,13 @@ class WalletScreen extends ConsumerWidget {
           await ref.read(walletProvider.future);
         },
         child: ListView(
+          // The last entry used to sit under the shell's bottom bar: the list keeps room
+          // for the bar and the safe area, not just a small gap.
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.driverScreen,
             AppSpacing.xs,
             AppSpacing.driverScreen,
-            AppSpacing.xxl,
+            AppSpacing.xxl + AppSpacing.navBarHeight,
           ),
           children: <Widget>[
             const OfflineBanner(),
