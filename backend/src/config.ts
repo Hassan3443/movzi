@@ -64,8 +64,9 @@ export const config = {
   /** Codes a single IP may request per window, so one client cannot rotate phones. */
   otpRequestPerIp: num('MOVZI_OTP_REQUEST_PER_IP', 30),
   /**
-   * Verify attempts per phone per window, across every request. This is the budget
-   * that requesting a new code must not reset: it is the real bound on guessing.
+   * Wrong codes one phone may spend from one address per window. Keyed on the pair, not
+   * on the phone, so an attacker burns their own allowance and leaves the number's owner
+   * a full one. Requesting a new code does not reset it.
    */
   otpVerifyPerPhone: num('MOVZI_OTP_VERIFY_PER_PHONE', 10),
   otpVerifyPerIp: num('MOVZI_OTP_VERIFY_PER_IP', 40),
@@ -73,7 +74,18 @@ export const config = {
    * Wrong codes a phone may spend in a day, across every code it asks for. The 15-minute
    * budgets alone still allow about a thousand guesses a day; this is the ceiling.
    */
-  otpVerifyPerPhoneDay: num('MOVZI_OTP_VERIFY_PER_PHONE_DAY', 50),
+  otpVerifyPerPhoneDay: num('MOVZI_OTP_VERIFY_PER_PHONE_DAY', 200),
+  /**
+   * When the daily ceiling trips, the number pauses for this long instead of staying
+   * locked until the window ends. A stranger can spend a number's budget; they should not
+   * be able to shut it for a day.
+   */
+  otpCooldownSeconds: num('MOVZI_OTP_COOLDOWN_SECONDS', 900),
+  /**
+   * Ops and admin numbers are never hard-locked. Each trip costs this pause, doubling per
+   * repeat up to the cooldown above.
+   */
+  otpOpsDelaySeconds: num('MOVZI_OTP_OPS_DELAY_SECONDS', 60),
   quoteTtlMinutes: num('MOVZI_QUOTE_TTL_MINUTES', 30),
   tokenTtlDays: num('MOVZI_TOKEN_TTL_DAYS', 30),
   commissionRate: 0.15,

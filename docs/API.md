@@ -33,10 +33,18 @@ returns `401 otp_invalid` and says how many attempts are left; past the cap the 
 returns `429 otp_locked` and stays locked, even for the right code. Request a new code to
 get a fresh request.
 
-Only a wrong code spends the per-phone and per-IP verify budgets, so signing in does not
-eat into them. On top of the fifteen-minute windows there is a daily ceiling per phone,
-`MOVZI_OTP_VERIFY_PER_PHONE_DAY` (default 50): the short windows alone still allow about a
-thousand guesses a day, which is a real chance against a six-digit code.
+Only a wrong code spends the verify budgets, so signing in does not eat into them, and
+requesting a new code does not reset them. The guessing budget is keyed on the phone **and
+the client address** (`MOVZI_OTP_VERIFY_PER_PHONE`, default 10 per 15 minutes), so an
+attacker who knows a number burns their own address's allowance and leaves the owner a full
+one. A daily backstop per phone (`MOVZI_OTP_VERIFY_PER_PHONE_DAY`, default 200) bounds a
+distributed attack; when it trips the number pauses for `MOVZI_OTP_COOLDOWN_SECONDS`
+(default 900) rather than staying locked for the rest of the day, and the correct code works
+again once the pause ends.
+
+Ops and admin numbers are never hard-locked, because their numbers are the ones worth
+locking and the ops number is published: each trip costs `MOVZI_OTP_OPS_DELAY_SECONDS`
+(default 60), doubling with each repeat up to the cooldown above.
 
 `req.ip` is the real client address, not whatever the caller put in `X-Forwarded-For`:
 `MOVZI_TRUST_PROXY` is `cloudflare` on the deployed demo (trust Cloudflare's published

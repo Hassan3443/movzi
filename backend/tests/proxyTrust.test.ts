@@ -4,7 +4,7 @@
  * replacement: only our own hops are trusted, so the left of the header is ignored.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { FastifyInstance } from 'fastify';
+import Fastify, { type FastifyInstance } from 'fastify';
 import { isTrustedProxy, trustProxySetting } from '../src/lib/proxyTrust.js';
 
 let app: FastifyInstance;
@@ -54,6 +54,22 @@ describe('trusted proxy ranges', () => {
       expect(cloudflare('8.8.8.8', 1)).toBe(false);
     }
     expect(() => trustProxySetting('trust-everything')).toThrow();
+  });
+});
+
+describe('the production-shaped chain', () => {
+  it('walks past our own hops and returns the address the platform appended', async () => {
+    // Peer is the platform load balancer, then a Cloudflare edge, then the address the
+    // platform appended for the client, then an entry the client made up.
+    const bare = Fastify({ trustProxy: trustProxySetting('cloudflare') });
+    bare.get('/ip', async (req) => ({ ip: req.ip }));
+    const res = await bare.inject({
+      method: 'GET',
+      url: '/ip',
+      headers: { 'x-forwarded-for': '1.2.3.4, 203.0.113.9, 173.245.48.7' },
+    });
+    expect(res.json().ip).toBe('203.0.113.9');
+    await bare.close();
   });
 });
 

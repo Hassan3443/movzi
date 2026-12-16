@@ -4,7 +4,7 @@ import type { DB } from '../db/index.js';
 import { makeAuth, normalizePhone, type Role } from '../lib/auth.js';
 import { ApiError, forbidden, unauthorized } from '../lib/errors.js';
 import { newId, newLoginOtp, newToken, hashToken } from '../lib/ids.js';
-import { enforceLimit, peek, spend } from '../lib/rateLimit.js';
+import { cooldownSeconds, enforceLimit, peek, spend, startCooldown } from '../lib/rateLimit.js';
 import { isoFromNow, nowIso } from '../lib/time.js';
 import { parse } from '../lib/validate.js';
 import { config } from '../config.js';
@@ -19,6 +19,14 @@ const VerifyBody = z.object({
   role: z.enum(['shipper', 'driver', 'ops', 'admin']).optional(),
   name: z.string().min(1).max(120).optional(),
 });
+
+/** Ops and admin accounts are never hard-locked out of their own sign-in. */
+function isPrivilegedPhone(db: DB, phone: string): boolean {
+  const row = db.prepare('SELECT role FROM users WHERE phone = ?').get(phone) as
+    | { role: string }
+    | undefined;
+  return row?.role === 'ops' || row?.role === 'admin';
+}
 
 function publicUser(row: { id: string; phone: string; name: string; role: string }) {
   return { id: row.id, phone: row.phone, name: row.name, role: row.role };
@@ -75,25 +83,49 @@ export function registerAuthRoutes(app: FastifyInstance, db: DB, auth: ReturnTyp
 
     if (!row) throw unauthorized('Unknown OTP request. Request a new code.');
 
-    // Only a wrong code spends from these, so signing in does not eat into them, and
-    // they are keyed on the phone and the address, never on the request id: asking for a
-    // fresh code must not hand back another budget of guesses. The daily budget is the
-    // ceiling on a phone, since the short windows still allow about a thousand a day.
-    const budgets: [key: string, limit: number, windowSeconds: number][] = [
-      [`otp:verify:phone:${row.phone}`, config.otpVerifyPerPhone, config.otpWindowSeconds],
-      [`otp:verify:ip:${req.ip}`, config.otpVerifyPerIp, config.otpWindowSeconds],
-      [`otp:verify:phone-day:${row.phone}`, config.otpVerifyPerPhoneDay, 86_400],
-    ];
-    for (const [key, limit, windowSeconds] of budgets) {
-      const wait = peek(key, limit, windowSeconds);
-      if (wait > 0) {
-        reply.header('retry-after', String(wait));
+    const phone = row.phone;
+    const address = req.ip;
+    // The ops and admin numbers are the ones worth locking, and the ops number is in the
+    // README, so those accounts never take a hard lock: they get a pause that grows.
+    const privileged = isPrivilegedPhone(db, phone);
+    const cooldownKey = `otp:cooldown:${phone}`;
+
+    const cooling = cooldownSeconds(cooldownKey);
+    if (cooling > 0) {
+      reply.header('retry-after', String(cooling));
+      throw new ApiError(429, 'rate_limited', `Too many wrong codes. Try again in ${cooling} seconds.`);
+    }
+
+    // Only a wrong code spends from these, so signing in does not eat into them, and none
+    // of them is keyed on the request id: asking for a fresh code must not hand back
+    // another budget of guesses. The guessing budget is per number AND per address, so an
+    // attacker spends their own address's allowance and leaves the number's owner a full
+    // one. The daily counter is the backstop against a distributed attack.
+    const pairKey = `otp:verify:pair:${phone}:${address}`;
+    const addressKey = `otp:verify:ip:${address}`;
+    const dayKey = `otp:verify:phone-day:${phone}`;
+    const pairWait = peek(pairKey, config.otpVerifyPerPhone, config.otpWindowSeconds);
+    const addressWait = peek(addressKey, config.otpVerifyPerIp, config.otpWindowSeconds);
+
+    if (pairWait > 0 || addressWait > 0) {
+      if (privileged && pairWait > 0 && addressWait === 0) {
+        // A pause that doubles with each repeat, never the cooldown of a hard lock.
+        const trips = spend(`otp:ops-trips:${phone}`, 86_400);
+        const seconds = Math.min(
+          config.otpCooldownSeconds,
+          config.otpOpsDelaySeconds * 2 ** (trips - 1),
+        );
+        startCooldown(cooldownKey, seconds);
+        reply.header('retry-after', String(seconds));
         throw new ApiError(
           429,
           'rate_limited',
-          `Too many wrong codes. Try again in ${wait} seconds.`,
+          `Too many wrong codes. Try again in ${seconds} seconds.`,
         );
       }
+      const wait = Math.max(pairWait, addressWait);
+      reply.header('retry-after', String(wait));
+      throw new ApiError(429, 'rate_limited', `Too many wrong codes. Try again in ${wait} seconds.`);
     }
     if (row.consumed_at) throw unauthorized('This code was already used. Request a new code.');
     if (Date.parse(row.expires_at) < Date.now()) {
@@ -109,14 +141,22 @@ export function registerAuthRoutes(app: FastifyInstance, db: DB, auth: ReturnTyp
     if (row.code !== body.code.trim()) {
       const attempts = row.attempts + 1;
       db.prepare('UPDATE otp_requests SET attempts = ? WHERE id = ?').run(attempts, row.id);
-      for (const [key, , windowSeconds] of budgets) spend(key, windowSeconds);
+      spend(pairKey, config.otpWindowSeconds);
+      spend(addressKey, config.otpWindowSeconds);
+      const dayTrips = spend(dayKey, 86_400);
+      let paused = '';
+      if (!privileged && dayTrips >= config.otpVerifyPerPhoneDay) {
+        // The ceiling is spent: pause the number briefly rather than shut it for the day.
+        startCooldown(cooldownKey, config.otpCooldownSeconds);
+        paused = ` This number is paused for ${Math.round(config.otpCooldownSeconds / 60)} minutes.`;
+      }
       const left = Math.max(0, config.otpMaxAttempts - attempts);
       throw new ApiError(
         401,
         'otp_invalid',
-        left > 0
+        (left > 0
           ? `Wrong code. ${left} attempt${left === 1 ? '' : 's'} left on this request.`
-          : 'Wrong code. This request is locked; request a new code.',
+          : 'Wrong code. This request is locked; request a new code.') + paused,
       );
     }
 

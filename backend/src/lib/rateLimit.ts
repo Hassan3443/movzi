@@ -55,10 +55,27 @@ export function peek(key: string, limit: number, windowSeconds: number): number 
   return Math.max(1, Math.ceil((bucket.resetAt - now) / 1000));
 }
 
-/** Records one failed attempt against a budget. */
-export function spend(key: string, windowSeconds: number): void {
+/** Records one failed attempt against a budget and returns the new count. */
+export function spend(key: string, windowSeconds: number): number {
   const now = Date.now();
-  bucketFor(key, windowSeconds, now).count += 1;
+  const bucket = bucketFor(key, windowSeconds, now);
+  bucket.count += 1;
+  return bucket.count;
+}
+
+/**
+ * Blocks a key outright for a fixed period. Used where a counter that has run out should
+ * cost a pause rather than a lock that lasts until the window ends.
+ */
+export function startCooldown(key: string, seconds: number): void {
+  buckets.set(key, { count: Number.MAX_SAFE_INTEGER, resetAt: Date.now() + seconds * 1000 });
+}
+
+/** Seconds left on a cooldown, or 0 when there is none. */
+export function cooldownSeconds(key: string): number {
+  const bucket = buckets.get(key);
+  if (!bucket || bucket.resetAt <= Date.now()) return 0;
+  return Math.max(1, Math.ceil((bucket.resetAt - Date.now()) / 1000));
 }
 
 export type Budget = [key: string, limit: number, windowSeconds?: number];
