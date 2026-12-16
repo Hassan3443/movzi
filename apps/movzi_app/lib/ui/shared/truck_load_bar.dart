@@ -98,9 +98,11 @@ class TruckLoadBar extends StatelessWidget {
     );
   }
 
+  /// The volume inside the cargo box, in the same unit string the header uses:
+  /// the Arabic screen says م³ in both places, the English one m³.
   String _volumeLabel() {
     final String value = volumeM3.toStringAsFixed(volumeM3 == volumeM3.roundToDouble() ? 0 : 1);
-    return '$value m³';
+    return arabic ? '$value م³' : '$value m³';
   }
 }
 
