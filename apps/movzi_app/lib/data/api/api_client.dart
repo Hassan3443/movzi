@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:math';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
@@ -9,6 +8,7 @@ import 'package:http_parser/http_parser.dart' show MediaType;
 import '../../core/platform/local_file.dart';
 import '../models/json_utils.dart';
 import 'api_exception.dart';
+import 'idempotency_key.dart';
 
 /// Reads the current bearer token. A function rather than a value so a token
 /// issued at sign-in is picked up by the client that already exists, without
@@ -35,19 +35,11 @@ class ApiClient {
   final http.Client _http;
   final Duration _timeout;
 
-  static final Random _random = Random.secure();
-
   /// A client-supplied key so a retried mutation returns the first result
   /// instead of creating a second job. Drivers retry; this is required by
-  /// SPEC.md section 7.
-  static String newIdempotencyKey() {
-    final int stamp = DateTime.now().microsecondsSinceEpoch;
-    final String noise = List<String>.generate(
-      4,
-      (_) => _random.nextInt(1 << 32).toRadixString(16).padLeft(8, '0'),
-    ).join();
-    return 'movzi-$stamp-$noise';
-  }
+  /// SPEC.md section 7. The generation lives in [IdempotencyKey] because the
+  /// obvious `nextInt(1 << 32)` throws on the web compiler.
+  static String newIdempotencyKey() => IdempotencyKey.next();
 
   /// The API origin, without the `/api/v1` prefix: where uploaded files are served from.
   String get origin {
