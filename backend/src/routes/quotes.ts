@@ -87,6 +87,8 @@ export function quoteJson(q: QuoteRow) {
     lineItems: JSON.parse(q.line_items),
     subtotal: q.subtotal,
     total: q.total,
+    minimumFare: v.minimum,
+    minimumApplied: q.total > q.subtotal,
     commission: q.commission,
     driverPayout: q.driver_payout,
     alternatives: JSON.parse(q.alternatives),

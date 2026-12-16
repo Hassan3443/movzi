@@ -76,6 +76,7 @@ switch; `MOVZI_DEV=1` is a different flag and must never be set on a deployment.
 where an item is `{ category, quantity, lengthCm?, widthCm?, heightCm?, weightKg? }` →
 `{ quoteId, expiresAt, distanceKm, vehicle: { code, name, nameEn, reason, payloadKg, volumeM3 },
 lineItems: [{ label, labelAr, amount }], subtotal, total, commission, driverPayout,
+minimumFare, minimumApplied,
 alternatives: [{ vehicleCode, name, nameEn, total, driverPayout, reason }],
 returnLeg: { available, priceFrom?, note? },
 estimate: { volumeM3, weightKg, overflow, items, notes, reasonAr, distanceSource },

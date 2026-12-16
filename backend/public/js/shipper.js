@@ -15,7 +15,7 @@ import { icon, starIcon } from './icons.js';
 import { voiceBar, mountVoice } from './voice.js';
 
 const CATS = ['furniture', 'appliance', 'cartons', 'stock', 'electronics', 'mattress', 'building_materials', 'other'];
-const state = { items: [{ category: 'appliance', quantity: 1 }], quote: null, photos: [], zones: [] };
+const state = { items: [{ category: 'appliance', quantity: 1 }], quote: null, photos: [], zones: [], payment: 'cod' };
 
 async function loadZones() {
   if (!state.zones.length) state.zones = await api('/zones');
@@ -88,58 +88,100 @@ function newRequestCard() {
     </div>`;
 }
 
-function quoteCard(q) {
-  const lines = q.lineItems
-    .map((li) => `<div class="between small"><span class="muted">${ui.esc(ui.lineLabel(li))}</span><span>${ui.money(li.amount)}</span></div>`)
-    .join('');
-  const alts = q.alternatives
-    .map((a) => `<div class="between small"><span>${ui.esc(lang() === 'ar' ? a.name : a.nameEn)} · ${a.vehicleCode}</span><span>${ui.money(a.total)}</span></div>`)
-    .join('');
-  const overflow = q.estimate.overflow
-    ? `<div class="badge red" style="margin-top:10px">${ui.esc(q.estimate.notes?.[0] || t('overflowNote'))}</div>`
-    : '';
+/** The truck drawing is the load bar: the cargo box fills from the rear door, which sits on
+ *  the right in Arabic so the fill runs the way the page reads. */
+function truckLoad(q) {
+  const volumePct = q.vehicle.volumeM3 ? (q.estimate.volumeM3 / q.vehicle.volumeM3) * 100 : 0;
+  const weightPct = q.vehicle.payloadKg ? (q.estimate.weightKg / q.vehicle.payloadKg) * 100 : 0;
+  const over = Boolean(q.estimate.overflow);
+  const box = { x: 108, y: 18, w: 202, h: 104 };
+  const inner = box.w - 6;
+  const fillW = Math.max(3, (inner * Math.min(100, volumePct)) / 100);
+  const fillX = box.x + box.w - 3 - fillW;
   return `
-    <div class="card dark" style="margin-top:18px">
-      <div class="between">
-        <div>
-          <div class="tag">${ui.esc(t('recommended'))}</div>
-          <h2 style="margin-top:4px">${ui.esc(ui.vehicleName(q.vehicle))} <span class="muted small">${ui.esc(q.vehicle.code)}</span></h2>
-        </div>
-        <div class="right"><div class="tag">${ui.esc(t('total'))}</div><div style="font-size:30px;font-weight:800;color:#A1FC32">${ui.money(q.total)}</div></div>
+    <div class="truck-load${over ? ' over' : ''}">
+      <div class="between"><span class="tag">${ui.esc(t('loadLabel'))}</span><strong class="tnum">${ui.num(Math.round(volumePct))}%</strong></div>
+      <svg viewBox="0 0 320 152" aria-hidden="true">
+        <rect class="truck-box" x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" rx="5" />
+        <rect class="truck-fill" x="${fillX.toFixed(1)}" y="${box.y + 3}" width="${fillW.toFixed(1)}" height="${box.h - 6}" rx="3" />
+        <path class="truck-cab" d="M26 56h50l22 26v40H26z" />
+        <path class="truck-window" d="M38 64h28v18H38z" />
+        <circle class="truck-wheel" cx="56" cy="132" r="13" />
+        <circle class="truck-wheel" cx="150" cy="132" r="13" />
+        <circle class="truck-wheel" cx="250" cy="132" r="13" />
+        <line class="truck-ground" x1="14" y1="146" x2="312" y2="146" />
+        <text class="truck-num" x="${box.x + box.w / 2}" y="${box.y + box.h / 2 + 9}" text-anchor="middle" style="direction:ltr">${ui.num(q.estimate.volumeM3)} m³</text>
+      </svg>
+      <div class="weight-bar"><span style="width:${Math.min(100, Math.max(2, Math.round(weightPct)))}%"></span></div>
+      <div class="between small muted" style="margin-top:6px">
+        <span>${ui.esc(t('sizeDecidesClass'))}</span>
+        <span>${ui.esc(t('weightLabel'))} ${ui.num(q.estimate.weightKg)} / ${ui.num(q.vehicle.payloadKg)} ${ui.esc(t('unitKg'))}</span>
       </div>
-      <p class="small" dir="auto" style="margin-top:10px;color:#CFE0D6;text-align:start">${ui.esc(
-        lang() === 'ar' ? q.estimate.reasonAr || q.vehicle.reason : q.vehicle.reason,
-      )}</p>
-      <div class="row wrap small" style="margin-top:10px;color:#9DBBAE">
-        <span>${ui.esc(t('distance'))}: ${ui.num(q.distanceKm)} ${lang() === 'ar' ? 'كم' : 'km'}</span>
-        <span>· ${ui.num(q.estimate.volumeM3)} m³</span>
-        <span>· ${ui.num(q.estimate.weightKg)} kg</span>
-        <span>· ${ui.esc(zoneLabelById(q.pickup.zoneId))} ${ui.arrow()} ${ui.esc(zoneLabelById(q.dropoff.zoneId))}</span>
+      ${over ? `<div class="over-note">${icon('bolt', 'ico sm')} <span><strong>${ui.esc(t('loadOverMax'))}</strong> — ${ui.esc(t('needsTwoTrucks'))}</span></div>` : ''}
+    </div>`;
+}
+
+/**
+ * The price screen, the star of the app: one number, the truck with the load in it, the
+ * items as chips, the breakdown folded away, a bigger class if the load is close to the
+ * ceiling, the payment method, and one accent button. No commission and no payout rows:
+ * those belong to the driver's wallet, not to the customer.
+ */
+function priceScreen(q) {
+  const expired = q.expiresAt ? new Date(q.expiresAt).getTime() <= Date.now() : false;
+  const items = (q.estimate.items || [])
+    .map((it) => `<span class="chip static">${ui.esc(tc(it.category))}${Number(it.quantity) > 1 ? ` × ${ui.num(it.quantity)}` : ''}</span>`)
+    .join('');
+  const lines = q.lineItems
+    .map((li) => `<div class="between small"><span class="muted">${ui.esc(ui.lineLabel(li))}</span><span class="tnum">${ui.money(li.amount)}</span></div>`)
+    .join('');
+  const minimum = q.minimumApplied
+    ? `<div class="between small" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line);color:var(--warn)">
+         <span>${ui.esc(t('minimumLine'))} ${ui.money(q.minimumFare)}</span><span class="tnum">${ui.money(q.total)}</span></div>`
+    : '';
+  const bigger = (q.alternatives || [])
+    .map((a) => `<div class="alt-row"><span>${ui.esc(lang() === 'ar' ? a.name : a.nameEn)} <span class="tiny muted">${ui.esc(a.vehicleCode)}</span></span><span class="tnum">${ui.money(a.total)}</span></div>`)
+    .join('');
+  const returnLeg = q.returnLeg?.available
+    ? `<div class="return-line">${icon('arrow', 'ico sm')} <span class="grow">${ui.esc(t('returnLegAvail'))} — ${ui.esc(q.returnLeg.note || t('returnLegNote'))}</span><strong class="tnum">${ui.money(q.returnLeg.priceFrom)}</strong></div>`
+    : '';
+
+  const head = expired
+    ? `<div class="price-head"><div><div class="price-stale">${ui.esc(t('priceChanged'))}</div>
+         <div class="small muted" style="margin-top:4px">${ui.esc(t('quoteNote'))}</div></div>
+         <button class="btn outline" data-action="requote">${ui.esc(t('recalc'))}</button></div>`
+    : `<div class="price-head">
+         <div class="price-num">${ui.num(q.total)}<span class="cur">${lang() === 'ar' ? 'ج.م' : 'EGP'}</span></div>
+         <div class="price-meta">
+           <span class="badge lime">${ui.esc(ui.vehicleName(q.vehicle))}</span>
+           <span class="small muted">${ui.num(q.distanceKm)} ${lang() === 'ar' ? 'كم' : 'km'}</span>
+           <span class="small muted">${ui.esc(t('loadingAt'))} <span dir="ltr">${ui.esc(ui.dt(q.scheduledAt))}</span></span>
+         </div>
+       </div>`;
+
+  return `
+    <div class="card price-screen" id="price-screen">
+      ${head}
+      ${expired ? '' : truckLoad(q)}
+      <div class="row wrap" style="margin-top:16px;align-items:center">
+        <span class="tag">${ui.esc(t('chosenItems'))}</span>
+        <div class="chips">${items}</div>
+        <button class="btn ghostbtn" data-action="edit-items">${icon('chevron', 'ico sm')} ${ui.esc(t('editItems'))}</button>
       </div>
-      ${overflow}
-    </div>
-    <div class="card" style="margin-top:14px">
-      <h3>${ui.esc(t('priceDetails'))}</h3>
-      <div class="stack" style="margin-top:10px">${lines}</div>
-      <div class="between" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--line)">
-        <strong>${ui.esc(t('total'))}</strong><strong>${ui.money(q.total)}</strong>
+      <details class="price-details">
+        <summary><span>${ui.esc(t('priceDetails'))}</span>${icon('chevron', 'ico sm')}</summary>
+        <div class="stack" style="padding:12px 0">${lines}</div>
+        ${minimum}
+      </details>
+      ${bigger ? `<div class="bigger-class"><div class="tag">${ui.esc(t('biggerClass'))}</div>${bigger}</div>` : ''}
+      ${returnLeg}
+      ${expired ? '' : `
+      <div class="pay-row">
+        <button type="button" class="chip on" data-pay="cod">${ui.esc(t('payCod'))}</button>
+        <button type="button" class="chip" data-pay="online">${ui.esc(t('payOnline'))}</button>
       </div>
-      <div class="between small muted" style="margin-top:6px"><span>${ui.esc(t('commission'))} 15%</span><span>${ui.money(q.commission)}</span></div>
-      <div class="between small muted"><span>${ui.esc(t('payout'))} 85%</span><span>${ui.money(q.driverPayout)}</span></div>
-      ${alts ? `<div style="margin-top:14px"><div class="tag">${ui.esc(t('alternatives'))}</div><div class="stack" style="margin-top:8px">${alts}</div></div>` : ''}
-      ${
-        q.returnLeg?.available
-          ? `<div class="card tight" style="margin-top:14px;background:rgba(161,252,50,.25);border-color:transparent">
-               <div class="between"><strong>${ui.esc(t('returnLeg'))}</strong><strong>${ui.money(q.returnLeg.priceFrom)}</strong></div>
-               <div class="small muted" style="margin-top:4px">${ui.esc(q.returnLeg.note || t('returnLegNote'))}</div>
-             </div>`
-          : ''
-      }
-      <div class="row" style="margin-top:16px">
-        <button class="btn lime grow" data-action="book">${ui.esc(t('book'))} ${ui.arrow()}</button>
-        <button class="btn outline" data-action="requote">${ui.esc(t('getQuote'))}</button>
-      </div>
-      <p class="tiny muted" style="margin-top:8px">${ui.esc(t('photos'))}: ${ui.num(state.photos.length)}</p>
+      <button class="btn lime big block" style="margin-top:14px" data-action="book">${ui.esc(t('bookMove'))} ${ui.arrow()}</button>
+      <p class="price-fixed">${ui.esc(t('priceFixed'))}</p>`}
     </div>`;
 }
 
@@ -223,7 +265,7 @@ export async function renderShipper(host, params = {}) {
       }
       state.quote = quote;
       const result = host.querySelector('#quote-result');
-      result.innerHTML = quoteCard(quote);
+      result.innerHTML = priceScreen(quote);
       bindQuote(host, quote);
       result.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     } catch (err) {
@@ -285,10 +327,20 @@ function applyVoice(host, parsed) {
 }
 
 function bindQuote(host, quote) {
+  const backToForm = () => host.querySelector('#request-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   host.querySelector('[data-action="requote"]')?.addEventListener('click', () => {
     host.querySelector('#quote-result').innerHTML = '';
     state.quote = null;
+    backToForm();
   });
+  host.querySelector('[data-action="edit-items"]')?.addEventListener('click', backToForm);
+  const payRow = host.querySelector('.pay-row');
+  payRow?.querySelectorAll('[data-pay]').forEach((btn) =>
+    btn.addEventListener('click', () => {
+      payRow.querySelectorAll('[data-pay]').forEach((b) => b.classList.toggle('on', b === btn));
+      state.payment = btn.dataset.pay;
+    }),
+  );
   host.querySelector('[data-action="book"]')?.addEventListener('click', () => openBookModal(quote));
 }
 
@@ -301,12 +353,7 @@ function openBookModal(quote) {
         <div class="field"><label>${ui.esc(t('receiver'))}</label><input class="input" name="receiverName" value="Mona Hassan" required /></div>
         <div class="field"><label>${ui.esc(t('receiverPhone'))}</label><input class="input" name="receiverPhone" value="+201000000010" required /></div>
       </div>
-      <div class="field"><label>${ui.esc(t('payment'))}</label>
-        <select class="input" name="paymentMethod">
-          <option value="cod">${ui.esc(t('payCod'))}</option>
-          <option value="online">${ui.esc(t('payOnline'))}</option>
-        </select>
-      </div>
+      <div class="between small muted"><span>${ui.esc(t('payment'))}</span><span>${ui.esc(state.payment === 'online' ? t('payOnline') : t('payCod'))}</span></div>
       <div class="field"><label>${ui.esc(t('notes') || 'Notes')}</label><input class="input" name="notes" placeholder="..." /></div>
       <div class="row">
         <button class="btn lime grow" type="submit">${ui.esc(t('confirm'))}</button>
@@ -324,7 +371,7 @@ function openBookModal(quote) {
         method: 'POST',
         body: {
           quoteId: quote.quoteId,
-          paymentMethod: v.paymentMethod,
+          paymentMethod: state.payment,
           receiverName: v.receiverName,
           receiverPhone: v.receiverPhone,
           notes: v.notes || undefined,

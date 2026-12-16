@@ -237,6 +237,41 @@ table.tbl tr:last-child td{border-bottom:0}
 .remit-opt{width:100%;text-align:start;border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:12px 14px;display:block}
 .remit-opt.on{border-color:var(--green);background:#F0FAD2}
 
+/* the price screen: one number, the truck with the load inside it, then the details folded away */
+.price-screen{padding:22px}
+.price-head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.price-num{font-size:46px;font-weight:800;letter-spacing:-1.5px;line-height:1;display:flex;align-items:baseline;gap:6px}
+.price-num .cur{font-size:18px;font-weight:700;letter-spacing:0;color:var(--muted)}
+.price-stale{font-size:24px;font-weight:800;color:var(--warn)}
+.price-meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.truck-load{margin-top:16px;background:#FBFCFA;border:1px solid var(--line);border-radius:16px;padding:14px 14px 12px}
+.truck-load svg{width:100%;height:auto;display:block;margin-top:4px}
+.truck-box{fill:#fff;stroke:var(--line);stroke-width:2}
+.truck-fill{fill:var(--lime)}
+.truck-load.over .truck-fill{fill:#F3B4AE}
+.truck-cab{fill:#EDF1EC;stroke:var(--line);stroke-width:2;stroke-linejoin:round}
+.truck-window{fill:#DCE5DD}
+.truck-wheel{fill:#2B3A33}
+.truck-ground{stroke:var(--line);stroke-width:2;stroke-linecap:round}
+.truck-num{font-family:var(--font);font-size:26px;font-weight:800;fill:var(--ink)}
+.weight-bar{height:6px;border-radius:99px;background:#E7ECE6;margin-top:10px;overflow:hidden}
+.weight-bar>span{display:block;height:100%;background:var(--green);border-radius:99px}
+.over-note{display:flex;gap:8px;align-items:flex-start;margin-top:10px;padding:10px 12px;border-radius:12px;background:#FBEBEA;color:var(--danger);font-size:13px}
+.chip.static{background:#F1F4EF;border-color:transparent;cursor:default}
+.price-details{margin-top:14px;border:1px solid var(--line);border-radius:14px;padding:0 14px;background:#fff}
+.price-details>summary{list-style:none;cursor:pointer;padding:14px 0;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.price-details>summary::-webkit-details-marker{display:none}
+.price-details>summary .ico{transition:.15s;color:var(--muted)}
+.price-details[open]>summary{border-bottom:1px solid var(--line)}
+.price-details[open]>summary .ico{transform:rotate(-90deg)}
+.bigger-class{margin-top:14px;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:#fff}
+.alt-row{display:flex;justify-content:space-between;gap:10px;padding:9px 0;font-size:14px;border-top:1px solid var(--line)}
+.alt-row:first-of-type{margin-top:6px}
+.return-line{display:flex;align-items:center;gap:8px;margin-top:12px;padding:10px 12px;border-radius:12px;background:#F3FAE4;font-size:13px}
+.pay-row{display:flex;gap:8px;margin-top:16px}
+.pay-row .chip{flex:1;text-align:center;justify-content:center}
+.price-fixed{text-align:center;font-size:12px;color:var(--muted);margin-top:8px}
+
 /* Used on the user name and the tagline: without it the chip pushed the sign-out
    button off the screen on a 390 px phone. */
 @media (max-width:640px){
