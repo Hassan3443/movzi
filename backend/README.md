@@ -11,7 +11,7 @@ served by the same process.
 
 ```bash
 npm install
-cp .env.example .env          # MOVZI_DEV=1 is what makes the demo work without SMS
+cp .env.example .env          # MOVZI_DEMO=1 is what turns on the one-tap demo sign-in
 npm run seed                  # builds data/movzi.db and checks every number in it
 npm run dev                   # http://localhost:4000
 npm test                      # vitest
@@ -39,8 +39,18 @@ Node 22. TypeScript, Fastify, better-sqlite3, zod, vitest. No ORM: plain SQL in
 | driver (ربع نقل / V1, approved) | +201000000020 | Mahmoud Abdel-Rahman |
 | ops | +201000000001 | Nour El-Sayed |
 
-The landing screen signs you in with one tap. Any other Egyptian mobile number can sign
-up with the OTP flow: `POST /auth/otp/request` returns `devCode` while `MOVZI_DEV=1`.
+The landing screen signs you in with one tap through `POST /demo/session`, which is
+enabled by `MOVZI_DEMO=1`. Any other Egyptian mobile number signs up with the OTP flow.
+`MOVZI_DEV=1` is a different switch and it is local only: it makes
+`POST /auth/otp/request` return `devCode` so you can sign in with no SMS gateway. Never
+set it on a deployed instance.
+
+The two flags are not interchangeable:
+
+| flag | what it opens | where it may be on |
+|---|---|---|
+| `MOVZI_DEMO=1` | `/demo/accounts` and `/demo/session`: a short session for a seeded phone, never the ops account | the demo deployment |
+| `MOVZI_DEV=1` | `devCode` in the OTP response, for any phone | a developer machine, never a deployment |
 
 ## Three curl examples
 

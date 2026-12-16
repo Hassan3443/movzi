@@ -13,15 +13,33 @@ This file is the contract in `API.md` plus the endpoints added while building it
 `devCode` is present only when `MOVZI_DEV=1`. Egyptian mobile numbers only
 (`+201xxxxxxxxx` or `01xxxxxxxxx`).
 
+Both OTP routes are rate-limited per phone and per IP over `MOVZI_OTP_WINDOW_SECONDS`
+(default 900 s). An exhausted budget returns `429 rate_limited` with a `retry-after`
+header. Budgets: `MOVZI_OTP_REQUEST_PER_PHONE` (5), `MOVZI_OTP_REQUEST_PER_IP` (30),
+`MOVZI_OTP_VERIFY_PER_PHONE` (10), `MOVZI_OTP_VERIFY_PER_IP` (40). The verify budgets are
+keyed on the phone and the IP, not on the request id, so asking for a new code does not
+reset them. The per-IP budgets trust the `X-Forwarded-For` header behind the proxy; the
+per-phone budgets are the hard limit.
+
 `POST /auth/otp/verify` — `{ requestId, code, role?, name? }` →
 `{ token, user: { id, phone, name, role } }`. `role` defaults to `shipper`; a new
 `driver` gets a driver profile in `pending_kyc`. `ops`/`admin` cannot self-register (403);
 they are seeded or provisioned.
 
+A single request allows `MOVZI_OTP_MAX_ATTEMPTS` (default 5) wrong codes. Each wrong code
+returns `401 otp_invalid` and says how many attempts are left; past the cap the request
+returns `429 otp_locked` and stays locked, even for the right code. Request a new code to
+get a fresh request.
+
 `GET /me` → `{ user: { id, phone, name, role, companyName, isB2b, createdAt }, driverProfile? }`
 
 **added** `GET /demo/accounts` → `[{ phone, name, role, label, labelAr, note, noteAr }]`.
-Dev only (404 otherwise); powers the demo's one-tap sign-in.
+Available only when `MOVZI_DEMO=1` (404 otherwise); powers the demo's one-tap sign-in.
+
+**added** `POST /demo/session` — `{ phone }` → `{ token, user, expiresAt }`. Mints a short
+session (`MOVZI_DEMO_TOKEN_TTL_MINUTES`, default 60) for a seeded phone, with no OTP. Only
+the seeded phones, and never the ops or admin account (403). `MOVZI_DEMO=1` is the demo
+switch; `MOVZI_DEV=1` is a different flag and must never be set on a deployment.
 
 ## Zones and vehicles
 
@@ -47,6 +65,13 @@ stairsFloors, photoIds, status, createdAt }`
 `POST /quotes/:id/photos` (shipper owner, ops) — multipart, one file part →
 `{ photoId, url, width, height }`. Files are stored under `data/uploads/` and served at
 `GET /uploads/:file`.
+
+`GET /uploads/:file` needs a bearer token and the caller must own the file: the uploader of
+a photo, the driver whose KYC documents they are, or the shipper or driver on the job a
+proof belongs to. `ops` and `admin` may read any file. Anything else is `403`, and a file
+no table owns is `403` too. Responses are `cache-control: private, no-store`. An `<img src>`
+cannot send a token, so the web app fetches the bytes with the token and hands the tag an
+object URL.
 
 ## Jobs
 
@@ -133,10 +158,13 @@ Below 3 stars flags the job for ops.
 `PATCH /driver/profile` — `{ vehicleCode?, plate?, photoId? }` → `{ driverProfile }`
 `POST /driver/kyc` — multipart `idFront`, `idBack`, `licence`, `vehicleRegistration`,
 `vehiclePhoto` plus fields `vehicleCode`, `plate` → `{ submission, driverProfile }` (status `submitted`)
-`GET /driver/wallet` → `{ balance, pendingPayout, commissionOwed, commissionCap, currency, jobsCompleted, lifetimeEarnings, entries: [{ id, jobId, kind, amount, channel, status, note, createdAt, settledAt }] }`
-`POST /driver/remittance` — `{ amount, method?: "cash"|"wallet"|"bank", reference? }` → `{ remitted, remainingOwed, settledRows, canTakeJobs, wallet }`.
-The driver pays back commission they owe; the amount is allocated oldest debt first. Allowed at
-any balance, including over the cap: settling is the way out of the cap.
+`GET /driver/wallet` → `{ balance, pendingPayout, commissionOwed, commissionCap, currency, jobsCompleted, lifetimeEarnings, pendingRemittances: [{ id, amount, method, reference, createdAt }], entries: [{ id, jobId, kind, amount, channel, status, note, createdAt, settledAt }] }`
+`POST /driver/remittance` — `{ amount, method?: "cash"|"wallet"|"bank", reference?, note? }` →
+`{ claim: { id, amount, method, reference, status, createdAt }, pending: true, remitted: 0, remainingOwed, settledRows: 0, canTakeJobs, message, wallet }`.
+This records a **claim** that the driver paid commission back; it does not settle anything.
+No ledger row is written and `commissionOwed` does not move until ops confirms, so a driver
+cannot clear their own debt. `amount` is capped at what is owed, and a driver with a pending
+claim gets `409` for a second one. Allowed at any balance, including over the cap.
 `GET /driver/earnings?from=&to=` → `{ from, to, currency, totals: { jobs, gross, commission, payout }, jobs: [...] }`
 `POST /driver/availability` — `{ available, zoneId? }` → `{ driverProfile }`
 
@@ -150,6 +178,14 @@ phone, vehicleCode, plate, status, submittedAt, reviewedAt, fleetName, rating, d
 `POST /ops/jobs/:id/assign` — `{ driverId }` → the job (manual dispatch, also reassigns)
 **added** `GET /ops/dispatch` → `{ jobs, drivers, commissionCap }` (live dispatch board)
 `GET /ops/ledger` → `{ entries, totals: { commission, payout, commissionOwed, jobs, takeRate }, nextCursor }`
+**added** `GET /ops/remittances?status=pending|confirmed|rejected|all` →
+`{ claims: [{ id, driverId, driverName, driverPhone, amount, method, reference, status, note, decisionNote, createdAt, decidedAt, decidedBy, ledgerEntryId, commissionOwed }], pendingTotal }`
+**added** `POST /ops/remittances/:id/confirm` → `{ claim, allocated, settledRows, remainingOwed }`.
+The only way a commission debt settles from a remittance: it writes the `remittance` ledger
+row and settles the oldest debts first, up to what is still owed. `409` if the claim is not
+pending or nothing is owed any more.
+**added** `POST /ops/remittances/:id/reject` — `{ reason }` → `{ claim }`. Leaves the debt
+exactly where it was and stores the reason on the claim.
 `GET /ops/disputes` → `{ disputes: [{ jobId, status, reason, stars, comment, shipper, driver, amount, outcome, note, resolvedAt, open, createdAt }], nextCursor }`
 `POST /ops/jobs/:id/resolve` — `{ outcome: "upheld_shipper"|"upheld_driver"|"split"|"no_action", note }` → the job
 `GET /ops/stats` → `{ currency, jobsToday, gmv, takeRate, takeRatePct, fillRate, fillRatePct,

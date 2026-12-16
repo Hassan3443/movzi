@@ -4,6 +4,7 @@ import type { DB } from '../db/index.js';
 import { makeAuth, normalizePhone, type Role } from '../lib/auth.js';
 import { ApiError, forbidden, unauthorized } from '../lib/errors.js';
 import { newId, newOtp, newToken, hashToken } from '../lib/ids.js';
+import { enforceLimit } from '../lib/rateLimit.js';
 import { isoFromNow, nowIso } from '../lib/time.js';
 import { parse } from '../lib/validate.js';
 import { config } from '../config.js';
@@ -22,7 +23,7 @@ function publicUser(row: { id: string; phone: string; name: string; role: string
 }
 
 export function registerAuthRoutes(app: FastifyInstance, db: DB, auth: ReturnType<typeof makeAuth>) {
-  app.post('/auth/otp/request', async (req) => {
+  app.post('/auth/otp/request', async (req, reply) => {
     const body = parse(RequestBody, req.body);
     const phone = normalizePhone(body.phone);
     if (!phone) {
@@ -32,6 +33,13 @@ export function registerAuthRoutes(app: FastifyInstance, db: DB, auth: ReturnTyp
         'phone: must be an Egyptian mobile number, for example +201000000001 or 01000000001',
       );
     }
+    // Two budgets, both spent before any code is written: one phone cannot burn SMS
+    // credit, and one client cannot spread that over a list of phones. The per-IP
+    // budget leans on the proxy header, so the per-phone one is the hard limit.
+    enforceLimit(reply, [
+      [`otp:request:phone:${phone}`, config.otpRequestPerPhone],
+      [`otp:request:ip:${req.ip}`, config.otpRequestPerIp],
+    ]);
     const requestId = newId('otp');
     const code = newOtp();
     const expiresAt = isoFromNow(config.otpTtlSeconds * 1000);
@@ -48,21 +56,50 @@ export function registerAuthRoutes(app: FastifyInstance, db: DB, auth: ReturnTyp
     };
   });
 
-  app.post('/auth/otp/verify', async (req) => {
+  app.post('/auth/otp/verify', async (req, reply) => {
     const body = parse(VerifyBody, req.body);
     const row = db
       .prepare('SELECT * FROM otp_requests WHERE id = ?')
       .get(body.requestId) as
-      | { id: string; phone: string; code: string; expires_at: string; consumed_at: string | null }
+      | {
+          id: string;
+          phone: string;
+          code: string;
+          expires_at: string;
+          consumed_at: string | null;
+          attempts: number;
+        }
       | undefined;
 
     if (!row) throw unauthorized('Unknown OTP request. Request a new code.');
+    // Keyed on the phone and the IP, never on the request id: asking for a fresh code
+    // must not hand back another budget of guesses. This is the bound that matters.
+    enforceLimit(reply, [
+      [`otp:verify:phone:${row.phone}`, config.otpVerifyPerPhone],
+      [`otp:verify:ip:${req.ip}`, config.otpVerifyPerIp],
+    ]);
     if (row.consumed_at) throw unauthorized('This code was already used. Request a new code.');
     if (Date.parse(row.expires_at) < Date.now()) {
       throw new ApiError(401, 'otp_expired', 'This code has expired. Request a new one.');
     }
+    if (row.attempts >= config.otpMaxAttempts) {
+      throw new ApiError(
+        429,
+        'otp_locked',
+        'Too many wrong codes on this request. Request a new code.',
+      );
+    }
     if (row.code !== body.code.trim()) {
-      throw new ApiError(401, 'otp_invalid', 'Wrong code.');
+      const attempts = row.attempts + 1;
+      db.prepare('UPDATE otp_requests SET attempts = ? WHERE id = ?').run(attempts, row.id);
+      const left = Math.max(0, config.otpMaxAttempts - attempts);
+      throw new ApiError(
+        401,
+        'otp_invalid',
+        left > 0
+          ? `Wrong code. ${left} attempt${left === 1 ? '' : 's'} left on this request.`
+          : 'Wrong code. This request is locked; request a new code.',
+      );
     }
 
     let user = db

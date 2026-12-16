@@ -11,7 +11,13 @@ import { IsoDate, parse, zBool, zNum } from '../lib/validate.js';
 import { filesFor, readMultipart } from '../lib/multipart.js';
 import { makeAuth } from '../lib/auth.js';
 import { driverProfileJson } from '../domain/drivers.js';
-import { commissionOwedFor, recordRemittance, walletFor } from '../domain/ledger.js';
+import {
+  commissionOwedFor,
+  pendingRemittanceFor,
+  pendingRemittancesFor,
+  requestRemittance,
+  walletFor,
+} from '../domain/ledger.js';
 import { getVehicle, type VehicleCode } from '../domain/vehicles.js';
 
 const ProfilePatch = z.object({
@@ -24,6 +30,7 @@ const RemittanceBody = z.object({
   amount: zNum(z.number().int().positive().max(1_000_000)),
   method: z.enum(['cash', 'wallet', 'bank']).optional(),
   reference: z.string().max(80).optional(),
+  note: z.string().max(200).optional(),
 });
 
 const AvailabilityBody = z.object({
@@ -159,31 +166,59 @@ export function registerDriverRoutes(app: FastifyInstance, db: DB, auth: ReturnT
       currency: config.currency,
       jobsCompleted: wallet.jobsCompleted,
       lifetimeEarnings: wallet.lifetimeEarnings,
+      pendingRemittances: pendingRemittancesFor(db, req.user!.id).map((c) => ({
+        id: c.id,
+        amount: c.amount,
+        method: c.method,
+        reference: c.reference,
+        createdAt: c.createdAt,
+      })),
       entries: wallet.entries,
     };
   });
 
   /**
-   * The driver pays back commission they owe. Allowed at any balance, including over
-   * the cap: settling is the way out of the cap, not a privilege of being under it.
+   * The driver reports commission they paid back. This is a claim, not a settlement:
+   * nothing in the ledger moves until ops confirms the money arrived, so a driver
+   * cannot clear their own debt by typing a number. Allowed at any balance, including
+   * over the cap: paying is the way out of the cap, not a privilege of being under it.
    */
   app.post('/driver/remittance', { preHandler: [auth.requireRole('driver')] }, async (req) => {
     const body = parse(RemittanceBody, req.body);
     const owed = commissionOwedFor(db, req.user!.id);
     if (owed <= 0) throw conflict('There is no commission owed on this account');
+    const open = pendingRemittanceFor(db, req.user!.id);
+    if (open) {
+      throw conflict(
+        `You already have a ${open.amount} EGP remittance waiting for MOVZI to confirm it (reference ${open.reference}).`,
+      );
+    }
     const amount = Math.min(body.amount, owed);
-    const result = recordRemittance(
-      db,
-      req.user!.id,
+    const claim = requestRemittance(db, {
+      driverId: req.user!.id,
       amount,
-      body.reference ? `${body.method ?? 'cash'} remittance ${body.reference}` : 'Commission remittance',
-    );
+      method: body.method ?? 'cash',
+      reference: body.reference ?? newId('rmt'),
+      note: body.note,
+    });
     const wallet = walletFor(db, req.user!.id);
     return {
-      remitted: result.allocated,
-      remainingOwed: result.remainingOwed,
-      settledRows: result.settledRows,
-      canTakeJobs: result.remainingOwed <= wallet.commissionCap,
+      claim: {
+        id: claim.id,
+        amount: claim.amount,
+        method: claim.method,
+        reference: claim.reference,
+        status: claim.status,
+        createdAt: claim.createdAt,
+      },
+      pending: true,
+      // Kept for older clients: nothing is remitted until ops confirms.
+      remitted: 0,
+      remainingOwed: wallet.commissionOwed,
+      settledRows: 0,
+      canTakeJobs: wallet.commissionOwed <= wallet.commissionCap,
+      message:
+        'Recorded. MOVZI confirms the payment before the debt clears, so the balance stays until then.',
       wallet: {
         balance: wallet.balance,
         pendingPayout: wallet.pendingPayout,

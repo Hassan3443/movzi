@@ -2,16 +2,23 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { DB } from '../db/index.js';
 import { config } from '../config.js';
-import { badRequest, conflict, notFound } from '../lib/errors.js';
+import { badRequest, conflict, forbidden, notFound } from '../lib/errors.js';
 import { nowIso, startOfCairoDay } from '../lib/time.js';
 import { parse } from '../lib/validate.js';
 import { encodeCursor, keyset, parsePaging } from '../lib/http.js';
 import { makeAuth } from '../lib/auth.js';
 import { applyTransition, loadJob, recordEvent, serializeJob, type JobRow } from '../domain/jobs.js';
 import { isJobState, type JobState } from '../domain/stateMachine.js';
-import { ledgerTotals } from '../domain/ledger.js';
+import {
+  confirmRemittance,
+  ledgerTotals,
+  rejectRemittance,
+  remittanceClaim,
+  remittanceClaims,
+} from '../domain/ledger.js';
 
 const RejectBody = z.object({ reason: z.string().min(3).max(300) });
+const RemittanceRejectBody = z.object({ reason: z.string().min(3).max(300) });
 const AssignBody = z.object({ driverId: z.string().min(1) });
 const ResolveBody = z.object({
   outcome: z.enum(['upheld_shipper', 'upheld_driver', 'split', 'no_action']),
@@ -363,4 +370,52 @@ export function registerOpsRoutes(app: FastifyInstance, db: DB, auth: ReturnType
       window: { from: windowStart, to: nowIso(), timezone: config.timezone },
     };
   }
+  /**
+   * Commission a driver says they paid back. Ops is the only way it settles: the
+   * driver's claim waits here until someone confirms the money actually arrived.
+   */
+  app.get('/ops/remittances', { preHandler: [auth.requireRole('ops', 'admin')] }, async (req) => {
+    const q = req.query as Record<string, unknown>;
+    const status = typeof q.status === 'string' && q.status ? q.status : 'pending';
+    if (!['pending', 'confirmed', 'rejected', 'all'].includes(status)) {
+      throw badRequest('status: one of pending, confirmed, rejected, all');
+    }
+    const claims = remittanceClaims(db, status as 'pending' | 'confirmed' | 'rejected' | 'all');
+    return {
+      claims,
+      pendingTotal: claims.filter((c) => c.status === 'pending').reduce((s, c) => s + c.amount, 0),
+    };
+  });
+
+  app.post(
+    '/ops/remittances/:id/confirm',
+    { preHandler: [auth.requireRole('ops', 'admin')] },
+    async (req) => {
+      const { id } = req.params as { id: string };
+      const claim = remittanceClaim(db, id);
+      if (!claim) throw notFound(`No remittance claim ${id}`);
+      if (claim.status !== 'pending') throw conflict(`This claim is already ${claim.status}`);
+      if (claim.driverId === req.user!.id) throw forbidden('You cannot confirm your own remittance');
+      const result = confirmRemittance(db, id, req.user!.id);
+      return {
+        claim: result.claim,
+        allocated: result.allocated,
+        settledRows: result.settledRows,
+        remainingOwed: result.remainingOwed,
+      };
+    },
+  );
+
+  app.post(
+    '/ops/remittances/:id/reject',
+    { preHandler: [auth.requireRole('ops', 'admin')] },
+    async (req) => {
+      const { id } = req.params as { id: string };
+      const body = parse(RemittanceRejectBody, req.body);
+      const claim = remittanceClaim(db, id);
+      if (!claim) throw notFound(`No remittance claim ${id}`);
+      if (claim.status !== 'pending') throw conflict(`This claim is already ${claim.status}`);
+      return { claim: rejectRemittance(db, id, req.user!.id, body.reason) };
+    },
+  );
 }

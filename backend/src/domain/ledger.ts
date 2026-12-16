@@ -148,6 +148,8 @@ export interface RemittanceResult {
   allocated: number;
   remainingOwed: number;
   settledRows: number;
+  /** The remittance row this settlement wrote, so a claim can point at it. */
+  entryId: string | null;
 }
 
 /**
@@ -173,6 +175,7 @@ export function recordRemittance(
   const settle = db.prepare('UPDATE ledger_entries SET status = ?, settled_at = ? WHERE id = ?');
   const at = new Date().toISOString();
   let settledRows = 0;
+  const entryId = amount > 0 ? newId('led') : null;
 
   db.transaction(() => {
     for (const debt of debts) {
@@ -181,9 +184,9 @@ export function recordRemittance(
       left -= debt.amount;
       settledRows += 1;
     }
-    if (amount > 0) {
+    if (amount > 0 && entryId) {
       insertRow(db).run({
-        id: newId('led'),
+        id: entryId,
         job_id: null,
         driver_id: driverId,
         kind: 'remittance',
@@ -197,7 +200,173 @@ export function recordRemittance(
     }
   })();
 
-  return { allocated: amount, remainingOwed: commissionOwedFor(db, driverId), settledRows };
+  return { allocated: amount, remainingOwed: commissionOwedFor(db, driverId), settledRows, entryId };
+}
+
+export type RemittanceStatus = 'pending' | 'confirmed' | 'rejected';
+export type RemittanceMethod = 'cash' | 'wallet' | 'bank';
+
+export interface RemittanceClaim {
+  id: string;
+  driverId: string;
+  amount: number;
+  method: RemittanceMethod;
+  reference: string;
+  status: RemittanceStatus;
+  note: string | null;
+  decisionNote: string | null;
+  createdAt: string;
+  decidedAt: string | null;
+  decidedBy: string | null;
+  ledgerEntryId: string | null;
+}
+
+interface ClaimRow {
+  id: string;
+  driver_id: string;
+  amount: number;
+  method: RemittanceMethod;
+  reference: string;
+  status: RemittanceStatus;
+  note: string | null;
+  decision_note: string | null;
+  created_at: string;
+  decided_at: string | null;
+  decided_by: string | null;
+  ledger_entry_id: string | null;
+}
+
+function toClaim(row: ClaimRow): RemittanceClaim {
+  return {
+    id: row.id,
+    driverId: row.driver_id,
+    amount: row.amount,
+    method: row.method,
+    reference: row.reference,
+    status: row.status,
+    note: row.note,
+    decisionNote: row.decision_note,
+    createdAt: row.created_at,
+    decidedAt: row.decided_at,
+    decidedBy: row.decided_by,
+    ledgerEntryId: row.ledger_entry_id,
+  };
+}
+
+export function remittanceClaim(db: DB, claimId: string): RemittanceClaim | null {
+  const row = db.prepare('SELECT * FROM remittance_claims WHERE id = ?').get(claimId) as
+    | ClaimRow
+    | undefined;
+  return row ? toClaim(row) : null;
+}
+
+/** The claim a driver is waiting on, if any. One open claim per driver. */
+export function pendingRemittanceFor(db: DB, driverId: string): RemittanceClaim | null {
+  const row = db
+    .prepare(
+      "SELECT * FROM remittance_claims WHERE driver_id = ? AND status = 'pending' ORDER BY created_at DESC LIMIT 1",
+    )
+    .get(driverId) as ClaimRow | undefined;
+  return row ? toClaim(row) : null;
+}
+
+export function pendingRemittancesFor(db: DB, driverId: string): RemittanceClaim[] {
+  const rows = db
+    .prepare(
+      "SELECT * FROM remittance_claims WHERE driver_id = ? AND status = 'pending' ORDER BY created_at ASC",
+    )
+    .all(driverId) as ClaimRow[];
+  return rows.map(toClaim);
+}
+
+export interface OpsRemittanceClaim extends RemittanceClaim {
+  driverName: string;
+  driverPhone: string;
+  commissionOwed: number;
+}
+
+export function remittanceClaims(db: DB, status: RemittanceStatus | 'all' = 'pending'): OpsRemittanceClaim[] {
+  const rows = db
+    .prepare(
+      `SELECT c.*, u.name AS driver_name, u.phone AS driver_phone
+       FROM remittance_claims c JOIN users u ON u.id = c.driver_id
+       ${status === 'all' ? '' : 'WHERE c.status = ?'}
+       ORDER BY c.created_at ASC`,
+    )
+    .all(...(status === 'all' ? [] : [status])) as (ClaimRow & {
+    driver_name: string;
+    driver_phone: string;
+  })[];
+  return rows.map((r) => ({
+    ...toClaim(r),
+    driverName: r.driver_name,
+    driverPhone: r.driver_phone,
+    commissionOwed: commissionOwedFor(db, r.driver_id),
+  }));
+}
+
+/**
+ * The driver says they paid commission back. This writes no ledger row: a claim is a
+ * request for ops to check, and until they confirm it the debt stands. That is what
+ * stops a driver from clearing their own debt by typing a number.
+ */
+export function requestRemittance(
+  db: DB,
+  input: { driverId: string; amount: number; method: RemittanceMethod; reference: string; note?: string },
+): RemittanceClaim {
+  const id = newId('rmt');
+  db.prepare(
+    `INSERT INTO remittance_claims (id, driver_id, amount, method, reference, status, note, created_at)
+     VALUES (?, ?, ?, ?, ?, 'pending', ?, ?)`,
+  ).run(id, input.driverId, input.amount, input.method, input.reference, input.note ?? null, new Date().toISOString());
+  return remittanceClaim(db, id)!;
+}
+
+/**
+ * Ops confirms the money arrived. Only now does the debt settle, oldest first, and only
+ * up to what is still owed: a claim larger than the debt allocates the debt and the note
+ * records the difference instead of inventing credit.
+ */
+export function confirmRemittance(
+  db: DB,
+  claimId: string,
+  opsUserId: string,
+): { claim: RemittanceClaim; allocated: number; settledRows: number; remainingOwed: number } {
+  const claim = remittanceClaim(db, claimId);
+  if (!claim) throw new Error(`No remittance claim ${claimId}`);
+  const owed = commissionOwedFor(db, claim.driverId);
+  const allocated = Math.min(claim.amount, owed);
+  const at = new Date().toISOString();
+  const note =
+    `${claim.method} remittance ${claim.reference}` +
+    (allocated < claim.amount ? ` (claimed ${claim.amount} EGP, ${allocated} EGP was owed)` : '');
+  const result = allocated > 0 ? recordRemittance(db, claim.driverId, allocated, note) : null;
+  db.prepare(
+    `UPDATE remittance_claims
+     SET status = 'confirmed', decided_at = ?, decided_by = ?, ledger_entry_id = ?
+     WHERE id = ? AND status = 'pending'`,
+  ).run(at, opsUserId, result?.entryId ?? null, claim.id);
+  return {
+    claim: remittanceClaim(db, claimId)!,
+    allocated: result?.allocated ?? 0,
+    settledRows: result?.settledRows ?? 0,
+    remainingOwed: commissionOwedFor(db, claim.driverId),
+  };
+}
+
+/** Ops says the payment never arrived. The debt stays exactly where it was. */
+export function rejectRemittance(
+  db: DB,
+  claimId: string,
+  opsUserId: string,
+  reason: string,
+): RemittanceClaim {
+  db.prepare(
+    `UPDATE remittance_claims
+     SET status = 'rejected', decided_at = ?, decided_by = ?, decision_note = ?
+     WHERE id = ? AND status = 'pending'`,
+  ).run(new Date().toISOString(), opsUserId, reason, claimId);
+  return remittanceClaim(db, claimId)!;
 }
 
 export function commissionOwedFor(db: DB, driverId: string): number {

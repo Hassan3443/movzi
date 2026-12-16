@@ -89,9 +89,30 @@ describe('cash ledger and remittance', () => {
     expect(check.actual).toBe(check.charge - job.pricing.driverPayout);
   });
 
-  it('lets the driver remit the debt and come back under the cap', async () => {
+  it('records a remittance as a claim: the debt stands until ops confirms', async () => {
     const owedBefore = commissionOwedFor(h.db, 'usr_drv_mahmoud');
     expect(owedBefore).toBeGreaterThan(0);
+    const countRows = () =>
+      (
+        h.db
+          .prepare("SELECT count(*) AS n FROM ledger_entries WHERE driver_id = 'usr_drv_mahmoud'")
+          .get() as { n: number }
+      ).n;
+    const countRemittances = () =>
+      (
+        h.db
+          .prepare(
+            "SELECT count(*) AS n FROM ledger_entries WHERE driver_id = 'usr_drv_mahmoud' AND kind = 'remittance'",
+          )
+          .get() as { n: number }
+      ).n;
+    const rowsBefore = countRows();
+    const remittancesBefore = countRemittances();
+    const walletBefore = await h.app.inject({
+      method: 'GET',
+      url: '/api/v1/driver/wallet',
+      headers: auth(driver),
+    });
 
     const res = await h.app.inject({
       method: 'POST',
@@ -100,16 +121,17 @@ describe('cash ledger and remittance', () => {
       payload: { amount: owedBefore, method: 'cash', reference: 'office-cash-1' },
     });
     expect(res.statusCode).toBe(200);
-    expect(res.json().remitted).toBe(owedBefore);
-    expect(res.json().remainingOwed).toBe(0);
-    expect(res.json().canTakeJobs).toBe(true);
-    expect(commissionOwedFor(h.db, 'usr_drv_mahmoud')).toBe(0);
-
-    const remittance = h.db
-      .prepare("SELECT amount, status FROM ledger_entries WHERE driver_id = 'usr_drv_mahmoud' AND kind = 'remittance'")
-      .get() as { amount: number; status: string };
-    expect(remittance.amount).toBe(owedBefore);
-    expect(remittance.status).toBe('settled');
+    expect(res.json().pending).toBe(true);
+    expect(res.json().claim.status).toBe('pending');
+    expect(res.json().remitted).toBe(0);
+    // Nothing moved in the ledger: no row written, debt unchanged, still over the cap.
+    expect(commissionOwedFor(h.db, 'usr_drv_mahmoud')).toBe(owedBefore);
+    expect(countRows()).toBe(rowsBefore);
+    expect(countRemittances()).toBe(remittancesBefore);
+    // The claim does not change the answer either: the driver's standing is the same.
+    expect(res.json().canTakeJobs).toBe(
+      walletBefore.json().commissionOwed <= walletBefore.json().commissionCap,
+    );
 
     const again = await h.app.inject({
       method: 'POST',
@@ -118,9 +140,56 @@ describe('cash ledger and remittance', () => {
       payload: { amount: 100 },
     });
     expect(again.statusCode).toBe(409);
+
+    // The driver cannot settle it themselves.
+    const asDriver = await h.app.inject({
+      method: 'GET',
+      url: '/api/v1/ops/remittances',
+      headers: auth(driver),
+    });
+    expect(asDriver.statusCode).toBe(403);
+
+    const queue = await h.app.inject({
+      method: 'GET',
+      url: '/api/v1/ops/remittances',
+      headers: auth(ops),
+    });
+    expect(queue.statusCode).toBe(200);
+    const claim = queue
+      .json()
+      .claims.find((c: { reference: string }) => c.reference === 'office-cash-1');
+    expect(claim.driverId).toBe('usr_drv_mahmoud');
+    expect(claim.amount).toBe(owedBefore);
+    expect(claim.commissionOwed).toBe(owedBefore);
+
+    const confirmed = await h.app.inject({
+      method: 'POST',
+      url: `/api/v1/ops/remittances/${claim.id}/confirm`,
+      headers: auth(ops),
+    });
+    expect(confirmed.statusCode).toBe(200);
+    expect(confirmed.json().allocated).toBe(owedBefore);
+    expect(confirmed.json().remainingOwed).toBe(0);
+    expect(commissionOwedFor(h.db, 'usr_drv_mahmoud')).toBe(0);
+
+    const remittance = h.db
+      .prepare(
+        "SELECT amount, status FROM ledger_entries WHERE driver_id = 'usr_drv_mahmoud' AND kind = 'remittance' ORDER BY created_at DESC, id DESC LIMIT 1",
+      )
+      .get() as { amount: number; status: string };
+    expect(remittance.amount).toBe(owedBefore);
+    expect(remittance.status).toBe('settled');
+
+    // Confirming twice cannot settle the same claim against the debt again.
+    const twice = await h.app.inject({
+      method: 'POST',
+      url: `/api/v1/ops/remittances/${claim.id}/confirm`,
+      headers: auth(ops),
+    });
+    expect(twice.statusCode).toBe(409);
   });
 
-  it('stops new jobs over the cap but never blocks settling', async () => {
+  it('stops new jobs over the cap until ops confirms the payment', async () => {
     const cap = walletFor(h.db, 'usr_drv_mahmoud').commissionCap;
     h.db
       .prepare(
@@ -138,22 +207,63 @@ describe('cash ledger and remittance', () => {
     expect(blocked.statusCode).toBe(409);
     expect(blocked.json().error.code).toBe('commission_cap_reached');
 
-    // Settling is the way out, and it is allowed while over the cap.
+    // Claiming the payment is allowed while over the cap, but it does not lift it.
     const owed = commissionOwedFor(h.db, 'usr_drv_mahmoud');
-    const remit = await h.app.inject({
+    const claimRes = await h.app.inject({
       method: 'POST',
       url: '/api/v1/driver/remittance',
       headers: auth(driver),
-      payload: { amount: owed },
+      payload: { amount: owed, reference: 'cap-test-1' },
     });
-    expect(remit.statusCode).toBe(200);
+    expect(claimRes.statusCode).toBe(200);
+    const stillBlocked = await h.app.inject({
+      method: 'POST',
+      url: `/api/v1/jobs/${job.id}/accept`,
+      headers: auth(driver),
+    });
+    expect(stillBlocked.statusCode).toBe(409);
 
+    // Ops confirms the money arrived, and the driver is free to work again.
+    const confirmed = await h.app.inject({
+      method: 'POST',
+      url: `/api/v1/ops/remittances/${claimRes.json().claim.id}/confirm`,
+      headers: auth(ops),
+    });
+    expect(confirmed.statusCode).toBe(200);
     const accepted = await h.app.inject({
       method: 'POST',
       url: `/api/v1/jobs/${job.id}/accept`,
       headers: auth(driver),
     });
     expect(accepted.statusCode).toBe(200);
+  });
+
+  it('rejecting a claim leaves the debt exactly where it was', async () => {
+    h.db
+      .prepare(
+        `INSERT INTO ledger_entries (id, job_id, driver_id, kind, amount, channel, status, note, created_at, settled_at)
+         VALUES ('led_reject_test', NULL, 'usr_drv_mahmoud', 'cash_commission_owed', 300, 'cash', 'pending', 'test debt', ?, NULL)`,
+      )
+      .run(new Date().toISOString());
+    const owed = commissionOwedFor(h.db, 'usr_drv_mahmoud');
+    const claim = await h.app.inject({
+      method: 'POST',
+      url: '/api/v1/driver/remittance',
+      headers: auth(driver),
+      payload: { amount: 100, reference: 'reject-test-1' },
+    });
+    expect(claim.statusCode).toBe(200);
+
+    const rejected = await h.app.inject({
+      method: 'POST',
+      url: `/api/v1/ops/remittances/${claim.json().claim.id}/reject`,
+      headers: auth(ops),
+      payload: { reason: 'No cash was handed in at the office' },
+    });
+    expect(rejected.statusCode).toBe(200);
+    expect(rejected.json().claim.status).toBe('rejected');
+    expect(rejected.json().claim.decisionNote).toBe('No cash was handed in at the office');
+    expect(commissionOwedFor(h.db, 'usr_drv_mahmoud')).toBe(owed);
   });
 
   it('holds the per-job invariant across every seeded job', () => {

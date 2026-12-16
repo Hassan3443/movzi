@@ -17,6 +17,8 @@ export type ErrorCode =
   | 'pod_geofence'
   | 'otp_invalid'
   | 'otp_expired'
+  | 'otp_locked'
+  | 'rate_limited'
   | 'invalid_phone'
   | 'pod_otp_locked'
   | 'idempotency_conflict'

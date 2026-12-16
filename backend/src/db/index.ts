@@ -17,6 +17,9 @@ export function openDb(dbPath: string = config.dbPath): DB {
 export function migrate(db: DB): void {
   const schema = fs.readFileSync(new URL('./schema.sql', import.meta.url), 'utf8');
   db.exec(schema);
+  // schema.sql is IF NOT EXISTS only, so it cannot add a column to a database that
+  // already exists. Additive column changes go here, guarded by PRAGMA table_info.
+  addColumnIfMissing(db, 'otp_requests', 'attempts', 'INTEGER NOT NULL DEFAULT 0');
   const applied = db.prepare('SELECT id FROM migrations WHERE id = 1').get();
   if (!applied) {
     db.prepare('INSERT INTO migrations (id, name, applied_at) VALUES (1, ?, ?)').run(
@@ -24,6 +27,13 @@ export function migrate(db: DB): void {
       new Date().toISOString(),
     );
   }
+}
+
+function addColumnIfMissing(db: DB, table: string, column: string, definition: string): void {
+  const rows = db.prepare(`PRAGMA table_info('${table}')`).all() as { name: string }[];
+  if (!rows.length) return; // table not there yet: schema.sql will create it
+  if (rows.some((r) => r.name === column)) return;
+  db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
 }
 
 /** Drops every table. Used by the seed and by tests. */

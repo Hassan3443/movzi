@@ -81,3 +81,35 @@ export async function tokenFor(phone) {
   const out = await api('/demo/session', { method: 'POST', body: { phone } });
   return { token: out.token, user: out.user };
 }
+
+/**
+ * Uploaded evidence - KYC documents, proof photos, the signature - is behind the API's
+ * auth, and an <img src> request carries no bearer token. So the bytes are fetched here
+ * with the token and the tag is handed an object URL instead of a public path.
+ */
+const fileUrls = new Map();
+
+export async function fileUrl(path, token) {
+  const bearer = token !== undefined ? token : store.token;
+  const key = `${bearer.slice(0, 10)}|${path}`;
+  if (fileUrls.has(key)) return fileUrls.get(key);
+  const res = await fetch(path, { headers: bearer ? { authorization: `Bearer ${bearer}` } : {} });
+  if (!res.ok) throw new ApiError(res.status, 'file_unavailable', 'Could not load this file');
+  const url = URL.createObjectURL(await res.blob());
+  fileUrls.set(key, url);
+  return url;
+}
+
+/** Fills in every <img data-file="..."> under `root`. */
+export async function hydrateFiles(root, token) {
+  const images = Array.from(root.querySelectorAll('img[data-file]'));
+  await Promise.all(
+    images.map(async (img) => {
+      try {
+        img.src = await fileUrl(img.dataset.file, token);
+      } catch {
+        img.classList.add('failed');
+      }
+    }),
+  );
+}

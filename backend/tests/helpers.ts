@@ -7,6 +7,12 @@ const dbPath = path.join(os.tmpdir(), `movzi-test-${stamp}.db`);
 process.env.MOVZI_DB = dbPath;
 process.env.MOVZI_UPLOADS = path.join(os.tmpdir(), `movzi-uploads-${stamp}`);
 process.env.MOVZI_DEV = '1';
+// The OTP hardening budgets are real limits and the suite signs in dozens of times from
+// one address. They are opened wide here; tests/authHardening.test.ts sets them tight.
+process.env.MOVZI_OTP_REQUEST_PER_PHONE = '10000';
+process.env.MOVZI_OTP_REQUEST_PER_IP = '10000';
+process.env.MOVZI_OTP_VERIFY_PER_PHONE = '10000';
+process.env.MOVZI_OTP_VERIFY_PER_IP = '10000';
 
 export interface Harness {
   app: FastifyInstance;

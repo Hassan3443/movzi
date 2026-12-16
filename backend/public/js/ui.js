@@ -2,6 +2,17 @@ import { lang, statusText, t } from './i18n.js';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+const BLANK_PX =
+  'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+
+/**
+ * An image whose bytes are behind auth. It starts blank and api.hydrateFiles() fills it
+ * in with a request that carries the token.
+ */
+export function fileImg(url, alt = '') {
+  return `<img src="${BLANK_PX}" data-file="${esc(url)}" alt="${esc(alt)}" loading="lazy" />`;
+}
+
 export function money(n) {
   const value = Number(n || 0);
   const formatted = new Intl.NumberFormat(lang() === 'ar' ? 'ar-EG' : 'en-EG', { maximumFractionDigits: 0 }).format(value);

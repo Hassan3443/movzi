@@ -73,7 +73,7 @@ export async function buildApp(opts: BuildOptions = {}): Promise<FastifyInstance
 
   app.get('/api/v1/health', async () => ({ ok: true, service: 'movzi', version: '1.0.0' }));
 
-  registerUploadRoutes(app);
+  registerUploadRoutes(app, db, auth);
 
   await app.register(
     async (api) => {

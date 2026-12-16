@@ -110,9 +110,9 @@ function newReference(prefix) {
 }
 
 /**
- * Instant remittance: pick a channel, get a reference, settle. The reference is
- * what the driver quotes to the office, so it is generated before the call and
- * shown while the call is in flight.
+ * Remittance: pick a channel, get a reference, and send the claim. MOVZI confirms the
+ * money arrived before anything is deducted, so the modal ends on "recorded", not on
+ * "settled": the driver's balance does not move until ops confirms.
  */
 function openRemittance(host, owed) {
   let chosen = REMIT_METHODS[0];
@@ -159,9 +159,19 @@ function openRemittance(host, owed) {
           method: 'POST',
           body: { amount: owed, method: chosen.method, reference },
         });
-        ui.closeModal();
-        ui.toast(`${t('remitDone')} ✓ ${ui.money(res.remitted)}`, 'ok');
-        load(host);
+        m.innerHTML = `
+          <h2>${ui.esc(t('remitPendingTitle'))}</h2>
+          <p class="small muted" style="margin-top:8px">${ui.esc(t('remitPendingBody'))}</p>
+          <div class="card tight" style="margin-top:12px;background:#F6F7F4;border-color:transparent">
+            <div class="between"><span class="small muted">${ui.esc(t('remitReference'))}</span><strong class="tnum">${ui.esc(res.claim.reference)}</strong></div>
+            <div class="between" style="margin-top:6px"><span class="small muted">${ui.esc(t('remitOwed'))}</span><strong>${ui.money(res.claim.amount)}</strong></div>
+          </div>
+          <button class="btn outline block" style="margin-top:14px" data-action="close">${ui.esc(t('closeLabel'))}</button>`;
+        m.querySelector('[data-action="close"]').addEventListener('click', () => {
+          ui.closeModal();
+          load(host);
+        });
+        ui.toast(`${t('remitPendingTitle')} ✓`, 'ok');
       } catch (err) {
         ui.toast(err.message, 'err');
         btn.disabled = false;
@@ -213,7 +223,12 @@ async function load(host) {
         <div class="between" style="margin-top:10px"><span class="muted small">${ui.esc(t('balance'))}</span><strong>${ui.money(wallet.balance)}</strong></div>
         <div class="between"><span class="muted small">${ui.esc(t('pending'))}</span><span>${ui.money(wallet.pendingPayout)}</span></div>
         <div class="between"><span class="muted small">${ui.esc(t('owed'))}</span><span>${ui.money(wallet.commissionOwed)}</span></div>
-        ${wallet.commissionOwed > 0 ? `<button class="btn sm outline block" style="margin-top:10px" data-remit="${wallet.commissionOwed}">${ui.esc(t('settle'))}</button>` : ''}
+        ${wallet.pendingRemittances?.length
+          ? `<div class="between"><span class="muted small">${ui.esc(t('remitAwaiting'))}</span><span>${ui.money(wallet.pendingRemittances.reduce((s, c) => s + c.amount, 0))}</span></div>
+             <div class="tiny muted" style="margin-top:8px">${ui.esc(t('remitWaiting'))}</div>`
+          : wallet.commissionOwed > 0
+            ? `<button class="btn sm outline block" style="margin-top:10px" data-remit="${wallet.commissionOwed}">${ui.esc(t('settle'))}</button>`
+            : ''}
         <div class="tag" style="margin-top:14px">${ui.esc(t('ledger'))}</div>
         <div class="list" style="margin-top:8px;max-height:340px;overflow:auto">
           ${wallet.entries.slice(0, 12).map((e) => `

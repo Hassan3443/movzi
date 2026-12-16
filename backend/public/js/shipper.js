@@ -1,4 +1,4 @@
-import { api } from './api.js';
+import { api, hydrateFiles } from './api.js';
 import { t, tc, lang } from './i18n.js';
 import * as ui from './ui.js';
 import { voiceBar, mountVoice } from './voice.js';
@@ -414,7 +414,7 @@ export async function renderJobDetail(host, id) {
 
   const proofBlock = job.proof
     ? `<div class="card tight" style="margin-top:12px"><div class="tag">${ui.esc(t('proof'))}</div>
-        <div class="photos" style="margin-top:8px">${job.proof.photos.map((p) => `<img src="${ui.esc(p)}" alt="proof" />`).join('')}<img src="${ui.esc(job.proof.signatureUrl)}" alt="signature" /></div>
+        <div class="photos" style="margin-top:8px">${job.proof.photos.map((p) => ui.fileImg(p, 'proof')).join('')}${ui.fileImg(job.proof.signatureUrl, 'signature')}</div>
         <div class="small muted" style="margin-top:8px">${ui.num(Math.round(job.proof.distanceM))} m · ${ui.esc(ui.dt(job.proof.createdAt))}</div></div>`
     : '';
 
@@ -465,6 +465,9 @@ export async function renderJobDetail(host, id) {
         </div>
       </div>
     </div>`;
+
+  // Proof photos live behind auth, so they are fetched with the token, not by <img src>.
+  void hydrateFiles(host);
 
   if (job.status === 'completed' && !job.rating) {
     let stars = 5;

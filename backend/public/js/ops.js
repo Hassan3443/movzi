@@ -1,21 +1,25 @@
-import { api } from './api.js';
+import { api, hydrateFiles } from './api.js';
 import { t, lang } from './i18n.js';
 import * as ui from './ui.js';
 
 let dispatchCache = null;
+
+const methodText = (m) =>
+  m === 'bank' ? t('remitInstapay') : m === 'cash' ? t('remitCash') : ui.channelText(m);
 
 function kpi(label, value, foot) {
   return `<div class="kpi"><div class="label">${ui.esc(label)}</div><div class="value">${value}</div><div class="foot">${ui.esc(foot || '')}</div></div>`;
 }
 
 async function load(host) {
-  const [stats, kyc, jobs, ledger, disputes, dispatch] = await Promise.all([
+  const [stats, kyc, jobs, ledger, disputes, dispatch, remittances] = await Promise.all([
     api('/ops/stats'),
     api('/ops/kyc?status=submitted'),
     api('/ops/jobs?limit=12'),
     api('/ops/ledger?limit=12'),
     api('/ops/disputes'),
     api('/ops/dispatch'),
+    api('/ops/remittances'),
   ]);
   dispatchCache = dispatch;
   const open = disputes.disputes.filter((d) => d.open);
@@ -81,13 +85,27 @@ async function load(host) {
             <div class="item">
               <div class="between"><strong>${ui.esc(k.name)}</strong><span class="badge amber">${ui.esc(k.vehicleCode)} · ${ui.esc(k.plate)}</span></div>
               <div class="photos" style="margin-top:6px">
-                ${Object.values(k.documents).filter(Boolean).slice(0, 4).map((u) => `<img src="${ui.esc(u)}" alt="doc" />`).join('')}
+                ${Object.values(k.documents).filter(Boolean).slice(0, 4).map((u) => ui.fileImg(u, 'doc')).join('')}
               </div>
               <div class="row" style="margin-top:8px">
                 <button class="btn sm lime grow" data-approve="${k.driverId}">${ui.esc(t('approve'))}</button>
                 <button class="btn sm danger" data-reject="${k.driverId}">${ui.esc(t('reject'))}</button>
               </div>
             </div>`).join('') : ui.empty()}
+        </div>
+
+        <div class="section-head" style="margin-top:24px"><h2>${ui.esc(t('remittances'))}</h2><span class="small muted">${ui.money(remittances.pendingTotal)}</span></div>
+        <div class="list">
+          ${remittances.claims.length ? remittances.claims.map((c) => `
+            <div class="item">
+              <div class="between"><strong>${ui.esc(c.driverName)}</strong><span class="badge amber">${ui.esc(t('remitPendingBadge'))}</span></div>
+              <div class="small">${ui.money(c.amount)} · ${ui.esc(methodText(c.method))} · <span class="tnum">${ui.esc(c.reference)}</span></div>
+              <div class="tiny muted">${ui.esc(t('remitDriverOwed'))} ${ui.money(c.commissionOwed)} · ${ui.esc(ui.dt(c.createdAt))}</div>
+              <div class="row" style="margin-top:8px">
+                <button class="btn sm lime grow" data-remit-confirm="${c.id}">${ui.esc(t('remitConfirmAction'))}</button>
+                <button class="btn sm danger" data-remit-reject="${c.id}">${ui.esc(t('remitRejectAction'))}</button>
+              </div>
+            </div>`).join('') : ui.empty(t('remitNone'))}
         </div>
 
         <div class="section-head" style="margin-top:24px"><h2>${ui.esc(t('disputes'))}</h2><span class="small muted">${ui.num(open.length)}</span></div>
@@ -103,6 +121,9 @@ async function load(host) {
       </div>
     </div>`;
 
+  // KYC images are behind auth now: fetch them with the token instead of <img src>.
+  void hydrateFiles(host);
+
   host.querySelectorAll('[data-approve]').forEach((b) =>
     b.addEventListener('click', async () => {
       try { await api(`/ops/kyc/${b.dataset.approve}/approve`, { method: 'POST', body: {} }); ui.toast(t('saved'), 'ok'); load(host); }
@@ -114,6 +135,26 @@ async function load(host) {
       const reason = prompt(t('cancelReason')) || 'Documents unclear';
       try { await api(`/ops/kyc/${b.dataset.reject}/reject`, { method: 'POST', body: { reason } }); ui.toast(t('saved'), 'ok'); load(host); }
       catch (err) { ui.toast(err.message, 'err'); }
+    }),
+  );
+  host.querySelectorAll('[data-remit-confirm]').forEach((b) =>
+    b.addEventListener('click', async () => {
+      try {
+        const res = await api(`/ops/remittances/${b.dataset.remitConfirm}/confirm`, { method: 'POST', body: {} });
+        ui.toast(`${t('remitConfirmed')} · ${ui.money(res.allocated)}`, 'ok');
+        load(host);
+      } catch (err) { ui.toast(err.message, 'err'); }
+    }),
+  );
+  host.querySelectorAll('[data-remit-reject]').forEach((b) =>
+    b.addEventListener('click', async () => {
+      const reason = prompt(t('remitRejectReason'));
+      if (!reason) return;
+      try {
+        await api(`/ops/remittances/${b.dataset.remitReject}/reject`, { method: 'POST', body: { reason } });
+        ui.toast(t('saved'), 'ok');
+        load(host);
+      } catch (err) { ui.toast(err.message, 'err'); }
     }),
   );
   host.querySelectorAll('[data-resolve]').forEach((b) =>

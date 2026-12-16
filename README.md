@@ -7,11 +7,13 @@
 **https://movzi.onrender.com** — the seeded demo, nothing to install. Pick a role on the
 landing screen (shipper, driver or ops) and it signs you in with one tap.
 
-It runs with `MOVZI_DEV=1`, which is what returns the OTP code in the response instead of
-sending an SMS. That also means anyone with the link can sign in to the demo accounts and
-create jobs in the demo database; the data is the seed and there are no real SMS, maps or
-payments behind it. The host's free tier stops the instance when it is idle, so the first
-load after a quiet spell can take up to a minute.
+It runs with `MOVZI_DEMO=1`, which lets the landing screen mint a short session for one of
+the seeded phones (never the ops account) instead of sending an SMS. That also means anyone
+with the link can sign in to the demo accounts and create jobs in the demo database; the
+data is the seed and there are no real SMS, maps or payments behind it. It does not run
+with `MOVZI_DEV=1`, which would return OTP codes in the response for any phone. The host's
+free tier stops the instance when it is idle, so the first load after a quiet spell can take
+up to a minute.
 
 MOVZI is a light-freight marketplace for Egypt. A person or a business needs something moved —
 a fridge, an appliance, cartons of stock, a small commercial load — and an independent driver
@@ -39,7 +41,7 @@ Start with `docs/ARCHITECTURE.md` if you want to understand the system, and
 ```bash
 cd backend
 npm install
-cp .env.example .env      # MOVZI_DEV=1 is what makes the demo sign-in work without SMS
+cp .env.example .env      # MOVZI_DEMO=1 is what turns on the one-tap demo sign-in
 npm run seed
 npm run dev
 ```

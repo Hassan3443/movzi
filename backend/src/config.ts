@@ -48,6 +48,20 @@ export const config = {
   /** How long a demo session token lives. Short on purpose: it is a shared demo. */
   demoTokenTtlMinutes: num('MOVZI_DEMO_TOKEN_TTL_MINUTES', 60),
   otpTtlSeconds: num('MOVZI_OTP_TTL_SECONDS', 300),
+  /** Wrong codes allowed against a single OTP request before it locks. */
+  otpMaxAttempts: num('MOVZI_OTP_MAX_ATTEMPTS', 5),
+  /** Every OTP budget below counts inside this window, in seconds. */
+  otpWindowSeconds: num('MOVZI_OTP_WINDOW_SECONDS', 900),
+  /** Codes a single phone may request per window (SMS cost and code grinding). */
+  otpRequestPerPhone: num('MOVZI_OTP_REQUEST_PER_PHONE', 5),
+  /** Codes a single IP may request per window, so one client cannot rotate phones. */
+  otpRequestPerIp: num('MOVZI_OTP_REQUEST_PER_IP', 30),
+  /**
+   * Verify attempts per phone per window, across every request. This is the budget
+   * that requesting a new code must not reset: it is the real bound on guessing.
+   */
+  otpVerifyPerPhone: num('MOVZI_OTP_VERIFY_PER_PHONE', 10),
+  otpVerifyPerIp: num('MOVZI_OTP_VERIFY_PER_IP', 40),
   quoteTtlMinutes: num('MOVZI_QUOTE_TTL_MINUTES', 30),
   tokenTtlDays: num('MOVZI_TOKEN_TTL_DAYS', 30),
   commissionRate: 0.15,

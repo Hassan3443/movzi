@@ -79,6 +79,8 @@ CREATE TABLE IF NOT EXISTS otp_requests (
   name TEXT,
   expires_at TEXT NOT NULL,
   consumed_at TEXT,
+  -- Wrong codes tried against this request. It locks at MOVZI_OTP_MAX_ATTEMPTS.
+  attempts INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL
 );
 
@@ -287,3 +289,25 @@ CREATE TABLE IF NOT EXISTS idempotency (
   created_at TEXT NOT NULL,
   PRIMARY KEY (key, user_id)
 );
+
+
+-- A driver's claim that they paid commission back. It is a request, not money: the
+-- ledger is only touched when ops confirms the payment arrived. Rejected claims keep
+-- their row, so the history of what a driver claimed stays readable.
+CREATE TABLE IF NOT EXISTS remittance_claims (
+  id TEXT PRIMARY KEY,
+  driver_id TEXT NOT NULL REFERENCES users(id),
+  amount INTEGER NOT NULL,
+  method TEXT NOT NULL CHECK (method IN ('cash','wallet','bank')),
+  reference TEXT NOT NULL,
+  status TEXT NOT NULL CHECK (status IN ('pending','confirmed','rejected')),
+  note TEXT,
+  decision_note TEXT,
+  created_at TEXT NOT NULL,
+  decided_at TEXT,
+  decided_by TEXT,
+  ledger_entry_id TEXT
+);
+
+CREATE INDEX IF NOT EXISTS remittance_claims_driver_idx ON remittance_claims (driver_id, created_at);
+CREATE INDEX IF NOT EXISTS remittance_claims_status_idx ON remittance_claims (status, created_at);
