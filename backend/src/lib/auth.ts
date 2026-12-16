@@ -27,6 +27,7 @@ export const PUBLIC_PATHS = new Set([
   'GET /api/v1/vehicles',
   'GET /api/v1/health',
   'GET /api/v1/demo/accounts',
+  'GET /api/v1/track/:jobId',
 ]);
 
 export function normalizePhone(raw: string): string | null {

@@ -156,6 +156,18 @@ phone, vehicleCode, plate, status, submittedAt, reviewedAt, fleetName, rating, d
 onTimePct, activeDrivers, totalDrivers, pendingKyc, openDisputes, jobsInFlight, jobsTotal,
 completedJobs, commission, driverPayout, avgRating, ratingsCount, ledger, window }`
 
+## Receiver tracking (public)
+
+**added** `GET /track/:jobId` →
+`{ jobId, status, pickup: { name, nameAr, city }, dropoff: { name, nameAr, city }, driverName, otp,
+vehicleCode, scheduledAt, updatedAt, deliveredAt, isReturnLeg }`.
+
+No token: the link is the credential. It exists so the person receiving the load, with no app and
+no account, can see where it is and the code the driver will ask for. That is why it returns the
+driver's **first name only** and no phone numbers, street addresses or prices, and why `otp` goes
+`null` once the move is finished. `driverName` is `null` until a driver is assigned. The job id is
+a ULID, so a link cannot be guessed from another.
+
 ## Cross-cutting
 
 **Idempotency.** Any non-multipart mutation accepts `Idempotency-Key`. The first successful

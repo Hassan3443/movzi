@@ -15,6 +15,7 @@ import { registerPodRoutes } from './routes/pod.js';
 import { registerDriverRoutes } from './routes/driver.js';
 import { registerOpsRoutes } from './routes/ops.js';
 import { registerUploadRoutes } from './routes/uploads.js';
+import { registerTrackRoutes } from './routes/track.js';
 
 export interface BuildOptions {
   db?: DB;
@@ -79,6 +80,7 @@ export async function buildApp(opts: BuildOptions = {}): Promise<FastifyInstance
       registerPodRoutes(api, db, auth);
       registerDriverRoutes(api, db, auth);
       registerOpsRoutes(api, db, auth);
+      registerTrackRoutes(api, db);
     },
     { prefix: '/api/v1' },
   );
