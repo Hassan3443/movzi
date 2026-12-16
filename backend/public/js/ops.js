@@ -2,6 +2,7 @@ import { api, hydrateFiles } from './api.js';
 import { t, lang } from './i18n.js';
 import * as ui from './ui.js';
 import { icon } from './icons.js';
+import { drawMap } from './map.js';
 
 let dispatchCache = null;
 
@@ -34,33 +35,30 @@ function stopMapPolling() {
  * a plain grid over their own bounding box, which is enough to see who is where and who has
  * gone quiet. It polls the positions route every 15 seconds while it is on screen.
  */
-function mapSvg(jobs) {
-  const pts = jobs.filter((j) => j.last);
-  if (!pts.length) {
-    return `<div class="empty">${ui.esc(t('mapEmpty'))}</div>`;
-  }
-  const lats = pts.map((j) => j.last.lat);
-  const lngs = pts.map((j) => j.last.lng);
-  const pad = 0.02;
-  const minLat = Math.min(...lats) - pad, maxLat = Math.max(...lats) + pad;
-  const minLng = Math.min(...lngs) - pad, maxLng = Math.max(...lngs) + pad;
-  const x = (lng) => 10 + ((lng - minLng) / (maxLng - minLng || 1)) * 300;
-  const y = (lat) => 190 - ((lat - minLat) / (maxLat - minLat || 1)) * 180;
-  return `
-    <svg class="ops-map" viewBox="0 0 320 200" aria-hidden="true">
-      <defs><pattern id="opsgrid" width="24" height="24" patternUnits="userSpaceOnUse">
-        <path d="M24 0H0v24" fill="none" stroke="#E3E9E1" stroke-width="1"/></pattern></defs>
-      <rect width="320" height="200" fill="url(#opsgrid)"/>
-      ${pts.map((j) => `
-        <circle cx="${x(j.last.lng).toFixed(1)}" cy="${y(j.last.lat).toFixed(1)}" r="7" fill="#A1FC32" stroke="#0B3D2E" stroke-width="2"/>
-        <text x="${x(j.last.lng).toFixed(1)}" y="${(y(j.last.lat) - 12).toFixed(1)}" text-anchor="middle" font-size="9" fill="#16211D">${ui.esc(j.jobId.slice(-5))}</text>`).join('')}
-    </svg>`;
+/** Where every running move was last seen, on a real basemap. */
+function mountOpsMap(jobs) {
+  const el = document.getElementById('ops-map');
+  if (!el) return;
+  const withPing = jobs.filter((j) => j.last);
+  if (!withPing.length) return;
+  drawMap(el, {
+    points: withPing.map((j) => ({
+      lat: j.last.lat,
+      lng: j.last.lng,
+      label: `${j.jobId.slice(-5)} · ${j.driver?.name || ''}`,
+      fill: '#A1FC32',
+      color: '#0B3D2E',
+      driver: true,
+    })),
+  });
 }
 
 function mapPane(positions) {
+  const anyPing = positions.jobs.some((j) => j.last);
   return `
     <div class="card" style="padding:12px">
-      ${mapSvg(positions.jobs)}
+      <div class="ops-map-live" id="ops-map"${anyPing ? '' : ' hidden'}></div>
+      ${anyPing ? '' : `<div class="empty">${ui.esc(t('mapEmpty'))}</div>`}
       <div class="tiny muted" style="margin-top:8px">${ui.esc(t('mapNote'))} · <span dir="ltr">${ui.esc(ui.dt(positions.generatedAt))}</span></div>
     </div>
     <div class="card tight table-wrap" style="padding:0;margin-top:14px">
@@ -208,7 +206,9 @@ async function load(host) {
       const box = host.querySelector('#map-pane');
       if (!box) { stopMapPolling(); return; }
       try {
-        box.innerHTML = mapPane(await api('/ops/positions'));
+        const positions = await api('/ops/positions');
+        box.innerHTML = mapPane(positions);
+        mountOpsMap(positions.jobs);
       } catch (err) {
         box.innerHTML = `<div class="empty">${ui.esc(err.message)}</div>`;
       }

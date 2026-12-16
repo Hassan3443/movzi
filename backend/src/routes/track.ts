@@ -38,6 +38,16 @@ export function registerTrackRoutes(app: FastifyInstance, db: DB) {
         ? (db.prepare('SELECT name FROM users WHERE id = ?').get(job.driver_id) as { name: string } | undefined)
         : undefined;
 
+      // Where the van was last seen, for the map on the receiver's page. Only while the move
+      // is running: a delivered move has no van to watch, and the position of a driver who
+      // has finished is not the receiver's business.
+      const IN_FLIGHT = ['assigned', 'en_route_pickup', 'at_pickup', 'loaded', 'in_transit', 'at_dropoff'];
+      const lastPosition = IN_FLIGHT.includes(job.status)
+        ? ((db
+            .prepare('SELECT lat, lng, at FROM job_track WHERE job_id = ? ORDER BY seq DESC LIMIT 1')
+            .get(job.id) as { lat: number; lng: number; at: string } | undefined) ?? null)
+        : null;
+
       return {
         jobId: job.id,
         status: job.status,
@@ -55,6 +65,11 @@ export function registerTrackRoutes(app: FastifyInstance, db: DB) {
         // handing out a full name and phone to anyone who forwards it.
         driverName: driver ? driver.name.split(' ')[0] : null,
         vehicleCode: job.vehicle_code,
+        lastPosition,
+        // The two ends of the route, as the map draws them. They are zone centres, which is
+        // what the product has always used for a move, and the link already names the zones.
+        pickupPoint: pickup ? { lat: pickup.lat, lng: pickup.lng } : null,
+        dropoffPoint: dropoff ? { lat: dropoff.lat, lng: dropoff.lng } : null,
         scheduledAt: job.scheduled_at,
         updatedAt: job.updated_at,
         deliveredAt: job.delivered_at,

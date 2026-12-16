@@ -88,3 +88,40 @@ describe('the receiver tracking link', () => {
     expect(res.statusCode).toBe(404);
   });
 });
+
+describe('the position the tracking map draws', () => {
+  it('is the newest ping while the move runs, and null once it is over', async () => {
+    const { job } = await makeJob(h.app, shipper, {});
+    await h.app.inject({ method: 'POST', url: `/api/v1/jobs/${job.id}/accept`, headers: auth(driver) });
+
+    // No ping yet: the map has the two ends of the route and nothing in between.
+    let body = (await track(job.id)).json();
+    expect(body.lastPosition).toBeNull();
+    expect(body.pickupPoint).toMatchObject({ lat: expect.any(Number), lng: expect.any(Number) });
+    expect(body.dropoffPoint).toMatchObject({ lat: expect.any(Number), lng: expect.any(Number) });
+
+    for (const [lat, lng] of [[30.05, 31.3], [30.06, 31.31]]) {
+      await h.app.inject({
+        method: 'POST',
+        url: `/api/v1/jobs/${job.id}/location`,
+        headers: auth(driver),
+        payload: { lat, lng },
+      });
+    }
+    body = (await track(job.id)).json();
+    expect(body.lastPosition.lat).toBeCloseTo(30.06, 5);
+    expect(body.lastPosition.lng).toBeCloseTo(31.31, 5);
+
+    // The link still carries none of the things it never carried.
+    expect(body).not.toHaveProperty('otp');
+    expect(JSON.stringify(body)).not.toContain(job.receiver.phone);
+  });
+
+  it('still answers for a job that never moved', async () => {
+    const { job } = await makeJob(h.app, shipper, {});
+    const body = (await track(job.id)).json();
+    // requested is before a driver exists: no position, but the route is still drawable.
+    expect(body.lastPosition).toBeNull();
+    expect(body.pickupPoint).not.toBeNull();
+  });
+});

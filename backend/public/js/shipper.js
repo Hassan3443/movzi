@@ -13,6 +13,7 @@ const TAG_LABELS = {
 };
 import * as ui from './ui.js';
 import { icon, starIcon } from './icons.js';
+import { drawMap, destroyMap } from './map.js';
 import { voiceBar, mountVoice } from './voice.js';
 
 /** The three things people move most, as tiles with a counter. The rest stay chips. */
@@ -163,27 +164,54 @@ function stepWhat() {
     </div>`;
 }
 
+function zonePoint(id) {
+  const zone = state.zones.find((z) => z.id === id);
+  if (!zone || typeof zone.lat !== 'number' || typeof zone.lng !== 'number') return null;
+  return { lat: zone.lat, lng: zone.lng };
+}
+
+/** The two ends of the move on a real basemap, with the distance the engine charged for. */
 function routeCard() {
   const from = zoneLabelById(state.pickupZoneId);
   const to = zoneLabelById(state.dropoffZoneId);
   const dist = state.estimate?.distanceKm;
   const same = state.pickupZoneId === state.dropoffZoneId;
+  const a = zonePoint(state.pickupZoneId);
+  const b = zonePoint(state.dropoffZoneId);
+  const unmapped = !a || !b;
   return `
     <div class="route-card">
-      <svg viewBox="0 0 340 128" aria-hidden="true">
-        <defs><pattern id="mapgrid" width="20" height="20" patternUnits="userSpaceOnUse">
-          <path d="M20 0H0v20" fill="none" stroke="#E7ECE6" stroke-width="1"/></pattern></defs>
-        <rect width="340" height="128" fill="url(#mapgrid)"/>
-        <path d="M292 94 C 236 94, 232 34, 176 34 S 76 34, 48 62" fill="none" stroke="#0B3D2E" stroke-width="3" stroke-dasharray="7 6" stroke-linecap="round"/>
-        <circle cx="292" cy="94" r="9" fill="#A1FC32" stroke="#0B3D2E" stroke-width="2.5"/>
-        <circle cx="48" cy="62" r="9" fill="#0B3D2E"/>
-      </svg>
+      <div class="route-map" id="route-map"${unmapped ? ' hidden' : ''}></div>
+      ${unmapped ? `<div class="empty small">${ui.esc(t('mapNoCoords'))}</div>` : ''}
       <div class="between" style="margin-top:8px;gap:8px">
         <span class="small"><strong>${ui.esc(from)}</strong></span>
         <span class="badge ${same ? 'red' : 'grey'}">${same ? ui.esc(t('wSameZone')) : dist != null ? `${ui.num(dist)} ${lang() === 'ar' ? 'كم' : 'km'}` : '—'}</span>
         <span class="small"><strong>${ui.esc(to)}</strong></span>
       </div>
     </div>`;
+}
+
+/** Paint the route map once the step is in the DOM, and keep it across re-renders. */
+let routeMapKey = '';
+function mountRouteMap(host) {
+  const el = host.querySelector('#route-map');
+  if (!el) return;
+  const a = zonePoint(state.pickupZoneId);
+  const b = zonePoint(state.dropoffZoneId);
+  if (!a || !b) return;
+  routeMapKey = `${state.pickupZoneId}|${state.dropoffZoneId}`;
+  // Draw on the next frame, after the card has its final size: a map built into a box that
+  // is still being laid out draws its markers for the wrong box.
+  requestAnimationFrame(() => drawMap(el, {
+    points: [
+      { ...a, label: zoneLabelById(state.pickupZoneId), pin: 'from' },
+      { ...b, label: zoneLabelById(state.dropoffZoneId), pin: 'to' },
+    ],
+    // No dashed line between the pins: it would be a straight line between two zone
+    // centres, not a route, and it is the one layer a re-rendered pane kept mis-sizing.
+    // The pins, the zone names and the distance the engine charged say the same thing.
+    zoom: 12,
+  }));
 }
 
 function stepWhere() {
@@ -292,6 +320,7 @@ export function renderWizard(host) {
     </div>
     ${state.step === 4 ? '' : '<div id="quote-result"></div>'}`;
   bindWizard(host);
+  if (state.step === 2) mountRouteMap(host);
   if (state.step === 4) ensureQuote(host);
 }
 
@@ -634,6 +663,8 @@ export async function renderOrders(host) {
 /** The wizard, on its own page: a move has a beginning and an end, so it is not a tab. */
 export async function renderNewMove(host) {
   await loadZones();
+  destroyMap();
+  routeMapKey = '';
   host.innerHTML = `
     <div class="page-head"><a class="small muted" href="#/shipper">${ui.arrow()} ${ui.esc(t('homeTitle'))}</a></div>
     <div class="narrow" id="wizard"></div>`;

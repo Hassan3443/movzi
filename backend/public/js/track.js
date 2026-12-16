@@ -2,6 +2,7 @@ import { api, store } from './api.js';
 import { t, lang, statusText, stageOf, stageKeys } from './i18n.js';
 import * as ui from './ui.js';
 import { icon } from './icons.js';
+import { drawMap } from './map.js';
 
 /**
  * The receiver's page. No session, no shell, no navigation: one column that
@@ -67,6 +68,7 @@ function shellHtml(data) {
         <button class="btn sm outline" data-action="lang">${ui.esc(t('language'))}</button>
       </header>
       <div class="card track-card">
+        <div class="track-map" id="track-map"></div>
         <div class="between">
           <span class="tag">${ui.esc(t('trackTitle'))}</span>
           ${ui.badge(data.status)}
@@ -100,6 +102,7 @@ export async function renderTrack(root, jobId) {
       return;
     }
     root.innerHTML = shellHtml(data);
+    mountTrackMap(data);
     root.querySelector('[data-action="lang"]').addEventListener('click', () => {
       store.lang = lang() === 'ar' ? 'en' : 'ar';
       document.documentElement.lang = store.lang;
@@ -112,4 +115,28 @@ export async function renderTrack(root, jobId) {
   active = jobId;
   timer = setInterval(() => { if (active === jobId) draw(); }, POLL_MS);
   window.addEventListener('hashchange', stopPolling, { once: true });
+}
+
+/** The route and, while the move runs, where the van was last seen. */
+function mountTrackMap(data) {
+  const el = document.getElementById('track-map');
+  if (!el) return;
+  const points = [];
+  if (data.pickupPoint) points.push({ ...data.pickupPoint, label: zoneLabel(data.pickup), fill: '#A1FC32', color: '#0B3D2E' });
+  if (data.dropoffPoint) points.push({ ...data.dropoffPoint, label: zoneLabel(data.dropoff), fill: '#0B3D2E', color: '#0B3D2E' });
+  if (data.lastPosition) {
+    points.push({
+      lat: data.lastPosition.lat,
+      lng: data.lastPosition.lng,
+      label: t('trackVanHere'),
+      driver: true,
+      fill: '#0B3D2E',
+      color: '#A1FC32',
+    });
+  }
+  drawMap(el, {
+    points,
+    line: data.pickupPoint && data.dropoffPoint ? [data.pickupPoint, data.dropoffPoint] : null,
+    interactive: false,
+  });
 }

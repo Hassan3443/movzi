@@ -254,13 +254,21 @@ completedJobs, commission, driverPayout, avgRating, ratingsCount, ledger, window
 
 **added** `GET /track/:jobId` →
 `{ jobId, status, pickup: { name, nameAr, city }, dropoff: { name, nameAr, city }, driverName, otp,
-vehicleCode, scheduledAt, updatedAt, deliveredAt, isReturnLeg }`.
+vehicleCode, lastPosition, pickupPoint, dropoffPoint, scheduledAt, updatedAt, deliveredAt,
+isReturnLeg }`.
 
 No token: the link is the credential. It exists so the person receiving the load, with no app and
 no account, can see where it is and the code the driver will ask for. That is why it returns the
 driver's **first name only** and no phone numbers, street addresses or prices, and why `otp` goes
 `null` once the move is finished. `driverName` is `null` until a driver is assigned. The job id is
 a ULID, so a link cannot be guessed from another.
+
+`lastPosition` is the newest position the driver reported (`{ lat, lng, at }`), and `null` when
+the move has not started, has finished, or the driver has not reported yet: only `assigned`
+through `at_dropoff` return it. A finished move has no van to watch. `pickupPoint` and
+`dropoffPoint` are the zone centres (`{ lat, lng }`) the map on this page draws as its two ends,
+and `null` if either zone has no coordinate. All of this is map geometry the link already
+discloses by naming the zones; no street address, phone or price comes with it.
 
 ## Cross-cutting
 
