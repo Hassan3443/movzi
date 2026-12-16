@@ -4,10 +4,15 @@ import 'app_colors.dart';
 
 /// Type scale. Two variants: the shipper reads at leisure, the driver reads
 /// in sunlight at arm's length, so every driver size is one step larger and
-/// heavier. Font family is left null so the platform font renders Arabic
-/// correctly (Android's Noto Naskh / SF Arabic on iOS); adding a bundled
-/// Arabic face is a one-line change here plus a pubspec asset entry.
+/// heavier.
+///
+/// The family is Cairo, the face the web app sets, bundled in assets/fonts
+/// and declared in pubspec. Without it the phone falls back to the platform
+/// font and the two surfaces stop looking like the same product.
 abstract final class AppTypography {
+  /// The bundled family name. Every style below is built on it.
+  static const String family = 'Cairo';
+
   static TextTheme shipper() => _base(scale: 1.0, weightBump: 0);
   static TextTheme driver() => _base(scale: 1.12, weightBump: 100);
 
@@ -23,6 +28,7 @@ abstract final class AppTypography {
 
     TextStyle s(double size, FontWeight weight, {double height = 1.35, double? letterSpacing}) {
       return TextStyle(
+        fontFamily: family,
         fontSize: size * scale,
         fontWeight: bump(weight),
         height: height,
