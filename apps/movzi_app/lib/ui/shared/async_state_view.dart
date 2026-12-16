@@ -211,3 +211,77 @@ class EmptyView extends StatelessWidget {
     );
   }
 }
+
+/// Placeholder rows shaped like the list that is coming, so the page does not jump when
+/// the data lands. Same idea as the web's skeletons: a block for the title, a line for the
+/// subtitle and a shorter line for the meta.
+class SkeletonList extends StatefulWidget {
+  const SkeletonList({this.rows = 3, super.key});
+
+  final int rows;
+
+  @override
+  State<SkeletonList> createState() => _SkeletonListState();
+}
+
+class _SkeletonListState extends State<SkeletonList>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _pulse = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FadeTransition(
+      opacity: Tween<double>(begin: 0.45, end: 1).animate(_pulse),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          for (int i = 0; i < widget.rows; i++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+              child: Container(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+                  border: Border.all(color: AppColors.divider),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    _bar(widthFactor: 0.42, height: 16),
+                    const SizedBox(height: AppSpacing.sm),
+                    _bar(widthFactor: 0.78, height: 12),
+                    const SizedBox(height: AppSpacing.xs),
+                    _bar(widthFactor: 0.3, height: 12),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _bar({required double widthFactor, required double height}) {
+    return FractionallySizedBox(
+      alignment: AlignmentDirectional.centerStart,
+      widthFactor: widthFactor,
+      child: Container(
+        height: height,
+        decoration: BoxDecoration(
+          color: AppColors.divider,
+          borderRadius: BorderRadius.circular(6),
+        ),
+      ),
+    );
+  }
+}

@@ -111,8 +111,8 @@ class _ShipperHomeScreenState extends ConsumerState<ShipperHomeScreen> {
               const SizedBox(height: AppSpacing.lg),
               if (jobs.loading && !jobs.loadedOnce)
                 const Padding(
-                  padding: EdgeInsets.symmetric(vertical: AppSpacing.xl),
-                  child: LoadingView(),
+                  padding: EdgeInsets.symmetric(vertical: AppSpacing.md),
+                  child: SkeletonList(rows: 3),
                 )
               else if (jobs.error != null && !jobs.loadedOnce)
                 ErrorView(
