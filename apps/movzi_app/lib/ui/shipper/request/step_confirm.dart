@@ -55,11 +55,12 @@ class _StepConfirmState extends ConsumerState<StepConfirm> {
     final VehicleClassInfo? vehicle = VehicleCatalog.byCode(draft.effectiveVehicleCode);
 
     return ListView(
+      // Room at the end so the last card in the sheet never meets the booking button.
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.screen,
         AppSpacing.md,
         AppSpacing.screen,
-        AppSpacing.lg,
+        AppSpacing.xl,
       ),
       children: <Widget>[
         Text(l10n.confirmSubtitle, style: theme.textTheme.bodyMedium),

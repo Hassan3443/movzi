@@ -242,7 +242,14 @@ class _BookingSheet extends ConsumerWidget {
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               Flexible(child: StepConfirm()),
-              Padding(
+              // The button bar is a surface of its own, with a border above it: without
+              // one, the last card in the list met the button with nothing between them and
+              // read as though the button were cutting the card off.
+              Container(
+                decoration: const BoxDecoration(
+                  color: AppColors.offWhite,
+                  border: Border(top: BorderSide(color: AppColors.divider)),
+                ),
                 padding: const EdgeInsets.fromLTRB(
                   AppSpacing.screen,
                   AppSpacing.sm,
