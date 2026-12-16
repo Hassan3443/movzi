@@ -10,5 +10,7 @@ Read in this order.
 3. **`FEATURES.md`** — the four things that make MOVZI different from Trella and Naqla, what
    each costs to build, and how you would know it is working.
 4. **`API.md`** — the endpoint contract, request by request, with the seed data described.
-5. **`research/`** — the source documents, with a note on what still holds and what the pivot
+5. **`ROADMAP.md`** — the six things v2 would add, each with the commercial case and the backend
+   and Flutter impact.
+6. **`research/`** — the source documents, with a note on what still holds and what the pivot
    to light freight changed.
