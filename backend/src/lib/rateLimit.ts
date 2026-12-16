@@ -81,21 +81,27 @@ export function cooldownSeconds(key: string): number {
 export type Budget = [key: string, limit: number, windowSeconds?: number];
 
 /**
- * Spends one hit from every budget in `checks`. The first exhausted budget throws a 429
- * with a Retry-After header, so a caller learns how long the window has left.
+ * Spends one hit from every budget in `checks`, and none of them if any is exhausted.
+ *
+ * Every budget is peeked before any is spent. Spending as we go meant a request refused on
+ * its last budget still burned the earlier ones: a client hammering from one address quietly
+ * ate the per-phone allowances as well, and the number's owner found their own budget gone.
  */
 export function enforceLimit(
   reply: FastifyReply,
   checks: Budget[],
   windowSeconds: number = config.otpWindowSeconds,
 ): void {
+  let wait = 0;
   for (const [key, limit, window] of checks) {
-    const wait = take(key, limit, window ?? windowSeconds);
-    if (wait > 0) {
-      reply.header('retry-after', String(wait));
-      throw new ApiError(429, 'rate_limited', `Too many attempts. Try again in ${wait} seconds.`);
-    }
+    wait = Math.max(wait, peek(key, limit, window ?? windowSeconds));
   }
+  if (wait > 0) {
+    reply.header('retry-after', String(wait));
+    throw new ApiError(429, 'rate_limited', `Too many attempts. Try again in ${wait} seconds.`);
+  }
+  // Nothing is spent above, so every budget in the list is known to have room right now.
+  for (const [key, limit, window] of checks) take(key, limit, window ?? windowSeconds);
 }
 
 /** Test helper: forget every window. Not used by the running server. */
