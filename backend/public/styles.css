@@ -367,6 +367,15 @@ table.tbl tr:last-child td{border-bottom:0}
 .kyc-doc img{width:120px;height:120px;object-fit:cover;display:block}
 .doc-view img{width:100%;height:auto;border-radius:12px}
 
+/* skeletons: the shape of the list that is loading */
+.skeleton-list{display:grid;gap:10px}
+.skeleton-row{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:8px}
+.sk{display:block;height:12px;border-radius:6px;background:linear-gradient(90deg,#EEF1EC,#F7F9F5,#EEF1EC);background-size:200% 100%;animation:shine 1.2s ease-in-out infinite}
+.sk-a{width:42%;height:16px}
+.sk-b{width:70%}
+.sk-c{width:28%}
+@keyframes shine{0%{background-position:100% 0}100%{background-position:-100% 0}}
+
 /* Used on the user name and the tagline: without it the chip pushed the sign-out
    button off the screen on a 390 px phone. */
 @media (max-width:640px){

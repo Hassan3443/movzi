@@ -101,6 +101,13 @@ export function closeModal() {
 
 export const loading = () => `<div class="loader"></div><p class="center muted small">${esc(t('loading'))}</p>`;
 
+/** Placeholder rows shaped like the list that is coming, so the page does not jump. */
+export function skeleton(rows = 3) {
+  return `<div class="skeleton-list" aria-hidden="true">${Array.from({ length: rows })
+    .map(() => '<div class="skeleton-row"><span class="sk sk-a"></span><span class="sk sk-b"></span><span class="sk sk-c"></span></div>')
+    .join('')}</div>`;
+}
+
 export const empty = (msg) => `<div class="empty">${esc(msg || t('empty'))}</div>`;
 
 export function money2(n) { return money(n); }

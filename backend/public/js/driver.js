@@ -17,7 +17,7 @@ function feedCard(job) {
   return `
     <div class="item">
       <div class="top">
-        <div class="route">${ui.esc(ui.zoneName(job.pickup))} <span class="arrow">→</span> ${ui.esc(ui.zoneName(job.dropoff))}</div>
+        <div class="route">${ui.esc(ui.zoneName(job.pickup))} <span class="arrow">${ui.arrow()}</span> ${ui.esc(ui.zoneName(job.dropoff))}</div>
         <span class="money lime">${ui.money(job.pricing.driverPayout)}</span>
       </div>
       <div class="meta">
@@ -240,7 +240,7 @@ function openRemittance(host, owed) {
           ui.closeModal();
           load(host);
         });
-        ui.toast(`${t('remitPendingTitle')} ✓`, 'ok');
+        ui.toast(t('remitPendingTitle'), 'ok');
       } catch (err) {
         ui.toast(err.message, 'err');
         btn.disabled = false;
@@ -501,7 +501,7 @@ async function load(host) {
       const code = host.querySelector(`#otp-${btn.dataset.otp}`).value.trim();
       try {
         await api(`/jobs/${btn.dataset.otp}/pod/otp`, { method: 'POST', body: { code } });
-        ui.toast('✓ ' + t('otp'), 'ok');
+        ui.toast(t('otp'), 'ok');
       } catch (err) { ui.toast(err.message, 'err'); }
     }),
   );

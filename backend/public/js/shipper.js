@@ -495,7 +495,7 @@ function jobCard(job) {
   return `
     <div class="item clickable" data-job="${job.id}">
       <div class="top">
-        <div class="route">${ui.esc(ui.zoneName(job.pickup))} <span class="arrow">→</span> ${ui.esc(ui.zoneName(job.dropoff))}</div>
+        <div class="route">${ui.esc(ui.zoneName(job.pickup))} <span class="arrow">${ui.arrow()}</span> ${ui.esc(ui.zoneName(job.dropoff))}</div>
         ${ui.badge(job.status)}
       </div>
       <div class="meta">
@@ -558,7 +558,7 @@ function newMoveCard() {
 }
 
 export async function renderShipper(host) {
-  host.innerHTML = ui.loading();
+  host.innerHTML = `<div class="page-head"><h1>${ui.esc(t('homeTitle'))}</h1></div>${ui.skeleton(2)}`;
   let jobs = [];
   try {
     const res = await api('/jobs');
@@ -589,7 +589,7 @@ export async function renderShipper(host) {
 
 /** Every move, with the filters people actually use. */
 export async function renderOrders(host) {
-  host.innerHTML = ui.loading();
+  host.innerHTML = `<div class="page-head"><h1>${ui.esc(t('myJobs'))}</h1></div>${ui.skeleton(4)}`;
   let jobs = [];
   try {
     const res = await api('/jobs');

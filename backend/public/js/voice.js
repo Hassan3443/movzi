@@ -203,7 +203,7 @@ export function mountVoice(host, { zones, onResult }) {
       recognition.maxAlternatives = 1;
       const original = button.textContent;
       button.disabled = true;
-      button.textContent = `● ${t('voiceListening')}`;
+      button.textContent = t('voiceListening');
       recognition.onresult = (event) => {
         const said = event.results?.[0]?.[0]?.transcript || '';
         onResult(parseMoveText(said, zones), said);

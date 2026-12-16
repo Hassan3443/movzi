@@ -351,13 +351,13 @@ async function bookJob() {
   state.job = job;
   paint();
   await refresh();
-  ui.toast(`${t('book')} ✓`, 'ok');
+  ui.toast(t('book'), 'ok');
 }
 
 async function acceptJob() {
   await api(`/jobs/${state.jobId}/accept`, { method: 'POST', body: {}, token: state.tokens.driver });
   await refresh();
-  ui.toast(`${t('accept')} ✓`, 'ok');
+  ui.toast(t('accept'), 'ok');
 }
 
 async function advanceJob(to) {
@@ -420,7 +420,7 @@ async function submitPod() {
   form.append('lng', job.dropoff.lng);
   await api(`/jobs/${job.id}/pod`, { method: 'POST', form, token });
   await refresh();
-  ui.toast(`${t('simPod')} ✓`, 'ok');
+  ui.toast(t('simPod'), 'ok');
 }
 
 async function refresh() {

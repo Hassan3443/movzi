@@ -307,7 +307,7 @@ async function load(host) {
 }
 
 export async function renderOps(host) {
-  host.innerHTML = ui.loading();
+  host.innerHTML = ui.skeleton(4);
   try { await load(host); }
   catch (err) { host.innerHTML = `<div class="empty">${ui.esc(err.message)}</div>`; }
 }
