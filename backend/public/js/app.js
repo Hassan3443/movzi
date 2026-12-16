@@ -2,7 +2,7 @@ import { store, me, signIn, signOut, demoAccounts, api } from './api.js';
 import { t, lang, statusText, vehicleLabel } from './i18n.js';
 import { vehicleSvg, icon } from './icons.js';
 import * as ui from './ui.js';
-import { renderShipper, renderJobDetail } from './shipper.js';
+import { renderShipper, renderOrders, renderNewMove, renderJobDetail } from './shipper.js';
 import { renderDriver } from './driver.js';
 import { renderOps } from './ops.js';
 import { renderSimulator } from './simulator.js';
@@ -153,18 +153,25 @@ function landing() {
     });
 }
 
+/** What each role sees in the top bar. The customer's two tabs are home and orders. */
+const NAV = {
+  shipper: [{ route: 'shipper', key: 'homeTitle' }, { route: 'orders', key: 'myJobs' }],
+  driver: [{ route: 'driver', key: 'driver' }],
+  ops: [{ route: 'ops', key: 'ops' }],
+};
+
 function shell(view) {
   const role = store.user.role;
-  const surfaces = role === 'driver' ? ['driver'] : role === 'shipper' ? ['shipper'] : ['ops'];
+  const surfaces = (NAV[role] || NAV.shipper).map((n) => n.route);
   const current = view.split('/')[1] || surfaces[0];
   root.innerHTML = `
     <header class="topbar"><div class="shell">
       <a class="brand" href="#/${surfaces[0]}"><span class="dot">M</span> MOVZI</a>
       <div class="nav">
-        ${surfaces
+        ${(NAV[role] || NAV.shipper)
           .map(
-            (s) =>
-              `<button data-nav="${s}" class="${current === s ? 'active' : ''}">${ui.esc(t(s))}</button>`,
+            (n) =>
+              `<button data-nav="${n.route}" class="${current === n.route ? 'active' : ''}">${ui.esc(t(n.key))}</button>`,
           )
           .join('')}
       </div>
@@ -186,7 +193,9 @@ function shell(view) {
   });
 
   const host = document.getElementById('view');
-  if (current === 'shipper') return renderShipper(host, { jobId: view.split('/')[2] });
+  if (current === 'shipper') return renderShipper(host);
+  if (current === 'orders') return renderOrders(host);
+  if (current === 'new') return renderNewMove(host);
   if (current === 'driver') return renderDriver(host, {});
   return renderOps(host, {});
 }
@@ -206,6 +215,10 @@ async function route() {
     const home = store.user.role === 'driver' ? 'driver' : store.user.role === 'shipper' ? 'shipper' : 'ops';
     location.hash = `#/${home}`;
     return;
+  }
+  if (hash.startsWith('/new') || hash.startsWith('/orders')) {
+    if (!store.user) return landing();
+    return shell(hash);
   }
   if (hash.startsWith('/job/')) {
     const id = hash.split('/')[2];

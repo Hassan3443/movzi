@@ -500,7 +500,7 @@ function jobCard(job) {
       <div class="meta">
         <span>${ui.esc(job.vehicle.code)}</span>
         <span>${ui.num(job.distanceKm)} ${lang() === 'ar' ? 'كم' : 'km'}</span>
-        <span>${ui.esc(ui.dt(job.scheduledAt))}</span>
+        <span dir="ltr">${ui.esc(ui.dt(job.scheduledAt))}</span>
         ${job.driver ? `<span>${ui.esc(job.driver.name)}</span>` : ''}
       </div>
       <div class="between" style="margin-top:4px">
@@ -510,30 +510,137 @@ function jobCard(job) {
     </div>`;
 }
 
-async function renderList(host) {
-  const res = await api('/jobs');
-  const wrap = host.querySelector('#my-jobs');
-  if (!wrap) return;
-  wrap.innerHTML = res.jobs.length ? `<div class="list">${res.jobs.map(jobCard).join('')}</div>` : ui.empty();
-  wrap.querySelectorAll('[data-job]').forEach((el) =>
+const ACTIVE_STATUSES = ['requested', 'assigned', 'en_route_pickup', 'at_pickup', 'loaded', 'in_transit', 'at_dropoff'];
+
+/** The move the customer came to look at: where it is, who is driving, what to do next. */
+function tripCard(job) {
+  const driver = job.driver
+    ? `<div class="trip-driver">
+         <span class="avatar">${ui.esc(job.driver.name.slice(0, 1))}</span>
+         <div class="grow"><strong>${ui.esc(job.driver.name)}</strong>
+           <div class="tiny muted">${ui.esc(job.driver.plate || '')} · ${ui.esc(job.driver.vehicleCode || '')}</div></div>
+         <span class="badge lime">${icon('star', 'ico sm')} ${job.driver.rating ?? '—'}</span>
+       </div>`
+    : `<div class="small muted" style="margin-top:10px">${ui.esc(t('noDriverForClass'))}</div>`;
+  return `
+    <div class="card trip-card">
+      <div class="between"><span class="tag">${ui.esc(t('homeTitle'))}</span>${ui.badge(job.status)}</div>
+      <div class="trip-route">${ui.esc(ui.zoneName(job.pickup))} <span class="arrow">${ui.arrow()}</span> ${ui.esc(ui.zoneName(job.dropoff))}</div>
+      <div class="meta"><span>${ui.esc(job.vehicle.code)}</span><span>${ui.num(job.distanceKm)} ${lang() === 'ar' ? 'كم' : 'km'}</span><span dir="ltr">${ui.esc(ui.dt(job.scheduledAt))}</span><span class="money">${ui.money(job.pricing.total)}</span></div>
+      ${job.driver ? driver : ''}
+      <div class="row" style="margin-top:14px">
+        <a class="btn lime grow" href="#/job/${ui.esc(job.id)}">${ui.esc(t('trackMove'))} ${ui.arrow()}</a>
+        ${job.driver?.phone ? `<a class="btn outline" href="tel:${ui.esc(job.driver.phone)}">${icon('phone', 'ico sm')} ${ui.esc(t('callDriver'))}</a>` : ''}
+      </div>
+    </div>`;
+}
+
+function emptyTrip() {
+  return `
+    <div class="card empty-trip">
+      ${icon('pin', 'ico lg')}
+      <h3>${ui.esc(t('noActiveTrip'))}</h3>
+      <p class="small muted">${ui.esc(t('noActiveBody'))}</p>
+      <a class="btn lime" style="margin-top:14px" href="#/new">${ui.esc(t('startMove'))} ${ui.arrow()}</a>
+    </div>`;
+}
+
+function newMoveCard() {
+  return `
+    <div class="card new-move">
+      <div class="between"><h3>${ui.esc(t('wStart'))}</h3><span class="tag">${ui.esc(t('newMoveSub'))}</span></div>
+      <div class="mini-icons">
+        ${['fridge', 'washer', 'sofa', 'carton'].map((k) => `<span class="mini">${icon(k, 'ico lg')}</span>`).join('')}
+      </div>
+      <a class="btn lime big block" style="margin-top:14px" href="#/new">${ui.esc(t('startMove'))} ${ui.arrow()}</a>
+    </div>`;
+}
+
+export async function renderShipper(host) {
+  host.innerHTML = ui.loading();
+  let jobs = [];
+  try {
+    const res = await api('/jobs');
+    jobs = res.jobs;
+  } catch (err) {
+    host.innerHTML = `<div class="page-head"><h1>${ui.esc(err.message)}</h1></div>`;
+    return;
+  }
+  const active = jobs.filter((j) => ACTIVE_STATUSES.includes(j.status));
+  const recent = jobs.filter((j) => !ACTIVE_STATUSES.includes(j.status)).slice(0, 3);
+  host.innerHTML = `
+    <div class="home">
+      <div class="page-head"><h1>${ui.esc(t('homeTitle'))}</h1></div>
+      ${active.length ? tripCard(active[0]) : emptyTrip()}
+      ${newMoveCard()}
+      ${recent.length
+        ? `<section class="section">
+             <div class="section-head"><h2>${ui.esc(t('recentMoves'))}</h2>
+               <a class="small" href="#/orders">${ui.esc(t('allMoves'))} ${ui.arrow()}</a></div>
+             <div class="list">${recent.map(jobCard).join('')}</div>
+           </section>`
+        : ''}
+    </div>`;
+  host.querySelectorAll('[data-job]').forEach((el) =>
     el.addEventListener('click', () => { location.hash = `#/job/${el.dataset.job}`; }),
   );
 }
 
-export async function renderShipper(host, params = {}) {
-  if (params.jobId) return renderJobDetail(host, params.jobId);
+/** Every move, with the filters people actually use. */
+export async function renderOrders(host) {
+  host.innerHTML = ui.loading();
+  let jobs = [];
+  try {
+    const res = await api('/jobs');
+    jobs = res.jobs;
+  } catch (err) {
+    host.innerHTML = `<div class="page-head"><h1>${ui.esc(err.message)}</h1></div>`;
+    return;
+  }
+  const filters = [
+    { key: 'all', label: t('filterAll'), test: () => true },
+    { key: 'active', label: t('filterActive'), test: (j) => ACTIVE_STATUSES.includes(j.status) },
+    { key: 'done', label: t('filterDone'), test: (j) => ['delivered', 'completed'].includes(j.status) },
+    { key: 'cancelled', label: t('filterCancelled'), test: (j) => ['cancelled', 'expired'].includes(j.status) },
+  ];
+  host.innerHTML = `
+    <div class="page-head"><h1>${ui.esc(t('myJobs'))}</h1></div>
+    <div class="chips" id="order-filters">
+      ${filters.map((f, i) => `<button class="chip${i === 0 ? ' on' : ''}" data-filter="${f.key}">${ui.esc(f.label)}</button>`).join('')}
+    </div>
+    <div id="orders-list" style="margin-top:14px"></div>`;
+
+  const paint = (key) => {
+    const f = filters.find((x) => x.key === key) || filters[0];
+    const list = jobs.filter(f.test);
+    const box = host.querySelector('#orders-list');
+    box.innerHTML = list.length
+      ? `<div class="list">${list.map(jobCard).join('')}</div>`
+      : ui.empty(t('ordersEmpty'));
+    box.querySelectorAll('[data-job]').forEach((el) =>
+      el.addEventListener('click', () => { location.hash = `#/job/${el.dataset.job}`; }),
+    );
+  };
+  host.querySelectorAll('[data-filter]').forEach((b) =>
+    b.addEventListener('click', () => {
+      host.querySelectorAll('[data-filter]').forEach((x) => x.classList.toggle('on', x === b));
+      paint(b.dataset.filter);
+    }),
+  );
+  paint('all');
+}
+
+/** The wizard, on its own page: a move has a beginning and an end, so it is not a tab. */
+export async function renderNewMove(host) {
   await loadZones();
   host.innerHTML = `
-    <div class="page-head"><h1>${ui.esc(t('shipper'))}</h1><p class="muted">${ui.esc(t('heroSub'))}</p></div>
-    <div class="split">
-      <div id="wizard"></div>
-      <div class="card">
-        <div class="between"><h3>${ui.esc(t('myJobs'))}</h3></div>
-        <div id="my-jobs" style="margin-top:12px">${ui.loading()}</div>
-      </div>
-    </div>`;
+    <div class="page-head"><a class="small muted" href="#/shipper">${ui.arrow()} ${ui.esc(t('homeTitle'))}</a></div>
+    <div class="narrow" id="wizard"></div>`;
+  state.step = 1;
+  state.quote = null;
+  state.dirty = true;
   renderWizard(host);
-  renderList(host);
+  refreshEstimate(host);
 }
 
 function zoneLabelById(id) {
