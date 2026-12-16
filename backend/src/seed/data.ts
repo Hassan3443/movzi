@@ -27,7 +27,7 @@ export const SEED_ACCOUNTS: SeedAccount[] = [
     role: 'driver',
     label: 'Driver',
     labelAr: 'سواق',
-    note: 'ربع نقل · approved KYC · Nile Transport',
+    note: 'Light truck · approved KYC · Nile Transport',
     noteAr: 'ربع نقل · توثيق مقبول · نيل ترانسبورت',
   },
   {

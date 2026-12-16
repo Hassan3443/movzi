@@ -96,6 +96,81 @@ function bindCanvas(canvas) {
   canvas.addEventListener('pointerup', () => { canvas.dataset.dirty = '1'; });
 }
 
+/** The three channels a driver can settle commission through. */
+const REMIT_METHODS = [
+  { id: 'fawry', method: 'cash', prefix: 'FWR', label: 'remitFawry', hint: 'remitFawryHint' },
+  { id: 'instapay', method: 'bank', prefix: 'IPY', label: 'remitInstapay', hint: 'remitInstapayHint' },
+  { id: 'cash', method: 'cash', prefix: 'CSH', label: 'remitCash', hint: 'remitCashHint' },
+];
+
+function newReference(prefix) {
+  const stamp = Date.now().toString(36).toUpperCase().slice(-5);
+  const rand = Math.floor(Math.random() * 46656).toString(36).toUpperCase().padStart(3, '0');
+  return `${prefix}-${stamp}${rand}`;
+}
+
+/**
+ * Instant remittance: pick a channel, get a reference, settle. The reference is
+ * what the driver quotes to the office, so it is generated before the call and
+ * shown while the call is in flight.
+ */
+function openRemittance(host, owed) {
+  let chosen = REMIT_METHODS[0];
+  let reference = newReference(chosen.prefix);
+
+  const body = () => `
+    <h2>${ui.esc(t('remitTitle'))}</h2>
+    <div class="between" style="margin-top:8px">
+      <span class="muted small">${ui.esc(t('remitOwed'))}</span>
+      <strong class="tnum">${ui.money(owed)}</strong>
+    </div>
+    <div class="stack" style="margin-top:14px">
+      ${REMIT_METHODS.map(
+        (m) => `<button type="button" class="remit-opt ${m.id === chosen.id ? 'on' : ''}" data-method="${m.id}">
+          <div class="between"><strong>${ui.esc(t(m.label))}</strong>${m.id === chosen.id ? '<span class="badge lime">✓</span>' : ''}</div>
+          <div class="tiny muted" style="margin-top:4px;text-align:start">${ui.esc(t(m.hint))}</div>
+        </button>`,
+      ).join('')}
+    </div>
+    <div class="card tight" style="margin-top:14px;background:#F6F7F4;border-color:transparent">
+      <div class="between"><span class="small muted">${ui.esc(t('remitReference'))}</span><strong class="tnum" id="remit-ref">${ui.esc(reference)}</strong></div>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <button class="btn lime grow" data-action="pay">${ui.esc(t('remitConfirm'))}</button>
+      <button class="btn outline" data-action="close">${ui.esc(t('closeLabel'))}</button>
+    </div>`;
+
+  const m = ui.modal(body());
+  const bind = () => {
+    m.querySelectorAll('[data-method]').forEach((btn) =>
+      btn.addEventListener('click', () => {
+        chosen = REMIT_METHODS.find((x) => x.id === btn.dataset.method) || chosen;
+        reference = newReference(chosen.prefix);
+        m.innerHTML = body();
+        bind();
+      }),
+    );
+    m.querySelector('[data-action="close"]').addEventListener('click', ui.closeModal);
+    m.querySelector('[data-action="pay"]').addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      try {
+        const res = await api('/driver/remittance', {
+          method: 'POST',
+          body: { amount: owed, method: chosen.method, reference },
+        });
+        ui.closeModal();
+        ui.toast(`${t('remitDone')} ✓ ${ui.money(res.remitted)}`, 'ok');
+        load(host);
+      } catch (err) {
+        ui.toast(err.message, 'err');
+        btn.disabled = false;
+      }
+    });
+  };
+  bind();
+}
+
 async function load(host) {
   const [profile, feed, active, wallet] = await Promise.all([
     api('/driver/profile'),
@@ -117,13 +192,13 @@ async function load(host) {
         </div>
       </div>
       <button class="btn ${p.available ? 'outline' : 'lime'}" data-avail="${p.available ? 'false' : 'true'}">
-        ${p.available ? '● Online' : '○ Offline'}
+        ${p.available ? `● ${ui.esc(t('online'))}` : `○ ${ui.esc(t('offline'))}`}
       </button>
     </div>
     <div class="kpis" style="margin-bottom:18px">
       <div class="kpi"><div class="label">${ui.esc(t('balance'))}</div><div class="value">${ui.money(wallet.balance)}</div><div class="foot">${ui.esc(t('wallet'))}</div></div>
       <div class="kpi"><div class="label">${ui.esc(t('pending'))}</div><div class="value">${ui.money(wallet.pendingPayout)}</div><div class="foot">${ui.esc(t('settlement'))}</div></div>
-      <div class="kpi"><div class="label">${ui.esc(t('owed'))}</div><div class="value">${ui.money(wallet.commissionOwed)}</div><div class="foot">cap ${ui.money(wallet.commissionCap)}</div></div>
+      <div class="kpi"><div class="label">${ui.esc(t('owed'))}</div><div class="value">${ui.money(wallet.commissionOwed)}</div><div class="foot">${ui.esc(t('capLabel'))} ${ui.money(wallet.commissionCap)}</div></div>
       <div class="kpi"><div class="label">${ui.esc(t('jobs'))}</div><div class="value">${ui.num(wallet.jobsCompleted)}</div><div class="foot">${ui.esc(t('completed'))}</div></div>
     </div>
     <div class="split">
@@ -216,16 +291,7 @@ async function load(host) {
       } catch (err) { ui.toast(err.message, 'err'); btn.disabled = false; }
     }),
   );
-  host.querySelector('[data-remit]')?.addEventListener('click', async (e) => {
-    try {
-      const res = await api('/driver/remittance', {
-        method: 'POST',
-        body: { amount: Number(e.currentTarget.dataset.remit), method: 'cash' },
-      });
-      ui.toast(`${t('settle')} ✓ ${ui.money(res.remitted)}`, 'ok');
-      load(host);
-    } catch (err) { ui.toast(err.message, 'err'); }
-  });
+  host.querySelector('[data-remit]')?.addEventListener('click', (e) => openRemittance(host, Number(e.currentTarget.dataset.remit)));
   host.querySelector('[data-avail]')?.addEventListener('click', async (e) => {
     try {
       await api('/driver/availability', { method: 'POST', body: { available: e.currentTarget.dataset.avail === 'true' } });

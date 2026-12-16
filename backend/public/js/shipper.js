@@ -1,6 +1,7 @@
 import { api } from './api.js';
 import { t, tc, lang } from './i18n.js';
 import * as ui from './ui.js';
+import { voiceBar, mountVoice } from './voice.js';
 
 const CATS = ['furniture', 'appliance', 'cartons', 'stock', 'electronics', 'mattress', 'building_materials', 'other'];
 const state = { items: [{ category: 'appliance', quantity: 1 }], quote: null, photos: [], zones: [] };
@@ -14,6 +15,11 @@ function zoneOptions(selected) {
   return state.zones
     .map((z) => `<option value="${z.id}" ${selected === z.id ? 'selected' : ''}>${ui.esc(lang() === 'ar' ? z.nameAr : z.name)} · ${ui.esc(z.city)}</option>`)
     .join('');
+}
+
+function repaintItems(host) {
+  const field = host.querySelector('#items-editor');
+  if (field) field.innerHTML = `<label>${ui.esc(t('whatMoving'))}</label>${itemsEditor()}`;
 }
 
 function itemsEditor() {
@@ -48,7 +54,8 @@ function newRequestCard() {
     <div class="card">
       <div class="between"><h2>${ui.esc(t('newRequest'))}</h2><span class="badge lime">${ui.esc(t('heroBadge'))}</span></div>
       <form id="request-form" class="stack" style="margin-top:16px">
-        <div class="field"><label>${ui.esc(t('whatMoving'))}</label>${itemsEditor()}</div>
+        ${voiceBar()}
+        <div class="field" id="items-editor"><label>${ui.esc(t('whatMoving'))}</label>${itemsEditor()}</div>
         <div class="two">
           <div class="field"><label>${ui.esc(t('pickupZone'))}</label><select class="input" name="pickupZoneId">${zoneOptions('zn_nasr_city')}</select></div>
           <div class="field"><label>${ui.esc(t('dropoffZone'))}</label><select class="input" name="dropoffZoneId">${zoneOptions('zn_heliopolis')}</select></div>
@@ -168,6 +175,11 @@ export async function renderShipper(host, params = {}) {
       </div>
     </div>`;
 
+  mountVoice(host, {
+    zones: state.zones,
+    onResult: (parsed) => applyVoice(host, parsed),
+  });
+
   host.querySelector('#request-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const form = e.target;
@@ -217,7 +229,7 @@ export async function renderShipper(host, params = {}) {
       const existing = state.items.find((i) => i.category === category);
       if (existing) existing.quantity += 1;
       else state.items.push({ category, quantity: 1 });
-      host.querySelector('.field').innerHTML = `<label>${ui.esc(t('whatMoving'))}</label>${itemsEditor()}`;
+      repaintItems(host);
       return;
     }
     const qty = e.target.closest('[data-qty]');
@@ -225,11 +237,39 @@ export async function renderShipper(host, params = {}) {
       const i = Number(qty.dataset.qty);
       state.items[i].quantity += Number(qty.dataset.delta);
       if (state.items[i].quantity < 1) state.items[i].quantity = 1;
-      host.querySelector('.field').innerHTML = `<label>${ui.esc(t('whatMoving'))}</label>${itemsEditor()}`;
+      repaintItems(host);
     }
   });
 
   renderList(host);
+}
+
+function zoneLabelById(id) {
+  const zone = state.zones.find((z) => z.id === id);
+  if (!zone) return id;
+  return lang() === 'ar' ? zone.nameAr : zone.name;
+}
+
+/** Put what the sentence said into the form the shipper already has on screen. */
+function applyVoice(host, parsed) {
+  const understood = parsed.items.length || parsed.pickupZoneId || parsed.dropoffZoneId || parsed.stairsFloors !== null;
+  if (!understood) {
+    ui.toast(t('voiceNoMatch'), 'err');
+    return;
+  }
+  const form = host.querySelector('#request-form');
+  if (parsed.items.length) state.items = parsed.items;
+  if (parsed.pickupZoneId) form.querySelector('[name=pickupZoneId]').value = parsed.pickupZoneId;
+  if (parsed.dropoffZoneId) form.querySelector('[name=dropoffZoneId]').value = parsed.dropoffZoneId;
+  if (parsed.stairsFloors !== null) form.querySelector('[name=stairsFloors]').value = String(parsed.stairsFloors);
+  repaintItems(host);
+
+  const bits = [];
+  if (parsed.items.length) bits.push(parsed.items.map((i) => `${ui.num(i.quantity)} ${tc(i.category)}`).join(' + '));
+  if (parsed.pickupZoneId) bits.push(zoneLabelById(parsed.pickupZoneId));
+  if (parsed.dropoffZoneId) bits.push(`→ ${zoneLabelById(parsed.dropoffZoneId)}`);
+  if (parsed.stairsFloors !== null) bits.push(`${ui.num(parsed.stairsFloors)} ${t('stairs')}`);
+  ui.toast(`${t('voiceUnderstood')}: ${bits.join(' · ')}`, 'ok');
 }
 
 function bindQuote(host, quote) {
@@ -383,7 +423,8 @@ export async function renderJobDetail(host, id) {
           <h1 style="margin-top:6px">${ui.esc(ui.zoneName(job.pickup))} → ${ui.esc(ui.zoneName(job.dropoff))}</h1>
           <div class="row wrap small muted" style="margin-top:6px"><span>#${ui.esc(job.id)}</span><span>· ${ui.esc(ui.dt(job.scheduledAt))}</span><span>· ${ui.esc(job.paymentMethod === 'cod' ? t('payCod') : t('payOnline'))}</span></div>
         </div>
-        <div class="right">${ui.badge(job.status)}<div class="money" style="margin-top:8px;font-size:24px">${ui.money(job.pricing.total)}</div></div>
+        <div class="right">${ui.badge(job.status)}<div class="money" style="margin-top:8px;font-size:24px">${ui.money(job.pricing.total)}</div>
+          <button class="btn sm outline" style="margin-top:10px" data-action="share">${ui.esc(t('trackShare'))}</button></div>
       </div>
     </div>
     <div class="split">
@@ -457,6 +498,28 @@ export async function renderJobDetail(host, id) {
       } catch (err) { ui.toast(err.message, 'err'); }
     }),
   );
+
+  host.querySelector('[data-action="share"]')?.addEventListener('click', () => {
+    const url = `${location.origin}/#/track/${job.id}`;
+    const m = ui.modal(`<h2>${ui.esc(t('trackShare'))}</h2>
+      <p class="small muted" style="margin-top:6px">${ui.esc(t('trackShareBody'))}</p>
+      <input class="input" id="track-url" readonly value="${ui.esc(url)}" style="margin-top:12px" />
+      <div class="row wrap" style="margin-top:14px">
+        <button class="btn lime grow" data-action="copy">${ui.esc(t('copyLink'))}</button>
+        <a class="btn outline" href="${ui.esc(url)}" target="_blank" rel="noopener">${ui.esc(t('openLink'))}</a>
+      </div>
+      <button class="btn ghostbtn block" style="margin-top:8px" data-action="close">${ui.esc(t('closeLabel'))}</button>`);
+    m.querySelector('[data-action="close"]').addEventListener('click', ui.closeModal);
+    m.querySelector('[data-action="copy"]').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(url);
+        ui.toast(t('linkCopied'), 'ok');
+      } catch {
+        m.querySelector('#track-url').select();
+        ui.toast(t('linkCopied'), 'ok');
+      }
+    });
+  });
 
   host.querySelector('[data-action="cancel"]')?.addEventListener('click', () => {
     const m = ui.modal(`<h2>${ui.esc(t('cancel'))}</h2>

@@ -21,9 +21,12 @@ let seq = 0;
 const idemKey = (path) => `web-${path.replace(/\W+/g, '-')}-${Date.now()}-${++seq}`;
 
 export async function api(path, opts = {}) {
-  const { method = 'GET', body, form, idempotencyKey, raw } = opts;
+  const { method = 'GET', body, form, idempotencyKey, raw, token } = opts;
   const headers = {};
-  if (store.token) headers.authorization = `Bearer ${store.token}`;
+  // `token` lets a caller act as another account for one request, which is what the
+  // split-screen simulator does: one page, three signed-in demo users.
+  const bearer = token || store.token;
+  if (bearer) headers.authorization = `Bearer ${bearer}`;
   let payload;
   if (form) {
     payload = form;
@@ -71,4 +74,14 @@ export async function me() {
 
 export function demoAccounts() {
   return api('/demo/accounts');
+}
+
+/** Sign in as a demo account and hand back its token without touching this tab's session. */
+export async function tokenFor(phone) {
+  const req = await api('/auth/otp/request', { method: 'POST', body: { phone } });
+  const out = await api('/auth/otp/verify', {
+    method: 'POST',
+    body: { requestId: req.requestId, code: req.devCode },
+  });
+  return { token: out.token, user: out.user };
 }

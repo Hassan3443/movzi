@@ -1,9 +1,12 @@
-import { store, me, signIn, signOut, demoAccounts } from './api.js';
-import { t, lang, statusText } from './i18n.js';
+import { store, me, signIn, signOut, demoAccounts, api } from './api.js';
+import { t, lang, statusText, vehicleLabel } from './i18n.js';
+import { vehicleSvg } from './icons.js';
 import * as ui from './ui.js';
 import { renderShipper, renderJobDetail } from './shipper.js';
 import { renderDriver } from './driver.js';
 import { renderOps } from './ops.js';
+import { renderSimulator } from './simulator.js';
+import { renderTrack } from './track.js';
 
 const root = document.getElementById('root');
 let vehicles = [];
@@ -29,6 +32,22 @@ async function boot() {
   route();
 }
 
+function heroVehicles() {
+  const list = vehicles.length
+    ? vehicles
+    : [{ code: 'V1', payloadKg: 750, volumeM3: 3 }, { code: 'V2', payloadKg: 1200, volumeM3: 9 }, { code: 'V3', payloadKg: 2500, volumeM3: 18 }];
+  return list
+    .map(
+      (v, i) => `
+      <div class="veh-row ${i === 0 ? 'on' : ''}">
+        <span class="veh-ico-wrap">${vehicleSvg(v.code)}</span>
+        <span class="veh-name">${ui.esc(vehicleLabel(v.code))}</span>
+        <span class="veh-cap">${ui.num(v.payloadKg)} ${ui.esc(t('unitKg'))} · ${ui.num(v.volumeM3)} m³</span>
+      </div>`,
+    )
+    .join('');
+}
+
 function landing() {
   root.innerHTML = `
     <header class="topbar"><div class="shell">
@@ -44,21 +63,17 @@ function landing() {
           <h1 style="margin-top:16px">${ui.esc(t('heroTitle'))}</h1>
           <p class="sub">${ui.esc(t('heroSub'))}</p>
           <div class="row wrap" style="margin-top:22px">
-            <span class="badge">ربع نقل · Light</span>
-            <span class="badge">نص نقل · Medium</span>
-            <span class="badge">جامبو · Jumbo</span>
+            <a class="btn lime big" href="#/simulator">▶ ${ui.esc(t('openSimulator'))}</a>
             <span class="badge lime">${ui.esc(t('returnLegNote'))}</span>
           </div>
         </div>
         <div class="hero-art">
-          <div class="tag">LIVE QUOTE</div>
-          <div style="font-size:22px;font-weight:800;margin-top:6px">${ui.esc(t('demoRoute'))}</div>
-          <div class="plate">
-            <div class="between"><span class="muted">${ui.esc(t('vehicle'))}</span><strong>${ui.esc(t('vehicleLight'))}</strong></div>
-            <div class="bar lime"></div>
-            <div class="bar" style="width:88%"></div>
-            <div class="bar" style="width:46%"></div>
-            <div class="between" style="margin-top:14px"><span class="muted">${ui.esc(t('total'))}</span><strong style="font-size:22px">${ui.esc(t('demoTotal'))}</strong></div>
+          <div class="between"><span class="tag">${ui.esc(t('liveQuote'))}</span><span class="badge lime">MOVZI</span></div>
+          <div class="route-line">${ui.esc(t('demoRoute'))}</div>
+          <div class="veh-list" id="hero-vehicles">${heroVehicles()}</div>
+          <div class="between hero-total">
+            <span class="muted small">${ui.esc(t('total'))}</span>
+            <strong>${ui.esc(t('demoTotal'))}</strong>
           </div>
         </div>
       </section>
@@ -76,6 +91,15 @@ function landing() {
     </div>`;
 
   root.querySelector('[data-action="lang"]').addEventListener('click', toggleLang);
+
+  api('/vehicles')
+    .then((list) => {
+      vehicles = list;
+      const host = document.getElementById('hero-vehicles');
+      if (host) host.innerHTML = heroVehicles();
+    })
+    .catch(() => {});
+
   demoAccounts()
     .then((accounts) => {
       const host = document.getElementById('accounts');
@@ -160,6 +184,13 @@ function shell(view) {
 async function route() {
   applyDirection();
   const hash = location.hash.replace(/^#/, '') || '/';
+  // The receiver link and the simulator are public: neither needs a session.
+  if (hash.startsWith('/track/')) {
+    return renderTrack(root, hash.split('/')[2] || '');
+  }
+  if (hash.startsWith('/simulator')) {
+    return renderSimulator(root);
+  }
   if (!store.user) return landing();
   if (hash === '/' || hash === '') {
     const home = store.user.role === 'driver' ? 'driver' : store.user.role === 'shipper' ? 'shipper' : 'ops';
