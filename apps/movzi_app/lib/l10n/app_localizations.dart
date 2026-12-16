@@ -172,6 +172,13 @@ class AppLocalizations {
   String get whyThisVehicle => _s("whyThisVehicle");
   String get changeVehicle => _s("changeVehicle");
   String vehicleCapacity(String payload, String volume) => _s("vehicleCapacity").replaceAll('{payload}', payload).replaceAll('{volume}', volume);
+  String get stageRequested => _s("stageRequested");
+  String get stageComingToPickup => _s("stageComingToPickup");
+  String get stageOnTheWay => _s("stageOnTheWay");
+  String get stageDelivered => _s("stageDelivered");
+  String get stageCancelled => _s("stageCancelled");
+  String get stageDisputed => _s("stageDisputed");
+  String get statusNow => _s("statusNow");
   String get loadLabel => _s("loadLabel");
   String get sizeDecidesClass => _s("sizeDecidesClass");
   String get loadOverMax => _s("loadOverMax");
@@ -532,6 +539,13 @@ class AppLocalizations {
       "whyThisVehicle": "ليه العربية دي",
       "changeVehicle": "غيّر العربية",
       "vehicleCapacity": "{payload} كجم · {volume} م³",
+      "stageRequested": "تم الطلب",
+      "stageComingToPickup": "جاي يستلم",
+      "stageOnTheWay": "في الطريق",
+      "stageDelivered": "تم التسليم",
+      "stageCancelled": "النقلة ملغية",
+      "stageDisputed": "فيه شكوى مفتوحة",
+      "statusNow": "الحالة دلوقتي",
       "loadLabel": "الحمولة",
       "sizeDecidesClass": "الحجم هو اللي بيحدد الفئة",
       "loadOverMax": "الحمولة أكبر من الجامبو",
@@ -891,6 +905,13 @@ class AppLocalizations {
       "whyThisVehicle": "Why this one",
       "changeVehicle": "Change the vehicle",
       "vehicleCapacity": "{payload} kg · {volume} m³",
+      "stageRequested": "Requested",
+      "stageComingToPickup": "Coming to pick up",
+      "stageOnTheWay": "On the way",
+      "stageDelivered": "Delivered",
+      "stageCancelled": "This move was cancelled",
+      "stageDisputed": "A dispute is open",
+      "statusNow": "Status now",
       "loadLabel": "Load",
       "sizeDecidesClass": "Size is what picks the class",
       "loadOverMax": "Load is larger than the jumbo",

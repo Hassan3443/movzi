@@ -19,7 +19,7 @@ import '../shared/async_state_view.dart';
 import '../shared/job_status_labels.dart';
 import '../shared/primary_action_button.dart';
 import '../shared/section_card.dart';
-import '../shared/status_timeline.dart';
+import '../shared/stage_tracker.dart';
 import '../shared/tracking_map.dart';
 import 'delivery_confirmation_screen.dart';
 
@@ -208,9 +208,10 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
                 ],
                 SectionCard(
                   title: l10n.statusTimeline,
-                  child: JobStatusTimeline(
+                  // Four stages, with the exact state under them: the customer does not
+                  // need at_pickup and loaded as separate steps, the driver does.
+                  child: JobStageTracker(
                     status: job.status,
-                    events: job.events,
                     arabic: l10n.isArabic,
                   ),
                 ),
