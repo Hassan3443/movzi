@@ -138,20 +138,11 @@ class _RequestFlowScreenState extends ConsumerState<RequestFlowScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                Row(
-                  children: <Widget>[
-                    Text(
-                      l10n.stepOf('${draft.step + 1}', '${RequestDraft.stepCount}'),
-                      style: theme.textTheme.bodySmall,
-                    ),
-                    const Spacer(),
-                    Text(
-                      _title(l10n, draft.step),
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: AppColors.inkMuted,
-                      ),
-                    ),
-                  ],
+                // Only the counter here: the step's name is already the app bar title, and
+                // repeating it in this row printed the same words twice on one screen.
+                Text(
+                  l10n.stepOf('${draft.step + 1}', '${RequestDraft.stepCount}'),
+                  style: theme.textTheme.bodySmall,
                 ),
                 const SizedBox(height: 6),
                 ClipRRect(
