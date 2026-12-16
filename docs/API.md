@@ -240,6 +240,12 @@ pending or nothing is owed any more.
 exactly where it was and stores the reason on the claim.
 `GET /ops/disputes` → `{ disputes: [{ jobId, status, reason, stars, comment, shipper, driver, amount, outcome, note, resolvedAt, open, createdAt }], nextCursor }`
 `POST /ops/jobs/:id/resolve` — `{ outcome: "upheld_shipper"|"upheld_driver"|"split"|"no_action", note }` → the job
+**added** `GET /ops/positions` (ops, admin) → `{ jobs: [{ jobId, status, driver: { id, name, plate } | null,
+pickupZoneId, dropoffZoneId, last: { lat, lng, at } | null }], generatedAt }`.
+One row per move in flight (`assigned` through `at_dropoff`), each with the newest position the
+driver reported to `POST /jobs/:id/location`, or `last: null` if none yet. This is what the ops
+live map polls every 15 seconds; finished moves are not on it.
+
 `GET /ops/stats` → `{ currency, jobsToday, gmv, takeRate, takeRatePct, fillRate, fillRatePct,
 onTimePct, activeDrivers, totalDrivers, pendingKyc, openDisputes, jobsInFlight, jobsTotal,
 completedJobs, commission, driverPayout, avgRating, ratingsCount, ledger, window }`

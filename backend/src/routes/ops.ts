@@ -295,6 +295,53 @@ export function registerOpsRoutes(app: FastifyInstance, db: DB, auth: ReturnType
     return serializeJob(db, loadJob(db, id)!, req.user!, { events: true, otp: true });
   });
 
+  /**
+   * Where every running move was last seen, for the live map. One row per job in flight,
+   * plus the driver on it: the ops console polls this every 15 seconds while the map is open,
+   * which is the same cadence the receiver's tracking page already uses.
+   */
+  app.get('/ops/positions', { preHandler: [auth.requireRole('ops', 'admin')] }, async () => {
+    const rows = db
+      .prepare(
+        `SELECT j.id AS jobId, j.status, j.driver_id AS driverId, u.name AS driverName,
+                d.plate, j.pickup_zone_id AS pickupZoneId, j.dropoff_zone_id AS dropoffZoneId,
+                t.lat, t.lng, t.at
+         FROM jobs j
+         LEFT JOIN users u ON u.id = j.driver_id
+         LEFT JOIN drivers d ON d.user_id = j.driver_id
+         LEFT JOIN (
+           SELECT job_id, lat, lng, at,
+                  ROW_NUMBER() OVER (PARTITION BY job_id ORDER BY seq DESC) AS rn
+           FROM job_track
+         ) t ON t.job_id = j.id AND t.rn = 1
+         WHERE j.status IN ('assigned','en_route_pickup','at_pickup','loaded','in_transit','at_dropoff')
+         ORDER BY j.scheduled_at ASC`,
+      )
+      .all() as {
+      jobId: string;
+      status: string;
+      driverId: string | null;
+      driverName: string | null;
+      plate: string | null;
+      pickupZoneId: string;
+      dropoffZoneId: string;
+      lat: number | null;
+      lng: number | null;
+      at: string | null;
+    }[];
+    return {
+      jobs: rows.map((r) => ({
+        jobId: r.jobId,
+        status: r.status,
+        driver: r.driverId ? { id: r.driverId, name: r.driverName, plate: r.plate } : null,
+        pickupZoneId: r.pickupZoneId,
+        dropoffZoneId: r.dropoffZoneId,
+        last: r.lat != null && r.lng != null ? { lat: r.lat, lng: r.lng, at: r.at } : null,
+      })),
+      generatedAt: nowIso(),
+    };
+  });
+
   app.get('/ops/stats', { preHandler: [auth.requireRole('ops', 'admin')] }, async () => opsStats(db));
 
   /**
