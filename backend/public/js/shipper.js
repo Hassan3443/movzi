@@ -14,8 +14,33 @@ import * as ui from './ui.js';
 import { icon, starIcon } from './icons.js';
 import { voiceBar, mountVoice } from './voice.js';
 
-const CATS = ['furniture', 'appliance', 'cartons', 'stock', 'electronics', 'mattress', 'building_materials', 'other'];
-const state = { items: [{ category: 'appliance', quantity: 1 }], quote: null, photos: [], zones: [], payment: 'cod' };
+/** The three things people move most, as tiles with a counter. The rest stay chips. */
+const TILES = ['fridge', 'washer', 'sofa'];
+const TILE_KEY = { fridge: 'itemFridge', washer: 'itemWasher', sofa: 'itemSofa' };
+const CHIP_CATS = ['furniture', 'cartons', 'stock', 'electronics', 'mattress', 'building_materials', 'other'];
+const TIME_SLOTS = ['08:00', '10:00', '12:00', '14:00', '16:00', '18:00'];
+const STEPS = ['wStepWhat', 'wStepWhere', 'wStepWhen', 'wStepPrice'];
+
+const state = {
+  step: 1,
+  items: [],
+  zones: [],
+  pickupZoneId: 'zn_nasr_city',
+  dropoffZoneId: 'zn_heliopolis',
+  pickupAddress: '12 Abbas El Akkad, Nasr City',
+  dropoffAddress: '5 Baghdad St, Heliopolis',
+  day: 'tomorrow',
+  dayDate: '',
+  slot: '10:00',
+  needsLoadingHelp: false,
+  stairsFloors: 0,
+  notes: '',
+  photos: [],
+  estimate: null,
+  quote: null,
+  dirty: true,
+  payment: 'cod',
+};
 
 async function loadZones() {
   if (!state.zones.length) state.zones = await api('/zones');
@@ -28,64 +53,343 @@ function zoneOptions(selected) {
     .join('');
 }
 
-function repaintItems(host) {
-  const field = host.querySelector('#items-editor');
-  if (field) field.innerHTML = `<label>${ui.esc(t('whatMoving'))}</label>${itemsEditor()}`;
+function itemsTotal() {
+  return state.items.reduce((n, i) => n + i.quantity, 0);
 }
 
-function itemsEditor() {
-  return `
-    <div class="stack">
-      <div class="chips" id="cat-chips">
-        ${CATS.map((c) => `<button type="button" class="chip" data-cat="${c}">+ ${ui.esc(tc(c))}</button>`).join('')}
+function qtyOf(category) {
+  const found = state.items.find((i) => i.category === category);
+  return found ? found.quantity : 0;
+}
+
+function addItem(category) {
+  const found = state.items.find((i) => i.category === category);
+  if (found) found.quantity += 1;
+  else state.items.push({ category, quantity: 1 });
+}
+
+function changeQty(category, delta) {
+  const i = state.items.findIndex((x) => x.category === category);
+  if (i < 0) return;
+  state.items[i].quantity += delta;
+  if (state.items[i].quantity < 1) state.items.splice(i, 1);
+}
+
+function pad(n) { return String(n).padStart(2, '0'); }
+
+function todayIso() {
+  const d = new Date();
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+/** The loading time the shipper picked, as the API wants it. */
+function scheduledAt() {
+  if (state.day === 'date' && state.dayDate) return new Date(`${state.dayDate}T${state.slot}:00`).toISOString();
+  const d = new Date();
+  if (state.day === 'tomorrow') d.setDate(d.getDate() + 1);
+  const [h, m] = state.slot.split(':').map(Number);
+  d.setHours(h, m, 0, 0);
+  return d.toISOString();
+}
+
+/** Today only offers the windows that are still ahead of the customer. */
+function slotsForDay(day) {
+  if (day !== 'today') return TIME_SLOTS;
+  const limit = new Date().getHours() + 1;
+  return TIME_SLOTS.filter((s) => Number(s.split(':')[0]) >= limit);
+}
+
+/** Scheduled plus two to four hours, which is what the delivery window promises. */
+function deliveryWindow() {
+  const start = new Date(scheduledAt());
+  const from = new Date(start.getTime() + 2 * 3_600_000);
+  const to = new Date(start.getTime() + 4 * 3_600_000);
+  const fmt = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return [fmt(from), fmt(to)];
+}
+
+function stepper() {
+  return `<ol class="stepper">${STEPS.map((key, i) => {
+    const n = i + 1;
+    const cls = state.step === n ? 'on' : state.step > n ? 'done' : '';
+    return `<li class="${cls}"><span class="n">${state.step > n ? icon('check', 'ico sm') : ui.num(n)}</span><span class="lbl">${ui.esc(t(key))}</span></li>`;
+  }).join('')}</ol>`;
+}
+
+function estimateLine() {
+  if (!itemsTotal()) return `<p class="small muted" style="margin-top:16px">${ui.esc(t('wNeedOneItem'))}</p>`;
+  const e = state.estimate;
+  if (!e) return `<div class="est-line">${ui.loading()}</div>`;
+  const pct = e.vehicle?.volumeM3 ? Math.min(100, Math.round((e.volumeM3 / e.vehicle.volumeM3) * 100)) : 0;
+  return `<div class="est-line">
+      <div class="between">
+        <span class="tag">${ui.esc(t('wEstimate'))}</span>
+        <span class="badge lime">${ui.esc(ui.vehicleName(e.vehicle || { code: e.vehicleCode }))}</span>
       </div>
-      <div class="list" id="item-list">
-        ${state.items
-          .map(
-            (it, i) => `
-          <div class="item tight row between">
-            <strong>${ui.esc(tc(it.category))}</strong>
-            <div class="row">
-              <button type="button" class="btn sm outline" data-qty="${i}" data-delta="-1">−</button>
-              <span style="min-width:28px;text-align:center;font-weight:700">${ui.num(it.quantity)}</span>
-              <button type="button" class="btn sm outline" data-qty="${i}" data-delta="1">+</button>
-            </div>
-          </div>`,
-          )
-          .join('')}
+      <div class="est-bar"><span style="width:${Math.max(3, pct)}%"></span></div>
+      <div class="between small muted" style="margin-top:6px">
+        <span>${ui.num(e.volumeM3)} m³ · ${ui.num(e.weightKg)} ${ui.esc(t('unitKg'))}</span>
+        <span>${ui.num(pct)}%</span>
       </div>
     </div>`;
 }
 
-function newRequestCard() {
-  const tomorrow = new Date(Date.now() + 86_400_000);
-  tomorrow.setMinutes(0, 0, 0);
-  const local = new Date(tomorrow.getTime() - tomorrow.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+function stepWhat() {
   return `
-    <div class="card">
-      <div class="between"><h2>${ui.esc(t('newRequest'))}</h2><span class="badge lime">${ui.esc(t('heroBadge'))}</span></div>
-      <form id="request-form" class="stack" style="margin-top:16px">
-        ${voiceBar()}
-        <div class="field" id="items-editor"><label>${ui.esc(t('whatMoving'))}</label>${itemsEditor()}</div>
-        <div class="two">
-          <div class="field"><label>${ui.esc(t('pickupZone'))}</label><select class="input" name="pickupZoneId">${zoneOptions('zn_nasr_city')}</select></div>
-          <div class="field"><label>${ui.esc(t('dropoffZone'))}</label><select class="input" name="dropoffZoneId">${zoneOptions('zn_heliopolis')}</select></div>
-        </div>
-        <div class="two">
-          <div class="field"><label>${ui.esc(t('address'))} — ${ui.esc(t('from'))}</label><input class="input" name="pickupAddress" value="12 Abbas El Akkad, Nasr City" /></div>
-          <div class="field"><label>${ui.esc(t('address'))} — ${ui.esc(t('to'))}</label><input class="input" name="dropoffAddress" value="5 Baghdad St, Heliopolis" /></div>
-        </div>
-        <div class="two">
-          <div class="field"><label>${ui.esc(t('when'))}</label><input class="input" type="datetime-local" name="scheduledAt" value="${local}" /></div>
-          <div class="field"><label>${ui.esc(t('stairs'))}</label><input class="input" type="number" min="0" max="20" name="stairsFloors" value="0" /></div>
-        </div>
-        <div class="two">
-          <label class="row" style="gap:8px"><input type="checkbox" name="needsLoadingHelp" /> ${ui.esc(t('loadingHelp'))}</label>
-          <div class="field"><label>${ui.esc(t('photos'))}</label><div>${ui.fileInput('quote-photos', t('choosePhotos'))}</div></div>
-        </div>
-        <button class="btn lime big block" type="submit">${ui.esc(t('getQuote'))} ${ui.arrow()}</button>
-      </form>
+    ${voiceBar()}
+    <div class="tiles" style="margin-top:14px">
+      ${TILES.map((key) => {
+        const n = qtyOf(key);
+        return `<div class="tile${n ? ' on' : ''}">
+          <span class="tile-ico">${icon(key, 'ico lg')}</span>
+          <span class="tile-name">${ui.esc(t(TILE_KEY[key]))}</span>
+          <div class="tile-count">
+            <button type="button" class="btn sm outline" data-tile="${key}" data-delta="-1"${n ? '' : ' disabled'}>${icon('minus', 'ico sm')}</button>
+            <strong class="tnum">${ui.num(n)}</strong>
+            <button type="button" class="btn sm outline" data-tile="${key}" data-delta="1">${icon('plus', 'ico sm')}</button>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>
+    <div class="tag" style="margin-top:18px">${ui.esc(t('wOtherItems'))}</div>
+    <div class="chips" style="margin-top:8px">
+      ${CHIP_CATS.map((c) => `<button type="button" class="chip${qtyOf(c) ? ' on' : ''}" data-add="${c}">${ui.esc(tc(c))}${qtyOf(c) ? ` <span class="q">×${ui.num(qtyOf(c))}</span>` : ''}</button>`).join('')}
+    </div>
+    ${estimateLine()}
+    <div class="row wrap" style="margin-top:16px;align-items:center;gap:10px">
+      <span class="tag">${ui.esc(t('photos'))}</span>
+      <div>${ui.fileInput('quote-photos', t('choosePhotos'))}</div>
     </div>`;
+}
+
+function routeCard() {
+  const from = zoneLabelById(state.pickupZoneId);
+  const to = zoneLabelById(state.dropoffZoneId);
+  const dist = state.estimate?.distanceKm;
+  const same = state.pickupZoneId === state.dropoffZoneId;
+  return `
+    <div class="route-card">
+      <svg viewBox="0 0 340 128" aria-hidden="true">
+        <defs><pattern id="mapgrid" width="20" height="20" patternUnits="userSpaceOnUse">
+          <path d="M20 0H0v20" fill="none" stroke="#E7ECE6" stroke-width="1"/></pattern></defs>
+        <rect width="340" height="128" fill="url(#mapgrid)"/>
+        <path d="M292 94 C 236 94, 232 34, 176 34 S 76 34, 48 62" fill="none" stroke="#0B3D2E" stroke-width="3" stroke-dasharray="7 6" stroke-linecap="round"/>
+        <circle cx="292" cy="94" r="9" fill="#A1FC32" stroke="#0B3D2E" stroke-width="2.5"/>
+        <circle cx="48" cy="62" r="9" fill="#0B3D2E"/>
+      </svg>
+      <div class="between" style="margin-top:8px;gap:8px">
+        <span class="small"><strong>${ui.esc(from)}</strong></span>
+        <span class="badge ${same ? 'red' : 'grey'}">${same ? ui.esc(t('wSameZone')) : dist != null ? `${ui.num(dist)} ${lang() === 'ar' ? 'كم' : 'km'}` : '—'}</span>
+        <span class="small"><strong>${ui.esc(to)}</strong></span>
+      </div>
+    </div>`;
+}
+
+function stepWhere() {
+  return `
+    <div class="two">
+      <div class="field"><label>${ui.esc(t('pickupZone'))}</label>
+        <select class="input" data-field="pickupZoneId">${zoneOptions(state.pickupZoneId)}</select></div>
+      <div class="field"><label>${ui.esc(t('dropoffZone'))}</label>
+        <select class="input" data-field="dropoffZoneId">${zoneOptions(state.dropoffZoneId)}</select></div>
+    </div>
+    <div class="two" style="margin-top:12px">
+      <div class="field"><label>${ui.esc(t('address'))} — ${ui.esc(t('from'))}</label>
+        <input class="input" data-field="pickupAddress" value="${ui.esc(state.pickupAddress)}" /></div>
+      <div class="field"><label>${ui.esc(t('address'))} — ${ui.esc(t('to'))}</label>
+        <input class="input" data-field="dropoffAddress" value="${ui.esc(state.dropoffAddress)}" /></div>
+    </div>
+    ${routeCard()}
+    <div class="field" style="margin-top:12px"><label>${ui.esc(t('wNoteDriver'))}</label>
+      <input class="input" data-field="notes" value="${ui.esc(state.notes)}" placeholder="${ui.esc(t('wNotePlaceholder'))}" /></div>`;
+}
+
+function dayChip(day, label) {
+  return `<button type="button" class="chip${state.day === day ? ' on' : ''}" data-day="${day}">${ui.esc(label)}</button>`;
+}
+
+function stepWhen() {
+  const slots = slotsForDay(state.day);
+  const [from, to] = deliveryWindow();
+  return `
+    <div class="chips">
+      ${dayChip('today', t('wDayToday'))}
+      ${dayChip('tomorrow', t('wDayTomorrow'))}
+      ${dayChip('date', t('wDayOther'))}
+    </div>
+    ${state.day === 'date' ? `<div class="field" style="margin-top:10px"><label>${ui.esc(t('wDayOther'))}</label>
+      <input class="input" type="date" data-field="dayDate" value="${ui.esc(state.dayDate)}" min="${todayIso()}" /></div>` : ''}
+    <div class="tag" style="margin-top:16px">${ui.esc(t('wTimeSlot'))}</div>
+    <div class="slots">
+      ${slots.length
+        ? slots.map((sl) => `<button type="button" class="slot${state.slot === sl ? ' on' : ''}" data-slot="${sl}">${ui.esc(sl)}</button>`).join('')
+        : `<p class="small muted">${ui.esc(t('wNoSlotsToday'))}</p>`}
+    </div>
+    <div class="two" style="margin-top:16px;align-items:center">
+      <label class="row" style="gap:8px"><input type="checkbox" data-field="needsLoadingHelp"${state.needsLoadingHelp ? ' checked' : ''} /> ${ui.esc(t('loadingHelp'))}</label>
+      <div class="field"><label>${ui.esc(t('stairs'))}</label>
+        <input class="input" type="number" min="0" max="20" data-field="stairsFloors" value="${ui.num(state.stairsFloors)}" /></div>
+    </div>
+    <div class="est-line" style="margin-top:14px">
+      <div class="between"><span class="tag">${ui.esc(t('wDeliveryWindow'))}</span><strong class="tnum" dir="ltr">${ui.esc(from)} — ${ui.esc(to)}</strong></div>
+    </div>`;
+}
+
+function stepBody() {
+  if (state.step === 1) return stepWhat();
+  if (state.step === 2) return stepWhere();
+  if (state.step === 3) return stepWhen();
+  return `<div id="quote-result">${ui.loading()}</div>`;
+}
+
+function canNext() {
+  if (state.step === 1) return itemsTotal() > 0;
+  if (state.step === 2) {
+    return Boolean(
+      state.pickupZoneId && state.dropoffZoneId &&
+      state.pickupZoneId !== state.dropoffZoneId &&
+      state.pickupAddress.trim().length >= 3 && state.dropoffAddress.trim().length >= 3,
+    );
+  }
+  if (state.step === 3) return Boolean(state.slot) && (state.day !== 'date' || Boolean(state.dayDate));
+  return true;
+}
+
+let estimateSeq = 0;
+async function refreshEstimate(host) {
+  if (!itemsTotal()) { state.estimate = null; return; }
+  const seq = ++estimateSeq;
+  const zones = state.pickupZoneId && state.dropoffZoneId && state.pickupZoneId !== state.dropoffZoneId
+    ? { pickupZoneId: state.pickupZoneId, dropoffZoneId: state.dropoffZoneId }
+    : {};
+  try {
+    const res = await api('/pricing/estimate', {
+      method: 'POST',
+      idempotencyKey: null,
+      body: { items: state.items, ...zones, needsLoadingHelp: state.needsLoadingHelp, stairsFloors: state.stairsFloors },
+    });
+    if (seq !== estimateSeq) return;
+    state.estimate = res;
+    renderWizard(host);
+  } catch {
+    // The price screen reports the real error; the estimate line just stays empty.
+  }
+}
+
+export function renderWizard(host) {
+  const w = host.querySelector('#wizard');
+  if (!w) return;
+  w.innerHTML = `
+    <div class="card wizard">
+      <div class="between"><h2>${ui.esc(t('wTitle'))}</h2><span class="badge grey tnum" dir="ltr">${ui.num(state.step)} / 4</span></div>
+      ${stepper()}
+      <div class="wiz-body">${stepBody()}</div>
+      <div class="wiz-foot">
+        ${state.step > 1 ? `<button class="btn outline" data-wiz="back">${ui.esc(t('wBack'))}</button>` : ''}
+        ${state.step < 4 ? `<button class="btn lime grow" data-wiz="next"${canNext() ? '' : ' disabled'}>${ui.esc(state.step === 3 ? t('getQuote') : t('wNext'))} ${ui.arrow()}</button>` : ''}
+      </div>
+    </div>
+    ${state.step === 4 ? '' : '<div id="quote-result"></div>'}`;
+  bindWizard(host);
+  if (state.step === 4) ensureQuote(host);
+}
+
+function bindWizard(host) {
+  const w = host.querySelector('#wizard');
+  const rerender = () => renderWizard(host);
+  w.querySelectorAll('[data-add]').forEach((b) =>
+    b.addEventListener('click', () => { addItem(b.dataset.add); state.dirty = true; rerender(); refreshEstimate(host); }),
+  );
+  w.querySelectorAll('[data-tile]').forEach((b) =>
+    b.addEventListener('click', () => {
+      const delta = Number(b.dataset.delta);
+      if (delta > 0) addItem(b.dataset.tile);
+      else changeQty(b.dataset.tile, delta);
+      state.dirty = true;
+      rerender();
+      refreshEstimate(host);
+    }),
+  );
+  w.querySelectorAll('[data-day]').forEach((b) =>
+    b.addEventListener('click', () => {
+      state.day = b.dataset.day;
+      const slots = slotsForDay(state.day);
+      if (!slots.includes(state.slot)) state.slot = slots[0] || '';
+      state.dirty = true;
+      rerender();
+    }),
+  );
+  w.querySelectorAll('[data-slot]').forEach((b) =>
+    b.addEventListener('click', () => { state.slot = b.dataset.slot; state.dirty = true; rerender(); }),
+  );
+  w.querySelectorAll('[data-field]').forEach((el) => {
+    const key = el.dataset.field;
+    const read = () => {
+      state[key] = el.type === 'checkbox' ? el.checked : el.type === 'number' ? Number(el.value || 0) : el.value;
+      state.dirty = true;
+    };
+    if (el.tagName === 'SELECT' || el.type === 'checkbox' || el.type === 'date') {
+      el.addEventListener('change', () => { read(); rerender(); refreshEstimate(host); });
+    } else {
+      // Typing must not repaint the step under the cursor.
+      el.addEventListener('input', read);
+      el.addEventListener('blur', () => { if (state.step === 2) rerender(); });
+    }
+  });
+  const photos = w.querySelector('input[type=file]');
+  photos?.addEventListener('change', () => { state.photos = photos.files ? Array.from(photos.files) : []; state.dirty = true; });
+  ui.bindFileInputs(w);
+  mountVoice(w, { zones: state.zones, onResult: (parsed) => applyVoice(host, parsed) });
+  w.querySelector('[data-wiz="next"]')?.addEventListener('click', () => {
+    if (!canNext()) return;
+    state.step = Math.min(4, state.step + 1);
+    renderWizard(host);
+  });
+  w.querySelector('[data-wiz="back"]')?.addEventListener('click', () => {
+    state.step = Math.max(1, state.step - 1);
+    renderWizard(host);
+  });
+}
+
+/** Step four is the quote itself: the only place a quote row is created. */
+async function ensureQuote(host) {
+  const out = host.querySelector('#quote-result');
+  if (!out) return;
+  if (state.quote && !state.dirty) {
+    out.innerHTML = priceScreen(state.quote);
+    bindQuote(host, state.quote);
+    return;
+  }
+  out.innerHTML = ui.loading();
+  try {
+    const quote = await api('/quotes', {
+      method: 'POST',
+      body: {
+        pickupZoneId: state.pickupZoneId,
+        dropoffZoneId: state.dropoffZoneId,
+        pickupAddress: state.pickupAddress,
+        dropoffAddress: state.dropoffAddress,
+        scheduledAt: scheduledAt(),
+        items: state.items,
+        needsLoadingHelp: state.needsLoadingHelp,
+        stairsFloors: state.stairsFloors,
+        photoIds: [],
+      },
+    });
+    for (const file of state.photos.slice(0, 4)) {
+      const form = new FormData();
+      form.append('photo', file);
+      await api(`/quotes/${quote.quoteId}/photos`, { method: 'POST', form });
+    }
+    state.quote = quote;
+    state.dirty = false;
+    out.innerHTML = priceScreen(quote);
+    bindQuote(host, quote);
+  } catch (err) {
+    out.innerHTML = `<div class="card"><p class="small">${ui.esc(err.message)}</p>
+      <button class="btn outline" style="margin-top:12px" data-wiz="retry">${ui.esc(t('recalc'))}</button></div>`;
+    out.querySelector('[data-wiz="retry"]')?.addEventListener('click', () => ensureQuote(host));
+  }
 }
 
 /** The truck drawing is the load bar: the cargo box fills from the rear door, which sits on
@@ -130,7 +434,8 @@ function truckLoad(q) {
 function priceScreen(q) {
   const expired = q.expiresAt ? new Date(q.expiresAt).getTime() <= Date.now() : false;
   const items = (q.estimate.items || [])
-    .map((it) => `<span class="chip static">${ui.esc(tc(it.category))}${Number(it.quantity) > 1 ? ` × ${ui.num(it.quantity)}` : ''}</span>`)
+    // The estimator keeps the word the shipper used ("تلاجة", not the "أجهزة" bucket).
+    .map((it) => `<span class="chip static">${ui.esc(lang() === 'ar' ? it.labelAr || tc(it.category) : it.label || it.category)}${Number(it.quantity) > 1 ? ` × ${ui.num(it.quantity)}` : ''}</span>`)
     .join('');
   const lines = q.lineItems
     .map((li) => `<div class="between small"><span class="muted">${ui.esc(ui.lineLabel(li))}</span><span class="tnum">${ui.money(li.amount)}</span></div>`)
@@ -221,80 +526,13 @@ export async function renderShipper(host, params = {}) {
   host.innerHTML = `
     <div class="page-head"><h1>${ui.esc(t('shipper'))}</h1><p class="muted">${ui.esc(t('heroSub'))}</p></div>
     <div class="split">
-      <div id="quote-area">${newRequestCard()}<div id="quote-result"></div></div>
+      <div id="wizard"></div>
       <div class="card">
         <div class="between"><h3>${ui.esc(t('myJobs'))}</h3></div>
         <div id="my-jobs" style="margin-top:12px">${ui.loading()}</div>
       </div>
     </div>`;
-
-  mountVoice(host, {
-    zones: state.zones,
-    onResult: (parsed) => applyVoice(host, parsed),
-  });
-
-  ui.bindFileInputs(host);
-  host.querySelector('#request-form').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const form = e.target;
-    const values = ui.formValues(form);
-    const fileInput = form.querySelector('input[type=file]');
-    state.photos = fileInput?.files ? Array.from(fileInput.files) : [];
-    const btn = form.querySelector('button[type=submit]');
-    btn.disabled = true;
-    btn.textContent = t('loading');
-    try {
-      const quote = await api('/quotes', {
-        method: 'POST',
-        body: {
-          pickupZoneId: values.pickupZoneId,
-          dropoffZoneId: values.dropoffZoneId,
-          pickupAddress: values.pickupAddress,
-          dropoffAddress: values.dropoffAddress,
-          scheduledAt: new Date(values.scheduledAt).toISOString(),
-          items: state.items,
-          needsLoadingHelp: Boolean(values.needsLoadingHelp),
-          stairsFloors: Number(values.stairsFloors || 0),
-          photoIds: [],
-        },
-      });
-      for (const file of state.photos.slice(0, 4)) {
-        const form = new FormData();
-        form.append('photo', file);
-        await api(`/quotes/${quote.quoteId}/photos`, { method: 'POST', form });
-      }
-      state.quote = quote;
-      const result = host.querySelector('#quote-result');
-      result.innerHTML = priceScreen(quote);
-      bindQuote(host, quote);
-      result.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    } catch (err) {
-      ui.toast(err.message, 'err');
-    } finally {
-      btn.disabled = false;
-      btn.textContent = `${t('getQuote')} ${ui.arrow()}`;
-    }
-  });
-
-  host.querySelector('#request-form').addEventListener('click', (e) => {
-    const add = e.target.closest('[data-cat]');
-    if (add) {
-      const category = add.dataset.cat;
-      const existing = state.items.find((i) => i.category === category);
-      if (existing) existing.quantity += 1;
-      else state.items.push({ category, quantity: 1 });
-      repaintItems(host);
-      return;
-    }
-    const qty = e.target.closest('[data-qty]');
-    if (qty) {
-      const i = Number(qty.dataset.qty);
-      state.items[i].quantity += Number(qty.dataset.delta);
-      if (state.items[i].quantity < 1) state.items[i].quantity = 1;
-      repaintItems(host);
-    }
-  });
-
+  renderWizard(host);
   renderList(host);
 }
 
@@ -304,19 +542,20 @@ function zoneLabelById(id) {
   return lang() === 'ar' ? zone.nameAr : zone.name;
 }
 
-/** Put what the sentence said into the form the shipper already has on screen. */
+/** Put what the sentence said into the wizard: items, zones and floors. */
 function applyVoice(host, parsed) {
   const understood = parsed.items.length || parsed.pickupZoneId || parsed.dropoffZoneId || parsed.stairsFloors !== null;
   if (!understood) {
     ui.toast(t('voiceNoMatch'), 'err');
     return;
   }
-  const form = host.querySelector('#request-form');
   if (parsed.items.length) state.items = parsed.items;
-  if (parsed.pickupZoneId) form.querySelector('[name=pickupZoneId]').value = parsed.pickupZoneId;
-  if (parsed.dropoffZoneId) form.querySelector('[name=dropoffZoneId]').value = parsed.dropoffZoneId;
-  if (parsed.stairsFloors !== null) form.querySelector('[name=stairsFloors]').value = String(parsed.stairsFloors);
-  repaintItems(host);
+  if (parsed.pickupZoneId) state.pickupZoneId = parsed.pickupZoneId;
+  if (parsed.dropoffZoneId) state.dropoffZoneId = parsed.dropoffZoneId;
+  if (parsed.stairsFloors !== null) state.stairsFloors = parsed.stairsFloors;
+  state.dirty = true;
+  renderWizard(host);
+  refreshEstimate(host);
 
   const bits = [];
   if (parsed.items.length) bits.push(parsed.items.map((i) => `${ui.num(i.quantity)} ${tc(i.category)}`).join(' + '));
@@ -327,13 +566,15 @@ function applyVoice(host, parsed) {
 }
 
 function bindQuote(host, quote) {
-  const backToForm = () => host.querySelector('#request-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   host.querySelector('[data-action="requote"]')?.addEventListener('click', () => {
-    host.querySelector('#quote-result').innerHTML = '';
-    state.quote = null;
-    backToForm();
+    state.dirty = true;
+    ensureQuote(host);
   });
-  host.querySelector('[data-action="edit-items"]')?.addEventListener('click', backToForm);
+  host.querySelector('[data-action="edit-items"]')?.addEventListener('click', () => {
+    state.step = 1;
+    state.dirty = true;
+    renderWizard(host);
+  });
   const payRow = host.querySelector('.pay-row');
   payRow?.querySelectorAll('[data-pay]').forEach((btn) =>
     btn.addEventListener('click', () => {

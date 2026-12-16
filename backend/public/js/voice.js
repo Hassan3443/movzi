@@ -1,5 +1,6 @@
 import { t, lang } from './i18n.js';
 import * as ui from './ui.js';
+import { icon } from './icons.js';
 
 /**
  * Voice to quote: the shipper says the move in one sentence and the form fills
@@ -184,7 +185,7 @@ export function voiceBar() {
   return `
     <div class="voice-bar">
       ${supported
-        ? `<button type="button" class="btn sm lime" data-action="voice">🎤 ${ui.esc(t('voiceTitle'))}</button>`
+        ? `<button type="button" class="btn sm lime" data-action="voice">${icon('mic', 'ico sm')} ${ui.esc(t('voiceTitle'))}</button>`
         : `<span class="badge amber">${ui.esc(t('voiceUnsupported'))}</span>`}
       <span class="tiny muted">${ui.esc(t('voiceHint'))}</span>
     </div>

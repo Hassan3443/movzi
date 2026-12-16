@@ -272,6 +272,38 @@ table.tbl tr:last-child td{border-bottom:0}
 .pay-row .chip{flex:1;text-align:center;justify-content:center}
 .price-fixed{text-align:center;font-size:12px;color:var(--muted);margin-top:8px}
 
+/* the four-step wizard: what, where, when, price */
+.wizard{padding:22px}
+.stepper{list-style:none;display:flex;gap:6px;margin:14px 0 18px;padding:0}
+.stepper li{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;position:relative;color:var(--muted)}
+.stepper li .n{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#EDF1EC;font-size:12px;font-weight:800;color:var(--muted)}
+.stepper li .lbl{font-size:11px;font-weight:700;text-align:center}
+.stepper li.on{color:var(--ink)}
+.stepper li.on .n{background:var(--green);color:#fff}
+.stepper li.done{color:var(--green)}
+.stepper li.done .n{background:rgba(161,252,50,.55);color:var(--green)}
+.stepper li:not(:last-child):after{content:'';position:absolute;top:13px;inset-inline-start:calc(50% + 18px);width:calc(100% - 36px);height:2px;background:var(--line)}
+.stepper li.done:not(:last-child):after{background:rgba(161,252,50,.8)}
+.wiz-body{margin-top:4px}
+.wiz-foot{display:flex;gap:10px;margin-top:20px}
+.wiz-foot .btn{flex:0 0 auto}
+.wiz-foot .btn.grow{flex:1}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tile{display:grid;justify-items:center;gap:6px;padding:14px 10px;border:1.5px solid var(--line);border-radius:16px;background:#fff;transition:.15s}
+.tile.on{border-color:var(--green);background:#F7FCEB}
+.tile-ico{color:var(--green);display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:rgba(161,252,50,.28)}
+.tile-name{font-weight:700;font-size:14px}
+.tile-count{display:flex;align-items:center;gap:8px;margin-top:2px}
+.tile-count strong{min-width:18px;text-align:center;font-size:15px}
+.est-line{margin-top:16px;padding:12px 14px;border-radius:14px;background:#F7FCEB;border:1px solid rgba(161,252,50,.55)}
+.est-bar{height:8px;border-radius:99px;background:#E4EBDD;margin-top:10px;overflow:hidden}
+.est-bar>span{display:block;height:100%;background:var(--lime);border-radius:99px}
+.route-card{margin-top:14px;border:1px solid var(--line);border-radius:14px;padding:10px;background:#fff}
+.route-card svg{width:100%;height:auto;display:block;border-radius:10px}
+.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.slot{padding:12px 8px;border:1.5px solid var(--line);border-radius:12px;background:#fff;font-weight:700;font-size:14px}
+.slot.on{background:var(--green);color:#fff;border-color:var(--green)}
+
 /* Used on the user name and the tagline: without it the chip pushed the sign-out
    button off the screen on a 390 px phone. */
 @media (max-width:640px){
@@ -283,8 +315,20 @@ table.tbl tr:last-child td{border-bottom:0}
 }
 @media (max-width:900px){
   .hero,.split,.split.even,.accounts,.kpis,.two,.three,.grid.cols-3{grid-template-columns:1fr}
+  .slots{grid-template-columns:1fr 1fr}
+  .tiles{gap:8px}
+  .tile{padding:10px 6px;gap:4px}
+  .tile-ico{width:36px;height:36px}
+  .tile-name{font-size:12.5px}
+  .tile-count{gap:4px}
+  .tile-count .btn.sm{padding:6px 8px;min-height:32px}
+  /* the chip on the right of the top bar repeated the brand mark; on a phone it only
+     squeezed the sign-out button */
+  .topbar .shell{gap:8px;padding:10px 14px}
+  .userchip .avatar{display:none}
   .hero h1{font-size:34px}
-  .nav{overflow:auto}
+  .nav{overflow-x:auto;scrollbar-width:none}
+  .nav::-webkit-scrollbar{display:none}
   .sim-ops-bar{grid-template-columns:1fr 1fr}
   .sim-tabs{display:flex}
   .sim-grid{grid-template-columns:1fr}

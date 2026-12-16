@@ -26,6 +26,14 @@ const ItemSchema = z.object({
   weightKg: zNum(z.number().positive().max(20000)).optional(),
 });
 
+const EstimateBody = z.object({
+  items: z.array(ItemSchema).min(1).max(40),
+  pickupZoneId: z.string().min(1).optional(),
+  dropoffZoneId: z.string().min(1).optional(),
+  needsLoadingHelp: zBool(false),
+  stairsFloors: zNum(z.number().int().min(0).max(40)).default(0),
+});
+
 const QuoteBody = z.object({
   pickupZoneId: z.string().min(1),
   dropoffZoneId: z.string().min(1),
@@ -138,6 +146,70 @@ export function registerQuoteRoutes(
       currency: config.currency,
     };
   });
+
+  /**
+   * The price, without an account and without a row: the wizard's first two steps, the
+   * landing page's one call to action, and any other place that has to show a number
+   * before the customer signs in. Nothing is stored, so a guest quote cannot go stale in
+   * the database; the booked quote is always recomputed after sign-in.
+   */
+  app.post(
+    '/pricing/estimate',
+    { config: { rateLimit: { max: 60, timeWindow: '1 minute' } } },
+    async (req) => {
+      const body = parse(EstimateBody, req.body);
+      const est = estimate({ items: body.items });
+      const vehicle = getVehicle(est.vehicleCode);
+      let distanceKm: number | null = null;
+      let price = null;
+      let alternatives: unknown[] = [];
+      let returnLeg = null;
+      if (body.pickupZoneId && body.dropoffZoneId) {
+        const pickup = findZone(body.pickupZoneId);
+        const dropoff = findZone(body.dropoffZoneId);
+        if (!pickup) throw badRequest(`pickupZoneId: unknown zone "${body.pickupZoneId}"`);
+        if (!dropoff) throw badRequest(`dropoffZoneId: unknown zone "${body.dropoffZoneId}"`);
+        if (pickup.id === dropoff.id) throw badRequest('pickupZoneId and dropoffZoneId are the same zone');
+        const distance = distanceBetween(pickup.id, dropoff.id, db);
+        distanceKm = distance.km;
+        const breakdown = priceJob({
+          vehicleCode: est.vehicleCode,
+          distanceKm: distance.km,
+          needsLoadingHelp: body.needsLoadingHelp,
+          stairsFloors: body.stairsFloors,
+        });
+        price = {
+          lineItems: breakdown.lineItems,
+          subtotal: breakdown.subtotal,
+          total: breakdown.total,
+          minimumFare: vehicle.minimum,
+          minimumApplied: breakdown.minimumApplied,
+        };
+        alternatives = alternativesFor({
+          vehicleCode: est.vehicleCode,
+          distanceKm: distance.km,
+          needsLoadingHelp: body.needsLoadingHelp,
+          stairsFloors: body.stairsFloors,
+        });
+        returnLeg = returnLegFor(est.vehicleCode, distance.km, pickup.city, dropoff.city);
+      }
+      return {
+        ...est,
+        vehicle: {
+          code: vehicle.code,
+          name: vehicle.name,
+          nameEn: vehicle.nameEn,
+          payloadKg: vehicle.payloadKg,
+          volumeM3: vehicle.volumeM3,
+          minimum: vehicle.minimum,
+        },
+        distanceKm,
+        price,
+        alternatives,
+        returnLeg,
+      };
+    },
+  );
 
   app.post('/quotes', { preHandler: [auth.requireRole('shipper', 'ops', 'admin')] }, async (req) => {
     const body = parse(QuoteBody, req.body);

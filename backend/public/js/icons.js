@@ -28,6 +28,7 @@ const PATHS = {
   minus: '<path d="M5 12h14"/>',
   chevron: '<path d="M15 6l-6 6 6 6"/>',
   play: '<path d="M8 5l11 7-11 7z"/>',
+  mic: '<rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/>',
   arrow: '<path d="M4 12h16M13 5l7 7-7 7"/>',
 };
 

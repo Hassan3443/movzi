@@ -34,7 +34,9 @@ export async function api(path, opts = {}) {
     headers['content-type'] = 'application/json';
     payload = JSON.stringify(body);
   }
-  if (method !== 'GET' && !form) headers['idempotency-key'] = idempotencyKey || idemKey(path);
+  // `idempotencyKey: null` opts a POST out: the price preview writes nothing, so a stored
+  // key for it would be the only row it ever created.
+  if (method !== 'GET' && !form && idempotencyKey !== null) headers['idempotency-key'] = idempotencyKey || idemKey(path);
 
   const res = await fetch(`/api/v1${path}`, { method, headers, body: payload });
   if (raw) return res;

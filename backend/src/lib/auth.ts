@@ -29,6 +29,8 @@ export const PUBLIC_PATHS = new Set([
   'GET /api/v1/demo/accounts',
   'GET /api/v1/config',
   'GET /api/v1/pricing/example',
+  // The price before sign-in: the landing page's one call to action. Writes nothing.
+  'POST /api/v1/pricing/estimate',
   'POST /api/v1/demo/session',
   'GET /api/v1/demo/stats',
   'GET /api/v1/track/:jobId',

@@ -71,6 +71,18 @@ switch; `MOVZI_DEV=1` is a different flag and must never be set on a deployment.
 
 ## Quotes
 
+**added** `POST /pricing/estimate` — public, rate limited to 60 a minute, writes nothing.
+Body `{ items[], pickupZoneId?, dropoffZoneId?, needsLoadingHelp?, stairsFloors? }` →
+`{ vehicleCode, vehicleName, volumeM3, weightKg, overflow, reasonAr, notes,
+items: [{ category, label, labelAr, quantity, volumeM3, weightKg }],
+vehicle: { code, name, nameEn, payloadKg, volumeM3, minimum },
+distanceKm, price: { lineItems, subtotal, total, minimumFare, minimumApplied } | null,
+alternatives[], returnLeg }`.
+`distanceKm`, `price`, `alternatives` and `returnLeg` are `null`/empty until both zones are
+given. This is the number the landing page shows before sign-in and the one the wizard
+shows as it goes; it never creates a quote, so the price a guest saw is recomputed after
+they sign in and the booked quote is the only one that exists.
+
 `POST /quotes` (shipper) — body
 `{ pickupZoneId, dropoffZoneId, pickupAddress, dropoffAddress, scheduledAt, items[], needsLoadingHelp, stairsFloors, photoIds }`
 where an item is `{ category, quantity, lengthCm?, widthCm?, heightCm?, weightKg? }` →
