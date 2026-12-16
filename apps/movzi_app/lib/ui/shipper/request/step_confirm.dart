@@ -12,7 +12,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../shared/money_text.dart';
 import '../../shared/section_card.dart';
 
-/// Step 5: the last look before the money.
+/// The last look before the money, shown as a sheet over the price step.
 ///
 /// Everything the customer is about to commit to is on one page: the route,
 /// the time, the vehicle, the total, who receives it, and how they pay.

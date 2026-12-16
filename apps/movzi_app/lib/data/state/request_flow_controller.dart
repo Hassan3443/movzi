@@ -125,7 +125,9 @@ class RequestDraft {
   /// Set once the booking succeeds, so the confirm page can move to tracking.
   final Job? job;
 
-  static const int stepCount = 5;
+  /// Four steps, not five: the last look moved into a sheet on the price screen, so the
+  /// customer is not sent to a second page to confirm what they just saw.
+  static const int stepCount = 4;
 
   String get effectiveVehicleCode =>
       selectedVehicleCode ?? quote?.vehicle.code ?? '';

@@ -15,8 +15,8 @@ import 'step_what.dart';
 import 'step_where.dart';
 import 'step_when.dart';
 
-/// The five-step request flow: what, from where, to where, when, then the
-/// price. The customer answers in that order because that is the order they
+/// The four-step request flow: what, from where, to where, when, then the
+/// price and the booking in one place. The customer answers in that order because that is the order they
 /// think in; the vehicle is chosen by the estimator, never asked for.
 class RequestFlowScreen extends ConsumerStatefulWidget {
   const RequestFlowScreen({super.key});
@@ -45,7 +45,7 @@ class _RequestFlowScreenState extends ConsumerState<RequestFlowScreen> {
       case 3:
         return l10n.stepPrice;
       default:
-        return l10n.stepConfirm;
+        return l10n.stepPrice;
     }
   }
 
@@ -60,21 +60,40 @@ class _RequestFlowScreenState extends ConsumerState<RequestFlowScreen> {
       case 3:
         return draft.quote != null && !draft.quoteBusy;
       default:
-        return draft.hasReceiver && !draft.bookingBusy;
+        return draft.quote != null && !draft.quoteBusy;
     }
   }
 
   Future<void> _advance(RequestDraft draft) async {
     final RequestFlowController controller = ref.read(requestFlowProvider.notifier);
-    if (draft.step < 4) {
+    if (draft.step < RequestDraft.stepCount - 1) {
       controller.next();
       return;
     }
-    final Job? job = await controller.book();
-    if (!mounted) {
-      return;
-    }
-    if (job == null) {
+    // The last step does not advance to a page: it opens the booking sheet, which carries
+    // the receiver, the payment method and the one button that spends the money.
+    await _openBookingSheet();
+  }
+
+  Future<void> _openBookingSheet() async {
+    final RequestFlowController controller = ref.read(requestFlowProvider.notifier);
+    final Job? job = await showModalBottomSheet<Job>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.offWhite,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppSpacing.radiusLg)),
+      ),
+      builder: (BuildContext sheetContext) => _BookingSheet(
+        onBook: () async {
+          final Job? booked = await controller.book();
+          if (booked != null && sheetContext.mounted) {
+            Navigator.of(sheetContext).pop(booked);
+          }
+        },
+      ),
+    );
+    if (!mounted || job == null) {
       return;
     }
     controller.reset();
@@ -159,8 +178,7 @@ class _RequestFlowScreenState extends ConsumerState<RequestFlowScreen> {
                   0 => const StepWhat(),
                   1 => const StepWhere(),
                   2 => const StepWhen(),
-                  3 => const StepPrice(),
-                  _ => const StepConfirm(),
+                  _ => const StepPrice(),
                 },
               ),
             ),
@@ -185,7 +203,7 @@ class _RequestFlowScreenState extends ConsumerState<RequestFlowScreen> {
                     ),
                     const SizedBox(height: AppSpacing.xs),
                   ],
-                  if (draft.bookingError != null && draft.step == 4) ...<Widget>[
+                  if (draft.bookingError != null && draft.step == RequestDraft.stepCount - 1) ...<Widget>[
                     Text(
                       draft.bookingError!,
                       style: theme.textTheme.bodySmall?.copyWith(color: AppColors.danger),
@@ -193,8 +211,12 @@ class _RequestFlowScreenState extends ConsumerState<RequestFlowScreen> {
                     const SizedBox(height: AppSpacing.xs),
                   ],
                   PrimaryActionButton(
-                    label: draft.step == 4 ? l10n.confirmBooking : l10n.continueLabel,
-                    icon: draft.step == 4 ? Icons.check_rounded : Icons.arrow_forward_rounded,
+                    label: draft.step == RequestDraft.stepCount - 1
+                        ? l10n.confirmBooking
+                        : l10n.continueLabel,
+                    icon: draft.step == RequestDraft.stepCount - 1
+                        ? Icons.check_rounded
+                        : Icons.arrow_forward_rounded,
                     busy: draft.quoteBusy || draft.bookingBusy,
                     height: 56,
                     onPressed: _canAdvance(draft) ? () => _advance(draft) : null,
@@ -203,6 +225,49 @@ class _RequestFlowScreenState extends ConsumerState<RequestFlowScreen> {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The last look, as a sheet over the price: the route, the time, the vehicle, the total,
+/// who receives it and how it is paid, with one button under it.
+class _BookingSheet extends ConsumerWidget {
+  const _BookingSheet({required this.onBook});
+
+  final Future<void> Function() onBook;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final RequestDraft draft = ref.watch(requestFlowProvider);
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.86),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Flexible(child: StepConfirm()),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.screen,
+                  AppSpacing.sm,
+                  AppSpacing.screen,
+                  AppSpacing.md,
+                ),
+                child: PrimaryActionButton(
+                  label: l10n.confirmBooking,
+                  icon: Icons.check_rounded,
+                  busy: draft.bookingBusy,
+                  height: 56,
+                  onPressed: draft.hasReceiver && !draft.bookingBusy ? onBook : null,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
