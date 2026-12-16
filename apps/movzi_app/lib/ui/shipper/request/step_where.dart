@@ -289,7 +289,11 @@ class _ZonePickerSheetState extends ConsumerState<_ZonePickerSheet> {
                           contentPadding: EdgeInsets.zero,
                           title: Text(zone.name),
                           subtitle: Text(zone.city),
-                          trailing: const Icon(Icons.chevron_left_rounded, size: 18),
+                          // chevron_right mirrors itself in a right-to-left layout, so
+                          // one icon points the right way in both: forward is right in
+                          // English and left in Arabic. A fixed chevron_left pointed
+                          // backwards in Arabic.
+                          trailing: const Icon(Icons.chevron_right_rounded, size: 18),
                           onTap: () => Navigator.of(context).pop(zone),
                         );
                       },
