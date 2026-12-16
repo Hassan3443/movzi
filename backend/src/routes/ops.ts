@@ -7,7 +7,14 @@ import { nowIso, startOfCairoDay } from '../lib/time.js';
 import { parse } from '../lib/validate.js';
 import { encodeCursor, keyset, parsePaging } from '../lib/http.js';
 import { makeAuth } from '../lib/auth.js';
-import { applyTransition, loadJob, recordEvent, serializeJob, type JobRow } from '../domain/jobs.js';
+import {
+  applyTransition,
+  driverIneligibility,
+  loadJob,
+  recordEvent,
+  serializeJob,
+  type JobRow,
+} from '../domain/jobs.js';
 import { isJobState, type JobState } from '../domain/stateMachine.js';
 import {
   confirmRemittance,
@@ -169,12 +176,26 @@ export function registerOpsRoutes(app: FastifyInstance, db: DB, auth: ReturnType
       | { id: string; name: string; kyc_status: string; vehicle_code: string | null; available: number }
       | undefined;
     if (!driver) throw notFound('Driver not found');
-    if (driver.kyc_status !== 'approved') {
-      throw conflict(`Driver ${driver.name} is ${driver.kyc_status.replace('_', ' ')} and cannot be dispatched`);
-    }
-    if (driver.vehicle_code !== job.vehicle_code) {
+    // The same rules a driver meets when they accept: approved KYC, the right class, and no
+    // commission owed over the cap. Dispatching by hand skipped the last one, which handed
+    // work to drivers the product had already stopped.
+    const blocked = driverIneligibility(db, body.driverId, job.vehicle_code);
+    if (blocked?.code === 'kyc_required') {
       throw conflict(
-        `Job needs ${job.vehicle_code}; driver ${driver.name} runs ${driver.vehicle_code ?? 'no registered class'}`,
+        `Driver ${driver.name} is ${(blocked.kycStatus ?? '').replace('_', ' ')} and cannot be dispatched`,
+        'kyc_required',
+      );
+    }
+    if (blocked?.code === 'vehicle_mismatch') {
+      throw conflict(
+        `Job needs ${job.vehicle_code}; driver ${driver.name} runs ${blocked.driverVehicle ?? 'no registered class'}`,
+      );
+    }
+    if (blocked?.code === 'commission_cap_reached') {
+      throw conflict(
+        `Driver ${driver.name} owes ${blocked.owed} EGP of cash commission, over the ${blocked.cap} EGP cap. ` +
+          'It has to be settled before they can be dispatched.',
+        'commission_cap_reached',
       );
     }
     const updated = applyTransition(db, job, 'assigned', req.user!.role as 'ops' | 'admin', {

@@ -2,6 +2,7 @@ import type { DB } from '../db/index.js';
 import { newId } from '../lib/ids.js';
 import { nowIso } from '../lib/time.js';
 import { findZone } from './zones.js';
+import { walletFor } from './ledger.js';
 import {
   assertTransition,
   nextStates,
@@ -434,12 +435,42 @@ export function serializeJob(
   };
 }
 
-/** Eligibility to be offered a job: approved KYC, matching class, no commission cap breach. */
-export function isEligibleDriver(db: DB, driverId: string, vehicleCode: string): boolean {
+export type Ineligibility = 'no_profile' | 'kyc_required' | 'vehicle_mismatch' | 'commission_cap_reached';
+
+export interface IneligibilityDetail {
+  code: Ineligibility;
+  kycStatus?: string;
+  driverVehicle?: string | null;
+  owed?: number;
+  cap?: number;
+}
+
+/**
+ * Why this driver cannot take this job class, or null when they can. One function, because
+ * the same three rules have to hold wherever a job is handed out: a driver accepting an
+ * offer, and ops dispatching by hand. Manual dispatch used to check two of the three.
+ */
+export function driverIneligibility(
+  db: DB,
+  driverId: string,
+  vehicleCode: string,
+): IneligibilityDetail | null {
   const d = db
     .prepare('SELECT kyc_status, vehicle_code FROM drivers WHERE user_id = ?')
     .get(driverId) as { kyc_status: string; vehicle_code: string | null } | undefined;
-  if (!d || d.kyc_status !== 'approved') return false;
-  if (d.vehicle_code !== vehicleCode) return false;
-  return true;
+  if (!d) return { code: 'no_profile' };
+  if (d.kyc_status !== 'approved') return { code: 'kyc_required', kycStatus: d.kyc_status };
+  if (d.vehicle_code !== vehicleCode) {
+    return { code: 'vehicle_mismatch', driverVehicle: d.vehicle_code };
+  }
+  const wallet = walletFor(db, driverId);
+  if (wallet.commissionOwed > wallet.commissionCap) {
+    return { code: 'commission_cap_reached', owed: wallet.commissionOwed, cap: wallet.commissionCap };
+  }
+  return null;
+}
+
+/** Eligibility to be offered a job: approved KYC, matching class, no commission cap breach. */
+export function isEligibleDriver(db: DB, driverId: string, vehicleCode: string): boolean {
+  return driverIneligibility(db, driverId, vehicleCode) === null;
 }

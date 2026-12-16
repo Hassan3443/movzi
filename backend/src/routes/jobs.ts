@@ -9,6 +9,7 @@ import { encodeCursor, keyset, nextCursorFor, parsePaging } from '../lib/http.js
 import { makeAuth } from '../lib/auth.js';
 import {
   applyTransition,
+  driverIneligibility,
   isEligibleDriver,
   loadJob,
   recordEvent,
@@ -77,29 +78,25 @@ function canViewJob(db: DB, job: JobRow, viewer: Viewer): boolean {
 }
 
 function assertDriverEligible(db: DB, driverId: string, job: JobRow) {
-  const d = db
-    .prepare('SELECT kyc_status, vehicle_code FROM drivers WHERE user_id = ?')
-    .get(driverId) as { kyc_status: string; vehicle_code: string | null } | undefined;
-  if (!d) throw forbidden('No driver profile for this account');
-  if (d.kyc_status !== 'approved') {
+  const blocked = driverIneligibility(db, driverId, job.vehicle_code);
+  if (!blocked) return;
+  if (blocked.code === 'no_profile') throw forbidden('No driver profile for this account');
+  if (blocked.code === 'kyc_required') {
     throw conflict(
-      `Your KYC is ${d.kyc_status.replace('_', ' ')}. Only approved drivers can take jobs.`,
+      `Your KYC is ${(blocked.kycStatus ?? '').replace('_', ' ')}. Only approved drivers can take jobs.`,
       'kyc_required',
     );
   }
-  if (d.vehicle_code !== job.vehicle_code) {
+  if (blocked.code === 'vehicle_mismatch') {
     throw conflict(
-      `This job needs a ${job.vehicle_code} vehicle and your registered class is ${d.vehicle_code ?? 'none'}.`,
+      `This job needs a ${job.vehicle_code} vehicle and your registered class is ${blocked.driverVehicle ?? 'none'}.`,
     );
   }
-  const wallet = walletFor(db, driverId);
-  if (wallet.commissionOwed > wallet.commissionCap) {
-    throw conflict(
-      `Cash commission owed (${wallet.commissionOwed} EGP) is over the ${wallet.commissionCap} EGP cap. ` +
-        'Settle the balance to receive new jobs.',
-      'commission_cap_reached',
-    );
-  }
+  throw conflict(
+    `Cash commission owed (${blocked.owed} EGP) is over the ${blocked.cap} EGP cap. ` +
+      'Settle the balance to receive new jobs.',
+    'commission_cap_reached',
+  );
 }
 
 export function registerJobRoutes(
