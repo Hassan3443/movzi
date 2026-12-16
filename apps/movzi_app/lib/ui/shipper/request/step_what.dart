@@ -124,8 +124,9 @@ class StepWhat extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: AppSpacing.md),
+        // No card title: the switch's own label is the title of this block, and printing
+        // the same sentence twice put it directly above itself.
         SectionCard(
-          title: l10n.needsLoadingHelp,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
