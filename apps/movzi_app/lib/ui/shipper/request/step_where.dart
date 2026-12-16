@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../data/models/job.dart';
 import '../../../data/models/zone.dart';
 import '../../../data/state/request_flow_controller.dart';
 import '../../../data/state/zones_controller.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../shared/async_state_view.dart';
 import '../../shared/section_card.dart';
+import '../../shared/tracking_map.dart';
 
 /// Step 2: the two areas and the two addresses.
 ///
@@ -67,6 +70,12 @@ class _StepWhereState extends ConsumerState<StepWhere> {
     final bool sameZone = draft.pickupZone != null &&
         draft.dropoffZone != null &&
         draft.pickupZone!.id == draft.dropoffZone!.id;
+    // Both ends on one map, from the zone centres the catalogue already carries. It draws
+    // whatever is chosen so far, so the step shows the shape of the move while the two
+    // zones are being picked rather than only at the end.
+    final List<Zone> zones = ref.watch(zonesProvider).valueOrNull ?? const <Zone>[];
+    final LatLng? pickupPoint = zoneLatLng(zones, draft.pickupZone?.id);
+    final LatLng? dropoffPoint = zoneLatLng(zones, draft.dropoffZone?.id);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(
@@ -77,6 +86,15 @@ class _StepWhereState extends ConsumerState<StepWhere> {
       ),
       children: <Widget>[
         Text(l10n.whereSubtitle, style: theme.textTheme.bodyMedium),
+        if (pickupPoint != null || dropoffPoint != null) ...<Widget>[
+          const SizedBox(height: AppSpacing.md),
+          TrackingMap(
+            track: const <JobLocation>[],
+            pickup: pickupPoint,
+            dropoff: dropoffPoint,
+            height: 200,
+          ),
+        ],
         const SizedBox(height: AppSpacing.md),
         SectionCard(
           title: l10n.pickupLabel,
