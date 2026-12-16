@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { DB } from '../db/index.js';
-import { badRequest, conflict, forbidden, notFound } from '../lib/errors.js';
+import { ApiError, badRequest, conflict, forbidden, notFound } from '../lib/errors.js';
 import { newId, newPodOtp } from '../lib/ids.js';
 import { isPast, nowIso } from '../lib/time.js';
 import { IsoDate, parse, zNum } from '../lib/validate.js';
@@ -16,7 +16,7 @@ import {
   type JobRow,
   type Viewer,
 } from '../domain/jobs.js';
-import { TRANSPORT_STATES, isJobState, type JobState } from '../domain/stateMachine.js';
+import { TRANSPORT_STATES, isJobState, isLegal, type JobState } from '../domain/stateMachine.js';
 import { walletFor } from '../domain/ledger.js';
 import { config } from '../config.js';
 import { findZone } from '../domain/zones.js';
@@ -279,6 +279,15 @@ export function registerJobRoutes(
           | { return_leg: string }
           | undefined)
       : undefined;
+    // A return leg is the discounted second half of one trip. If it could carry a return
+    // leg of its own, the 0.6 multiplier would chain: each leg would be booked against the
+    // same original quote, on any corridor, for ever. One parent, one discounted leg.
+    if (parent.is_return_leg) {
+      throw conflict(
+        `Job ${parent.id} is itself a return leg of ${parent.parent_job_id}: a return leg cannot have a return leg.`,
+        'return_leg_chain',
+      );
+    }
     const offered = parentQuote ? JSON.parse(parentQuote.return_leg) : JSON.parse(parent.return_leg);
     if (!offered?.available) {
       throw conflict('This job was not quoted with a return leg: it is a same-city trip.', 'return_leg_unavailable');
@@ -303,6 +312,15 @@ export function registerJobRoutes(
     if (!pickup) throw badRequest(`pickupZoneId: unknown zone "${body.pickupZoneId}"`);
     if (!dropoff) throw badRequest(`dropoffZoneId: unknown zone "${body.dropoffZoneId}"`);
     if (pickup.id === dropoff.id) throw badRequest('pickupZoneId and dropoffZoneId are the same zone');
+    // The discount belongs to bringing the same vehicle back, so the leg has to be the
+    // parent's corridor in reverse. Without this the 0.6 price was available on any route.
+    if (pickup.id !== parent.dropoff_zone_id || dropoff.id !== parent.pickup_zone_id) {
+      throw new ApiError(
+        400,
+        'return_leg_corridor',
+        `A return leg runs the parent's corridor in reverse: ${parent.dropoff_zone_id} to ${parent.pickup_zone_id}.`,
+      );
+    }
 
     const distance = distanceBetween(pickup.id, dropoff.id, db);
     const price = priceReturnLeg({ vehicleCode: parent.vehicle_code as VehicleCode, distanceKm: distance.km });
@@ -547,12 +565,43 @@ export function registerJobRoutes(
     const isOwner = req.user!.role === 'shipper' && job.shipper_id === req.user!.id;
     if (!isOps && !isOwner) throw forbidden('Only the shipper who booked the job or MOVZI ops can cancel it');
     const actor = isOps ? (req.user!.role as 'ops' | 'admin') : 'shipper';
-    const updated = applyTransition(db, job, 'cancelled', actor, {
-      actorId: req.user!.id,
-      type: 'cancelled',
-      payload: { reason: body.reason },
+    // A discounted return leg is one booking with its parent: cancelling the parent must
+    // not leave the cheap second half live. The two move together or neither does.
+    const child = db.prepare('SELECT * FROM jobs WHERE parent_job_id = ?').get(job.id) as
+      | JobRow
+      | undefined;
+    const childLive = Boolean(
+      child && !['completed', 'cancelled', 'expired', 'disputed'].includes(child.status),
+    );
+    if (child && childLive && !isLegal(child.status, 'cancelled', actor)) {
+      throw conflict(
+        `This job's return leg (${child.id}) is ${child.status} and only MOVZI ops can cancel it from there. ` +
+          'Cancel the return leg first, or ask ops to cancel the pair.',
+        'return_leg_in_flight',
+      );
+    }
+
+    const cancelPair = db.transaction(() => {
+      const done = applyTransition(db, job, 'cancelled', actor, {
+        actorId: req.user!.id,
+        type: 'cancelled',
+        payload: { reason: body.reason },
+      });
+      db.prepare('UPDATE jobs SET cancel_reason = ? WHERE id = ?').run(body.reason, job.id);
+      if (child && childLive) {
+        applyTransition(db, child, 'cancelled', actor, {
+          actorId: req.user!.id,
+          type: 'cancelled_with_parent',
+          payload: { reason: `Parent job ${job.id} was cancelled`, parentJobId: job.id },
+        });
+        db.prepare('UPDATE jobs SET cancel_reason = ? WHERE id = ?').run(
+          `Parent job ${job.id} was cancelled`,
+          child.id,
+        );
+      }
+      return done;
     });
-    db.prepare('UPDATE jobs SET cancel_reason = ? WHERE id = ?').run(body.reason, job.id);
+    const updated = cancelPair();
     return serializeJob(db, loadJob(db, updated.id)!, req.user!, { events: true, otp: true });
   });
 
