@@ -8,6 +8,7 @@ import { migrate, openDb, type DB } from './db/index.js';
 import { ApiError } from './lib/errors.js';
 import { makeAuth } from './lib/auth.js';
 import { trustProxySetting } from './lib/proxyTrust.js';
+import { registerCors } from './lib/cors.js';
 import { registerIdempotency } from './lib/idempotency.js';
 import { registerAuthRoutes } from './routes/auth.js';
 import { registerZoneRoutes } from './routes/zones.js';
@@ -67,6 +68,10 @@ export async function buildApp(opts: BuildOptions = {}): Promise<FastifyInstance
     console.error('[movzi] unhandled error', err);
     reply.code(500).send({ error: { code: 'internal_error', message: 'Something went wrong' } });
   });
+
+  // CORS before authentication: a browser's preflight carries no Authorization header, so
+  // it has to be answered before the auth hook can reject it.
+  registerCors(app, { origins: config.corsOrigins, dev: config.dev });
 
   // Authentication is global and fail-closed: a route is public only if it is listed.
   app.addHook('onRequest', auth.authenticate);

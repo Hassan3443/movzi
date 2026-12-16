@@ -52,6 +52,15 @@ export const config = {
    * nothing (local development); a number is a plain hop count for hosts that document one.
    */
   trustProxy: process.env.MOVZI_TRUST_PROXY ?? 'cloudflare',
+  /**
+   * Browser origins allowed to call the API, comma-separated. Empty means none: the demo
+   * shell is same-origin, so a deployment that ships nothing here is not open to the web.
+   * A Flutter web build served elsewhere needs its origin listed.
+   */
+  corsOrigins: (process.env.MOVZI_CORS_ORIGINS ?? '')
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean),
   /** How long a demo session token lives. Short on purpose: it is a shared demo. */
   demoTokenTtlMinutes: num('MOVZI_DEMO_TOKEN_TTL_MINUTES', 60),
   otpTtlSeconds: num('MOVZI_OTP_TTL_SECONDS', 300),

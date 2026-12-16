@@ -56,6 +56,11 @@ Then open http://localhost:4000 and pick a role from the landing screen: shipper
 ops. The seed is a populated product — a month of jobs, drivers in different verification
 states, a wallet with history — not an empty shell.
 
+The Flutter web build is served from its own origin, so a browser needs CORS to call the API:
+put that origin in `MOVZI_CORS_ORIGINS` (comma-separated). Nothing is allowed by default. With
+`MOVZI_DEV=1` any `http://localhost:<port>` and `http://127.0.0.1:<port>` is allowed too, which
+is what `flutter run -d chrome` needs because it picks a random port.
+
 ## The three surfaces
 
 **Shipper.** Say what you are moving, from where to where and when. Attach a photo. MOVZI picks
