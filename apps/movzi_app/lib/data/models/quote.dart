@@ -110,6 +110,8 @@ class Quote {
     required this.driverPayout,
     required this.alternatives,
     required this.returnLeg,
+    this.volumeM3 = 0,
+    this.weightKg = 0,
   });
 
   final String quoteId;
@@ -123,6 +125,11 @@ class Quote {
   final int driverPayout;
   final List<QuoteAlternative> alternatives;
   final ReturnLegOffer returnLeg;
+
+  /// What the load measures, from the estimator. Zero when an older payload did not carry
+  /// it, in which case the price screen draws no load bar rather than an empty one.
+  final double volumeM3;
+  final double weightKg;
 
   bool get isExpired => DateTime.now().toUtc().isAfter(expiresAt.toUtc());
 
@@ -158,6 +165,8 @@ class Quote {
       alternatives: readMapList(json['alternatives'])
           .map(QuoteAlternative.fromJson)
           .toList(growable: false),
+      volumeM3: readDouble(readMap(json['estimate'])['volumeM3']),
+      weightKg: readDouble(readMap(json['estimate'])['weightKg']),
       returnLeg: json['returnLeg'] == null
           ? ReturnLegOffer.none
           : ReturnLegOffer.fromJson(readMap(json['returnLeg'])),

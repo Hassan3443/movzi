@@ -14,6 +14,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../shared/primary_action_button.dart';
 import '../../shared/price_breakdown_card.dart';
 import '../../shared/section_card.dart';
+import '../../shared/truck_load_bar.dart';
 import '../../shared/vehicle_class_picker.dart';
 
 /// Step 4: the estimator's answer.
@@ -167,6 +168,28 @@ class _StepPriceState extends ConsumerState<StepPrice> {
             ],
           ),
         ),
+        if (quote.volumeM3 > 0 || quote.weightKg > 0) ...<Widget>[
+          const SizedBox(height: AppSpacing.md),
+          TruckLoadBar(
+            volumePct: chosen != null && chosen.volumeM3 > 0
+                ? (quote.volumeM3 / chosen.volumeM3) * 100
+                : 0,
+            weightPct: chosen != null && chosen.payloadKg > 0
+                ? (quote.weightKg / chosen.payloadKg) * 100
+                : 0,
+            volumeM3: quote.volumeM3,
+            weightKg: quote.weightKg,
+            payloadKg: chosen?.payloadKg.toDouble() ?? 0,
+            over: chosen != null && quote.volumeM3 > chosen.volumeM3,
+            arabic: l10n.isArabic,
+            caption: l10n.loadLabel,
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            l10n.sizeDecidesClass,
+            style: theme.textTheme.bodySmall?.copyWith(color: AppColors.inkMuted),
+          ),
+        ],
         const SizedBox(height: AppSpacing.md),
         SectionCard(
           title: l10n.whyThisVehicle,
@@ -191,10 +214,26 @@ class _StepPriceState extends ConsumerState<StepPrice> {
           ),
         ),
         const SizedBox(height: AppSpacing.md),
-        PriceBreakdownCard(
-          quote: quote,
-          arabic: l10n.isArabic,
-          totalOverride: selectedTotal,
+        SectionCard(
+          padding: EdgeInsets.zero,
+          child: ExpansionTile(
+            shape: const Border(),
+            collapsedShape: const Border(),
+            title: Text(l10n.priceBreakdownTitle, style: theme.textTheme.titleMedium),
+            childrenPadding: const EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              0,
+              AppSpacing.md,
+              AppSpacing.md,
+            ),
+            children: <Widget>[
+              PriceBreakdownCard(
+                quote: quote,
+                arabic: l10n.isArabic,
+                totalOverride: selectedTotal,
+              ),
+            ],
+          ),
         ),
         if (quote.returnLeg.available) ...<Widget>[
           const SizedBox(height: AppSpacing.md),

@@ -172,6 +172,10 @@ class AppLocalizations {
   String get whyThisVehicle => _s("whyThisVehicle");
   String get changeVehicle => _s("changeVehicle");
   String vehicleCapacity(String payload, String volume) => _s("vehicleCapacity").replaceAll('{payload}', payload).replaceAll('{volume}', volume);
+  String get loadLabel => _s("loadLabel");
+  String get sizeDecidesClass => _s("sizeDecidesClass");
+  String get loadOverMax => _s("loadOverMax");
+  String get priceFixed => _s("priceFixed");
   String get priceBreakdownTitle => _s("priceBreakdownTitle");
   String get baseFare => _s("baseFare");
   String get distanceCharge => _s("distanceCharge");
@@ -528,6 +532,10 @@ class AppLocalizations {
       "whyThisVehicle": "ليه العربية دي",
       "changeVehicle": "غيّر العربية",
       "vehicleCapacity": "{payload} كجم · {volume} م³",
+      "loadLabel": "الحمولة",
+      "sizeDecidesClass": "الحجم هو اللي بيحدد الفئة",
+      "loadOverMax": "الحمولة أكبر من الجامبو",
+      "priceFixed": "الثمن ثابت زي ما هو",
       "priceBreakdownTitle": "السعر اتحسب إزاي",
       "baseFare": "أجرة الأساس",
       "distanceCharge": "المسافة",
@@ -883,6 +891,10 @@ class AppLocalizations {
       "whyThisVehicle": "Why this one",
       "changeVehicle": "Change the vehicle",
       "vehicleCapacity": "{payload} kg · {volume} m³",
+      "loadLabel": "Load",
+      "sizeDecidesClass": "Size is what picks the class",
+      "loadOverMax": "Load is larger than the jumbo",
+      "priceFixed": "The price stays as shown",
       "priceBreakdownTitle": "How the price is built",
       "baseFare": "Base fare",
       "distanceCharge": "Distance",
