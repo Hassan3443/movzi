@@ -4,16 +4,28 @@
  * job payload for the assigned driver, and only while the move is running.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { DRIVER_PHONE, SHIPPER_PHONE, auth, login, makeApp, makeJob, type Harness } from './helpers.js';
+import {
+  DRIVER_PHONE,
+  SHIPPER_PHONE,
+  auth,
+  capturePickupCondition,
+  login,
+  makeApp,
+  makeJob,
+  pngBuffer,
+  type Harness,
+} from './helpers.js';
 
 let h: Harness;
 let shipper: string;
 let driver: string;
+let png: Buffer;
 
 beforeAll(async () => {
   h = await makeApp();
   shipper = await login(h.app, SHIPPER_PHONE);
   driver = await login(h.app, DRIVER_PHONE);
+  png = await pngBuffer();
 });
 
 afterAll(async () => {
@@ -32,7 +44,18 @@ describe('the customer phone on a running job', () => {
     expect(active.shipper).not.toBeNull();
     expect(active.shipper.phone).toBe(SHIPPER_PHONE);
 
-    for (const to of ['en_route_pickup', 'at_pickup', 'loaded', 'in_transit', 'at_dropoff']) {
+    for (const to of ['en_route_pickup', 'at_pickup']) {
+      const res = await h.app.inject({
+        method: 'POST',
+        url: `/api/v1/jobs/${job.id}/advance`,
+        headers: auth(driver),
+        payload: { to },
+      });
+      expect(res.statusCode).toBe(200);
+    }
+    // The pickup evidence the dropoff move now requires.
+    expect((await capturePickupCondition(h.app, driver, job.id, png)).statusCode).toBe(200);
+    for (const to of ['loaded', 'in_transit', 'at_dropoff']) {
       const res = await h.app.inject({
         method: 'POST',
         url: `/api/v1/jobs/${job.id}/advance`,
@@ -52,8 +75,9 @@ describe('the customer phone on a running job', () => {
 
     // The shipper's own payload does not carry a shipper block: they know their own number.
     expect((await get(job.id, shipper)).json().shipper).toBeNull();
-    // And the public link carries no phone at all.
-    const track = await h.app.inject({ method: 'GET', url: `/api/v1/track/${job.id}` });
+    // And the public link carries no phone at all. Its credential is the tracking token.
+    const token = (await get(job.id, shipper)).json().trackingToken as string;
+    const track = await h.app.inject({ method: 'GET', url: `/api/v1/track/${token}` });
     expect(track.statusCode).toBe(200);
     expect(JSON.stringify(track.json())).not.toContain(SHIPPER_PHONE);
     expect(track.json()).not.toHaveProperty('shipper');

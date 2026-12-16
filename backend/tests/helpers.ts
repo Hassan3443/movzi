@@ -129,6 +129,29 @@ export function multipart(
   };
 }
 
+/**
+ * The goods at pickup, which every job must have before it can reach the dropoff: the proof
+ * of delivery checks the baseline. Reads the pickup point itself so callers do not need it.
+ */
+export async function capturePickupCondition(
+  app: FastifyInstance,
+  driverToken: string,
+  jobId: string,
+  png: Buffer,
+) {
+  const view = await app.inject({ method: 'GET', url: `/api/v1/jobs/${jobId}`, headers: auth(driverToken) });
+  const pickup = view.json().pickup as { lat: number; lng: number };
+  const body = multipart({ lat: String(pickup.lat), lng: String(pickup.lng) }, [
+    { field: 'photos', filename: 'c.png', mime: 'image/png', data: png },
+  ]);
+  return app.inject({
+    method: 'POST',
+    url: `/api/v1/jobs/${jobId}/condition`,
+    headers: { ...auth(driverToken), ...body.headers },
+    payload: body.payload,
+  });
+}
+
 export async function pngBuffer(): Promise<Buffer> {
   const { encodePng } = await import('../src/seed/images.js');
   return encodePng(8, 8, () => [200, 240, 75]);

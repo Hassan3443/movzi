@@ -97,17 +97,25 @@ export function registerPodRoutes(app: FastifyInstance, db: DB, auth: ReturnType
     if (Number.isNaN(capturedAt.getTime())) {
       throw new ApiError(400, 'validation_error', 'capturedAt: must be an ISO-8601 timestamp');
     }
+    const existing = db
+      .prepare('SELECT photos FROM job_conditions WHERE job_id = ?')
+      .get(job.id) as { photos: string } | undefined;
+    const hasBaseline = Boolean(existing && (JSON.parse(existing.photos) as string[]).length);
     const atPickup = ['at_pickup', 'loaded'].includes(job.status);
     // A device with no signal queues the capture, so a replay gets the same grace as the
     // proof of delivery.
     const replayed = job.status === 'in_transit';
-    if (!atPickup && !replayed) {
+    // Recovery: a job that reached the dropoff with no baseline cannot be delivered, and
+    // this endpoint used to refuse the capture there, which left it stranded. The driver
+    // can still photograph the goods at the door; the event says the capture was late.
+    const recovery = job.status === 'at_dropoff' && !hasBaseline;
+    if (!atPickup && !replayed && !recovery) {
       throw conflict(
         `Condition photos are captured at pickup; this job is ${job.status}`,
         'illegal_transition',
       );
     }
-    if (replayed && Math.abs(Date.now() - capturedAt.getTime()) > GRACE_MS) {
+    if ((replayed || recovery) && Math.abs(Date.now() - capturedAt.getTime()) > GRACE_MS) {
       throw conflict(
         `Condition photos arrived more than ${GRACE_MS / 3_600_000} hours after they were captured; they cannot be attached to this job.`,
         'pod_stale',
@@ -142,7 +150,9 @@ export function registerPodRoutes(app: FastifyInstance, db: DB, auth: ReturnType
     if (distanceM === null) {
       reject('Pickup location is missing: send lat and lng with the photos.');
     }
-    if (distanceM! > config.podGeofenceMeters) {
+    // The geofence is a pickup check. A recovery capture happens at the dropoff, where the
+    // driver cannot be inside the pickup zone; the distance is recorded so ops can see it.
+    if (!recovery && distanceM! > config.podGeofenceMeters) {
       reject(
         `Pickup is ${distanceM} m from the ${pickupZone.name} pickup zone; the limit is ${config.podGeofenceMeters} m.`,
         { distanceM },
@@ -168,10 +178,19 @@ export function registerPodRoutes(app: FastifyInstance, db: DB, auth: ReturnType
     ).run(job.id, req.user!.id, JSON.stringify(photoUrls), lat, lng, distanceM!, capturedAt.toISOString(), at);
     recordEvent(db, {
       jobId: job.id,
-      type: 'condition_captured',
+      type: recovery ? 'condition_captured_late' : 'condition_captured',
       actorId: req.user!.id,
       actorRole: 'driver',
-      payload: { photos: photoUrls.length, distanceM },
+      payload: {
+        photos: photoUrls.length,
+        distanceM,
+        ...(recovery
+          ? {
+              late: true,
+              reason: 'captured at the dropoff: the job had no pickup baseline and could not be delivered',
+            }
+          : {}),
+      },
       at,
     });
     return {

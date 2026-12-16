@@ -66,7 +66,14 @@ async function atDropoff(withCondition = true) {
     const captured = await captureCondition(job.id, atPickup.json().pickup.lat, atPickup.json().pickup.lng);
     expect(captured.statusCode).toBe(200);
   }
-  for (const to of ['loaded', 'in_transit', 'at_dropoff']) await advance(job.id, to);
+  for (const to of ['loaded', 'in_transit']) await advance(job.id, to);
+  if (withCondition) {
+    await advance(job.id, 'at_dropoff');
+  } else {
+    // A job that reached the dropoff before the pickup-evidence check existed: the state
+    // is written directly, because the advance route now refuses that move without one.
+    h.db.prepare("UPDATE jobs SET status = 'at_dropoff' WHERE id = ?").run(job.id);
+  }
   const fresh = await h.app.inject({ method: 'GET', url: `/api/v1/jobs/${job.id}`, headers: auth(shipper) });
   const view = fresh.json();
   return { jobId: job.id as string, otp: view.podOtp as string, lat: view.dropoff.lat, lng: view.dropoff.lng };

@@ -12,6 +12,7 @@ export type ErrorCode =
   | 'pod_otp'
   | 'pod_photos'
   | 'pod_condition'
+  | 'condition_required'
   | 'pod_stale'
   | 'pod_signature'
   | 'pod_geofence'

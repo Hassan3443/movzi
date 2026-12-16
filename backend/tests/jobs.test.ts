@@ -131,15 +131,21 @@ describe('job lifecycle', () => {
     expect(skip.json().error.message).toContain('"assigned"');
     expect(skip.json().error.message).toContain('"in_transit"');
 
-    for (const to of ['en_route_pickup', 'at_pickup', 'loaded', 'in_transit', 'at_dropoff']) {
+    for (const to of ['en_route_pickup', 'at_pickup', 'loaded', 'in_transit']) {
       const res = await advance(job.id, to);
       expect(res.statusCode).toBe(200);
       expect(res.json().status).toBe(to);
     }
 
-    // Already at the dropoff: no further advance is legal.
-    const beyond = await advance(job.id, 'in_transit');
-    expect(beyond.statusCode).toBe(409);
+    // The last hop needs the pickup evidence, which this walk never captured; the rule and
+    // its recovery path have their own tests in podCondition.test.ts.
+    const noEvidence = await advance(job.id, 'at_dropoff');
+    expect(noEvidence.statusCode).toBe(409);
+    expect(noEvidence.json().error.code).toBe('condition_required');
+
+    // Going back to a state it has already left is not an edge in the machine.
+    const backwards = await advance(job.id, 'loaded');
+    expect(backwards.statusCode).toBe(409);
   });
 
   it('only lets the assigned driver advance the job', async () => {

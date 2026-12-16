@@ -145,3 +145,69 @@ describe('pickup condition photos', () => {
     expect(replayed.statusCode).toBe(200);
   });
 });
+
+describe('a job cannot reach the dropoff without its pickup evidence', () => {
+  async function inTransitWithoutCondition() {
+    const { job } = await makeJob(h.app, shipper);
+    await h.app.inject({ method: 'POST', url: `/api/v1/jobs/${job.id}/accept`, headers: auth(driver) });
+    for (const to of ['en_route_pickup', 'at_pickup', 'loaded', 'in_transit']) {
+      expect((await advance(job.id, to)).statusCode).toBe(200);
+    }
+    const view = await h.app.inject({ method: 'GET', url: `/api/v1/jobs/${job.id}`, headers: auth(shipper) });
+    return view.json();
+  }
+
+  it('refuses at_dropoff when the goods were never photographed at pickup', async () => {
+    const job = await inTransitWithoutCondition();
+    const res = await advance(job.id, 'at_dropoff');
+    expect(res.statusCode).toBe(409);
+    expect(res.json().error.code).toBe('condition_required');
+    const after = h.db.prepare('SELECT status FROM jobs WHERE id = ?').get(job.id) as { status: string };
+    expect(after.status).toBe('in_transit');
+  });
+
+  it('lets a job that was already stranded at the dropoff recover, flagged as late', async () => {
+    const job = await inTransitWithoutCondition();
+    // A job that got there before this check existed: put it at the dropoff directly.
+    h.db.prepare("UPDATE jobs SET status = 'at_dropoff' WHERE id = ?").run(job.id);
+
+    const condition = multipart(
+      { lat: String(job.dropoff.lat), lng: String(job.dropoff.lng) },
+      [{ field: 'photos', filename: 'c.png', mime: 'image/png', data: png }],
+    );
+    const captured = await h.app.inject({
+      method: 'POST',
+      url: `/api/v1/jobs/${job.id}/condition`,
+      headers: { ...auth(driver), ...condition.headers },
+      payload: condition.payload,
+    });
+    expect(captured.statusCode).toBe(200);
+    expect(captured.json().photos).toHaveLength(1);
+
+    const event = h.db
+      .prepare("SELECT payload FROM job_events WHERE job_id = ? AND type = 'condition_captured_late'")
+      .get(job.id) as { payload: string } | undefined;
+    expect(event).toBeTruthy();
+    expect(JSON.parse(event!.payload).late).toBe(true);
+
+    // And the job can now be delivered instead of sitting there for ever.
+    await h.app.inject({
+      method: 'POST',
+      url: `/api/v1/jobs/${job.id}/pod/otp`,
+      headers: auth(driver),
+      payload: { code: job.podOtp },
+    });
+    const body = multipart({ lat: String(job.dropoff.lat), lng: String(job.dropoff.lng) }, [
+      { field: 'photos', filename: 'p.png', mime: 'image/png', data: png },
+      { field: 'signature', filename: 's.png', mime: 'image/png', data: png },
+    ]);
+    const proof = await h.app.inject({
+      method: 'POST',
+      url: `/api/v1/jobs/${job.id}/pod`,
+      headers: { ...auth(driver), ...body.headers },
+      payload: body.payload,
+    });
+    expect(proof.statusCode).toBe(200);
+    expect(proof.json().job.status).toBe('completed');
+  });
+});

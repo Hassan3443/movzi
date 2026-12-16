@@ -1,14 +1,26 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { DRIVER_PHONE, SHIPPER_PHONE, auth, login, makeApp, makeJob, type Harness } from './helpers.js';
+import {
+  DRIVER_PHONE,
+  SHIPPER_PHONE,
+  auth,
+  capturePickupCondition,
+  login,
+  makeApp,
+  makeJob,
+  pngBuffer,
+  type Harness,
+} from './helpers.js';
 
 let h: Harness;
 let shipper: string;
 let driver: string;
+let png: Buffer;
 
 beforeAll(async () => {
   h = await makeApp();
   shipper = await login(h.app, SHIPPER_PHONE);
   driver = await login(h.app, DRIVER_PHONE);
+  png = await pngBuffer();
 });
 
 afterAll(async () => {
@@ -73,7 +85,17 @@ describe('the receiver tracking link', () => {
   it('never carries the delivery code, even while the move is live', async () => {
     const { job } = await makeJob(h.app, shipper, {});
     await h.app.inject({ method: 'POST', url: `/api/v1/jobs/${job.id}/accept`, headers: auth(driver), payload: {} });
-    for (const to of ['en_route_pickup', 'at_pickup', 'loaded', 'in_transit', 'at_dropoff']) {
+    for (const to of ['en_route_pickup', 'at_pickup']) {
+      const step = await h.app.inject({
+        method: 'POST',
+        url: `/api/v1/jobs/${job.id}/advance`,
+        headers: auth(driver),
+        payload: { to },
+      });
+      expect(step.statusCode).toBe(200);
+    }
+    expect((await capturePickupCondition(h.app, driver, job.id, png)).statusCode).toBe(200);
+    for (const to of ['loaded', 'in_transit', 'at_dropoff']) {
       const step = await h.app.inject({
         method: 'POST',
         url: `/api/v1/jobs/${job.id}/advance`,

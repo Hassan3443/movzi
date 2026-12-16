@@ -561,6 +561,20 @@ export function registerJobRoutes(
     if (job.driver_id !== req.user!.id) {
       throw forbidden('Only the assigned driver can advance this job');
     }
+    // The goods have to be photographed at pickup before the van leaves: the proof of
+    // delivery checks that baseline, so a job that reaches the dropoff without one cannot
+    // be delivered at all. Refuse the move instead of stranding the job at the door.
+    if (body.to === 'at_dropoff') {
+      const baseline = db
+        .prepare('SELECT photos FROM job_conditions WHERE job_id = ?')
+        .get(job.id) as { photos: string } | undefined;
+      if (!baseline || (JSON.parse(baseline.photos) as string[]).length === 0) {
+        throw conflict(
+          'The goods at pickup have not been photographed. Capture them with POST /jobs/{id}/condition before arriving at the dropoff.',
+          'condition_required',
+        );
+      }
+    }
     const updated = applyTransition(db, job, body.to as JobState, 'driver', {
       actorId: req.user!.id,
       payload: { to: body.to },

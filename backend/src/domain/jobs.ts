@@ -285,7 +285,9 @@ export function serializeJob(
     canCaptureCondition:
       viewer.role === 'driver' &&
       isAssignedDriver &&
-      ['at_pickup', 'loaded', 'in_transit'].includes(job.status),
+      // At the dropoff only as the recovery path, for a job that arrived without a baseline.
+      (['at_pickup', 'loaded', 'in_transit'].includes(job.status) ||
+        (job.status === 'at_dropoff' && !condition)),
   };
 
   /**
