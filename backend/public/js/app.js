@@ -52,13 +52,13 @@ function landing() {
         </div>
         <div class="hero-art">
           <div class="tag">LIVE QUOTE</div>
-          <div style="font-size:22px;font-weight:800;margin-top:6px">مدينة نصر → مصر الجديدة</div>
+          <div style="font-size:22px;font-weight:800;margin-top:6px">${ui.esc(t('demoRoute'))}</div>
           <div class="plate">
-            <div class="between"><span class="muted">${ui.esc(t('vehicle'))}</span><strong>ربع نقل</strong></div>
+            <div class="between"><span class="muted">${ui.esc(t('vehicle'))}</span><strong>${ui.esc(t('vehicleLight'))}</strong></div>
             <div class="bar lime"></div>
             <div class="bar" style="width:88%"></div>
             <div class="bar" style="width:46%"></div>
-            <div class="between" style="margin-top:14px"><span class="muted">${ui.esc(t('total'))}</span><strong style="font-size:22px">327 ج.م</strong></div>
+            <div class="between" style="margin-top:14px"><span class="muted">${ui.esc(t('total'))}</span><strong style="font-size:22px">${ui.esc(t('demoTotal'))}</strong></div>
           </div>
         </div>
       </section>
@@ -68,9 +68,9 @@ function landing() {
       </section>
       <section class="section">
         <div class="grid" style="grid-template-columns:repeat(3,1fr)">
-          <div class="card"><h3>${ui.esc(t('recommended'))}</h3><p class="muted small" style="margin-top:6px">${ui.esc(t('why'))}: الحجم والوزن يحددوا الفئة — ربع نقل، نص نقل، أو جامبو.</p></div>
-          <div class="card"><h3>${ui.esc(t('proof'))}</h3><p class="muted small" style="margin-top:6px">OTP + جيوفنس 500 م + صور + توقيع.</p></div>
-          <div class="card"><h3>${ui.esc(t('wallet'))}</h3><p class="muted small" style="margin-top:6px">85% للسواق فور التسليم، 15% عمولة MOVZI.</p></div>
+          <div class="card"><h3>${ui.esc(t('recommended'))}</h3><p class="muted small" style="margin-top:6px">${ui.esc(t('why'))}: ${ui.esc(t('whyBody'))}</p></div>
+          <div class="card"><h3>${ui.esc(t('proof'))}</h3><p class="muted small" style="margin-top:6px">${ui.esc(t('proofBody'))}</p></div>
+          <div class="card"><h3>${ui.esc(t('wallet'))}</h3><p class="muted small" style="margin-top:6px">${ui.esc(t('walletBody'))}</p></div>
         </div>
       </section>
     </div>`;
