@@ -1,5 +1,6 @@
 import { api, hydrateFiles } from './api.js';
 import { t, tc, lang } from './i18n.js';
+import { stageTracker } from './track.js';
 
 /** The same five tags the Flutter app offers, with the same wire values. */
 const RATING_TAGS = ['on_time', 'careful', 'polite', 'good_value', 'helped'];
@@ -759,29 +760,9 @@ function adjustmentsBlock(job) {
     </div>`;
 }
 
-const FLOW = ['requested', 'assigned', 'en_route_pickup', 'at_pickup', 'loaded', 'in_transit', 'at_dropoff', 'delivered', 'completed'];
-
+/** Four stages, plus the exact state underneath: the same tracker the receiver's link shows. */
 function timeline(job) {
-  const currentIdx = FLOW.indexOf(job.status);
-  const at = {
-    requested: job.createdAt,
-    assigned: job.assignedAt,
-    loaded: job.pickedUpAt,
-    delivered: job.deliveredAt,
-    completed: job.completedAt,
-  };
-  return `
-    <div class="timeline">
-      ${FLOW.map((s, i) => {
-        // Only the steps behind the current one are done; the current one is a ring.
-        const done = currentIdx > i;
-        return `<div class="step ${done ? 'done' : ''} ${currentIdx === i ? 'now' : ''}">
-          <div class="marker">${done ? icon('check', 'ico sm') : currentIdx === i ? '<i class="dotline"></i>' : i + 1}</div>
-          <div><div class="label">${ui.esc(ui.statusText ? ui.statusText(s) : s)}</div>
-          <div class="when">${at[s] ? ui.esc(ui.dt(at[s])) : ''}</div></div>
-        </div>`;
-      }).join('')}
-    </div>`;
+  return `<div class="stage-wrap">${stageTracker(job.status)}</div>`;
 }
 
 export async function renderJobDetail(host, id) {
@@ -796,7 +777,10 @@ export async function renderJobDetail(host, id) {
   const driver = job.driver
     ? `<div class="card tight" style="margin-top:12px"><div class="between"><div><div class="tag">${ui.esc(t('driver'))}</div>
         <strong>${ui.esc(job.driver.name)}</strong><div class="small muted">${ui.esc(job.driver.plate || '')} · ${ui.esc(job.driver.vehicleCode || '')}</div></div>
-        <div class="right"><div class="badge lime">${icon('star', 'ico sm')} ${job.driver.rating ?? '—'}</div></div></div></div>`
+        <div class="right">
+          <div class="badge lime">${icon('star', 'ico sm')} ${job.driver.rating ?? '—'}</div>
+          ${job.driver.phone ? `<a class="btn sm outline" style="margin-top:8px" href="tel:${ui.esc(job.driver.phone)}">${icon('phone', 'ico sm')} ${ui.esc(t('callDriver'))}</a>` : ''}
+        </div></div></div></div>`
     : '';
 
   // Once the move is over the code is spent: showing it invites a second handover.

@@ -52,6 +52,9 @@ const dict = {
     wRouteMap: 'المسار على الخريطة', wClassOf: 'الفئة المناسبة',
     // the driver's three tabs
     myAccount: 'حسابي', callCustomer: 'اتصل بالعميل', callReceiver: 'اتصل بالمستلم',
+    // four stages, and the eleven API states folded into them once, for both surfaces
+    stage0: 'تم الطلب', stage1: 'جاي يستلم', stage2: 'في الطريق', stage3: 'تم التسليم',
+    stageCancelled: 'النقلة ملغية', stageDisputed: 'فيه شكوى مفتوحة', statusNow: 'الحالة دلوقتي',
     sendLocation: 'أرسل موقعي', tripSteps: 'خطوات النقلة', loadDetails: 'تفاصيل الحمولة',
     customerNote: 'ملاحظة العميل', noActiveMove: 'مفيش نقلة شغالة', pickupPoint: 'التحميل',
     dropoffPoint: 'التسليم', driverEmptyFeed: 'مفيش طلبات متاحة دلوقتي، خليك متاح وهتلاقي.',
@@ -197,6 +200,8 @@ const dict = {
     itemFridge: 'Fridge', itemWasher: 'Washing machine', itemSofa: 'Sofa', wStart: 'New move',
     wRouteMap: 'The route', wClassOf: 'Class',
     myAccount: 'My account', callCustomer: 'Call the customer', callReceiver: 'Call the receiver',
+    stage0: 'Requested', stage1: 'Coming to pick up', stage2: 'On the way', stage3: 'Delivered',
+    stageCancelled: 'This move was cancelled', stageDisputed: 'A dispute is open', statusNow: 'Status now',
     sendLocation: 'Send my location', tripSteps: 'Trip steps', loadDetails: 'The load',
     customerNote: 'Customer note', noActiveMove: 'No move running', pickupPoint: 'Pickup',
     dropoffPoint: 'Dropoff', driverEmptyFeed: 'No open jobs right now. Stay available.',
@@ -307,6 +312,26 @@ export const statusLabel = {
     cancelled: 'Cancelled', expired: 'Expired', disputed: 'Disputed',
   },
 };
+
+/**
+ * The eleven API states fold into four stages for the customer and the receiver. Written
+ * once here so the web and the app cannot drift apart on which stage a state belongs to.
+ * Cancellation and disputes are not stages: they are banners over the tracker.
+ */
+export const STAGE_OF = {
+  draft: 0, quoted: 0, requested: 0,
+  assigned: 1, en_route_pickup: 1, at_pickup: 1,
+  loaded: 2, in_transit: 2, at_dropoff: 2,
+  delivered: 3, completed: 3,
+};
+
+export function stageOf(status) {
+  if (status === 'cancelled' || status === 'expired') return { index: -1, cancelled: true, disputed: false };
+  if (status === 'disputed') return { index: -1, cancelled: false, disputed: true };
+  return { index: STAGE_OF[status] ?? 0, cancelled: false, disputed: false };
+}
+
+export const stageKeys = ['stage0', 'stage1', 'stage2', 'stage3'];
 
 /** A driver's KYC state, as ops and the driver see it. */
 export const kycLabel = {

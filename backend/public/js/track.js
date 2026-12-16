@@ -1,13 +1,13 @@
 import { api, store } from './api.js';
-import { t, lang, statusText } from './i18n.js';
+import { t, lang, statusText, stageOf, stageKeys } from './i18n.js';
 import * as ui from './ui.js';
+import { icon } from './icons.js';
 
 /**
  * The receiver's page. No session, no shell, no navigation: one column that
  * fits a phone, the state of the move, who is bringing it, and the code the
  * driver will ask for. It refreshes itself while it is open.
  */
-const FLOW = ['requested', 'assigned', 'en_route_pickup', 'at_pickup', 'loaded', 'in_transit', 'at_dropoff', 'delivered'];
 const POLL_MS = 15000;
 let timer = null;
 let active = '';
@@ -23,10 +23,30 @@ function zoneLabel(zone) {
   return lang() === 'ar' ? zone.nameAr || zone.name : zone.name;
 }
 
-function steps(status) {
-  const at = FLOW.indexOf(status);
-  const done = status === 'completed' ? FLOW.length : at;
-  return FLOW.map((s, i) => `<li class="${i < done ? 'done' : ''} ${i === at ? 'now' : ''}">${ui.esc(statusText(s))}</li>`).join('');
+/**
+ * Four stages, not eight lines: the receiver wants to know whether the van is coming,
+ * loading, moving or done. The exact state stays visible underneath as a status line.
+ */
+export function stageTracker(status) {
+  const { index, cancelled, disputed } = stageOf(status);
+  const banner = cancelled
+    ? `<div class="stage-banner">${ui.esc(t('stageCancelled'))}</div>`
+    : disputed
+      ? `<div class="stage-banner">${ui.esc(t('stageDisputed'))}</div>`
+      : '';
+  return `${banner}
+    <ol class="stages">
+      ${stageKeys.map((key, i) => {
+        // Delivered is the last stage, so it reads as done rather than as the one in flight.
+        const done = index >= 0 && (i < index || (i === index && index === 3));
+        const now = index >= 0 && i === index && index < 3;
+        return `<li class="${done ? 'done' : ''}${now ? ' now' : ''}">
+          <span class="pip">${done ? icon('check', 'ico sm') : ''}</span>
+          <span class="lbl">${ui.esc(t(key))}</span>
+        </li>`;
+      }).join('')}
+    </ol>
+    <div class="stage-status">${ui.esc(t('statusNow'))}: <strong>${ui.esc(statusText(status))}</strong></div>`;
 }
 
 function shellHtml(data) {
@@ -53,7 +73,7 @@ function shellHtml(data) {
         </div>
         <h1 class="track-route">${ui.esc(zoneLabel(data.pickup))} <span class="arrow">→</span> ${ui.esc(zoneLabel(data.dropoff))}</h1>
         <div class="small muted">${ui.esc(ui.dt(data.scheduledAt))} · ${ui.esc(data.vehicleCode)}</div>
-        <ol class="track-steps">${steps(data.status)}</ol>
+        ${stageTracker(data.status)}
         ${driver}
         ${otp}
       </div>
