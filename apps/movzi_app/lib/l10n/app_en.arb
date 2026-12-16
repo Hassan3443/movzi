@@ -53,7 +53,7 @@
       }
     }
   },
-  "otpLabel": "4-digit code",
+  "otpLabel": "6-digit code",
   "verifyCode": "Verify",
   "resendCode": "Send again",
   "devCodeNotice": "Test build: the code is {code}",

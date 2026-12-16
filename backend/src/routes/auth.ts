@@ -3,8 +3,8 @@ import { z } from 'zod';
 import type { DB } from '../db/index.js';
 import { makeAuth, normalizePhone, type Role } from '../lib/auth.js';
 import { ApiError, forbidden, unauthorized } from '../lib/errors.js';
-import { newId, newOtp, newToken, hashToken } from '../lib/ids.js';
-import { enforceLimit } from '../lib/rateLimit.js';
+import { newId, newLoginOtp, newToken, hashToken } from '../lib/ids.js';
+import { enforceLimit, peek, spend } from '../lib/rateLimit.js';
 import { isoFromNow, nowIso } from '../lib/time.js';
 import { parse } from '../lib/validate.js';
 import { config } from '../config.js';
@@ -13,7 +13,9 @@ import { driverProfileJson } from '../domain/drivers.js';
 const RequestBody = z.object({ phone: z.string().min(6) });
 const VerifyBody = z.object({
   requestId: z.string().min(1),
-  code: z.string().min(4).max(6),
+  // The login code is six digits. The four-digit receiver code is a different flow
+  // (`POST /jobs/:id/pod/otp`), so it is not accepted here.
+  code: z.string().regex(/^\d{6}$/, 'the login code is 6 digits'),
   role: z.enum(['shipper', 'driver', 'ops', 'admin']).optional(),
   name: z.string().min(1).max(120).optional(),
 });
@@ -41,7 +43,7 @@ export function registerAuthRoutes(app: FastifyInstance, db: DB, auth: ReturnTyp
       [`otp:request:ip:${req.ip}`, config.otpRequestPerIp],
     ]);
     const requestId = newId('otp');
-    const code = newOtp();
+    const code = newLoginOtp();
     const expiresAt = isoFromNow(config.otpTtlSeconds * 1000);
     db.prepare(
       `INSERT INTO otp_requests (id, phone, code, role, name, expires_at, consumed_at, created_at)
@@ -72,12 +74,27 @@ export function registerAuthRoutes(app: FastifyInstance, db: DB, auth: ReturnTyp
       | undefined;
 
     if (!row) throw unauthorized('Unknown OTP request. Request a new code.');
-    // Keyed on the phone and the IP, never on the request id: asking for a fresh code
-    // must not hand back another budget of guesses. This is the bound that matters.
-    enforceLimit(reply, [
-      [`otp:verify:phone:${row.phone}`, config.otpVerifyPerPhone],
-      [`otp:verify:ip:${req.ip}`, config.otpVerifyPerIp],
-    ]);
+
+    // Only a wrong code spends from these, so signing in does not eat into them, and
+    // they are keyed on the phone and the address, never on the request id: asking for a
+    // fresh code must not hand back another budget of guesses. The daily budget is the
+    // ceiling on a phone, since the short windows still allow about a thousand a day.
+    const budgets: [key: string, limit: number, windowSeconds: number][] = [
+      [`otp:verify:phone:${row.phone}`, config.otpVerifyPerPhone, config.otpWindowSeconds],
+      [`otp:verify:ip:${req.ip}`, config.otpVerifyPerIp, config.otpWindowSeconds],
+      [`otp:verify:phone-day:${row.phone}`, config.otpVerifyPerPhoneDay, 86_400],
+    ];
+    for (const [key, limit, windowSeconds] of budgets) {
+      const wait = peek(key, limit, windowSeconds);
+      if (wait > 0) {
+        reply.header('retry-after', String(wait));
+        throw new ApiError(
+          429,
+          'rate_limited',
+          `Too many wrong codes. Try again in ${wait} seconds.`,
+        );
+      }
+    }
     if (row.consumed_at) throw unauthorized('This code was already used. Request a new code.');
     if (Date.parse(row.expires_at) < Date.now()) {
       throw new ApiError(401, 'otp_expired', 'This code has expired. Request a new one.');
@@ -92,6 +109,7 @@ export function registerAuthRoutes(app: FastifyInstance, db: DB, auth: ReturnTyp
     if (row.code !== body.code.trim()) {
       const attempts = row.attempts + 1;
       db.prepare('UPDATE otp_requests SET attempts = ? WHERE id = ?').run(attempts, row.id);
+      for (const [key, , windowSeconds] of budgets) spend(key, windowSeconds);
       const left = Math.max(0, config.otpMaxAttempts - attempts);
       throw new ApiError(
         401,
@@ -142,7 +160,9 @@ export function registerAuthRoutes(app: FastifyInstance, db: DB, auth: ReturnTyp
   app.get('/demo/accounts', async () => {
     if (!config.demo) throw new ApiError(404, 'not_found', 'Not found');
     const { SEED_ACCOUNTS } = await import('../seed/data.js');
-    return SEED_ACCOUNTS;
+    // The switcher must only offer accounts the demo sign-in can actually open:
+    // /demo/session refuses ops and admin on purpose.
+    return SEED_ACCOUNTS.filter((a) => a.role !== 'ops' && a.role !== 'admin');
   });
 
   /**

@@ -136,7 +136,7 @@ string reversed by bidi reads as a different number.
 
 | screen | file |
 |---|---|
-| Sign in: phone, then 4-digit code | `lib/ui/shared/login_screen.dart` |
+| Sign in: phone, then 6-digit code | `lib/ui/shared/login_screen.dart` |
 | Home: active move, new move, recent moves | `lib/ui/shipper/home_screen.dart` |
 | Request flow, the 5-step frame with progress and the bottom action bar | `lib/ui/shipper/request/request_flow_screen.dart` |
 | Step 1 — what are you moving, photos, loading help, stairs | `lib/ui/shipper/request/step_what.dart` |

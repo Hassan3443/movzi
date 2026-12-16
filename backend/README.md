@@ -37,7 +37,7 @@ Node 22. TypeScript, Fastify, better-sqlite3, zod, vitest. No ORM: plain SQL in
 |---|---|---|
 | shipper | +201000000010 | Mona Hassan |
 | driver (ربع نقل / V1, approved) | +201000000020 | Mahmoud Abdel-Rahman |
-| ops | +201000000001 | Nour El-Sayed |
+| ops | +201000000001 | Nour El-Sayed (seeded, not offered by the demo switcher) |
 
 The landing screen signs you in with one tap through `POST /demo/session`, which is
 enabled by `MOVZI_DEMO=1`. Any other Egyptian mobile number signs up with the OTP flow.

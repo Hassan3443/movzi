@@ -39,7 +39,7 @@
   "sendCode": "ابعت الكود",
   "otpTitle": "اكتب الكود",
   "otpSubtitle": "اتبعت على {phone}",
-  "otpLabel": "كود من 4 أرقام",
+  "otpLabel": "كود من 6 أرقام",
   "verifyCode": "تأكيد",
   "resendCode": "ابعت تاني",
   "devCodeNotice": "نسخة تجريبية: الكود {code}",

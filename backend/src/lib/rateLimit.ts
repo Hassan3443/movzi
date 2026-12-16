@@ -1,10 +1,14 @@
 /**
- * Small in-process counter used by the OTP routes.
+ * Small in-process counters used by the OTP routes.
  *
- * It is deliberately not a framework: fixed windows per key, kept in memory. That is
- * enough to stop code grinding and SMS burn on one instance, and it costs nothing to
- * read. A multi-instance deployment would need the counter in the database; nothing
- * else in this file would change.
+ * Fixed windows per key, kept in memory. That is enough to stop code grinding and SMS
+ * burn on one instance and it costs nothing to read. A multi-instance deployment would
+ * need the counters in the database; nothing else here would change.
+ *
+ * Two shapes of budget:
+ *   take   spends a hit whether or not the caller succeeds (a request costs an SMS)
+ *   peek   reports whether a budget is spent, and spend records the failure afterwards,
+ *          so only wrong codes consume a guessing budget
  */
 import type { FastifyReply } from 'fastify';
 import { ApiError } from './errors.js';
@@ -24,39 +28,55 @@ function sweep(now: number): void {
   }
 }
 
-/** Counts one hit against `key`. Returns 0 when allowed, else seconds until reset. */
-export function hit(key: string, limit: number, windowSeconds: number): number {
+function bucketFor(key: string, windowSeconds: number, now: number): Bucket {
+  const existing = buckets.get(key);
+  if (existing && existing.resetAt > now) return existing;
+  if (!existing && buckets.size > MAX_KEYS) sweep(now);
+  const fresh: Bucket = { count: 0, resetAt: now + windowSeconds * 1000 };
+  buckets.set(key, fresh);
+  return fresh;
+}
+
+/** Spends one hit. Returns 0 when allowed, else the seconds left in the window. */
+export function take(key: string, limit: number, windowSeconds: number): number {
   const now = Date.now();
-  const bucket = buckets.get(key);
-  if (!bucket || bucket.resetAt <= now) {
-    if (buckets.size > MAX_KEYS) sweep(now);
-    buckets.set(key, { count: 1, resetAt: now + windowSeconds * 1000 });
-    return 0;
-  }
+  const bucket = bucketFor(key, windowSeconds, now);
   if (bucket.count >= limit) return Math.max(1, Math.ceil((bucket.resetAt - now) / 1000));
   bucket.count += 1;
   return 0;
 }
 
+/** Whether a budget is spent, without spending it. 0 means there is room left. */
+export function peek(key: string, limit: number, windowSeconds: number): number {
+  const now = Date.now();
+  const bucket = buckets.get(key);
+  if (!bucket || bucket.resetAt <= now) return 0;
+  if (bucket.count < limit) return 0;
+  return Math.max(1, Math.ceil((bucket.resetAt - now) / 1000));
+}
+
+/** Records one failed attempt against a budget. */
+export function spend(key: string, windowSeconds: number): void {
+  const now = Date.now();
+  bucketFor(key, windowSeconds, now).count += 1;
+}
+
+export type Budget = [key: string, limit: number, windowSeconds?: number];
+
 /**
- * Spends one hit from every budget in `checks`. The first exhausted budget throws a
- * 429 with a Retry-After header, so a caller learns how long the window has left.
- * All budgets are checked in the order given, so pass the tightest one first.
+ * Spends one hit from every budget in `checks`. The first exhausted budget throws a 429
+ * with a Retry-After header, so a caller learns how long the window has left.
  */
 export function enforceLimit(
   reply: FastifyReply,
-  checks: [key: string, limit: number][],
+  checks: Budget[],
   windowSeconds: number = config.otpWindowSeconds,
 ): void {
-  for (const [key, limit] of checks) {
-    const wait = hit(key, limit, windowSeconds);
+  for (const [key, limit, window] of checks) {
+    const wait = take(key, limit, window ?? windowSeconds);
     if (wait > 0) {
       reply.header('retry-after', String(wait));
-      throw new ApiError(
-        429,
-        'rate_limited',
-        `Too many attempts. Try again in ${wait} seconds.`,
-      );
+      throw new ApiError(429, 'rate_limited', `Too many attempts. Try again in ${wait} seconds.`);
     }
   }
 }

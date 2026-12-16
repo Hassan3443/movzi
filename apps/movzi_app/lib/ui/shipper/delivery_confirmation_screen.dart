@@ -4,9 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/formatting/cairo_date.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
+import '../../data/api/api_client.dart';
 import '../../data/models/job.dart';
 import '../../data/models/proof.dart';
 import '../../data/state/jobs_controller.dart';
+import '../../data/state/providers.dart';
 import '../../l10n/app_localizations.dart';
 import '../shared/async_state_view.dart';
 import '../shared/primary_action_button.dart';
@@ -26,6 +28,8 @@ class DeliveryConfirmationScreen extends ConsumerWidget {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final ThemeData theme = Theme.of(context);
     final AsyncValue<Job> jobAsync = ref.watch(jobDetailProvider(jobId));
+    // Proof photos live behind the API's auth: absolute URL plus the bearer token.
+    final ApiClient api = ref.watch(apiClientProvider);
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.deliveryConfirmTitle)),
@@ -83,7 +87,8 @@ class DeliveryConfirmationScreen extends ConsumerWidget {
                               ClipRRect(
                                 borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
                                 child: Image.network(
-                                  url,
+                                  api.resolveMediaUrl(url),
+                                  headers: api.authHeaders,
                                   width: 96,
                                   height: 96,
                                   fit: BoxFit.cover,

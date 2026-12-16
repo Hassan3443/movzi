@@ -21,7 +21,18 @@ export function uuid(): string {
   return randomUUID();
 }
 
-/** Four-digit receiver OTP. Random, never derived from the job id. */
-export function newOtp(): string {
+/**
+ * Six-digit login OTP. This code is the only way into an account without an SMS, so it
+ * gets 1,000,000 possibilities rather than the delivery code's 10,000.
+ */
+export function newLoginOtp(): string {
+  return String(100000 + (randomBytes(4).readUInt32BE(0) % 900000));
+}
+
+/**
+ * Four-digit receiver OTP: it is read out loud at the door, so it stays short. Random,
+ * never derived from the job id.
+ */
+export function newPodOtp(): string {
   return String(1000 + (randomBytes(2).readUInt16BE(0) % 9000));
 }

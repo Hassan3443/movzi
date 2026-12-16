@@ -340,12 +340,17 @@ export function confirmRemittance(
   const note =
     `${claim.method} remittance ${claim.reference}` +
     (allocated < claim.amount ? ` (claimed ${claim.amount} EGP, ${allocated} EGP was owed)` : '');
-  const result = allocated > 0 ? recordRemittance(db, claim.driverId, allocated, note) : null;
-  db.prepare(
-    `UPDATE remittance_claims
-     SET status = 'confirmed', decided_at = ?, decided_by = ?, ledger_entry_id = ?
-     WHERE id = ? AND status = 'pending'`,
-  ).run(at, opsUserId, result?.entryId ?? null, claim.id);
+  // One transaction: the debt rows, the remittance row and the claim either all move
+  // together or none of them do. A half-confirmed claim would leave money unaccounted.
+  const result = db.transaction(() => {
+    const settled = allocated > 0 ? recordRemittance(db, claim.driverId, allocated, note) : null;
+    db.prepare(
+      `UPDATE remittance_claims
+       SET status = 'confirmed', decided_at = ?, decided_by = ?, ledger_entry_id = ?
+       WHERE id = ? AND status = 'pending'`,
+    ).run(at, opsUserId, settled?.entryId ?? null, claim.id);
+    return settled;
+  })();
   return {
     claim: remittanceClaim(db, claimId)!,
     allocated: result?.allocated ?? 0,

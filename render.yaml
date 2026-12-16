@@ -15,3 +15,9 @@ services:
       # an OTP code, and it never signs in the ops account.
       - key: MOVZI_DEMO
         value: "1"
+      # Inbound traffic reaches the app through Cloudflare and then Render's load
+      # balancer, so the client address is behind our own hops. Trusting the platform and
+      # Cloudflare ranges (rather than a hop count) keeps a forged X-Forwarded-For from
+      # buying a fresh rate-limit bucket.
+      - key: MOVZI_TRUST_PROXY
+        value: "cloudflare"

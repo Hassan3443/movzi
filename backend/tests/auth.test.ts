@@ -43,7 +43,7 @@ describe('auth', () => {
     const body = res.json();
     expect(body.requestId).toBeTruthy();
     expect(body.expiresAt).toBeTruthy();
-    expect(body.devCode).toMatch(/^\d{4}$/);
+    expect(body.devCode).toMatch(/^\d{6}$/);
   });
 
   it('rejects a phone that is not Egyptian', async () => {
@@ -66,7 +66,7 @@ describe('auth', () => {
     const res = await h.app.inject({
       method: 'POST',
       url: '/api/v1/auth/otp/verify',
-      payload: { requestId, code: devCode === '9999' ? '1111' : '9999' },
+      payload: { requestId, code: devCode === '999999' ? '111111' : '999999' },
     });
     expect(res.statusCode).toBe(401);
     expect(res.json().error.code).toBe('otp_invalid');

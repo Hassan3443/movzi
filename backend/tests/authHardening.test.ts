@@ -15,6 +15,7 @@ const LIMITS = {
   requestPerIp: 4,
   verifyPerPhone: 6,
   verifyPerIp: 14,
+  verifyPerPhoneDay: 100,
 };
 
 beforeAll(async () => {
@@ -26,6 +27,7 @@ beforeAll(async () => {
   process.env.MOVZI_OTP_REQUEST_PER_IP = String(LIMITS.requestPerIp);
   process.env.MOVZI_OTP_VERIFY_PER_PHONE = String(LIMITS.verifyPerPhone);
   process.env.MOVZI_OTP_VERIFY_PER_IP = String(LIMITS.verifyPerIp);
+  process.env.MOVZI_OTP_VERIFY_PER_PHONE_DAY = String(LIMITS.verifyPerPhoneDay);
   const rl = await import('../src/lib/rateLimit.js');
   reset = rl.resetRateLimits;
   const h = await makeApp({ seed: false });
@@ -78,13 +80,13 @@ describe('OTP guessing', () => {
       for (let i = 0; i < LIMITS.attempts + 1 && !blocked; i++) {
         const res = await verify(req.json().requestId, '000000');
         if (res.statusCode === 429 && res.json().error.code === 'rate_limited') blocked = res;
-        else guesses += 1;
+        else if (res.statusCode === 401) guesses += 1; // only a wrong code spends a budget
       }
     }
 
     expect(blocked).not.toBeNull();
     expect(blocked!.headers['retry-after']).toBeDefined();
-    // Six tries across two codes in total, not a fresh budget for each code.
+    // Six wrong guesses across two codes in total, not a fresh budget for each code.
     expect(guesses).toBe(LIMITS.verifyPerPhone);
 
     // And the phone cannot keep generating codes to work around it.

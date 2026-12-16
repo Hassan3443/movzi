@@ -45,6 +45,13 @@ export const config = {
    * token for a seeded phone without any OTP. It never signs in ops or admin.
    */
   demo: process.env.MOVZI_DEMO === '1',
+  /**
+   * Which hops in front of the app are ours, so `req.ip` is the real client and a forged
+   * X-Forwarded-For cannot buy a fresh rate-limit bucket. `cloudflare` trusts Cloudflare's
+   * published ranges plus the private ranges of a platform load balancer; `none` trusts
+   * nothing (local development); a number is a plain hop count for hosts that document one.
+   */
+  trustProxy: process.env.MOVZI_TRUST_PROXY ?? 'cloudflare',
   /** How long a demo session token lives. Short on purpose: it is a shared demo. */
   demoTokenTtlMinutes: num('MOVZI_DEMO_TOKEN_TTL_MINUTES', 60),
   otpTtlSeconds: num('MOVZI_OTP_TTL_SECONDS', 300),
@@ -62,6 +69,11 @@ export const config = {
    */
   otpVerifyPerPhone: num('MOVZI_OTP_VERIFY_PER_PHONE', 10),
   otpVerifyPerIp: num('MOVZI_OTP_VERIFY_PER_IP', 40),
+  /**
+   * Wrong codes a phone may spend in a day, across every code it asks for. The 15-minute
+   * budgets alone still allow about a thousand guesses a day; this is the ceiling.
+   */
+  otpVerifyPerPhoneDay: num('MOVZI_OTP_VERIFY_PER_PHONE_DAY', 50),
   quoteTtlMinutes: num('MOVZI_QUOTE_TTL_MINUTES', 30),
   tokenTtlDays: num('MOVZI_TOKEN_TTL_DAYS', 30),
   commissionRate: 0.15,

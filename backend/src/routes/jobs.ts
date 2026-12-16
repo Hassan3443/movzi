@@ -2,7 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { DB } from '../db/index.js';
 import { badRequest, conflict, forbidden, notFound } from '../lib/errors.js';
-import { newId, newOtp } from '../lib/ids.js';
+import { newId, newPodOtp } from '../lib/ids.js';
 import { isPast, nowIso } from '../lib/time.js';
 import { IsoDate, parse, zNum } from '../lib/validate.js';
 import { encodeCursor, keyset, nextCursorFor, parsePaging } from '../lib/http.js';
@@ -138,7 +138,7 @@ export function registerJobRoutes(
 
     const id = newId('job');
     const at = nowIso();
-    const podOtp = newOtp();
+    const podOtp = newPodOtp();
     db.prepare(
       `INSERT INTO jobs (id, quote_id, shipper_id, driver_id, status, payment_method, receiver_name, receiver_phone,
         notes, pickup_zone_id, dropoff_zone_id, pickup_address, dropoff_address, scheduled_at, distance_km,
@@ -309,7 +309,7 @@ export function registerJobRoutes(
     const scheduledAt = new Date(body.scheduledAt).toISOString();
     const newIdValue = newId('job');
     const at = nowIso();
-    const podOtp = newOtp();
+    const podOtp = newPodOtp();
     const parentItems = JSON.parse(parent.items);
     const returnLegMeta = {
       available: false,

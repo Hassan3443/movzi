@@ -7,6 +7,7 @@ import { config } from './config.js';
 import { migrate, openDb, type DB } from './db/index.js';
 import { ApiError } from './lib/errors.js';
 import { makeAuth } from './lib/auth.js';
+import { trustProxySetting } from './lib/proxyTrust.js';
 import { registerIdempotency } from './lib/idempotency.js';
 import { registerAuthRoutes } from './routes/auth.js';
 import { registerZoneRoutes } from './routes/zones.js';
@@ -31,7 +32,7 @@ export async function buildApp(opts: BuildOptions = {}): Promise<FastifyInstance
   const app = Fastify({
     logger: opts.logger ?? false,
     bodyLimit: 2 * 1024 * 1024,
-    trustProxy: true,
+    trustProxy: trustProxySetting(config.trustProxy),
   });
 
   await app.register(multipart, {

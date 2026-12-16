@@ -11,7 +11,9 @@ This file is the contract in `API.md` plus the endpoints added while building it
 
 `POST /auth/otp/request` — `{ phone }` → `{ requestId, expiresAt, devCode? }`
 `devCode` is present only when `MOVZI_DEV=1`. Egyptian mobile numbers only
-(`+201xxxxxxxxx` or `01xxxxxxxxx`).
+(`+201xxxxxxxxx` or `01xxxxxxxxx`). The login code is **six digits**; the receiver code
+on a delivery is a separate four-digit code (see proof of delivery) and is not accepted
+here.
 
 Both OTP routes are rate-limited per phone and per IP over `MOVZI_OTP_WINDOW_SECONDS`
 (default 900 s). An exhausted budget returns `429 rate_limited` with a `retry-after`
@@ -31,10 +33,22 @@ returns `401 otp_invalid` and says how many attempts are left; past the cap the 
 returns `429 otp_locked` and stays locked, even for the right code. Request a new code to
 get a fresh request.
 
+Only a wrong code spends the per-phone and per-IP verify budgets, so signing in does not
+eat into them. On top of the fifteen-minute windows there is a daily ceiling per phone,
+`MOVZI_OTP_VERIFY_PER_PHONE_DAY` (default 50): the short windows alone still allow about a
+thousand guesses a day, which is a real chance against a six-digit code.
+
+`req.ip` is the real client address, not whatever the caller put in `X-Forwarded-For`:
+`MOVZI_TRUST_PROXY` is `cloudflare` on the deployed demo (trust Cloudflare's published
+ranges plus the platform's private ranges, at any depth), `none` for local development, or
+a hop count for a host that documents one.
+
 `GET /me` → `{ user: { id, phone, name, role, companyName, isB2b, createdAt }, driverProfile? }`
 
 **added** `GET /demo/accounts` → `[{ phone, name, role, label, labelAr, note, noteAr }]`.
-Available only when `MOVZI_DEMO=1` (404 otherwise); powers the demo's one-tap sign-in.
+Available only when `MOVZI_DEMO=1` (404 otherwise); powers the demo's one-tap sign-in. The
+ops and admin accounts are left out: `/demo/session` refuses them, so the switcher must not
+offer them.
 
 **added** `POST /demo/session` — `{ phone }` → `{ token, user, expiresAt }`. Mints a short
 session (`MOVZI_DEMO_TOKEN_TTL_MINUTES`, default 60) for a seeded phone, with no OTP. Only

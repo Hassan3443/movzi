@@ -5,7 +5,9 @@
 ## Live demo
 
 **https://movzi.onrender.com** — the seeded demo, nothing to install. Pick a role on the
-landing screen (shipper, driver or ops) and it signs you in with one tap.
+landing screen (shipper or driver) and it signs you in with one tap. The seeded ops
+account is deliberately not in that switcher: the demo sign-in refuses it, so the ops
+dashboard is reachable only with a real ops token.
 
 It runs with `MOVZI_DEMO=1`, which lets the landing screen mint a short session for one of
 the seeded phones (never the ops account) instead of sending an SMS. That also means anyone

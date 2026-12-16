@@ -109,7 +109,8 @@ textarea.input{min-height:76px;resize:vertical}
 .veh-row .veh-cap{margin-inline-start:auto;font-size:12px;color:#9DBBAE}
 .hero-total{margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.12)}
 .hero-total strong{font-size:26px;color:var(--lime)}
-.accounts{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:8px}
+/* auto-fit, not three fixed columns: the demo switcher lists two accounts (the ops card is not offered). */
+.accounts{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:8px}
 .account{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;text-align:start;transition:.15s;box-shadow:var(--shadow)}
 .account:hover{border-color:var(--green);transform:translateY(-2px)}
 .account .role{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700}

@@ -47,6 +47,30 @@ class ApiClient {
     return 'movzi-$stamp-$noise';
   }
 
+  /// The API origin, without the `/api/v1` prefix: where uploaded files are served from.
+  String get origin {
+    final Uri base = Uri.parse(_baseUrl);
+    return '${base.scheme}://${base.authority}';
+  }
+
+  /// Turns a server-relative path such as `/uploads/abc.png` into an absolute URL.
+  ///
+  /// Uploaded evidence is behind the API's auth, so an image widget needs both this and
+  /// [authHeaders]: a bare relative path would be requested from the app itself, and with
+  /// no token it would come back 401.
+  String resolveMediaUrl(String url) {
+    if (url.startsWith('http://') || url.startsWith('https://')) return url;
+    return '$origin${url.startsWith('/') ? url : '/$url'}';
+  }
+
+  /// Request headers that carry the bearer token, for loads that do not go through [get].
+  Map<String, String> get authHeaders {
+    final String? token = _token();
+    return <String, String>{
+      if (token != null && token.isNotEmpty) 'Authorization': 'Bearer $token',
+    };
+  }
+
   Uri _uri(String path, [Map<String, String>? query]) {
     final String normalized = path.startsWith('/') ? path : '/$path';
     final Uri base = Uri.parse('$_baseUrl$normalized');

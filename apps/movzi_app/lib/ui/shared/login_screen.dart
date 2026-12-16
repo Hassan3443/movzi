@@ -75,7 +75,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   Future<void> _verify() async {
     final String? requestId = _requestId;
-    if (requestId == null || _code.text.trim().length < 4) {
+    if (requestId == null || _code.text.trim().length != 6) {
       return;
     }
     setState(() {
@@ -242,17 +242,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         controller: _code,
                         keyboardType: TextInputType.number,
                         textAlign: TextAlign.center,
-                        maxLength: 4,
+                        maxLength: 6,
                         textDirection: TextDirection.ltr,
-                        style: theme.textTheme.headlineMedium?.copyWith(letterSpacing: 14),
+                        style: theme.textTheme.headlineMedium?.copyWith(letterSpacing: 10),
                         inputFormatters: <TextInputFormatter>[
                           FilteringTextInputFormatter.digitsOnly,
-                          LengthLimitingTextInputFormatter(4),
+                          LengthLimitingTextInputFormatter(6),
                         ],
                         decoration: InputDecoration(
                           counterText: '',
                           labelText: l10n.otpLabel,
-                          hintText: '••••',
+                          hintText: '••••••',
                         ),
                         onSubmitted: (_) => _verify(),
                       ),
