@@ -197,8 +197,8 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
                         ? Text(l10n.noTrackYet, style: theme.textTheme.bodySmall)
                         : TrackingMap(
                             track: points,
-                            pickup: _zonePoint(zones.valueOrNull, job.pickupZoneId),
-                            dropoff: _zonePoint(zones.valueOrNull, job.dropoffZoneId),
+                            pickup: zoneLatLng(zones.valueOrNull, job.pickupZoneId),
+                            dropoff: zoneLatLng(zones.valueOrNull, job.dropoffZoneId),
                             driverPosition: points.isEmpty
                                 ? null
                                 : LatLng(points.last.lat, points.last.lng),
@@ -279,18 +279,6 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
         },
       ),
     );
-  }
-
-  LatLng? _zonePoint(List<Zone>? zones, String? zoneId) {
-    if (zones == null || zoneId == null) {
-      return null;
-    }
-    for (final Zone zone in zones) {
-      if (zone.id == zoneId) {
-        return LatLng(zone.lat, zone.lng);
-      }
-    }
-    return null;
   }
 }
 

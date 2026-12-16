@@ -1,10 +1,27 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../data/models/job.dart';
+import '../../data/models/zone.dart';
+
+/// The coordinate for a zone id, or null when the zones have not loaded or the
+/// id is not in the table. Both screens call this and omit the marker rather
+/// than inventing a point.
+LatLng? zoneLatLng(List<Zone>? zones, String? zoneId) {
+  if (zones == null || zoneId == null) {
+    return null;
+  }
+  for (final Zone zone in zones) {
+    if (zone.id == zoneId) {
+      return LatLng(zone.lat, zone.lng);
+    }
+  }
+  return null;
+}
 
 /// The map on the shipper's tracking screen: pickup, drop-off, and the
 /// driver's line so far.
@@ -106,10 +123,16 @@ class TrackingMap extends StatelessWidget {
                       ),
                   ],
                 ),
-                RichAttributionWidget(
-                  attributions: <SourceAttribution>[
-                    TextSourceAttribution('OpenStreetMap contributors'),
-                  ],
+                // OSM's tile usage policy requires the credit to be visible on the
+                // map itself. RichAttributionWidget keeps the text inside a popup
+                // behind a button, so this uses the always-visible variant and
+                // links the credit to the copyright page.
+                SimpleAttributionWidget(
+                  source: const Text('OpenStreetMap contributors'),
+                  onTap: () => launchUrl(
+                    Uri.parse('https://www.openstreetmap.org/copyright'),
+                    mode: LaunchMode.externalApplication,
+                  ),
                 ),
               ],
             ),

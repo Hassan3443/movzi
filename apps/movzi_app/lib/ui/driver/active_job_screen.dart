@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/formatting/money_format.dart';
@@ -12,10 +13,12 @@ import '../../data/local/location_service.dart';
 import '../../data/local/offline_queue.dart';
 import '../../data/models/job.dart';
 import '../../data/models/requests.dart';
+import '../../data/models/zone.dart';
 import '../../data/state/driver_controller.dart';
 import '../../data/state/jobs_controller.dart';
 import '../../data/state/providers.dart';
 import '../../data/state/sync_controller.dart';
+import '../../data/state/zones_controller.dart';
 import '../../l10n/app_localizations.dart';
 import '../shared/async_state_view.dart';
 import '../shared/job_status_labels.dart';
@@ -24,6 +27,7 @@ import '../shared/photo_picker.dart';
 import '../shared/primary_action_button.dart';
 import '../shared/section_card.dart';
 import '../shared/status_timeline.dart';
+import '../shared/tracking_map.dart';
 import 'pod_screen.dart';
 
 /// The load in hand. One screen, one next step, and the two phone numbers
@@ -47,6 +51,10 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
   Timer? _clockTimer;
   bool _busy = false;
   bool _trackingStarted = false;
+
+  /// The last fix this device took, which is also the ping it sent: the marker
+  /// and the server's track cannot disagree.
+  LocationFix? _lastFix;
 
   @override
   void initState() {
@@ -81,6 +89,7 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
     if (fix == null || !mounted) {
       return;
     }
+    setState(() => _lastFix = fix);
     final String key = 'ping-${widget.jobId}-${fix.at.microsecondsSinceEpoch}';
     try {
       await ref.read(jobRepositoryProvider).postLocation(
@@ -88,6 +97,9 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
             LocationPingBody(lat: fix.lat, lng: fix.lng, at: fix.at),
             idempotencyKey: key,
           );
+      // That ping is a new point on the same track the shipper's map reads, so
+      // refresh it from the same provider instead of keeping a second copy.
+      ref.invalidate(jobTrackProvider(widget.jobId));
       // A successful ping is proof the network is back: drain anything queued.
       final SyncState sync = ref.read(syncProvider);
       if (sync.hasPending) {
@@ -333,6 +345,12 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
           final JobStatus? next = job.status.nextDriverState;
           final bool finished = job.status == JobStatus.delivered ||
               job.status == JobStatus.completed;
+          final List<JobLocation> points =
+              ref.watch(jobTrackProvider(widget.jobId)).valueOrNull ??
+                  const <JobLocation>[];
+          final AsyncValue<List<Zone>> zones = ref.watch(zonesProvider);
+          final LatLng? myPosition =
+              _lastFix == null ? null : LatLng(_lastFix!.lat, _lastFix!.lng);
           return ListView(
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.driverScreen,
@@ -434,6 +452,20 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
                       Text(job.receiverPhone!, style: theme.textTheme.bodyMedium),
                   ],
                 ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              SectionCard(
+                title: l10n.viewTracking,
+                // Same widget, same track provider, same zone table as the
+                // shipper's tracking screen: one map and one source of truth.
+                child: points.isEmpty && myPosition == null
+                    ? Text(l10n.noTrackYet, style: theme.textTheme.bodySmall)
+                    : TrackingMap(
+                        track: points,
+                        pickup: zoneLatLng(zones.valueOrNull, job.pickupZoneId),
+                        dropoff: zoneLatLng(zones.valueOrNull, job.dropoffZoneId),
+                        driverPosition: myPosition,
+                      ),
               ),
               const SizedBox(height: AppSpacing.md),
               SectionCard(
