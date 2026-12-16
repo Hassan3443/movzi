@@ -684,7 +684,7 @@ class AppLocalizations {
       "feedAvailableBody": "ظاهر للعملاء في {zone}",
       "feedUnavailableBody": "شغّل الاستقبال عشان تشوف النقلات.",
       "feedEmpty": "مفيش نقلات دلوقتي",
-      "feedEmptyBody": "هنعرض النقلات الجديدة هنا. سيب الاستقبال شغال.",
+      "feedEmptyBody": "هنعرض النقلات الجديدة هنا. سيب الاستقبال شغال عشان توصلك أول ما تنزل.",
       "acceptJob": "اقبل النقلة",
       "bidJob": "قدّم سعر",
       "bidAmount": "سعرك بالجنيه",
