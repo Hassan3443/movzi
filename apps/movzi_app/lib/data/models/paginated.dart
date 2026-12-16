@@ -25,16 +25,22 @@ class Paginated<T> {
 
   /// Some endpoints return a bare array. Accept both shapes so the client is
   /// not broken by a missing envelope.
+  ///
+  /// [itemsKey] is the name the endpoint actually uses for its list. The jobs
+  /// feed answers `{ "jobs": [...], "nextCursor": ... }`, so without it the
+  /// envelope matched none of the fallbacks, the list came back empty, and the
+  /// driver's feed showed nothing while the API was returning jobs.
   static Paginated<T> fromAny<T>(
     Object? body,
-    T Function(Map<String, Object?> item) parse,
-  ) {
+    T Function(Map<String, Object?> item) parse, {
+    String? itemsKey,
+  }) {
     if (body is List) {
       return Paginated<T>(
         items: body.map<T>((dynamic item) => parse(item as Map<String, Object?>)).toList(growable: false),
         nextCursor: null,
       );
     }
-    return fromJson<T>(readMap(body), parse);
+    return fromJson<T>(readMap(body), parse, itemsKey: itemsKey ?? 'items');
   }
 }

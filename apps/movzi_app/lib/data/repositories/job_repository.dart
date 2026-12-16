@@ -34,7 +34,8 @@ class JobRepository {
       if (cursor != null && cursor.isNotEmpty) 'cursor': cursor,
       'limit': limit.toString(),
     });
-    return Paginated.fromAny<Job>(body, Job.fromJson);
+    // The jobs feed is `{ jobs: [...], nextCursor }`, not `{ items: [...] }`.
+    return Paginated.fromAny<Job>(body, Job.fromJson, itemsKey: 'jobs');
   }
 
   Future<Job> getJob(String jobId) async {
