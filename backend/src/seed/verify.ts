@@ -158,8 +158,11 @@ export function verifySeed(db: DB): SeedSummary {
     jobsWaiting: count("SELECT count(*) AS n FROM jobs WHERE status = 'requested' AND driver_id IS NULL"),
     ratings: count('SELECT count(*) AS n FROM ratings'),
     ledgerRows: count('SELECT count(*) AS n FROM ledger_entries'),
+    // Every completed job owns exactly two rows (its commission and its payout). The two
+    // settlement markers a job can also carry - payout_settled, and the deduction that
+    // recovers cash commission out of a payout - are counted separately, not as job rows.
     ledgerRowsWithJob: count(
-      "SELECT count(*) AS n FROM ledger_entries WHERE job_id IS NOT NULL AND kind <> 'payout_settled'",
+      "SELECT count(*) AS n FROM ledger_entries WHERE job_id IS NOT NULL AND kind NOT IN ('payout_settled','deduction')",
     ),
     ledgerCommission: totals.commission,
     ledgerCashCommission: totals.cashCommission,

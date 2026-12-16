@@ -111,7 +111,63 @@ export function writeJobLedger(db: DB, job: JobMoney): LedgerRow[] {
   return rows;
 }
 
-/** Fast payout: wallet earnings settle `payoutSettleMinutes` after completion. */
+/**
+ * Recovers cash commission owed to MOVZI out of a wallet payout (PRODUCT §3).
+ *
+ * A driver who paid cash fares owes the platform its commission, and a later digital payout
+ * is where that debt gets collected: the payout lands net of it. Debt rows are settled
+ * oldest first, and only whole rows that fit inside the payout are taken, so a payout never
+ * pays out more debt than it is worth. Returns what was deducted.
+ */
+function recoverDebtFromPayout(
+  db: DB,
+  driverId: string,
+  available: number,
+  jobId: string | null,
+  at: string,
+): number {
+  if (available <= 0) return 0;
+  const debts = db
+    .prepare(
+      `SELECT id, amount FROM ledger_entries
+       WHERE driver_id = ? AND status = 'pending'
+         AND kind IN ('cash_commission_owed','commission','deduction')
+       ORDER BY created_at ASC, id ASC`,
+    )
+    .all(driverId) as { id: string; amount: number }[];
+  const settle = db.prepare("UPDATE ledger_entries SET status = 'settled', settled_at = ? WHERE id = ?");
+  let left = available;
+  let deducted = 0;
+  for (const debt of debts) {
+    if (debt.amount > left) continue; // whole rows only: never take more than the payout
+    settle.run(at, debt.id);
+    left -= debt.amount;
+    deducted += debt.amount;
+  }
+  if (deducted > 0) {
+    insertRow(db).run({
+      id: newId('led'),
+      job_id: jobId,
+      driver_id: driverId,
+      kind: 'deduction',
+      amount: deducted,
+      channel: 'wallet',
+      status: 'settled',
+      note: `Cash commission owed deducted from this payout (${deducted} EGP)`,
+      created_at: at,
+      settled_at: at,
+    });
+  }
+  return deducted;
+}
+
+/**
+ * Fast payout: wallet earnings settle `payoutSettleMinutes` after completion.
+ *
+ * Each due row lands net of any cash commission the driver still owes, so the debt is
+ * collected from the money the platform is holding instead of waiting for a remittance.
+ * Returns the amount that actually reached the wallet.
+ */
 export function settleDuePayouts(db: DB, driverId: string, settleMinutes = config.payoutSettleMinutes): number {
   const cutoff = new Date(Date.now() - settleMinutes * 60_000).toISOString();
   // An approved adjustment is the driver's money too, so it settles on the same clock as
@@ -127,9 +183,12 @@ export function settleDuePayouts(db: DB, driverId: string, settleMinutes = confi
   const at = new Date().toISOString();
   const upd = db.prepare('UPDATE ledger_entries SET status = ?, settled_at = ? WHERE id = ?');
   const insert = insertRow(db);
+  let credited = 0;
   db.transaction((rows: typeof due) => {
     for (const r of rows) {
       upd.run('settled', at, r.id);
+      const deducted = recoverDebtFromPayout(db, driverId, r.amount, r.job_id, at);
+      credited += r.amount - deducted;
       insert.run({
         id: newId('led'),
         job_id: r.job_id,
@@ -138,13 +197,16 @@ export function settleDuePayouts(db: DB, driverId: string, settleMinutes = confi
         amount: 0,
         channel: 'wallet',
         status: 'settled',
-        note: `Entry ${r.id} landed in the wallet`,
+        note:
+          deducted > 0
+            ? `Entry ${r.id} landed in the wallet, less ${deducted} EGP of commission owed`
+            : `Entry ${r.id} landed in the wallet`,
         created_at: at,
         settled_at: at,
       });
     }
   })(due);
-  return due.reduce((s, r) => s + r.amount, 0);
+  return credited;
 }
 
 export interface RemittanceResult {
@@ -485,6 +547,7 @@ export function ledgerTotals(db: DB) {
          COALESCE(SUM(CASE WHEN kind = 'cash_commission_owed' THEN amount END), 0) AS cash_commission,
          COALESCE(SUM(CASE WHEN kind = 'payout' THEN amount END), 0) AS payout,
          COALESCE(SUM(CASE WHEN kind = 'remittance' THEN amount END), 0) AS remittance,
+         COALESCE(SUM(CASE WHEN kind = 'deduction' AND status = 'settled' THEN amount END), 0) AS deducted,
          COALESCE(SUM(CASE WHEN kind = 'adjustment' THEN amount END), 0) AS adjustment,
          COALESCE(SUM(CASE WHEN kind IN ('cash_commission_owed','commission') AND status = 'pending' THEN amount END), 0) AS commission_owed,
          COUNT(DISTINCT job_id) AS jobs
@@ -495,6 +558,7 @@ export function ledgerTotals(db: DB) {
     cash_commission: number;
     payout: number;
     remittance: number;
+    deducted: number;
     adjustment: number;
     commission_owed: number;
     jobs: number;
@@ -506,6 +570,8 @@ export function ledgerTotals(db: DB) {
     cashCommission: row.cash_commission,
     payout: row.payout,
     remittance: row.remittance,
+    // Commission recovered out of payouts rather than by remittance.
+    deducted: row.deducted,
     adjustment: row.adjustment,
     commissionOwed: row.commission_owed,
     jobs: row.jobs,
