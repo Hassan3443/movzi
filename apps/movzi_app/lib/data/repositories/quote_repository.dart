@@ -13,7 +13,7 @@ class QuoteRepository {
 
   Future<List<Zone>> zones() async {
     final Object? body = await _api.getRaw('/zones');
-    return Paginated<Zone>.fromAny<Zone>(body, Zone.fromJson).items;
+    return Paginated.fromAny<Zone>(body, Zone.fromJson).items;
   }
 
   Future<Quote> createQuote(QuoteRequestBody request) async {

@@ -12,6 +12,7 @@ import '../../data/local/location_service.dart';
 import '../../data/local/offline_queue.dart';
 import '../../data/models/job.dart';
 import '../../data/models/requests.dart';
+import '../../data/state/driver_controller.dart';
 import '../../data/state/jobs_controller.dart';
 import '../../data/state/providers.dart';
 import '../../data/state/sync_controller.dart';

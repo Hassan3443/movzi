@@ -60,6 +60,7 @@ class JobStatusTimeline extends StatelessWidget {
                 : (i == reached && !isSideState ? _StepState.current : _StepState.pending),
             isLast: i == path.length - 1,
             dense: dense,
+            arabic: arabic,
             icon: jobStatusIcon(path[i]),
           ),
       ],
@@ -86,6 +87,7 @@ class _TimelineRow extends StatelessWidget {
     required this.isLast,
     required this.dense,
     required this.icon,
+    required this.arabic,
   });
 
   final String label;
@@ -94,6 +96,7 @@ class _TimelineRow extends StatelessWidget {
   final bool isLast;
   final bool dense;
   final IconData icon;
+  final bool arabic;
 
   @override
   Widget build(BuildContext context) {

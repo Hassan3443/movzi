@@ -119,8 +119,16 @@ The strings live in `lib/l10n/app_ar.arb` and `app_en.arb`, with matching keys a
 matching placeholders, and the delegate is `AppLocalizations`.
 
 `lib/l10n/app_localizations.dart` is generated from the ARB files and checked in so
-the tree compiles without a codegen step. `flutter gen-l10n` (configured by
-`l10n.yaml`) regenerates it in place; hand edits there are lost.
+the tree compiles without a codegen step. The generator is the repo's own
+`tool/gen_l10n.py`, run from `lib/l10n`:
+
+    cd apps/movzi_app/lib/l10n && python3 ../../tool/gen_l10n.py
+
+There is deliberately no `l10n.yaml`: Flutter's own `gen-l10n` emits a different
+class, without the `isArabic` getter that 41 call sites use, and with `l10n.yaml`
+present a plain `flutter pub get` regenerates that file and breaks the build. So
+`pub get` no longer touches l10n; if it ever leaves `app_localizations_ar.dart`
+or `app_localizations_en.dart` behind, delete them and run the generator above.
 
 RTL is not hand-flipped anywhere. The app sets a locale, Flutter's `Directionality`
 follows it, and every layout uses `EdgeInsetsDirectional`, `Row` with

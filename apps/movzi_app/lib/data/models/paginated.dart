@@ -31,7 +31,7 @@ class Paginated<T> {
   ) {
     if (body is List) {
       return Paginated<T>(
-        items: body.map<T>(parse).toList(growable: false),
+        items: body.map<T>((dynamic item) => parse(item as Map<String, Object?>)).toList(growable: false),
         nextCursor: null,
       );
     }

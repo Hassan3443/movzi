@@ -34,7 +34,7 @@ class JobRepository {
       if (cursor != null && cursor.isNotEmpty) 'cursor': cursor,
       'limit': limit.toString(),
     });
-    return Paginated<Job>.fromAny<Job>(body, Job.fromJson);
+    return Paginated.fromAny<Job>(body, Job.fromJson);
   }
 
   Future<Job> getJob(String jobId) async {
@@ -96,7 +96,7 @@ class JobRepository {
 
   Future<List<JobLocation>> track(String jobId) async {
     final Object? body = await _api.getRaw('/jobs/$jobId/track');
-    return Paginated<JobLocation>.fromAny<JobLocation>(body, JobLocation.fromJson).items;
+    return Paginated.fromAny<JobLocation>(body, JobLocation.fromJson).items;
   }
 
   /// Verifies the receiver's 4-digit code. The API answers 422 on a mismatch,

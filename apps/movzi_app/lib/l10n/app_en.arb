@@ -187,6 +187,17 @@
   "whyThisVehicle": "Why this one",
   "changeVehicle": "Change the vehicle",
   "vehicleCapacity": "{payload} kg · {volume} m³",
+  "stageRequested": "Requested",
+  "stageComingToPickup": "Coming to pick up",
+  "stageOnTheWay": "On the way",
+  "stageDelivered": "Delivered",
+  "stageCancelled": "This move was cancelled",
+  "stageDisputed": "A dispute is open",
+  "statusNow": "Status now",
+  "loadLabel": "Load",
+  "sizeDecidesClass": "Size is what picks the class",
+  "loadOverMax": "Load is larger than the jumbo",
+  "priceFixed": "The price stays as shown",
   "@vehicleCapacity": {
     "placeholders": {
       "payload": {

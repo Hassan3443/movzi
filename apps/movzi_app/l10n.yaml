@@ -1,9 +1,0 @@
-# flutter gen-l10n reads this. The generated class is checked in at
-# lib/l10n/app_localizations.dart so the tree compiles without codegen;
-# running gen-l10n regenerates it from the ARB files.
-arb-dir: lib/l10n
-template-arb-file: app_en.arb
-output-localization-file: app_localizations.dart
-output-dir: lib/l10n
-synthetic-package: false
-nullable-getter: false

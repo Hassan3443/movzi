@@ -1,6 +1,9 @@
 // GENERATED from lib/l10n/app_ar.arb and app_en.arb.
-// Regenerate with `flutter gen-l10n` (l10n.yaml) or by re-running the small
-// generator this file was produced from. Hand-edits here are lost.
+// Regenerate by running the repo's own generator from lib/l10n:
+//   python3 ../../tool/gen_l10n.py
+// There is deliberately no l10n.yaml: Flutter's gen-l10n emits a different class
+// without the isArabic getter that the app calls, so `pub get` must not touch
+// this file. Hand-edits here are lost.
 //
 // Arabic is the default: [supportedLocales] puts ar first, and the fallback
 // catalogue is Arabic. English is complete, not a partial translation.
