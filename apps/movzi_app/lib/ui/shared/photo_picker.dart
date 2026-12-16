@@ -1,10 +1,9 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
+import 'local_image.dart';
 
 /// Camera and gallery capture, in one place.
 ///
@@ -70,8 +69,8 @@ class PhotoTile extends StatelessWidget {
               clipBehavior: Clip.antiAlias,
               child: InkWell(
                 onTap: onTap,
-                child: Image.file(
-                  File(path),
+                child: localImage(
+                  path,
                   fit: BoxFit.cover,
                   errorBuilder: (BuildContext context, Object error, StackTrace? stack) {
                     return const Center(

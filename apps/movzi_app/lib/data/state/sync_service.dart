@@ -1,7 +1,7 @@
 import 'dart:convert';
-import 'dart:io';
 
 import '../../core/config/env.dart';
+import '../../core/platform/local_file.dart';
 import '../api/api_exception.dart';
 import '../local/offline_queue.dart';
 import '../models/requests.dart';
@@ -78,7 +78,7 @@ class SyncService {
         } else if (op.kind == QueuedOpKind.condition) {
           final List<String> photoPaths = (op.payload['photoPaths'] as List<Object?>? ?? const <Object?>[])
               .map((Object? e) => '$e')
-              .where((String path) => File(path).existsSync())
+              .where((String path) => localFileExists(path))
               .toList(growable: false);
           if (photoPaths.isEmpty) {
             await _queue.remove(op.id);
@@ -100,7 +100,7 @@ class SyncService {
         } else {
           final List<String> photoPaths = (op.payload['photoPaths'] as List<Object?>? ?? const <Object?>[])
               .map((Object? e) => '$e')
-              .where((String path) => File(path).existsSync())
+              .where((String path) => localFileExists(path))
               .toList(growable: false);
           if (photoPaths.isEmpty) {
             // The OS cleared the cache. The proof cannot be rebuilt, so the

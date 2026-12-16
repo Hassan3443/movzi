@@ -2,9 +2,11 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart' show MediaType;
 
+import '../../core/platform/local_file.dart';
 import '../models/json_utils.dart';
 import 'api_exception.dart';
 
@@ -206,13 +208,27 @@ class ApiClient {
     }
   }
 
-  /// Builds a multipart file from a path on the device.
+  /// Builds a multipart file from a photo the app captured.
+  ///
+  /// On mobile the path is a file on disk and http streams it from there. The
+  /// browser has no filesystem: image_picker returns a `blob:` URL, so the
+  /// bytes are read first and the part is built from memory. Every caller
+  /// names a .jpg, so the content type is the one fromPath would have guessed.
   Future<http.MultipartFile> file(
     String field,
     String path, {
     String? filename,
-  }) {
-    return http.MultipartFile.fromPath(field, path, filename: filename);
+  }) async {
+    if (!kIsWeb) {
+      return http.MultipartFile.fromPath(field, path, filename: filename);
+    }
+    final List<int> bytes = await readLocalFileBytes(path);
+    return http.MultipartFile.fromBytes(
+      field,
+      bytes,
+      filename: filename,
+      contentType: _mediaType('image/jpeg'),
+    );
   }
 
   /// A file from raw bytes, for the signature PNG drawn on screen.
