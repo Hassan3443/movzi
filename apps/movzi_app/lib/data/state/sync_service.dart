@@ -14,6 +14,7 @@ class SyncOutcome {
     required this.remaining,
     this.stoppedOffline = false,
     this.failed = 0,
+    this.failedProofJobIds = const <String>[],
   });
 
   final int sent;
@@ -23,6 +24,10 @@ class SyncOutcome {
   /// opposed to a server rejection. The banner stays "waiting to send".
   final bool stoppedOffline;
   final int failed;
+
+  /// Jobs whose proof was refused for good. The photos are still on the phone,
+  /// so the driver can capture the proof again on that job.
+  final List<String> failedProofJobIds;
 
   bool get isClean => remaining == 0;
 }
@@ -47,12 +52,16 @@ class SyncService {
     int sent = 0;
     int failed = 0;
     bool stoppedOffline = false;
+    final List<String> failedProofs = <String>[];
 
     // Snapshot: the queue mutates while this runs.
     final List<QueuedOp> work = _queue.pending;
     for (final QueuedOp op in work) {
       if (op.kind == QueuedOpKind.locationPing && _isStalePing(op)) {
         await _queue.remove(op.id);
+        continue;
+      }
+      if (!op.isReady) {
         continue;
       }
       try {
@@ -74,6 +83,9 @@ class SyncService {
           if (photoPaths.isEmpty) {
             await _queue.remove(op.id);
             failed += 1;
+            if (op.kind == QueuedOpKind.pod) {
+              failedProofs.add(op.jobId);
+            }
             continue;
           }
           await _jobs.submitConditionPhotos(
@@ -103,6 +115,9 @@ class SyncService {
             signaturePng: base64Decode('${op.payload['signature']}'),
             lat: _num(op.payload['lat']),
             lng: _num(op.payload['lng']),
+            // Ops queued before this was recorded fall back to when the record
+            // was written, which for an offline capture is the capture moment.
+            capturedAt: DateTime.tryParse('${op.payload['capturedAt']}') ?? op.createdAt,
             idempotencyKey: op.id,
           );
         }
@@ -113,13 +128,20 @@ class SyncService {
           stoppedOffline = true;
           break;
         }
-        // A rejected op is retried once more, then dropped: keeping it would
-        // block every later op behind it.
-        await _queue.markAttempt(op.id);
-        if (op.attempts >= 1) {
+        if (_isPermanentRejection(error)) {
+          // The API will never take this one, however often it is sent: a
+          // rejected body, a job that moved on, a job that is gone.
           await _queue.remove(op.id);
           failed += 1;
+          if (op.kind == QueuedOpKind.pod) {
+            failedProofs.add(op.jobId);
+          }
+          continue;
         }
+        // A 5xx, an expired token, an unmapped status: the evidence is still
+        // good. It stays queued and counted in the banner, and backs off so a
+        // dead API is not hammered every twenty seconds.
+        await _queue.markAttempt(op.id, nextAttemptAt: _nextAttemptAt(op.attempts));
       }
     }
 
@@ -128,7 +150,34 @@ class SyncService {
       remaining: _queue.length,
       stoppedOffline: stoppedOffline,
       failed: failed,
+      failedProofJobIds: failedProofs,
     );
+  }
+
+  /// A rejection the API will never accept, however many times it is sent.
+  bool _isPermanentRejection(ApiException error) {
+    switch (error.failure) {
+      case ApiFailure.validation:
+      case ApiFailure.conflict:
+      case ApiFailure.notFound:
+      case ApiFailure.forbidden:
+        return true;
+      case ApiFailure.network:
+      case ApiFailure.timeout:
+      case ApiFailure.server:
+      case ApiFailure.unauthorized:
+      case ApiFailure.unknown:
+        return false;
+    }
+  }
+
+  /// One minute, then five, then fifteen, then hourly. A driver's shift is long
+  /// and the queue is small, so a proof can wait out a dead network or a
+  /// re-login without being thrown away.
+  DateTime _nextAttemptAt(int attempts) {
+    const List<int> minutes = <int>[1, 5, 15, 60];
+    final int index = attempts < minutes.length ? attempts : minutes.length - 1;
+    return DateTime.now().toUtc().add(Duration(minutes: minutes[index]));
   }
 
   bool _isStalePing(QueuedOp op) {

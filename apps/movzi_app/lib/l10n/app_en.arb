@@ -33,6 +33,15 @@
       }
     }
   },
+  "syncFailed": "{count} could not be sent. The photos are still on your phone.",
+  "@syncFailed": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "syncFailedAction": "Open the proof",
   "requiredField": "This field is required",
   "invalidPhone": "Enter a phone number like 01012345678",
   "invalidCode": "Enter the 4 digits",

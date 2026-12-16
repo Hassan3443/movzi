@@ -73,6 +73,8 @@ class AppLocalizations {
   String get syncing => _s("syncing");
   String get synced => _s("synced");
   String pendingSync(String count) => _s("pendingSync").replaceAll('{count}', count);
+  String syncFailed(String count) => _s("syncFailed").replaceAll('{count}', count);
+  String get syncFailedAction => _s("syncFailedAction");
   String get requiredField => _s("requiredField");
   String get invalidPhone => _s("invalidPhone");
   String get invalidCode => _s("invalidCode");
@@ -440,6 +442,8 @@ class AppLocalizations {
       "syncing": "بنبعت اللي محفوظ…",
       "synced": "كل اللي محفوظ اتبعت",
       "pendingSync": "{count} في انتظار الإرسال",
+      "syncFailed": "{count} مبعتوش. الصور لسه على الموبايل.",
+      "syncFailedAction": "افتح إثبات التسليم",
       "requiredField": "الخانة دي مطلوبة",
       "invalidPhone": "اكتب رقم زي 01012345678",
       "invalidCode": "اكتب الأربع أرقام",
@@ -806,6 +810,8 @@ class AppLocalizations {
       "syncing": "Sending saved work…",
       "synced": "All saved work is sent",
       "pendingSync": "{count} waiting to send",
+      "syncFailed": "{count} could not be sent. The photos are still on your phone.",
+      "syncFailedAction": "Open the proof",
       "requiredField": "This field is required",
       "invalidPhone": "Enter a phone number like 01012345678",
       "invalidCode": "Enter the 4 digits",

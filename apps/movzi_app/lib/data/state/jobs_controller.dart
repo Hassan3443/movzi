@@ -198,6 +198,7 @@ class JobDetailController extends StateNotifier<AsyncValue<Job>> {
     required List<int> signaturePng,
     required double lat,
     required double lng,
+    required DateTime capturedAt,
   }) {
     return _mutate(
       () => _jobs.submitPod(
@@ -206,6 +207,7 @@ class JobDetailController extends StateNotifier<AsyncValue<Job>> {
         signaturePng: signaturePng,
         lat: lat,
         lng: lng,
+        capturedAt: capturedAt,
       ),
     );
   }

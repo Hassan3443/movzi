@@ -26,6 +26,7 @@ class QueuedOp {
     required this.payload,
     required this.createdAt,
     this.attempts = 0,
+    this.nextAttemptAt,
   });
 
   final String id;
@@ -34,6 +35,13 @@ class QueuedOp {
   final Map<String, Object?> payload;
   final DateTime createdAt;
   final int attempts;
+
+  /// When a transient rejection makes this op due again. Null means now.
+  final DateTime? nextAttemptAt;
+
+  /// False while a backoff is running: the op stays queued, it is just not due.
+  bool get isReady =>
+      nextAttemptAt == null || !nextAttemptAt!.isAfter(DateTime.now().toUtc());
 
   factory QueuedOp.locationPing({
     required String jobId,
@@ -59,7 +67,9 @@ class QueuedOp {
     required String signaturePngBase64,
     required double lat,
     required double lng,
+    DateTime? capturedAt,
   }) {
+    final DateTime captured = (capturedAt ?? DateTime.now()).toUtc();
     return QueuedOp(
       id: 'pod-$jobId-${DateTime.now().microsecondsSinceEpoch}',
       kind: QueuedOpKind.pod,
@@ -69,8 +79,11 @@ class QueuedOp {
         'signature': signaturePngBase64,
         'lat': lat,
         'lng': lng,
+        // When the driver actually captured it, not when this record was
+        // written: the API judges a replayed proof against the capture time.
+        'capturedAt': captured.toIso8601String(),
       },
-      createdAt: DateTime.now().toUtc(),
+      createdAt: captured,
     );
   }
 
@@ -98,7 +111,7 @@ class QueuedOp {
     );
   }
 
-  QueuedOp withAttempt() {
+  QueuedOp withAttempt({DateTime? nextAttemptAt}) {
     return QueuedOp(
       id: id,
       kind: kind,
@@ -106,6 +119,7 @@ class QueuedOp {
       payload: payload,
       createdAt: createdAt,
       attempts: attempts + 1,
+      nextAttemptAt: nextAttemptAt,
     );
   }
 
@@ -123,6 +137,7 @@ class QueuedOp {
       createdAt: DateTime.tryParse((json['createdAt'] ?? '').toString()) ??
           DateTime.now().toUtc(),
       attempts: int.tryParse((json['attempts'] ?? '0').toString()) ?? 0,
+      nextAttemptAt: DateTime.tryParse((json['nextAttemptAt'] ?? '').toString())?.toUtc(),
     );
   }
 
@@ -133,6 +148,8 @@ class QueuedOp {
         'payload': payload,
         'createdAt': createdAt.toUtc().toIso8601String(),
         'attempts': attempts,
+        if (nextAttemptAt != null)
+          'nextAttemptAt': nextAttemptAt!.toUtc().toIso8601String(),
       };
 }
 
@@ -194,11 +211,11 @@ class OfflineQueue {
     await _persist();
   }
 
-  Future<void> markAttempt(String id) async {
+  Future<void> markAttempt(String id, {DateTime? nextAttemptAt}) async {
     await load();
     for (int i = 0; i < _items.length; i++) {
       if (_items[i].id == id) {
-        _items[i] = _items[i].withAttempt();
+        _items[i] = _items[i].withAttempt(nextAttemptAt: nextAttemptAt);
       }
     }
     await _persist();

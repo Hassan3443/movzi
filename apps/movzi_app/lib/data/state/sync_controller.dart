@@ -84,6 +84,22 @@ class SyncController extends StateNotifier<SyncState> {
     return outcome;
   }
 
+  /// The driver has seen what could not be sent. The count stays in the
+  /// outcome's history; only the banner notice is cleared.
+  void acknowledgeFailures() {
+    final SyncOutcome? last = state.lastOutcome;
+    if (last == null || last.failed == 0) {
+      return;
+    }
+    state = state.copyWith(
+      lastOutcome: SyncOutcome(
+        sent: last.sent,
+        remaining: last.remaining,
+        stoppedOffline: last.stoppedOffline,
+      ),
+    );
+  }
+
   void startLoop() {
     if (_timer != null) {
       return;

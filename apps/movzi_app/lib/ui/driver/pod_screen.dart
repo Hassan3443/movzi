@@ -185,6 +185,10 @@ class _PodScreenState extends ConsumerState<PodScreen> {
       return;
     }
 
+    // The evidence is complete now, so this is the capture moment. It travels
+    // with the proof whether it goes out immediately or waits in the queue, and
+    // the API judges a replayed proof against it.
+    final DateTime capturedAt = DateTime.now().toUtc();
     try {
       // Called on the repository, not through the job controller: the proof
       // needs its network failure surfaced so it can be queued rather than
@@ -195,6 +199,7 @@ class _PodScreenState extends ConsumerState<PodScreen> {
             signaturePng: png,
             lat: fix.lat,
             lng: fix.lng,
+            capturedAt: capturedAt,
           );
       if (!mounted) {
         return;
@@ -220,6 +225,7 @@ class _PodScreenState extends ConsumerState<PodScreen> {
                 signaturePngBase64: base64Encode(png),
                 lat: fix.lat,
                 lng: fix.lng,
+                capturedAt: capturedAt,
               ),
             );
         await ref.read(syncProvider.notifier).refreshCount();

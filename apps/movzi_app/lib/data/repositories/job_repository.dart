@@ -118,6 +118,7 @@ class JobRepository {
     required List<int> signaturePng,
     required double lat,
     required double lng,
+    required DateTime capturedAt,
     String? idempotencyKey,
   }) async {
     final List<http.MultipartFile> files = <http.MultipartFile>[];
@@ -132,6 +133,9 @@ class JobRepository {
       fields: <String, String>{
         'lat': lat.toStringAsFixed(6),
         'lng': lng.toStringAsFixed(6),
+        // The moment of capture, not the moment of upload: the API refuses a
+        // replayed proof that arrives more than two hours after capture.
+        'capturedAt': capturedAt.toUtc().toIso8601String(),
       },
       files: files,
       idempotencyKey: idempotencyKey ?? ApiClient.newIdempotencyKey(),
