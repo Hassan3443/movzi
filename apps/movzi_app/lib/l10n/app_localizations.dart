@@ -175,6 +175,7 @@ class AppLocalizations {
   String get priceSubtitle => _s("priceSubtitle");
   String get recommendedVehicle => _s("recommendedVehicle");
   String get whyThisVehicle => _s("whyThisVehicle");
+  String whyThisVehicleBody(String volume, String weight, String vehicle, String capacity, String payload) => _s("whyThisVehicleBody").replaceAll('{volume}', volume).replaceAll('{weight}', weight).replaceAll('{vehicle}', vehicle).replaceAll('{capacity}', capacity).replaceAll('{payload}', payload);
   String get changeVehicle => _s("changeVehicle");
   String vehicleCapacity(String payload, String volume) => _s("vehicleCapacity").replaceAll('{payload}', payload).replaceAll('{volume}', volume);
   String get stageRequested => _s("stageRequested");
@@ -544,6 +545,7 @@ class AppLocalizations {
       "priceSubtitle": "سعر واحد بدون فصال. ثابت لمدة 15 دقيقة.",
       "recommendedVehicle": "بنرشح لك",
       "whyThisVehicle": "ليه العربية دي",
+      "whyThisVehicleBody": "حمولتك حوالي {volume} م³ و{weight} كجم. عربية {vehicle} تستوعب حتى {capacity} م³ وسعة {payload} كجم، فالحمولة في حدودها.",
       "changeVehicle": "غيّر العربية",
       "vehicleCapacity": "{payload} كجم · {volume} م³",
       "stageRequested": "تم الطلب",
@@ -912,6 +914,7 @@ class AppLocalizations {
       "priceSubtitle": "One price, no haggling. It holds for 15 minutes.",
       "recommendedVehicle": "We recommend",
       "whyThisVehicle": "Why this one",
+      "whyThisVehicleBody": "Your load is about {volume} m³ and {weight} kg. A {vehicle} carries up to {capacity} m³ and {payload} kg, so it fits.",
       "changeVehicle": "Change the vehicle",
       "vehicleCapacity": "{payload} kg · {volume} m³",
       "stageRequested": "Requested",

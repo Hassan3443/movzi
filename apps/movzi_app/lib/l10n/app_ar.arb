@@ -128,6 +128,7 @@
   "priceSubtitle": "سعر واحد بدون فصال. ثابت لمدة 15 دقيقة.",
   "recommendedVehicle": "بنرشح لك",
   "whyThisVehicle": "ليه العربية دي",
+  "whyThisVehicleBody": "حمولتك حوالي {volume} م³ و{weight} كجم. عربية {vehicle} تستوعب حتى {capacity} م³ وسعة {payload} كجم، فالحمولة في حدودها.",
   "changeVehicle": "غيّر العربية",
   "vehicleCapacity": "{payload} كجم · {volume} م³",
   "stageRequested": "تم الطلب",

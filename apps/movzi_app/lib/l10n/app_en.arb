@@ -194,6 +194,26 @@
   "priceSubtitle": "One price, no haggling. It holds for 15 minutes.",
   "recommendedVehicle": "We recommend",
   "whyThisVehicle": "Why this one",
+  "whyThisVehicleBody": "Your load is about {volume} m³ and {weight} kg. A {vehicle} carries up to {capacity} m³ and {payload} kg, so it fits.",
+  "@whyThisVehicleBody": {
+    "placeholders": {
+      "volume": {
+        "type": "String"
+      },
+      "weight": {
+        "type": "String"
+      },
+      "vehicle": {
+        "type": "String"
+      },
+      "capacity": {
+        "type": "String"
+      },
+      "payload": {
+        "type": "String"
+      }
+    }
+  },
   "changeVehicle": "Change the vehicle",
   "vehicleCapacity": "{payload} kg · {volume} m³",
   "stageRequested": "Requested",

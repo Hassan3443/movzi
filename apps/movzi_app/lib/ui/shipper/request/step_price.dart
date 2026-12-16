@@ -198,8 +198,19 @@ class _StepPriceState extends ConsumerState<StepPrice> {
             icon: const Icon(Icons.refresh_rounded, size: 20),
             tooltip: l10n.refreshQuote,
           ),
+          // Built here from the numbers, not printed from the server's English reason:
+          // the quote carries the volume, the weight and the class, so the sentence can be
+          // in the reader's language and in the app's voice.
           child: Text(
-            quote.vehicle.reason,
+            chosen == null
+                ? quote.vehicle.reason
+                : l10n.whyThisVehicleBody(
+                    _volume(quote.volumeM3),
+                    MoneyFormat.number(quote.weightKg),
+                    chosen.name(arabic: l10n.isArabic),
+                    _volume(chosen.volumeM3),
+                    MoneyFormat.number(chosen.payloadKg),
+                  ),
             style: theme.textTheme.bodyMedium,
           ),
         ),
@@ -289,4 +300,9 @@ class _StepPriceState extends ConsumerState<StepPrice> {
       ],
     );
   }
+
+  /// A volume with one decimal only when it has one: 0.9 m³, 3 m³.
+  String _volume(double value) =>
+      MoneyFormat.number(value, decimals: value == value.roundToDouble() ? 0 : 1);
+
 }
