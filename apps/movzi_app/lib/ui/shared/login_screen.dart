@@ -214,6 +214,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           decoration: InputDecoration(
                             labelText: l10n.nameLabel,
                             hintText: l10n.nameHint,
+                            // A hint has to read as an example, not as a name already
+                            // typed in, so it is lighter than the theme's muted text.
+                            hintStyle: theme.textTheme.bodyMedium?.copyWith(
+                              color: AppColors.inkMuted.withAlpha(150),
+                            ),
                           ),
                         ),
                       ],
