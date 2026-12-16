@@ -380,13 +380,40 @@ describe('driver feed privacy', () => {
     expect(offer.pickup.zoneName).toBe('Nasr City');
     expect(offer.distanceKm).toBeGreaterThan(0);
 
+    // Who is receiving the load, and what the shipper wrote for the driver, wait for the
+    // assignment too: the receiver's name and phone are not part of an open offer.
+    expect(offer.receiver).toEqual({ name: null, phone: null });
+    expect(offer.notes).toBeNull();
+
     const detail = await h.app.inject({ method: 'GET', url: `/api/v1/jobs/${job.id}`, headers: auth(driver) });
     expect(detail.json().pickup.address).toBeNull();
+    expect(detail.json().receiver).toEqual({ name: null, phone: null });
 
     await h.app.inject({ method: 'POST', url: `/api/v1/jobs/${job.id}/accept`, headers: auth(driver) });
     const after = await h.app.inject({ method: 'GET', url: `/api/v1/jobs/${job.id}`, headers: auth(driver) });
     expect(after.json().pickup.address).toContain('Nasr City');
     expect(after.json().dropoff.address).toContain('Heliopolis');
+    expect(after.json().receiver.name).toBe('Mona Hassan');
+    expect(after.json().receiver.phone).toBe('+201000000010');
+  });
+
+  it('keeps the notes and the receiver on the job for the shipper who booked it', async () => {
+    const quote = await makeQuote(h.app, shipper);
+    const created = await h.app.inject({
+      method: 'POST',
+      url: '/api/v1/jobs',
+      headers: auth(shipper),
+      payload: {
+        quoteId: quote.quoteId,
+        paymentMethod: 'online',
+        receiverName: 'Nour Adel',
+        receiverPhone: '+201000000099',
+        notes: 'Gate code 4417, ring twice',
+      },
+    });
+    expect(created.statusCode).toBe(200);
+    expect(created.json().receiver).toEqual({ name: 'Nour Adel', phone: '+201000000099' });
+    expect(created.json().notes).toBe('Gate code 4417, ring twice');
   });
 });
 

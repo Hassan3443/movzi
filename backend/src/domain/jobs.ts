@@ -214,6 +214,9 @@ export function serializeJob(
   const isOwnerShipper = viewer.role === 'shipper' && job.shipper_id === viewer.id;
   const isAssignedDriver = viewer.role === 'driver' && job.driver_id === viewer.id;
   const isOps = viewer.role === 'ops' || viewer.role === 'admin';
+  // Everything that describes the goods' door: the two addresses, who is receiving them and
+  // what the shipper wrote for the driver. A driver browsing an unassigned offer in their
+  // class is not that driver yet, so none of it is theirs to see (SPEC §5).
   const canSeeAddress = isOwnerShipper || isAssignedDriver || isOps;
   const canSeeOtp = (isOwnerShipper || isOps) && opts.otp !== false;
 
@@ -291,8 +294,10 @@ export function serializeJob(
     driverId: job.driver_id,
     driver: driverSummary(db, job.driver_id),
     paymentMethod: job.payment_method,
-    receiver: { name: job.receiver_name, phone: job.receiver_phone },
-    notes: job.notes,
+    receiver: canSeeAddress
+      ? { name: job.receiver_name, phone: job.receiver_phone }
+      : { name: null, phone: null },
+    notes: canSeeAddress ? job.notes : null,
     pickup: { ...pickup, address: canSeeAddress ? job.pickup_address : null },
     dropoff: { ...dropoff, address: canSeeAddress ? job.dropoff_address : null },
     scheduledAt: job.scheduled_at,
