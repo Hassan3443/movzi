@@ -5,7 +5,6 @@ import '../../core/theme/app_colors.dart';
 import '../../data/models/driver_profile.dart';
 import '../../data/state/driver_controller.dart';
 import '../../l10n/app_localizations.dart';
-import '../shared/account_screen.dart';
 import '../shared/async_state_view.dart';
 import 'active_jobs_tab.dart';
 import 'job_feed_screen.dart';
@@ -57,7 +56,6 @@ class _DriverTabsState extends State<_DriverTabs> {
           JobFeedScreen(),
           ActiveJobsTab(),
           WalletScreen(),
-          AccountScreen(isDriver: true),
         ],
       ),
       bottomNavigationBar: NavigationBarTheme(
@@ -90,12 +88,6 @@ class _DriverTabsState extends State<_DriverTabs> {
               selectedIcon: const Icon(Icons.account_balance_wallet_rounded,
                   size: 28, color: AppColors.deepGreen),
               label: l10n.walletTitle,
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.person_outline_rounded, size: 28),
-              selectedIcon: const Icon(Icons.person_rounded,
-                  size: 28, color: AppColors.deepGreen),
-              label: l10n.accountTitle,
             ),
           ],
         ),

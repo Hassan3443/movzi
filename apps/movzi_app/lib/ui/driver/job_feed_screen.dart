@@ -10,6 +10,7 @@ import '../../data/state/driver_controller.dart';
 import '../../data/state/jobs_controller.dart';
 import '../../data/state/zones_controller.dart';
 import '../../l10n/app_localizations.dart';
+import '../shared/account_screen.dart';
 import '../shared/async_state_view.dart';
 import '../shared/job_card.dart';
 import '../shared/offline_banner.dart';
@@ -145,6 +146,14 @@ class _JobFeedScreenState extends ConsumerState<JobFeedScreen> {
             onPressed: () => ref.read(driverJobsProvider.notifier).refresh(status: 'requested'),
             icon: const Icon(Icons.refresh_rounded),
             tooltip: l10n.retry,
+          ),
+          // Three tabs, as the plan asks: the account lives in the header, not in the bar.
+          IconButton(
+            onPressed: () => Navigator.of(context).push<void>(
+              MaterialPageRoute<void>(builder: (_) => const AccountScreen(isDriver: true)),
+            ),
+            icon: const Icon(Icons.person_outline_rounded),
+            tooltip: l10n.accountTitle,
           ),
         ],
       ),
