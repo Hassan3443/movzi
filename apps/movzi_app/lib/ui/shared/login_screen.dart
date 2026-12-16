@@ -10,6 +10,7 @@ import '../../data/models/user.dart';
 import '../../data/state/providers.dart';
 import '../../data/state/session_controller.dart';
 import '../../l10n/app_localizations.dart';
+import 'bidi.dart';
 import 'async_state_view.dart';
 import 'primary_action_button.dart';
 
@@ -234,7 +235,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       Text(l10n.otpTitle, style: theme.textTheme.headlineSmall),
                       const SizedBox(height: AppSpacing.xs),
                       Text(
-                        l10n.otpSubtitle(_phone.text.trim()),
+                        // The number is isolated so the leading + stays in front
+                        // instead of being moved to the end by the Arabic paragraph.
+                        l10n.otpSubtitle(isolateLtr(_phone.text.trim())),
                         style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.inkMuted),
                       ),
                       const SizedBox(height: AppSpacing.lg),
