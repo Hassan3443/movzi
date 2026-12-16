@@ -1,6 +1,7 @@
 import { api, hydrateFiles } from './api.js';
 import { t, lang } from './i18n.js';
 import * as ui from './ui.js';
+import { icon } from './icons.js';
 
 let dispatchCache = null;
 
@@ -114,7 +115,7 @@ async function load(host) {
             <div class="item">
               <div class="between"><strong>${ui.esc(d.jobId.slice(-8))}</strong>${d.open ? `<span class="badge red">${ui.esc(t('stateOpen'))}</span>` : `<span class="badge grey">${ui.esc(t('stateClosed'))}</span>`}</div>
               <div class="small muted">${ui.esc(d.reason || '')}</div>
-              <div class="tiny muted">${ui.esc(d.shipper || '')} · ${ui.esc(d.driver || '')} · ${ui.money(d.amount)}${d.stars ? ` · ★${ui.num(d.stars)}` : ''}</div>
+              <div class="tiny muted">${ui.esc(d.shipper || '')} · ${ui.esc(d.driver || '')} · ${ui.money(d.amount)}${d.stars ? ` · ${icon('star', 'ico sm')}${ui.num(d.stars)}` : ''}</div>
               ${d.open ? `<button class="btn sm outline" style="margin-top:8px" data-resolve="${d.jobId}">${ui.esc(t('confirm'))}</button>` : ''}
             </div>`).join('') : ui.empty()}
         </div>

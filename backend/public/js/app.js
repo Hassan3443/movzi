@@ -1,6 +1,6 @@
 import { store, me, signIn, signOut, demoAccounts, api } from './api.js';
 import { t, lang, statusText, vehicleLabel } from './i18n.js';
-import { vehicleSvg } from './icons.js';
+import { vehicleSvg, icon } from './icons.js';
 import * as ui from './ui.js';
 import { renderShipper, renderJobDetail } from './shipper.js';
 import { renderDriver } from './driver.js';
@@ -63,7 +63,7 @@ function landing() {
           <h1 style="margin-top:16px">${ui.esc(t('heroTitle'))}</h1>
           <p class="sub">${ui.esc(t('heroSub'))}</p>
           <div class="row wrap" style="margin-top:22px">
-            <a class="btn lime big" href="#/simulator">▶ ${ui.esc(t('openSimulator'))}</a>
+            <a class="btn lime big" href="#/simulator">${icon('play')} ${ui.esc(t('openSimulator'))}</a>
             <span class="badge lime">${ui.esc(t('returnLegNote'))}</span>
           </div>
         </div>

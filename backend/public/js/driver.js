@@ -1,6 +1,7 @@
 import { api } from './api.js';
 import { t, lang, tc } from './i18n.js';
 import * as ui from './ui.js';
+import { icon } from './icons.js';
 
 const ACTIVE = 'assigned,en_route_pickup,at_pickup,loaded,in_transit,at_dropoff';
 const NEXT = {
@@ -128,11 +129,11 @@ function podPanel(job) {
       <div class="two" style="margin-top:12px">
         <div class="field"><label>${ui.esc(t('otp'))}</label>
           <div class="row"><input class="input" id="otp-${job.id}" inputmode="numeric" maxlength="4" placeholder="••••" />
-          <button class="btn" data-otp="${job.id}">✓</button></div>
+          <button class="btn" data-otp="${job.id}">${icon('check')}</button></div>
         </div>
         <div class="field"><label>${ui.esc(t('photosProof'))}</label><div>${ui.fileInput(`photos-${job.id}`, t('choosePhotos'))}</div></div>
       </div>
-      <div class="tiny muted" style="margin-top:8px">${ui.esc(t('conditionAtPickup'))}${job.condition ? ' ✓' : ''}</div>
+      <div class="tiny muted" style="margin-top:8px">${ui.esc(t('conditionAtPickup'))}${job.condition ? icon('check', 'ico sm') : ''}</div>
       ${demoMode ? `<div class="tiny" style="margin-top:6px"><span class="badge amber">${ui.esc(t('simulatedLocation'))}</span></div>` : ''}
       <div class="tiny muted" data-loc="pod-${job.id}"></div>
       <div class="field" style="margin-top:10px"><label>${ui.esc(t('signature'))}</label>
@@ -195,7 +196,7 @@ function openRemittance(host, owed) {
     <div class="stack" style="margin-top:14px">
       ${REMIT_METHODS.map(
         (m) => `<button type="button" class="remit-opt ${m.id === chosen.id ? 'on' : ''}" data-method="${m.id}">
-          <div class="between"><strong>${ui.esc(t(m.label))}</strong>${m.id === chosen.id ? '<span class="badge lime">✓</span>' : ''}</div>
+          <div class="between"><strong>${ui.esc(t(m.label))}</strong>${m.id === chosen.id ? `<span class="badge lime">${icon('check', 'ico sm')}</span>` : ''}</div>
           <div class="tiny muted" style="margin-top:4px;text-align:start">${ui.esc(t(m.hint))}</div>
         </button>`,
       ).join('')}
@@ -268,7 +269,7 @@ async function load(host) {
           <span>${ui.esc(ui.vehicleNameForCode(p.vehicleCode))}</span><span>· ${ui.esc(p.plate || '')}</span>
           <span>· ${ui.esc(ui.kycText(p.kycStatus))}</span>
           ${p.fleetName ? `<span>· ${ui.esc(p.fleetName)}</span>` : ''}
-          ${p.rating ? `<span>· ★ ${ui.num(p.rating)}</span>` : ''}
+          ${p.rating ? `<span>· ${icon('star', 'ico sm')} ${ui.num(p.rating)}</span>` : ''}
         </div>
       </div>
       <button class="btn ${p.available ? 'outline' : 'lime'}" data-avail="${p.available ? 'false' : 'true'}">

@@ -35,9 +35,14 @@ export function bindFileInputs(root) {
   });
 }
 
+/**
+ * Latin digits on both surfaces, aligned in columns. The Flutter app prints Latin digits
+ * on purpose (money_format.dart: price boards, banks and invoices in Egypt all do), so the
+ * web stopped using Intl ar-EG's Arabic-Indic digits to match it. tabular-nums is on body.
+ */
 export function money(n) {
   const value = Number(n || 0);
-  const formatted = new Intl.NumberFormat(lang() === 'ar' ? 'ar-EG' : 'en-EG', { maximumFractionDigits: 0 }).format(value);
+  const formatted = new Intl.NumberFormat('en-EG', { maximumFractionDigits: 0 }).format(value);
   return lang() === 'ar' ? `${formatted} ج.م` : `EGP ${formatted}`;
 }
 
@@ -48,18 +53,18 @@ export function pct(n) {
 }
 
 export function num(n) {
-  return new Intl.NumberFormat(lang() === 'ar' ? 'ar-EG' : 'en-EG').format(Number(n || 0));
+  return new Intl.NumberFormat('en-EG').format(Number(n || 0));
 }
 
 export function dt(iso) {
   if (!iso) return '—';
-  return new Intl.DateTimeFormat(lang() === 'ar' ? 'ar-EG' : 'en-GB', {
+  return new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Africa/Cairo', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
   }).format(new Date(iso));
 }
 
 export function day(iso) {
-  return new Intl.DateTimeFormat(lang() === 'ar' ? 'ar-EG' : 'en-GB', {
+  return new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Africa/Cairo', weekday: 'short', day: 'numeric', month: 'short',
   }).format(new Date(iso));
 }

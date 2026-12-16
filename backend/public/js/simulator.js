@@ -375,7 +375,7 @@ function demoPhoto(label) {
   ctx.fillRect(0, 0, 480, 360);
   ctx.fillStyle = '#0B3D2E';
   ctx.fillRect(70, 130, 200, 130);
-  ctx.fillStyle = '#C8F04B';
+  ctx.fillStyle = '#A1FC32';
   ctx.fillRect(70, 180, 200, 24);
   ctx.fillStyle = '#0B3D2E';
   ctx.beginPath();

@@ -11,6 +11,7 @@ const TAG_LABELS = {
   helped: 'tagHelped',
 };
 import * as ui from './ui.js';
+import { icon, starIcon } from './icons.js';
 import { voiceBar, mountVoice } from './voice.js';
 
 const CATS = ['furniture', 'appliance', 'cartons', 'stock', 'electronics', 'mattress', 'building_materials', 'other'];
@@ -104,7 +105,7 @@ function quoteCard(q) {
           <div class="tag">${ui.esc(t('recommended'))}</div>
           <h2 style="margin-top:4px">${ui.esc(ui.vehicleName(q.vehicle))} <span class="muted small">${ui.esc(q.vehicle.code)}</span></h2>
         </div>
-        <div class="right"><div class="tag">${ui.esc(t('total'))}</div><div style="font-size:30px;font-weight:800;color:#C8F04B">${ui.money(q.total)}</div></div>
+        <div class="right"><div class="tag">${ui.esc(t('total'))}</div><div style="font-size:30px;font-weight:800;color:#A1FC32">${ui.money(q.total)}</div></div>
       </div>
       <p class="small" dir="auto" style="margin-top:10px;color:#CFE0D6;text-align:start">${ui.esc(
         lang() === 'ar' ? q.estimate.reasonAr || q.vehicle.reason : q.vehicle.reason,
@@ -128,7 +129,7 @@ function quoteCard(q) {
       ${alts ? `<div style="margin-top:14px"><div class="tag">${ui.esc(t('alternatives'))}</div><div class="stack" style="margin-top:8px">${alts}</div></div>` : ''}
       ${
         q.returnLeg?.available
-          ? `<div class="card tight" style="margin-top:14px;background:rgba(200,240,75,.25);border-color:transparent">
+          ? `<div class="card tight" style="margin-top:14px;background:rgba(161,252,50,.25);border-color:transparent">
                <div class="between"><strong>${ui.esc(t('returnLeg'))}</strong><strong>${ui.money(q.returnLeg.priceFrom)}</strong></div>
                <div class="small muted" style="margin-top:4px">${ui.esc(q.returnLeg.note || t('returnLegNote'))}</div>
              </div>`
@@ -380,7 +381,7 @@ function timeline(job) {
         // Only the steps behind the current one are done; the current one is a ring.
         const done = currentIdx > i;
         return `<div class="step ${done ? 'done' : ''} ${currentIdx === i ? 'now' : ''}">
-          <div class="marker">${done ? '✓' : currentIdx === i ? '●' : i + 1}</div>
+          <div class="marker">${done ? icon('check', 'ico sm') : currentIdx === i ? '<i class="dotline"></i>' : i + 1}</div>
           <div><div class="label">${ui.esc(ui.statusText ? ui.statusText(s) : s)}</div>
           <div class="when">${at[s] ? ui.esc(ui.dt(at[s])) : ''}</div></div>
         </div>`;
@@ -400,7 +401,7 @@ export async function renderJobDetail(host, id) {
   const driver = job.driver
     ? `<div class="card tight" style="margin-top:12px"><div class="between"><div><div class="tag">${ui.esc(t('driver'))}</div>
         <strong>${ui.esc(job.driver.name)}</strong><div class="small muted">${ui.esc(job.driver.plate || '')} · ${ui.esc(job.driver.vehicleCode || '')}</div></div>
-        <div class="right"><div class="badge lime">★ ${job.driver.rating ?? '—'}</div></div></div></div>`
+        <div class="right"><div class="badge lime">${icon('star', 'ico sm')} ${job.driver.rating ?? '—'}</div></div></div></div>`
     : '';
 
   // Once the move is over the code is spent: showing it invites a second handover.
@@ -415,10 +416,10 @@ export async function renderJobDetail(host, id) {
   const ratingBlock =
     job.status === 'completed'
       ? job.rating
-        ? `<div class="card tight" style="margin-top:12px"><div class="between"><strong>${ui.esc(t('stars'))}</strong><span>${'★'.repeat(job.rating.stars)}${'☆'.repeat(5 - job.rating.stars)}</span></div>
+        ? `<div class="card tight" style="margin-top:12px"><div class="between"><strong>${ui.esc(t('stars'))}</strong><span class="stars">${[1, 2, 3, 4, 5].map((n) => starIcon(n <= job.rating.stars)).join('')}</span></div>
              ${job.rating.comment ? `<p class="small muted" style="margin-top:6px">${ui.esc(job.rating.comment)}</p>` : ''}</div>`
         : `<div class="card" style="margin-top:12px"><h3>${ui.esc(t('rate'))}</h3>
-             <div class="stars" id="stars" style="margin-top:10px">${[1, 2, 3, 4, 5].map((n) => `<button class="star" data-star="${n}">★</button>`).join('')}</div>
+             <div class="stars" id="stars" style="margin-top:10px">${[1, 2, 3, 4, 5].map((n) => `<button class="star" data-star="${n}">${starIcon(n <= 5)}</button>`).join('')}</div>
              <div class="tag" style="margin-top:12px">${ui.esc(t('ratingTagsTitle'))}</div>
              <div class="row wrap" id="rating-tags" style="margin-top:8px">
                ${RATING_TAGS.map((tag) => `<button type="button" class="btn sm outline" data-tag="${tag}" aria-pressed="false">${ui.esc(t(TAG_LABELS[tag]))}</button>`).join('')}
