@@ -85,7 +85,7 @@ function quoteCard(q) {
     .map((a) => `<div class="between small"><span>${ui.esc(lang() === 'ar' ? a.name : a.nameEn)} · ${a.vehicleCode}</span><span>${ui.money(a.total)}</span></div>`)
     .join('');
   const overflow = q.estimate.overflow
-    ? `<div class="badge red" style="margin-top:10px">${ui.esc(q.estimate.notes?.[0] || 'Load exceeds the largest class')}</div>`
+    ? `<div class="badge red" style="margin-top:10px">${ui.esc(q.estimate.notes?.[0] || t('overflowNote'))}</div>`
     : '';
   return `
     <div class="card dark" style="margin-top:18px">
@@ -405,7 +405,7 @@ export async function renderJobDetail(host, id) {
              ${job.rating.comment ? `<p class="small muted" style="margin-top:6px">${ui.esc(job.rating.comment)}</p>` : ''}</div>`
         : `<div class="card" style="margin-top:12px"><h3>${ui.esc(t('rate'))}</h3>
              <div class="stars" id="stars" style="margin-top:10px">${[1, 2, 3, 4, 5].map((n) => `<button class="star" data-star="${n}">★</button>`).join('')}</div>
-             <div class="field" style="margin-top:10px"><label>${ui.esc(t('notes') || 'Comment')}</label><input class="input" id="rating-comment" /></div>
+             <div class="field" style="margin-top:10px"><label>${ui.esc(t('notes'))}</label><input class="input" id="rating-comment" /></div>
              <button class="btn lime" style="margin-top:10px" data-action="rate">${ui.esc(t('rate'))}</button>
            </div>`
       : '';
@@ -523,7 +523,7 @@ export async function renderJobDetail(host, id) {
 
   host.querySelector('[data-action="cancel"]')?.addEventListener('click', () => {
     const m = ui.modal(`<h2>${ui.esc(t('cancel'))}</h2>
-      <div class="field" style="margin-top:12px"><label>${ui.esc(t('cancelReason'))}</label><input class="input" id="cancel-reason" value="Plans changed" /></div>
+      <div class="field" style="margin-top:12px"><label>${ui.esc(t('cancelReason'))}</label><input class="input" id="cancel-reason" value="${ui.esc(t('cancelReasonDefault'))}" /></div>
       <div class="row" style="margin-top:14px"><button class="btn danger grow" data-action="do-cancel">${ui.esc(t('confirm'))}</button>
       <button class="btn outline" data-action="close">${ui.esc(t('cancel'))}</button></div>`);
     m.querySelector('[data-action="close"]').addEventListener('click', ui.closeModal);

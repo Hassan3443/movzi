@@ -111,7 +111,7 @@ function landing() {
           <div class="role">${ui.esc(lang() === 'ar' ? a.labelAr : a.label)}</div>
           <div class="name">${ui.esc(a.name)}</div>
           <div class="small muted" style="margin-top:4px">${ui.esc(lang() === 'ar' ? a.noteAr : a.note)}</div>
-          <div class="go">${ui.esc(t('signInAs'))} ${ui.esc(a.label)} ←</div>
+          <div class="go">${ui.esc(t('signInAs'))} ${ui.esc(lang() === 'ar' ? a.labelAr : a.label)} ←</div>
         </button>`,
         )
         .join('');
@@ -133,12 +133,8 @@ function landing() {
       const host = document.getElementById('accounts');
       if (!host) return;
       host.innerHTML = `<div class="card" style="grid-column:1/-1">
-        <h3>${ui.esc(lang() === 'ar' ? 'الحسابات التجريبية مش مفعّلة' : 'Demo accounts are off')}</h3>
-        <p class="muted small" style="margin-top:6px">${ui.esc(
-          lang() === 'ar'
-            ? 'السيرفر شغال من غير .env. اعمل cp .env.example .env في فولدر backend وأعد تشغيله، وهتلاقي حسابات العميل والسواق والتشغيل هنا.'
-            : 'This server is running without .env. Copy .env.example to .env in backend/ and restart, and the shipper, driver and ops accounts appear here.',
-        )}</p>
+        <h3>${ui.esc(t('demoOff'))}</h3>
+        <p class="muted small" style="margin-top:6px">${ui.esc(t('demoOffBody'))}</p>
       </div>`;
     });
 }

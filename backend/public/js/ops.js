@@ -23,17 +23,17 @@ async function load(host) {
   host.innerHTML = `
     <div class="page-head between wrap">
       <div><h1>${ui.esc(t('dashboard'))}</h1><p class="muted small">${ui.esc(t('heroBadge'))} · ${ui.num(stats.jobsTotal)} ${ui.esc(t('jobs'))}</p></div>
-      <span class="badge lime">LIVE</span>
+      <span class="badge lime">${ui.esc(t('liveBadge'))}</span>
     </div>
     <div class="kpis">
       ${kpi(t('jobsToday'), ui.num(stats.jobsToday), ui.esc(t('jobs')))}
-      ${kpi(t('gmv'), ui.money(stats.gmv), '30d')}
+      ${kpi(t('gmv'), ui.money(stats.gmv), t('last30d'))}
       ${kpi(t('takeRate'), `${ui.num(stats.takeRatePct)}%`, ui.money(stats.commission))}
       ${kpi(t('fillRate'), `${ui.num(stats.fillRatePct)}%`, `${ui.num(stats.completedJobs)} ${ui.esc(t('completed'))}`)}
-      ${kpi(t('onTime'), `${ui.num(stats.onTimePct)}%`, 'delivery window')}
+      ${kpi(t('onTime'), `${ui.num(stats.onTimePct)}%`, t('deliveryWindow'))}
       ${kpi(t('activeDrivers'), ui.num(stats.activeDrivers), `${ui.num(stats.totalDrivers)} ${ui.esc(t('driver'))}`)}
-      ${kpi(t('kycQueue'), ui.num(stats.pendingKyc), 'waiting review')}
-      ${kpi(t('disputes'), ui.num(open.length), 'open')}
+      ${kpi(t('kycQueue'), ui.num(stats.pendingKyc), t('waitingReview'))}
+      ${kpi(t('disputes'), ui.num(open.length), t('stateOpen'))}
     </div>
 
     <div class="split" style="margin-top:22px">
@@ -59,7 +59,7 @@ async function load(host) {
         <div class="section-head" style="margin-top:26px"><h2>${ui.esc(t('ledger'))}</h2><span class="small muted">${ui.money(ledger.totals.commission)} ${ui.esc(t('commission'))}</span></div>
         <div class="card tight table-wrap" style="padding:0">
           <table class="tbl">
-            <thead><tr><th>${ui.esc(t('driver'))}</th><th>Type</th><th>${ui.esc(t('total'))}</th><th>Channel</th><th>${ui.esc(t('status'))}</th></tr></thead>
+            <thead><tr><th>${ui.esc(t('driver'))}</th><th>${ui.esc(t('colType'))}</th><th>${ui.esc(t('total'))}</th><th>${ui.esc(t('colChannel'))}</th><th>${ui.esc(t('status'))}</th></tr></thead>
             <tbody>
               ${ledger.entries.map((e) => `
                 <tr>
@@ -94,7 +94,7 @@ async function load(host) {
         <div class="list">
           ${disputes.disputes.length ? disputes.disputes.map((d) => `
             <div class="item">
-              <div class="between"><strong>${ui.esc(d.jobId.slice(-8))}</strong>${d.open ? '<span class="badge red">open</span>' : '<span class="badge grey">closed</span>'}</div>
+              <div class="between"><strong>${ui.esc(d.jobId.slice(-8))}</strong>${d.open ? `<span class="badge red">${ui.esc(t('stateOpen'))}</span>` : `<span class="badge grey">${ui.esc(t('stateClosed'))}</span>`}</div>
               <div class="small muted">${ui.esc(d.reason || '')}</div>
               <div class="tiny muted">${ui.esc(d.shipper || '')} · ${ui.esc(d.driver || '')} · ${ui.money(d.amount)}${d.stars ? ` · ★${ui.num(d.stars)}` : ''}</div>
               ${d.open ? `<button class="btn sm outline" style="margin-top:8px" data-resolve="${d.jobId}">${ui.esc(t('confirm'))}</button>` : ''}
@@ -119,10 +119,10 @@ async function load(host) {
   host.querySelectorAll('[data-resolve]').forEach((b) =>
     b.addEventListener('click', () => {
       const m = ui.modal(`<h2>${ui.esc(t('disputes'))}</h2>
-        <div class="field" style="margin-top:12px"><label>Outcome</label>
-          <select class="input" id="outcome"><option value="upheld_shipper">upheld_shipper</option><option value="upheld_driver">upheld_driver</option><option value="split">split</option><option value="no_action">no_action</option></select>
+        <div class="field" style="margin-top:12px"><label>${ui.esc(t('colOutcome'))}</label>
+          <select class="input" id="outcome"><option value="upheld_shipper">${ui.esc(t('outcomeShipper'))}</option><option value="upheld_driver">${ui.esc(t('outcomeDriver'))}</option><option value="split">${ui.esc(t('outcomeSplit'))}</option><option value="no_action">${ui.esc(t('outcomeNoAction'))}</option></select>
         </div>
-        <div class="field" style="margin-top:10px"><label>Note</label><input class="input" id="note" value="Reviewed by ops" /></div>
+        <div class="field" style="margin-top:10px"><label>${ui.esc(t('colNote'))}</label><input class="input" id="note" value="${ui.esc(t('opsNote'))}" /></div>
         <div class="row" style="margin-top:14px"><button class="btn lime grow" data-do>${ui.esc(t('confirm'))}</button><button class="btn outline" data-close>${ui.esc(t('cancel'))}</button></div>`);
       m.querySelector('[data-close]').addEventListener('click', ui.closeModal);
       m.querySelector('[data-do]').addEventListener('click', async () => {
@@ -143,7 +143,7 @@ async function load(host) {
       const m = ui.modal(`<h2>${ui.esc(t('dispatch'))}</h2>
         <p class="small muted" style="margin-top:6px">${ui.esc(klass)}</p>
         <div class="list" style="margin-top:12px">
-          ${drivers.length ? drivers.map((d) => `<button class="item clickable" data-pick="${d.id}" style="width:100%;text-align:start"><div class="between"><strong>${ui.esc(d.name)}</strong><span class="badge ${d.available ? 'lime' : 'grey'}">${d.available ? 'available' : 'offline'}</span></div></button>`).join('') : ui.empty('No approved driver for this class')}
+          ${drivers.length ? drivers.map((d) => `<button class="item clickable" data-pick="${d.id}" style="width:100%;text-align:start"><div class="between"><strong>${ui.esc(d.name)}</strong><span class="badge ${d.available ? 'lime' : 'grey'}">${d.available ? ui.esc(t('stateAvailable')) : ui.esc(t('stateOffline'))}</span></div></button>`).join('') : ui.empty(t('noDriverForClass'))}
         </div>
         <button class="btn outline block" style="margin-top:12px" data-close>${ui.esc(t('cancel'))}</button>`);
       m.querySelector('[data-close]').addEventListener('click', ui.closeModal);
