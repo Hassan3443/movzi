@@ -114,10 +114,13 @@ export function writeJobLedger(db: DB, job: JobMoney): LedgerRow[] {
 /** Fast payout: wallet earnings settle `payoutSettleMinutes` after completion. */
 export function settleDuePayouts(db: DB, driverId: string, settleMinutes = config.payoutSettleMinutes): number {
   const cutoff = new Date(Date.now() - settleMinutes * 60_000).toISOString();
+  // An approved adjustment is the driver's money too, so it settles on the same clock as
+  // the payout it was raised against.
   const due = db
     .prepare(
       `SELECT id, job_id, amount FROM ledger_entries
-       WHERE driver_id = ? AND kind = 'payout' AND status = 'pending' AND channel = 'wallet' AND created_at <= ?`,
+       WHERE driver_id = ? AND kind IN ('payout','adjustment') AND status = 'pending'
+         AND channel = 'wallet' AND created_at <= ?`,
     )
     .all(driverId, cutoff) as { id: string; job_id: string | null; amount: number }[];
   if (!due.length) return 0;
@@ -135,7 +138,7 @@ export function settleDuePayouts(db: DB, driverId: string, settleMinutes = confi
         amount: 0,
         channel: 'wallet',
         status: 'settled',
-        note: `Payout ${r.id} landed in the wallet`,
+        note: `Entry ${r.id} landed in the wallet`,
         created_at: at,
         settled_at: at,
       });
@@ -432,7 +435,7 @@ export function walletFor(db: DB, driverId: string): Wallet {
   let lifetimeEarnings = 0;
 
   for (const r of rows) {
-    if (r.kind === 'payout') {
+    if (r.kind === 'payout' || r.kind === 'adjustment') {
       lifetimeEarnings += r.amount;
       if (r.channel === 'wallet') {
         if (r.status === 'settled') balance += r.amount;
@@ -516,9 +519,11 @@ export function ledgerTotals(db: DB) {
  * Every job's charge is fully allocated across its ledger rows:
  *   commission + cash_commission_owed + payout + adjustment + cancellation_fee == price_total
  * and the platform's share is exactly the customer charge minus what the driver takes:
- *   commission + cash_commission_owed == price_total - driver_payout
- * An approved adjustment is its own line, added to both the charge and the driver's
- * share, so it keeps the identity true (it is passed through in full).
+ *   commission + cash_commission_owed == price_total - driver_payout - adjustment
+ *
+ * An approved adjustment grows the charge and is its own pass-through line; jobs.driver_payout
+ * stays the base payout the job was priced at, so the adjustment is settled once, from its
+ * own row, instead of also being folded into the payout.
  */
 export function checkJobLedgerInvariant(
   db: DB,
@@ -537,7 +542,7 @@ export function checkJobLedgerInvariant(
        FROM ledger_entries WHERE job_id = ?`,
     )
     .get(jobId) as { platform: number; adjustment: number; allocated: number };
-  const expected = job.price_total - job.driver_payout;
+  const expected = job.price_total - job.driver_payout - sums.adjustment;
   return {
     ok: sums.platform === expected && sums.allocated === job.price_total,
     expected,

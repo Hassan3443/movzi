@@ -467,27 +467,37 @@ export function registerJobRoutes(
       return serializeJob(db, loadJob(db, job.id)!, req.user!, { events: true, otp: isOps });
     }
 
+    // The charge grows; the driver's base payout does not. The adjustment is its own ledger
+    // row and the driver is paid it once, from that row. Folding it into driver_payout as
+    // well (which is what this used to do) counted the same money twice at completion and
+    // never reached the wallet at all if the job had already completed.
+    const walletAdjustment = job.payment_method === 'online';
+    const jobCompleted = ['completed', 'disputed'].includes(job.status);
+    // A wallet adjustment waits with the job's payout for the same window; one approved
+    // after completion is settled on the spot, because that payout has already landed.
+    const settledNow = !walletAdjustment || jobCompleted;
     const approve = db.transaction(() => {
       db.prepare(
         "UPDATE job_adjustments SET status = 'approved', decided_by = ?, decided_at = ? WHERE id = ?",
       ).run(req.user!.id, at, adjustment.id);
-      db.prepare('UPDATE jobs SET price_total = price_total + ?, driver_payout = driver_payout + ?, updated_at = ? WHERE id = ?').run(
-        adjustment.amount,
+      db.prepare('UPDATE jobs SET price_total = price_total + ?, updated_at = ? WHERE id = ?').run(
         adjustment.amount,
         at,
         job.id,
       );
       db.prepare(
         `INSERT INTO ledger_entries (id, job_id, driver_id, kind, amount, channel, status, note, created_at, settled_at)
-         VALUES (?, ?, ?, 'adjustment', ?, ?, 'pending', ?, ?, NULL)`,
+         VALUES (?, ?, ?, 'adjustment', ?, ?, ?, ?, ?, ?)`,
       ).run(
         newId('led'),
         job.id,
         job.driver_id,
         adjustment.amount,
-        job.payment_method === 'online' ? 'wallet' : 'cash',
+        walletAdjustment ? 'wallet' : 'cash',
+        settledNow ? 'settled' : 'pending',
         `Approved ${adjustment.kind} adjustment: ${adjustment.note}`,
         at,
+        settledNow ? at : null,
       );
       recordEvent(db, {
         jobId: job.id,

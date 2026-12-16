@@ -476,7 +476,10 @@ describe('post-trip adjustments', () => {
     });
     expect(approved.statusCode).toBe(200);
     expect(approved.json().pricing.total).toBe(originalTotal + 50);
-    expect(approved.json().pricing.driverPayout).toBe(originalPayout + 50);
+    // The base payout is what the job was priced at: the adjustment is its own ledger line,
+    // so it is not folded into the payout as well.
+    expect(approved.json().pricing.driverPayout).toBe(originalPayout);
+    expect(approved.json().pricing.adjustments).toBe(50);
     expect(approved.json().adjustments[1].status).toBe('approved');
 
     const row = h.db

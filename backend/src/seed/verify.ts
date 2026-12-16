@@ -37,10 +37,19 @@ export function verifySeed(db: DB): SeedSummary {
     (db.prepare(sql).get(...params) as { n: number }).n;
 
   // 1. Money splits correctly on every job.
+  // An approved adjustment grows the charge and is a ledger line of its own, so the job's
+  // own split is commission + base payout + approved adjustments.
   const badSplit = db
-    .prepare('SELECT id, price_total, commission, driver_payout FROM jobs WHERE price_total <> commission + driver_payout')
+    .prepare(
+      `SELECT j.id, j.price_total, j.commission, j.driver_payout FROM jobs j
+       WHERE j.price_total <> j.commission + j.driver_payout +
+         COALESCE((SELECT SUM(a.amount) FROM job_adjustments a
+                   WHERE a.job_id = j.id AND a.status = 'approved'), 0)`,
+    )
     .all() as { id: string; price_total: number; commission: number; driver_payout: number }[];
-  if (badSplit.length) fail(`${badSplit.length} job(s) where total != commission + payout, e.g. ${badSplit[0].id}`);
+  if (badSplit.length) {
+    fail(`${badSplit.length} job(s) where total != commission + payout + adjustments, e.g. ${badSplit[0].id}`);
+  }
 
   // 2. Per job, the ledger sums to the customer charge minus the driver payout.
   const ledgerJobs = db.prepare('SELECT DISTINCT job_id FROM ledger_entries WHERE job_id IS NOT NULL').all() as {
@@ -122,7 +131,7 @@ export function verifySeed(db: DB): SeedSummary {
     const expectedBalance = (
       db
         .prepare(
-          `SELECT COALESCE(SUM(CASE WHEN kind='payout' AND channel='wallet' AND status='settled' THEN amount ELSE 0 END),0)
+          `SELECT COALESCE(SUM(CASE WHEN kind IN ('payout','adjustment') AND channel='wallet' AND status='settled' THEN amount ELSE 0 END),0)
                 + COALESCE(SUM(CASE WHEN kind IN ('reversal','cancellation_fee') AND status='settled' THEN amount ELSE 0 END),0)
                 - COALESCE(SUM(CASE WHEN kind='deduction' AND status='settled' THEN amount ELSE 0 END),0) AS b
            FROM ledger_entries WHERE driver_id = ?`,

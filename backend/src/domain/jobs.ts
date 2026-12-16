@@ -235,6 +235,22 @@ export function serializeJob(
         captured_at: string;
       }
     | undefined;
+  const adjustments = db
+    .prepare('SELECT * FROM job_adjustments WHERE job_id = ? ORDER BY created_at ASC')
+    .all(job.id) as {
+    id: string;
+    kind: string;
+    amount: number;
+    note: string;
+    status: string;
+    created_at: string;
+    decided_at: string | null;
+  }[];
+  // What the driver is paid on top of the job's own payout: approved adjustments only,
+  // each of them settled from its own ledger row.
+  const approvedAdjustments = adjustments
+    .filter((a) => a.status === 'approved')
+    .reduce((sum, a) => sum + a.amount, 0);
   const proof = db.prepare('SELECT * FROM proofs WHERE job_id = ?').get(job.id) as
     | {
         id: string;
@@ -311,6 +327,9 @@ export function serializeJob(
       total: job.price_total,
       commission: job.commission,
       driverPayout: job.driver_payout,
+      // Approved post-trip charges: the charge grew by this and so did the driver's money,
+      // but not through driverPayout.
+      adjustments: approvedAdjustments,
     },
     returnLeg: JSON.parse(job.return_leg),
     parentJobId: job.parent_job_id,
@@ -354,19 +373,7 @@ export function serializeJob(
           resolvedAt: job.resolved_at,
         }
       : null,
-    adjustments: (
-      db
-        .prepare('SELECT * FROM job_adjustments WHERE job_id = ? ORDER BY created_at ASC')
-        .all(job.id) as {
-        id: string;
-        kind: string;
-        amount: number;
-        note: string;
-        status: string;
-        created_at: string;
-        decided_at: string | null;
-      }[]
-    ).map((a) => ({
+    adjustments: adjustments.map((a) => ({
       id: a.id,
       kind: a.kind,
       amount: a.amount,
