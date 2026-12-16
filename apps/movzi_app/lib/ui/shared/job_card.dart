@@ -6,6 +6,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../data/models/job.dart';
 import '../../l10n/app_localizations.dart';
+import 'bidi.dart';
 import 'job_status_labels.dart';
 import 'money_text.dart';
 import 'section_card.dart';
@@ -51,7 +52,8 @@ class JobCard extends StatelessWidget {
               const SizedBox(width: AppSpacing.xs),
               Expanded(
                 child: Text(
-                  l10n.jobNumber(job.shortRef),
+                  // Isolated so the "#" stays in front in an Arabic paragraph.
+                  l10n.jobNumber(isolateLtr(job.shortRef)),
                   style: text.bodySmall,
                   overflow: TextOverflow.ellipsis,
                 ),

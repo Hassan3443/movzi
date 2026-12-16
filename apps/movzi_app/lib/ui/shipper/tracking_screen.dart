@@ -18,6 +18,7 @@ import '../../l10n/app_localizations.dart';
 import '../shared/async_state_view.dart';
 import '../shared/job_status_labels.dart';
 import '../shared/primary_action_button.dart';
+import '../shared/bidi.dart';
 import '../shared/section_card.dart';
 import '../shared/stage_tracker.dart';
 import '../shared/tracking_map.dart';
@@ -321,7 +322,7 @@ class _StatusHeader extends StatelessWidget {
             ),
           ),
           Text(
-            '#${job.shortRef}',
+            isolateLtr('#${job.shortRef}'),
             style: theme.textTheme.labelMedium?.copyWith(color: AppColors.inkMuted),
           ),
         ],
