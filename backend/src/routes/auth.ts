@@ -100,12 +100,41 @@ export function registerAuthRoutes(app: FastifyInstance, db: DB, auth: ReturnTyp
     return { token, user: publicUser(user) };
   });
 
-  // Demo account switcher. Only in dev: it names the seeded phones so a reviewer
-  // never has to type an OTP. In production this route returns 404.
+  // Demo account switcher. Only when MOVZI_DEMO=1: it names the seeded phones so
+  // a visitor never has to type an OTP. Otherwise this route returns 404.
   app.get('/demo/accounts', async () => {
-    if (!config.dev) throw new ApiError(404, 'not_found', 'Not found');
+    if (!config.demo) throw new ApiError(404, 'not_found', 'Not found');
     const { SEED_ACCOUNTS } = await import('../seed/data.js');
     return SEED_ACCOUNTS;
+  });
+
+  /**
+   * The public demo's sign-in. A seeded phone gets a short-lived token without an
+   * OTP, so the deployed demo needs no SMS gateway and the API never has to echo
+   * a code back to the browser. Only the phones the seed creates, and never the
+   * ops or admin account.
+   */
+  app.post('/demo/session', async (req) => {
+    if (!config.demo) throw new ApiError(404, 'not_found', 'Not found');
+    const body = parse(RequestBody, req.body);
+    const phone = normalizePhone(body.phone);
+    if (!phone) throw new ApiError(400, 'invalid_phone', 'That is not an Egyptian mobile number');
+    const { SEED_ACCOUNTS } = await import('../seed/data.js');
+    const seeded = SEED_ACCOUNTS.find((a) => a.phone === phone);
+    if (!seeded) throw forbidden('Only the seeded demo accounts can sign in this way');
+    if (seeded.role === 'ops' || seeded.role === 'admin') {
+      throw forbidden('The ops account is not available through the demo sign-in');
+    }
+    const user = db
+      .prepare('SELECT id, phone, name, role FROM users WHERE phone = ?')
+      .get(phone) as { id: string; phone: string; name: string; role: Role } | undefined;
+    if (!user) throw new ApiError(404, 'not_found', 'That demo account is not seeded on this server');
+    const token = newToken();
+    const at = nowIso();
+    const expiresAt = isoFromNow(config.demoTokenTtlMinutes * 60 * 1000);
+    db.prepare('INSERT INTO tokens (token_hash, user_id, created_at) VALUES (?, ?, ?)').run(hashToken(token), user.id, at);
+    db.prepare('INSERT INTO demo_tokens (token_hash, expires_at, created_at) VALUES (?, ?, ?)').run(hashToken(token), expiresAt, at);
+    return { token, user: publicUser(user), expiresAt };
   });
 
   app.get('/me', async (req) => {

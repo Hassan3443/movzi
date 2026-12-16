@@ -26,7 +26,7 @@ const ACTIVE = ['assigned', 'en_route_pickup', 'at_pickup', 'loaded', 'in_transi
 const state = {
   booting: true,
   error: '',
-  tokens: { shipper: '', driver: '', ops: '' },
+  tokens: { shipper: '', driver: '' },
   driverPhone: '',
   driverUserId: '',
   driverName: '',
@@ -248,11 +248,19 @@ function paint() {
   }
 }
 
+/** Any edit to the request invalidates the price on screen: it was quoted for other goods. */
+function invalidateQuote() {
+  state.quote = null;
+  const host = document.getElementById('sim-quote');
+  if (host) host.innerHTML = '';
+}
+
 function bindForm() {
   const chips = document.getElementById('sim-chips');
   chips?.querySelectorAll('[data-cat]').forEach((btn) =>
     btn.addEventListener('click', () => {
       const category = btn.dataset.cat;
+      invalidateQuote();
       const existing = state.items.find((i) => i.category === category);
       if (existing) existing.quantity += 1;
       else state.items.push({ category, quantity: 1 });
@@ -262,14 +270,15 @@ function bindForm() {
   document.querySelectorAll('#sim-shipper [data-qty]').forEach((btn) =>
     btn.addEventListener('click', () => {
       const i = Number(btn.dataset.qty);
+      invalidateQuote();
       state.items[i].quantity = Math.max(1, state.items[i].quantity + Number(btn.dataset.delta));
       paint();
     }),
   );
-  document.getElementById('sim-pickup')?.addEventListener('change', (e) => { state.pickupZoneId = e.target.value; });
-  document.getElementById('sim-dropoff')?.addEventListener('change', (e) => { state.dropoffZoneId = e.target.value; });
-  document.getElementById('sim-stairs')?.addEventListener('change', (e) => { state.stairs = Number(e.target.value || 0); });
-  document.getElementById('sim-loading')?.addEventListener('change', (e) => { state.loadingHelp = e.target.checked; });
+  document.getElementById('sim-pickup')?.addEventListener('change', (e) => { invalidateQuote(); state.pickupZoneId = e.target.value; });
+  document.getElementById('sim-dropoff')?.addEventListener('change', (e) => { invalidateQuote(); state.dropoffZoneId = e.target.value; });
+  document.getElementById('sim-stairs')?.addEventListener('change', (e) => { invalidateQuote(); state.stairs = Number(e.target.value || 0); });
+  document.getElementById('sim-loading')?.addEventListener('change', (e) => { invalidateQuote(); state.loadingHelp = e.target.checked; });
 }
 
 function bindShipperActions() {
@@ -416,26 +425,35 @@ async function submitPod() {
 
 async function refresh() {
   if (state.booting || state.error) return paint();
-  if (state.jobId) {
+  // A slower, older refresh must never paint over a newer one, or restore a job
+  // the shipper just reset while this request was in flight.
+  const seq = (state.refreshSeq = (state.refreshSeq || 0) + 1);
+  const id = state.jobId;
+  if (id) {
+    let job = null;
     try {
-      state.job = await api(`/jobs/${state.jobId}`, { token: state.tokens.shipper });
+      job = await api(`/jobs/${id}`, { token: state.tokens.shipper });
     } catch {
-      state.job = null;
+      job = null;
     }
-    if (state.job?.vehicle?.code) {
+    if (seq !== state.refreshSeq || state.jobId !== id) return;
+    state.job = job;
+    if (job?.vehicle?.code) {
       try {
-        await ensureDriver(state.job.vehicle.code);
+        await ensureDriver(job.vehicle.code);
       } catch {
         state.tokens.driver = '';
         state.driverUserId = '';
       }
+      if (seq !== state.refreshSeq || state.jobId !== id) return;
     }
   }
   try {
-    state.stats = await api('/ops/stats', { token: state.tokens.ops });
+    state.stats = await api('/demo/stats');
   } catch {
     state.stats = null;
   }
+  if (seq !== state.refreshSeq) return;
   paint();
 }
 
@@ -501,10 +519,8 @@ export async function renderSimulator(root) {
       state.pickupZoneId = zones.some((z) => z.id === 'zn_nasr_city') ? 'zn_nasr_city' : zones[0]?.id || '';
       state.dropoffZoneId = zones.some((z) => z.id === 'zn_heliopolis') ? 'zn_heliopolis' : zones[1]?.id || state.pickupZoneId;
       const shipper = accounts.find((a) => a.role === 'shipper');
-      const ops = accounts.find((a) => a.role === 'ops');
-      if (!shipper || !ops) throw new Error('The demo accounts are not seeded on this server');
+      if (!shipper) throw new Error('The demo accounts are not seeded on this server');
       state.tokens.shipper = (await tokenFor(shipper.phone)).token;
-      state.tokens.ops = (await tokenFor(ops.phone)).token;
       state.booting = false;
     } catch (err) {
       state.booting = false;

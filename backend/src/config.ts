@@ -38,8 +38,15 @@ export const config = {
   dbPath: process.env.MOVZI_DB ?? path.join(root, 'data', 'movzi.db'),
   uploadsDir: process.env.MOVZI_UPLOADS ?? path.join(root, 'data', 'uploads'),
   publicDir: path.join(root, 'public'),
-  /** MOVZI_DEV=1 returns the OTP code in the response so the demo needs no SMS. */
+  /** MOVZI_DEV=1 returns the OTP code in the response so a local dev needs no SMS. */
   dev: process.env.MOVZI_DEV === '1',
+  /**
+   * MOVZI_DEMO=1 opens the demo switcher and /demo/session, which mints a short
+   * token for a seeded phone without any OTP. It never signs in ops or admin.
+   */
+  demo: process.env.MOVZI_DEMO === '1',
+  /** How long a demo session token lives. Short on purpose: it is a shared demo. */
+  demoTokenTtlMinutes: num('MOVZI_DEMO_TOKEN_TTL_MINUTES', 60),
   otpTtlSeconds: num('MOVZI_OTP_TTL_SECONDS', 300),
   quoteTtlMinutes: num('MOVZI_QUOTE_TTL_MINUTES', 30),
   tokenTtlDays: num('MOVZI_TOKEN_TTL_DAYS', 30),

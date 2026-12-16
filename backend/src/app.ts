@@ -1,6 +1,7 @@
 import path from 'node:path';
 import Fastify, { type FastifyInstance } from 'fastify';
 import multipart from '@fastify/multipart';
+import rateLimit from '@fastify/rate-limit';
 import fastifyStatic from '@fastify/static';
 import { config } from './config.js';
 import { migrate, openDb, type DB } from './db/index.js';
@@ -36,6 +37,9 @@ export async function buildApp(opts: BuildOptions = {}): Promise<FastifyInstance
   await app.register(multipart, {
     limits: { fileSize: 10 * 1024 * 1024, files: 8, fields: 30 },
   });
+
+  // Opt-in only: a route asks for a limit in its own config, nothing else is capped.
+  await app.register(rateLimit, { global: false });
 
   const auth = makeAuth(db);
 

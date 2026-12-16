@@ -25,7 +25,7 @@ export async function api(path, opts = {}) {
   const headers = {};
   // `token` lets a caller act as another account for one request, which is what the
   // split-screen simulator does: one page, three signed-in demo users.
-  const bearer = token || store.token;
+  const bearer = token !== undefined ? token : store.token;
   if (bearer) headers.authorization = `Bearer ${bearer}`;
   let payload;
   if (form) {
@@ -51,11 +51,7 @@ export async function api(path, opts = {}) {
 }
 
 export async function signIn(phone) {
-  const req = await api('/auth/otp/request', { method: 'POST', body: { phone } });
-  const out = await api('/auth/otp/verify', {
-    method: 'POST',
-    body: { requestId: req.requestId, code: req.devCode },
-  });
+  const out = await api('/demo/session', { method: 'POST', body: { phone } });
   store.token = out.token;
   store.user = out.user;
   return out.user;
@@ -76,12 +72,12 @@ export function demoAccounts() {
   return api('/demo/accounts');
 }
 
-/** Sign in as a demo account and hand back its token without touching this tab's session. */
+/**
+ * Open a demo session for a seeded phone and hand back its token without touching
+ * this tab's session. The server mints it itself: no OTP ever comes back to the
+ * browser, and the ops account is refused there.
+ */
 export async function tokenFor(phone) {
-  const req = await api('/auth/otp/request', { method: 'POST', body: { phone } });
-  const out = await api('/auth/otp/verify', {
-    method: 'POST',
-    body: { requestId: req.requestId, code: req.devCode },
-  });
+  const out = await api('/demo/session', { method: 'POST', body: { phone } });
   return { token: out.token, user: out.user };
 }

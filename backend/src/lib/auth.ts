@@ -27,6 +27,8 @@ export const PUBLIC_PATHS = new Set([
   'GET /api/v1/vehicles',
   'GET /api/v1/health',
   'GET /api/v1/demo/accounts',
+  'POST /api/v1/demo/session',
+  'GET /api/v1/demo/stats',
   'GET /api/v1/track/:jobId',
 ]);
 
@@ -52,6 +54,11 @@ export function makeAuth(db: DB) {
     if (!row) return null;
     const ageDays = (Date.now() - Date.parse(row.created_at)) / 86_400_000;
     if (ageDays > config.tokenTtlDays) return null;
+    // Demo sessions are short on purpose; every other token has no row here.
+    const demo = db
+      .prepare('SELECT expires_at FROM demo_tokens WHERE token_hash = ?')
+      .get(hashToken(token)) as { expires_at: string } | undefined;
+    if (demo && Date.parse(demo.expires_at) <= Date.now()) return null;
     db.prepare('UPDATE tokens SET last_used_at = ? WHERE token_hash = ?').run(
       new Date().toISOString(),
       hashToken(token),

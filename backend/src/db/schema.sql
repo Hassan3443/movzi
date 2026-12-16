@@ -89,6 +89,12 @@ CREATE TABLE IF NOT EXISTS tokens (
   last_used_at TEXT
 );
 
+CREATE TABLE IF NOT EXISTS demo_tokens (
+  token_hash TEXT PRIMARY KEY,
+  expires_at TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS photos (
   id TEXT PRIMARY KEY,
   owner_id TEXT,

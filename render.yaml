@@ -11,6 +11,7 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "22"
-      # The demo signs in with one tap only when the server returns the OTP code.
-      - key: MOVZI_DEV
+      # The public demo mints a short session for a seeded phone. It never returns
+      # an OTP code, and it never signs in the ops account.
+      - key: MOVZI_DEMO
         value: "1"

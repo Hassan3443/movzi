@@ -30,7 +30,7 @@ describe('the receiver tracking link', () => {
     expect(body.pickup.nameAr).toBe('مدينة نصر');
     expect(body.dropoff.name).toBe('Heliopolis');
     expect(body.driverName).toBeNull();
-    expect(body.otp).toMatch(/^\d{4}$/);
+    expect(body).not.toHaveProperty('otp');
 
     // The link is the only credential, so it must not carry the receiver, the
     // street addresses or the money.
@@ -47,7 +47,7 @@ describe('the receiver tracking link', () => {
     const body = (await track(job.id)).json();
     expect(body.status).toBe('assigned');
     expect(body.driverName).toBe('Mahmoud');
-    expect(body.otp).toBe(job.podOtp);
+    expect(body).not.toHaveProperty('otp');
   });
 
   it('drops the code once the move is over', async () => {
@@ -61,7 +61,26 @@ describe('the receiver tracking link', () => {
 
     const body = (await track(job.id)).json();
     expect(body.status).toBe('cancelled');
-    expect(body.otp).toBeNull();
+    expect(body).not.toHaveProperty('otp');
+  });
+
+  it('never carries the delivery code, even while the move is live', async () => {
+    const { job } = await makeJob(h.app, shipper, {});
+    await h.app.inject({ method: 'POST', url: `/api/v1/jobs/${job.id}/accept`, headers: auth(driver), payload: {} });
+    for (const to of ['en_route_pickup', 'at_pickup', 'loaded', 'in_transit', 'at_dropoff']) {
+      const step = await h.app.inject({
+        method: 'POST',
+        url: `/api/v1/jobs/${job.id}/advance`,
+        headers: auth(driver),
+        payload: { to },
+      });
+      expect(step.statusCode).toBe(200);
+    }
+
+    const body = (await track(job.id)).json();
+    expect(body.status).toBe('at_dropoff');
+    expect(body).not.toHaveProperty('otp');
+    expect(JSON.stringify(body)).not.toContain(job.podOtp);
   });
 
   it('404s on an id that is not a job', async () => {

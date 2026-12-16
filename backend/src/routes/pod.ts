@@ -23,6 +23,8 @@ const RatingBody = z.object({
 });
 
 const ON_TIME_GRACE_MINUTES = 60;
+/** Wrong receiver codes allowed per job before the code is locked. */
+const OTP_MAX_ATTEMPTS = 5;
 /** How long an offline-captured proof may sit in the device queue and still replay. */
 const GRACE_MS = 2 * 60 * 60 * 1000;
 
@@ -38,6 +40,16 @@ export function registerPodRoutes(app: FastifyInstance, db: DB, auth: ReturnType
       throw conflict(
         `The receiver OTP can only be verified at the dropoff; this job is ${job.status}`,
         'illegal_transition',
+      );
+    }
+    const failed = db
+      .prepare("SELECT count(*) AS n FROM job_events WHERE job_id = ? AND type = 'pod_otp_failed'")
+      .get(job.id) as { n: number };
+    if (failed.n >= OTP_MAX_ATTEMPTS) {
+      throw new ApiError(
+        429,
+        'pod_otp_locked',
+        'Too many wrong codes for this delivery. Contact MOVZI support to unlock it.',
       );
     }
     if (body.code.trim() !== job.pod_otp) {

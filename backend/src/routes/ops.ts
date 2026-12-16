@@ -288,7 +288,18 @@ export function registerOpsRoutes(app: FastifyInstance, db: DB, auth: ReturnType
     return serializeJob(db, loadJob(db, id)!, req.user!, { events: true, otp: true });
   });
 
-  app.get('/ops/stats', { preHandler: [auth.requireRole('ops', 'admin')] }, async () => {
+  app.get('/ops/stats', { preHandler: [auth.requireRole('ops', 'admin')] }, async () => opsStats(db));
+
+  /**
+   * The simulator's ops bar. Same aggregates, demo-gated, and deliberately not a
+   * token: the public demo never holds an ops session, only these numbers.
+   */
+  app.get('/demo/stats', async () => {
+    if (!config.demo) throw notFound('Not found');
+    return opsStats(db);
+  });
+
+  function opsStats(db: DB) {
     const dayStart = startOfCairoDay().toISOString();
     const windowStart = new Date(Date.now() - 30 * 86_400_000).toISOString();
 
@@ -351,5 +362,5 @@ export function registerOpsRoutes(app: FastifyInstance, db: DB, auth: ReturnType
       ledger,
       window: { from: windowStart, to: nowIso(), timezone: config.timezone },
     };
-  });
+  }
 }

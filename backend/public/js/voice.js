@@ -21,15 +21,22 @@ const CATEGORY_WORDS = {
 };
 
 const NUMBER_WORDS = {
-  واحد: 1, واحده: 1, اتنين: 2, اثنين: 2, تلات: 3, تلاته: 3, ثلاثه: 3,
-  اربع: 4, اربعه: 4, خمس: 5, خمسه: 5, ست: 6, سته: 6, سبع: 7, عشر: 10,
-  one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, ten: 10,
+  واحد: 1, واحده: 1, اتنين: 2, اثنين: 2, تلات: 3, تلاته: 3, ثلاثه: 3, ثلاث: 3,
+  اربع: 4, اربعه: 4, خمس: 5, خمسه: 5, ست: 6, سته: 6, سبع: 7, سبعه: 7,
+  تمانيه: 8, تسعه: 9, عشر: 10, عشره: 10,
+  one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
 };
 
 const FLOOR_WORDS = [
   ['دورين', 2], ['طابقين', 2], ['تلاته ادوار', 3], ['ثلاثه ادوار', 3], ['تلات ادوار', 3],
-  ['دور واحد', 1], ['ارضى', 0], ['ارضي', 0], ['من غير سلم', 0], ['بدون سلم', 0],
-  ['two flights', 2], ['three flights', 3], ['one flight', 1], ['ground floor', 0], ['no stairs', 0],
+  ['دور واحد', 1], ['ارضى', 0], ['ارضي', 0], ['من غير سلم', 0], ['بدون سلم', 0], ['مفيش سلم', 0],
+  // Ordinals: "الدور التالت" is how people actually say a floor.
+  ['الدور التالت', 3], ['الدور الثالث', 3], ['التالت', 3], ['الثالث', 3],
+  ['الدور التاني', 2], ['الدور الثاني', 2], ['التاني', 2], ['الثاني', 2],
+  ['الدور الرابع', 4], ['الرابع', 4], ['الدور الخامس', 5], ['الخامس', 5],
+  ['two flights', 2], ['three flights', 3], ['four flights', 4], ['one flight', 1],
+  ['ground floor', 0], ['no stairs', 0],
+  ['third floor', 3], ['second floor', 2], ['first floor', 1], ['fourth floor', 4], ['fifth floor', 5],
 ];
 
 export const EXAMPLES = {
@@ -63,7 +70,17 @@ function quantityBefore(text, index) {
   const digits = slice.match(/(\d+)\s*$/);
   if (digits) return Math.min(99, Math.max(1, Number(digits[1])));
   const lastWord = slice.trim().split(' ').pop();
-  return NUMBER_WORDS[lastWord] || 1;
+  // Own-property only: "constructor" would otherwise come back from the prototype.
+  const word = Object.hasOwn(NUMBER_WORDS, lastWord) ? NUMBER_WORDS[lastWord] : 1;
+  return Number.isFinite(word) ? word : 1;
+}
+
+/** Which end of the move a place name sits at, read from the word just before it. */
+function directionOf(text, hit) {
+  const before = text.slice(Math.max(0, hit.at - 18), hit.at);
+  if (/(^|\s)من\s*$/.test(before) || /(^|\s)from\s*$/.test(before)) return 'pickup';
+  if (/(^|\s)(الي|الى|to)\s*$/.test(before) || /(^|\s)ل+\s*$/.test(before)) return 'dropoff';
+  return '';
 }
 
 function zoneHits(text, zones) {
@@ -99,6 +116,9 @@ export function parseMoveText(raw, zones = []) {
   const items = new Map();
 
   for (const [category, words] of Object.entries(CATEGORY_WORDS)) {
+    // One match per position: "cartons" also contains "carton", and "كرتونه"
+    // contains "كرتون", so counting each word separately doubles the quantity.
+    const counted = new Set();
     for (const word of words) {
       const needle = normalize(word);
       if (!needle) continue;
@@ -106,16 +126,36 @@ export function parseMoveText(raw, zones = []) {
       for (;;) {
         const at = text.indexOf(needle, from);
         if (at < 0) break;
-        const quantity = quantityBefore(text, at);
-        items.set(category, (items.get(category) || 0) + quantity);
+        if (!counted.has(at)) {
+          counted.add(at);
+          items.set(category, (items.get(category) || 0) + quantityBefore(text, at));
+        }
         from = at + needle.length;
       }
     }
   }
 
+  // A place is a pickup or a dropoff because of the word before it ("from X",
+  // "to Y"), not because of the order it happens to be said in.
   const hits = zoneHits(text, zones);
+  let pickupHit = null;
+  let dropoffHit = null;
+  for (const hit of hits) {
+    const dir = directionOf(text, hit);
+    if (dir === 'pickup' && !pickupHit) pickupHit = hit;
+    else if (dir === 'dropoff' && !dropoffHit) dropoffHit = hit;
+  }
+  const used = new Set([pickupHit?.at, dropoffHit?.at].filter((at) => at !== undefined));
+  const spare = hits.filter((h) => !used.has(h.at));
+  if (!pickupHit) pickupHit = spare.shift() || null;
+  if (!dropoffHit) dropoffHit = spare.shift() || null;
+
   const stairsMatch = text.match(/(\d+)\s*(دور|ادوار|طابق|طوابق|flight|flights)/);
   let stairsFloors = stairsMatch ? Math.min(20, Number(stairsMatch[1])) : null;
+  if (stairsFloors === null) {
+    const spoken = text.match(/([a-z\u0600-\u06FF]+)\s+(دور|ادوار|طابق|طوابق|flight|flights)/);
+    if (spoken && Object.hasOwn(NUMBER_WORDS, spoken[1])) stairsFloors = NUMBER_WORDS[spoken[1]];
+  }
   if (stairsFloors === null) {
     const found = FLOOR_WORDS.find(([word]) => text.includes(normalize(word)));
     if (found) stairsFloors = found[1];
@@ -123,8 +163,8 @@ export function parseMoveText(raw, zones = []) {
 
   return {
     items: Array.from(items, ([category, quantity]) => ({ category, quantity: Math.min(99, quantity) })),
-    pickupZoneId: hits[0]?.id || null,
-    dropoffZoneId: hits[1]?.id || null,
+    pickupZoneId: pickupHit?.id || null,
+    dropoffZoneId: dropoffHit?.id || null,
     stairsFloors,
   };
 }
