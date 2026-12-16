@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'core/theme/app_colors.dart';
 import 'core/theme/app_theme.dart';
 import 'data/state/providers.dart';
 import 'data/state/session_controller.dart';
@@ -90,7 +91,7 @@ class _SplashScreen extends StatelessWidget {
             Text(
               'MOVZI',
               style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                    color: const Color(0xFFC8F04B),
+                    color: AppColors.lime,
                     letterSpacing: 4,
                     fontWeight: FontWeight.w700,
                   ),
@@ -101,7 +102,7 @@ class _SplashScreen extends StatelessWidget {
               height: 22,
               child: CircularProgressIndicator(
                 strokeWidth: 2.4,
-                valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFC8F04B)),
+                valueColor: const AlwaysStoppedAnimation<Color>(AppColors.lime),
               ),
             ),
           ],

@@ -9,7 +9,9 @@ abstract final class AppColors {
 
   /// Action colour. Only for the single most important action on a screen,
   /// and only with deep green text on it (contrast 12.4:1).
-  static const Color lime = Color(0xFFC8F04B);
+  // The brand green Hassan confirmed on Dec 16: it replaced the old accent
+  // (0xFFC8F04B) and the web uses the same value, so the two surfaces match.
+  static const Color lime = Color(0xFFA1FC32);
 
   /// App background.
   static const Color offWhite = Color(0xFFF6F7F4);

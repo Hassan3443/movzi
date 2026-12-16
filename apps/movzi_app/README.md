@@ -86,7 +86,7 @@ lib/
   core/
     config/env.dart            build-time config from --dart-define
     config/vehicle_classes.dart the three classes, market names, payloads, tariffs
-    theme/app_colors.dart      deep green #0B3D2E, lime #C8F04B, off-white #F6F7F4
+    theme/app_colors.dart      deep green #0B3D2E, lime #A1FC32, off-white #F6F7F4
     theme/app_spacing.dart     4-pt scale, touch targets
     theme/app_typography.dart  two type scales: shipper and driver
     theme/app_theme.dart       one theme builder, two variants
