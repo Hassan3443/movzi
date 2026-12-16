@@ -52,6 +52,9 @@ const dict = {
     wRouteMap: 'المسار على الخريطة', wClassOf: 'الفئة المناسبة',
     // the driver's three tabs
     myAccount: 'حسابي', callCustomer: 'اتصل بالعميل', callReceiver: 'اتصل بالمستلم',
+    liveMap: 'الخريطة الحية', mapNote: 'آخر موقع وصله كل سائق، بيتحدث كل 15 ثانية',
+    mapEmpty: 'مفيش نقلات شغالة بمواقع مسجلة دلوقتي', mapNoPing: 'من غير موقع',
+    kycNone: 'مفيش طلبات توثيق مستنية',
     // the landing page's one call to action, and the reviewers' page
     guestTitle: 'اعرف سعر نقلتك قبل ما تسجل', guestCta: 'احسب سعر نقلتك',
     guestContinue: 'كمّل الحجز', guestNote: 'نفس السعر بعد الدخول، محسوب بالحجم والوزن والمسافة',
@@ -205,6 +208,9 @@ const dict = {
     itemFridge: 'Fridge', itemWasher: 'Washing machine', itemSofa: 'Sofa', wStart: 'New move',
     wRouteMap: 'The route', wClassOf: 'Class',
     myAccount: 'My account', callCustomer: 'Call the customer', callReceiver: 'Call the receiver',
+    liveMap: 'Live map', mapNote: 'Last position each driver reported, refreshed every 15 seconds',
+    mapEmpty: 'No running moves with a reported position', mapNoPing: 'No position',
+    kycNone: 'No KYC requests waiting',
     guestTitle: 'Price your move before you sign up', guestCta: 'Price my move',
     guestContinue: 'Continue to booking', guestNote: 'Same price after sign-in, on size, weight and distance',
     demoTitle: 'Reviewers page', demoBody: 'Ready demo accounts, one tap, no verification code.',

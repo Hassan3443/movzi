@@ -12,6 +12,72 @@ function kpi(label, value, foot) {
   return `<div class="kpi"><div class="label">${ui.esc(label)}</div><div class="value">${value}</div><div class="foot">${ui.esc(foot || '')}</div></div>`;
 }
 
+let section = 'overview';
+let mapTimer = null;
+
+const SECTIONS = [
+  { key: 'overview', label: 'dashboard', icon: 'list' },
+  { key: 'kyc', label: 'kycQueue', icon: 'shield' },
+  { key: 'jobs', label: 'jobs', icon: 'carton' },
+  { key: 'map', label: 'liveMap', icon: 'map' },
+  { key: 'ledger', label: 'ledger', icon: 'wallet' },
+  { key: 'disputes', label: 'disputes', icon: 'bolt' },
+];
+
+function stopMapPolling() {
+  if (mapTimer) clearInterval(mapTimer);
+  mapTimer = null;
+}
+
+/**
+ * The live map. No basemap: the points are the last positions the drivers reported, laid on
+ * a plain grid over their own bounding box, which is enough to see who is where and who has
+ * gone quiet. It polls the positions route every 15 seconds while it is on screen.
+ */
+function mapSvg(jobs) {
+  const pts = jobs.filter((j) => j.last);
+  if (!pts.length) {
+    return `<div class="empty">${ui.esc(t('mapEmpty'))}</div>`;
+  }
+  const lats = pts.map((j) => j.last.lat);
+  const lngs = pts.map((j) => j.last.lng);
+  const pad = 0.02;
+  const minLat = Math.min(...lats) - pad, maxLat = Math.max(...lats) + pad;
+  const minLng = Math.min(...lngs) - pad, maxLng = Math.max(...lngs) + pad;
+  const x = (lng) => 10 + ((lng - minLng) / (maxLng - minLng || 1)) * 300;
+  const y = (lat) => 190 - ((lat - minLat) / (maxLat - minLat || 1)) * 180;
+  return `
+    <svg class="ops-map" viewBox="0 0 320 200" aria-hidden="true">
+      <defs><pattern id="opsgrid" width="24" height="24" patternUnits="userSpaceOnUse">
+        <path d="M24 0H0v24" fill="none" stroke="#E3E9E1" stroke-width="1"/></pattern></defs>
+      <rect width="320" height="200" fill="url(#opsgrid)"/>
+      ${pts.map((j) => `
+        <circle cx="${x(j.last.lng).toFixed(1)}" cy="${y(j.last.lat).toFixed(1)}" r="7" fill="#A1FC32" stroke="#0B3D2E" stroke-width="2"/>
+        <text x="${x(j.last.lng).toFixed(1)}" y="${(y(j.last.lat) - 12).toFixed(1)}" text-anchor="middle" font-size="9" fill="#16211D">${ui.esc(j.jobId.slice(-5))}</text>`).join('')}
+    </svg>`;
+}
+
+function mapPane(positions) {
+  return `
+    <div class="card" style="padding:12px">
+      ${mapSvg(positions.jobs)}
+      <div class="tiny muted" style="margin-top:8px">${ui.esc(t('mapNote'))} · <span dir="ltr">${ui.esc(ui.dt(positions.generatedAt))}</span></div>
+    </div>
+    <div class="card tight table-wrap" style="padding:0;margin-top:14px">
+      <table class="tbl">
+        <thead><tr><th>#</th><th>${ui.esc(t('status'))}</th><th>${ui.esc(t('driver'))}</th><th>${ui.esc(t('track'))}</th></tr></thead>
+        <tbody>
+          ${positions.jobs.map((j) => `<tr>
+            <td class="tiny muted">${ui.esc(j.jobId.slice(-6))}</td>
+            <td>${ui.badge(j.status)}</td>
+            <td>${ui.esc(j.driver?.name || '—')}<div class="tiny muted">${ui.esc(j.driver?.plate || '')}</div></td>
+            <td class="tiny">${j.last ? `<span dir="ltr">${ui.esc(ui.dt(j.last.at))}</span>` : `<span class="badge grey">${ui.esc(t('mapNoPing'))}</span>`}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>`;
+}
+
 async function load(host) {
   const [stats, kyc, jobs, ledger, disputes, dispatch, remittances] = await Promise.all([
     api('/ops/stats'),
@@ -25,102 +91,141 @@ async function load(host) {
   dispatchCache = dispatch;
   const open = disputes.disputes.filter((d) => d.open);
 
-  host.innerHTML = `
-    <div class="page-head between wrap">
-      <div><h1>${ui.esc(t('dashboard'))}</h1><p class="muted small">${ui.esc(t('heroBadge'))} · ${ui.num(stats.jobsTotal)} ${ui.esc(t('jobs'))}</p></div>
-      <span class="badge lime">${ui.esc(t('liveBadge'))}</span>
-    </div>
-    <div class="kpis">
-      ${kpi(t('jobsToday'), ui.num(stats.jobsToday), ui.esc(t('jobs')))}
-      ${kpi(t('gmv'), ui.money(stats.gmv), t('last30d'))}
-      ${kpi(t('takeRate'), `${ui.pct(stats.takeRatePct)}%`, ui.money(stats.commission))}
-      ${kpi(t('fillRate'), `${ui.pct(stats.fillRatePct)}%`, `${ui.num(stats.completedJobs)} ${ui.esc(t('completed'))}`)}
-      ${kpi(t('onTime'), `${ui.pct(stats.onTimePct)}%`, t('deliveryWindow'))}
-      ${kpi(t('activeDrivers'), ui.num(stats.activeDrivers), `${ui.num(stats.totalDrivers)} ${ui.esc(t('driver'))}`)}
-      ${kpi(t('kycQueue'), ui.num(stats.pendingKyc), t('waitingReview'))}
-      ${kpi(t('disputes'), ui.num(open.length), t('stateOpen'))}
-    </div>
-
-    <div class="split" style="margin-top:22px">
-      <div>
-        <div class="section-head"><h2>${ui.esc(t('jobs'))}</h2><span class="small muted">${ui.num(jobs.jobs.length)}</span></div>
-        <div class="card tight table-wrap" style="padding:0">
-          <table class="tbl">
-            <thead><tr><th>#</th><th>${ui.esc(t('from'))} <span class="arrow">${ui.arrow()}</span> ${ui.esc(t('to'))}</th><th>${ui.esc(t('vehicle'))}</th><th>${ui.esc(t('total'))}</th><th>${ui.esc(t('status'))}</th><th></th></tr></thead>
-            <tbody>
-              ${jobs.jobs.map((j) => `
-                <tr>
-                  <td class="tiny muted">${ui.esc(j.id.slice(-6))}</td>
-                  <td>${ui.esc(ui.zoneName(j.pickup))} <span class="arrow">${ui.arrow()}</span> ${ui.esc(ui.zoneName(j.dropoff))}<div class="tiny muted">${ui.esc(j.driver?.name || '—')}</div></td>
-                  <td>${ui.esc(ui.vehicleNameForCode(j.vehicle.code))}</td>
-                  <td>${ui.money(j.pricing.total)}</td>
-                  <td>${ui.badge(j.status)}</td>
-                  <td>${['requested', 'assigned'].includes(j.status) ? `<button class="btn sm outline" data-dispatch="${j.id}" data-class="${j.vehicle.code}">${ui.esc(t('dispatch'))}</button>` : ''}</td>
-                </tr>`).join('')}
-            </tbody>
-          </table>
-        </div>
-
-        <div class="section-head" style="margin-top:26px"><h2>${ui.esc(t('ledger'))}</h2><span class="small muted">${ui.money(ledger.totals.commission)} ${ui.esc(t('commission'))}</span></div>
-        <div class="card tight table-wrap" style="padding:0">
-          <table class="tbl">
-            <thead><tr><th>${ui.esc(t('driver'))}</th><th>${ui.esc(t('colType'))}</th><th>${ui.esc(t('total'))}</th><th>${ui.esc(t('colChannel'))}</th><th>${ui.esc(t('status'))}</th></tr></thead>
-            <tbody>
-              ${ledger.entries.map((e) => `
-                <tr>
-                  <td>${ui.esc(e.driverName)}<div class="tiny muted">${ui.esc(e.jobId ? e.jobId.slice(-6) : '—')}</div></td>
-                  <td>${ui.esc(ui.ledgerKindText(e.kind))}</td>
-                  <td>${ui.money(e.amount)}</td>
-                  <td>${ui.esc(ui.channelText(e.channel))}</td>
-                  <td><span class="badge ${e.status === 'settled' ? 'lime' : 'amber'}">${ui.esc(ui.ledgerStateText(e.status))}</span></td>
-                </tr>`).join('')}
-            </tbody>
-          </table>
-        </div>
+  const panes = {
+    overview: `
+      <div class="kpis">
+        ${kpi(t('jobsToday'), ui.num(stats.jobsToday), ui.esc(t('jobs')))}
+        ${kpi(t('gmv'), ui.money(stats.gmv), t('last30d'))}
+        ${kpi(t('takeRate'), `${ui.pct(stats.takeRatePct)}%`, ui.money(stats.commission))}
+        ${kpi(t('fillRate'), `${ui.pct(stats.fillRatePct)}%`, `${ui.num(stats.completedJobs)} ${ui.esc(t('completed'))}`)}
       </div>
+      <div class="kpis" style="margin-top:14px">
+        ${kpi(t('onTime'), `${ui.pct(stats.onTimePct)}%`, t('deliveryWindow'))}
+        ${kpi(t('activeDrivers'), ui.num(stats.activeDrivers), `${ui.num(stats.totalDrivers)} ${ui.esc(t('driver'))}`)}
+        ${kpi(t('kycQueue'), ui.num(stats.pendingKyc), t('waitingReview'))}
+        ${kpi(t('disputes'), ui.num(open.length), t('stateOpen'))}
+      </div>`,
+    kyc: `
+      <div class="list">
+        ${kyc.queue.length ? kyc.queue.map((k) => `
+          <div class="card">
+            <div class="between"><div><strong>${ui.esc(k.name)}</strong>
+              <div class="tiny muted">${ui.esc(k.vehicleCode)} · ${ui.esc(k.plate)}</div></div>
+              <span class="badge amber">${ui.esc(t('waitingReview'))}</span></div>
+            <div class="kyc-docs">
+              ${Object.values(k.documents).filter(Boolean).map((u) => `<button class="kyc-doc" data-doc="${ui.esc(u)}">${ui.fileImg(u, 'doc')}</button>`).join('')}
+            </div>
+            <div class="row" style="margin-top:12px">
+              <button class="btn lime grow" data-approve="${k.driverId}">${ui.esc(t('approve'))}</button>
+              <button class="btn danger" data-reject="${k.driverId}">${ui.esc(t('reject'))}</button>
+            </div>
+          </div>`).join('') : ui.empty(t('kycNone'))}
+      </div>`,
+    jobs: `
+      <div class="card tight table-wrap" style="padding:0">
+        <table class="tbl">
+          <thead><tr><th>#</th><th>${ui.esc(t('from'))} <span class="arrow">${ui.arrow()}</span> ${ui.esc(t('to'))}</th><th>${ui.esc(t('vehicle'))}</th><th>${ui.esc(t('total'))}</th><th>${ui.esc(t('status'))}</th><th></th></tr></thead>
+          <tbody>
+            ${jobs.jobs.map((j) => `
+              <tr>
+                <td class="tiny muted">${ui.esc(j.id.slice(-6))}</td>
+                <td>${ui.esc(ui.zoneName(j.pickup))} <span class="arrow">${ui.arrow()}</span> ${ui.esc(ui.zoneName(j.dropoff))}<div class="tiny muted">${ui.esc(j.driver?.name || '—')}</div></td>
+                <td>${ui.esc(ui.vehicleNameForCode(j.vehicle.code))}</td>
+                <td>${ui.money(j.pricing.total)}</td>
+                <td>${ui.badge(j.status)}</td>
+                <td>${['requested', 'assigned'].includes(j.status) ? `<button class="btn sm outline" data-dispatch="${j.id}" data-class="${j.vehicle.code}">${ui.esc(t('dispatch'))}</button>` : ''}</td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>`,
+    map: `<div id="map-pane">${ui.loading()}</div>`,
+    ledger: `
+      <div class="card tight table-wrap" style="padding:0">
+        <table class="tbl">
+          <thead><tr><th>${ui.esc(t('driver'))}</th><th>${ui.esc(t('colType'))}</th><th>${ui.esc(t('total'))}</th><th>${ui.esc(t('colChannel'))}</th><th>${ui.esc(t('status'))}</th></tr></thead>
+          <tbody>
+            ${ledger.entries.map((e) => `
+              <tr>
+                <td>${ui.esc(e.driverName)}<div class="tiny muted">${ui.esc(e.jobId ? e.jobId.slice(-6) : '—')}</div></td>
+                <td>${ui.esc(ui.ledgerKindText(e.kind))}</td>
+                <td>${ui.money(e.amount)}</td>
+                <td>${ui.esc(ui.channelText(e.channel))}</td>
+                <td><span class="badge ${e.status === 'settled' ? 'lime' : 'amber'}">${ui.esc(ui.ledgerStateText(e.status))}</span></td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+      <div class="section-head" style="margin-top:24px"><h2>${ui.esc(t('remittances'))}</h2><span class="small muted">${ui.money(remittances.pendingTotal)}</span></div>
+      <div class="list">
+        ${remittances.claims.length ? remittances.claims.map((c) => `
+          <div class="item">
+            <div class="between"><strong>${ui.esc(c.driverName)}</strong><span class="badge amber">${ui.esc(t('remitPendingBadge'))}</span></div>
+            <div class="small">${ui.money(c.amount)} · ${ui.esc(methodText(c.method))} · <span class="tnum">${ui.esc(c.reference)}</span></div>
+            <div class="tiny muted">${ui.esc(t('remitDriverOwed'))} ${ui.money(c.commissionOwed)} · ${ui.esc(ui.dt(c.createdAt))}</div>
+            <div class="row" style="margin-top:8px">
+              <button class="btn sm lime grow" data-remit-confirm="${c.id}">${ui.esc(t('remitConfirmAction'))}</button>
+              <button class="btn sm danger" data-remit-reject="${c.id}">${ui.esc(t('remitRejectAction'))}</button>
+            </div>
+          </div>`).join('') : ui.empty(t('remitNone'))}
+      </div>`,
+    disputes: `
+      <div class="list">
+        ${disputes.disputes.length ? disputes.disputes.map((d) => `
+          <div class="item">
+            <div class="between"><strong>${ui.esc(d.jobId.slice(-8))}</strong>${d.open ? `<span class="badge red">${ui.esc(t('stateOpen'))}</span>` : `<span class="badge grey">${ui.esc(t('stateClosed'))}</span>`}</div>
+            <div class="small muted">${ui.esc(d.reason || '')}</div>
+            <div class="tiny muted">${ui.esc(d.shipper || '')} · ${ui.esc(d.driver || '')} · ${ui.money(d.amount)}${d.stars ? ` · ${icon('star', 'ico sm')}${ui.num(d.stars)}` : ''}</div>
+            ${d.open ? `<button class="btn sm outline" style="margin-top:8px" data-resolve="${d.jobId}">${ui.esc(t('confirm'))}</button>` : ''}
+          </div>`).join('') : ui.empty()}
+      </div>`,
+  };
 
-      <div>
-        <div class="section-head"><h2>${ui.esc(t('kycQueue'))}</h2><span class="small muted">${ui.num(kyc.queue.length)}</span></div>
-        <div class="list">
-          ${kyc.queue.length ? kyc.queue.map((k) => `
-            <div class="item">
-              <div class="between"><strong>${ui.esc(k.name)}</strong><span class="badge amber">${ui.esc(k.vehicleCode)} · ${ui.esc(k.plate)}</span></div>
-              <div class="photos" style="margin-top:6px">
-                ${Object.values(k.documents).filter(Boolean).slice(0, 4).map((u) => ui.fileImg(u, 'doc')).join('')}
-              </div>
-              <div class="row" style="margin-top:8px">
-                <button class="btn sm lime grow" data-approve="${k.driverId}">${ui.esc(t('approve'))}</button>
-                <button class="btn sm danger" data-reject="${k.driverId}">${ui.esc(t('reject'))}</button>
-              </div>
-            </div>`).join('') : ui.empty()}
+  host.innerHTML = `
+    <div class="ops-shell">
+      <nav class="ops-side">
+        ${SECTIONS.map((x) => `<button class="${section === x.key ? 'on' : ''}" data-section="${x.key}">${icon(x.icon, 'ico sm')} ${ui.esc(t(x.label))}</button>`).join('')}
+      </nav>
+      <div class="ops-main">
+        <div class="page-head between wrap">
+          <div><h1>${ui.esc(t(SECTIONS.find((x) => x.key === section).label))}</h1>
+            <p class="muted small">${ui.esc(t('heroBadge'))} · ${ui.num(stats.jobsTotal)} ${ui.esc(t('jobs'))}</p></div>
+          <span class="badge lime">${ui.esc(t('liveBadge'))}</span>
         </div>
-
-        <div class="section-head" style="margin-top:24px"><h2>${ui.esc(t('remittances'))}</h2><span class="small muted">${ui.money(remittances.pendingTotal)}</span></div>
-        <div class="list">
-          ${remittances.claims.length ? remittances.claims.map((c) => `
-            <div class="item">
-              <div class="between"><strong>${ui.esc(c.driverName)}</strong><span class="badge amber">${ui.esc(t('remitPendingBadge'))}</span></div>
-              <div class="small">${ui.money(c.amount)} · ${ui.esc(methodText(c.method))} · <span class="tnum">${ui.esc(c.reference)}</span></div>
-              <div class="tiny muted">${ui.esc(t('remitDriverOwed'))} ${ui.money(c.commissionOwed)} · ${ui.esc(ui.dt(c.createdAt))}</div>
-              <div class="row" style="margin-top:8px">
-                <button class="btn sm lime grow" data-remit-confirm="${c.id}">${ui.esc(t('remitConfirmAction'))}</button>
-                <button class="btn sm danger" data-remit-reject="${c.id}">${ui.esc(t('remitRejectAction'))}</button>
-              </div>
-            </div>`).join('') : ui.empty(t('remitNone'))}
-        </div>
-
-        <div class="section-head" style="margin-top:24px"><h2>${ui.esc(t('disputes'))}</h2><span class="small muted">${ui.num(open.length)}</span></div>
-        <div class="list">
-          ${disputes.disputes.length ? disputes.disputes.map((d) => `
-            <div class="item">
-              <div class="between"><strong>${ui.esc(d.jobId.slice(-8))}</strong>${d.open ? `<span class="badge red">${ui.esc(t('stateOpen'))}</span>` : `<span class="badge grey">${ui.esc(t('stateClosed'))}</span>`}</div>
-              <div class="small muted">${ui.esc(d.reason || '')}</div>
-              <div class="tiny muted">${ui.esc(d.shipper || '')} · ${ui.esc(d.driver || '')} · ${ui.money(d.amount)}${d.stars ? ` · ${icon('star', 'ico sm')}${ui.num(d.stars)}` : ''}</div>
-              ${d.open ? `<button class="btn sm outline" style="margin-top:8px" data-resolve="${d.jobId}">${ui.esc(t('confirm'))}</button>` : ''}
-            </div>`).join('') : ui.empty()}
-        </div>
+        <div class="ops-pane">${panes[section]}</div>
       </div>
     </div>`;
+
+  host.querySelectorAll('[data-section]').forEach((b) =>
+    b.addEventListener('click', () => {
+      stopMapPolling();
+      section = b.dataset.section;
+      load(host);
+    }),
+  );
+
+  if (section === 'map') {
+    const paint = async () => {
+      const box = host.querySelector('#map-pane');
+      if (!box) { stopMapPolling(); return; }
+      try {
+        box.innerHTML = mapPane(await api('/ops/positions'));
+      } catch (err) {
+        box.innerHTML = `<div class="empty">${ui.esc(err.message)}</div>`;
+      }
+    };
+    await paint();
+    mapTimer = setInterval(paint, 15000);
+  }
+
+  // KYC documents open big enough to read: the queue is a review job, not a glance.
+  host.querySelectorAll('[data-doc]').forEach((b) =>
+    b.addEventListener('click', () => {
+      const m = ui.modal(`<div class="doc-view">${ui.fileImg(b.dataset.doc, 'document')}</div>
+        <button class="btn outline block" style="margin-top:12px" data-close>${ui.esc(t('closeLabel'))}</button>`);
+      m.querySelector('[data-close]').addEventListener('click', ui.closeModal);
+      void hydrateFiles(m);
+    }),
+  );
 
   // KYC images are behind auth now: fetch them with the token instead of <img src>.
   void hydrateFiles(host);
