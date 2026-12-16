@@ -311,3 +311,18 @@ CREATE TABLE IF NOT EXISTS remittance_claims (
 
 CREATE INDEX IF NOT EXISTS remittance_claims_driver_idx ON remittance_claims (driver_id, created_at);
 CREATE INDEX IF NOT EXISTS remittance_claims_status_idx ON remittance_claims (status, created_at);
+
+
+-- The goods as they were at pickup: the baseline a damage claim is judged against.
+-- Captured before loading, one row per job, and the proof of delivery only checks that
+-- it exists rather than asking for it again at the door.
+CREATE TABLE IF NOT EXISTS job_conditions (
+  job_id TEXT PRIMARY KEY REFERENCES jobs(id),
+  driver_id TEXT NOT NULL REFERENCES users(id),
+  photos TEXT NOT NULL,
+  lat REAL NOT NULL,
+  lng REAL NOT NULL,
+  distance_m REAL NOT NULL,
+  captured_at TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);

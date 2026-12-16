@@ -145,12 +145,23 @@ same 15% split, status `requested`. `409 return_leg_unavailable` when the quote 
 
 ## Proof of delivery
 
+**added** `POST /jobs/:id/condition` (assigned driver) — multipart: `photos` 1–4, `lat`,
+`lng`, optional `capturedAt` → `{ jobId, photos[], lat, lng, distanceM, capturedAt, createdAt }`.
+The goods as they were at pickup, captured before loading: the baseline a damage claim is
+judged against. Valid at `at_pickup` or `loaded`, and at `in_transit` when the capture is a
+queued replay inside the two-hour grace window. `422 pod_condition` with no photos or outside
+the pickup geofence; `409 illegal_transition` before the pickup. A second capture replaces the
+first. The job view carries `condition: { photos, lat, lng, distanceM, capturedAt } | null`
+and `actions.canCaptureCondition`.
+
 `POST /jobs/:id/pod/otp` (assigned driver) — `{ code }` → `{ ok: true, verifiedAt }`, else
 `422 pod_otp`.
 `POST /jobs/:id/pod` (assigned driver) — multipart: `photos` 1–4 (delivery),
-`conditionPhotos` 1–4 (**pickup condition**, required: the baseline for a damage claim),
 `signature` (PNG bytes or a `data:image/png;base64,...` field), `lat`, `lng`, optional
-`capturedAt`. Valid at `at_dropoff`, with the OTP verified and the point within
+`capturedAt`. The pickup condition photos are **not** part of this request: the proof checks
+that a baseline exists from `POST /jobs/:id/condition` and answers `422 pod_condition` if it
+does not. Sending `conditionPhotos` here is a `422` too, because photos taken at the door
+prove nothing about the goods before loading. Valid at `at_dropoff`, with the OTP verified and the point within
 `MOVZI_POD_GEOFENCE_METERS` (500 m) of the dropoff zone. On failure: `422` with code
 `pod_otp` | `pod_photos` | `pod_condition` | `pod_signature` | `pod_geofence` and a
 human-readable reason. On success → `{ id, jobId, photos[], conditionPhotos[],

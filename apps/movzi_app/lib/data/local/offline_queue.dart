@@ -5,10 +5,17 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Work the driver did with no signal. Two kinds, because those are the two
 /// things that must not be lost: tracking pings while driving, and the proof
 /// of delivery at the door.
-enum QueuedOpKind { locationPing, pod }
+enum QueuedOpKind { locationPing, pod, condition }
 
 QueuedOpKind queuedOpKindFromWire(String? wire) {
-  return wire == 'pod' ? QueuedOpKind.pod : QueuedOpKind.locationPing;
+  switch (wire) {
+    case 'pod':
+      return QueuedOpKind.pod;
+    case 'condition':
+      return QueuedOpKind.condition;
+    default:
+      return QueuedOpKind.locationPing;
+  }
 }
 
 class QueuedOp {
@@ -64,6 +71,30 @@ class QueuedOp {
         'lng': lng,
       },
       createdAt: DateTime.now().toUtc(),
+    );
+  }
+
+  /// The goods at pickup, captured with no signal. Same shape as the proof: the
+  /// paths point at photos already in the app's cache, and the capture time
+  /// travels with them so a late replay is judged against when it happened.
+  factory QueuedOp.condition({
+    required String jobId,
+    required List<String> photoPaths,
+    required double lat,
+    required double lng,
+    required DateTime capturedAt,
+  }) {
+    return QueuedOp(
+      id: 'cond-$jobId-${capturedAt.microsecondsSinceEpoch}',
+      kind: QueuedOpKind.condition,
+      jobId: jobId,
+      payload: <String, Object?>{
+        'photoPaths': photoPaths,
+        'lat': lat,
+        'lng': lng,
+        'capturedAt': capturedAt.toUtc().toIso8601String(),
+      },
+      createdAt: capturedAt.toUtc(),
     );
   }
 

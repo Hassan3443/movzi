@@ -66,6 +66,25 @@ class SyncService {
             ),
             idempotencyKey: op.id,
           );
+        } else if (op.kind == QueuedOpKind.condition) {
+          final List<String> photoPaths = (op.payload['photoPaths'] as List<Object?>? ?? const <Object?>[])
+              .map((Object? e) => '$e')
+              .where((String path) => File(path).existsSync())
+              .toList(growable: false);
+          if (photoPaths.isEmpty) {
+            await _queue.remove(op.id);
+            failed += 1;
+            continue;
+          }
+          await _jobs.submitConditionPhotos(
+            jobId: op.jobId,
+            photoPaths: photoPaths,
+            lat: _num(op.payload['lat']),
+            lng: _num(op.payload['lng']),
+            capturedAt:
+                DateTime.tryParse('${op.payload['capturedAt']}') ?? op.createdAt,
+            idempotencyKey: op.id,
+          );
         } else {
           final List<String> photoPaths = (op.payload['photoPaths'] as List<Object?>? ?? const <Object?>[])
               .map((Object? e) => '$e')

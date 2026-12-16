@@ -49,9 +49,75 @@ function activeCard(job) {
       </div>
       <div class="row wrap" style="margin-top:12px">
         ${next ? `<button class="btn lime" data-advance="${job.id}" data-to="${next}">${ui.esc(ui.statusText(next))} ${ui.arrow()}</button>` : ''}
-        <button class="btn outline" data-ping="${job.id}" data-lat="${job.dropoff.lat}" data-lng="${job.dropoff.lng}">${ui.esc(t('track'))}</button>
+        <button class="btn outline" data-ping="${job.id}" data-demo-lat="${job.dropoff.lat}" data-demo-lng="${job.dropoff.lng}">${ui.esc(t('track'))}</button>
       </div>
+      <div class="tiny muted" data-loc="ping-${job.id}"></div>
+      ${job.actions.canCaptureCondition ? conditionPanel(job) : ''}
       ${pod ? podPanel(job) : ''}
+    </div>`;
+}
+
+const GPS_TIMEOUT_MS = 10000;
+/** True when the server runs with MOVZI_DEMO=1: a capture may then simulate the position. */
+let demoMode = false;
+
+/** The device's own position, or null when it is unavailable or refused. */
+function gpsFix() {
+  return new Promise((resolve) => {
+    if (!navigator.geolocation) {
+      resolve(null);
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude, accuracyM: pos.coords.accuracy }),
+      () => resolve(null),
+      { enableHighAccuracy: true, timeout: GPS_TIMEOUT_MS, maximumAge: 30000 },
+    );
+  });
+}
+
+/**
+ * The position to attach to a capture: the device's own GPS. In the demo only, where a
+ * reviewer has no reason to stand at the pickup, the zone centre is used instead and the
+ * screen says so in as many words. What it never does is pass the dropoff coordinates off
+ * as the driver's own position.
+ */
+async function capturePosition(demo, noteEl) {
+  const fix = await gpsFix();
+  if (fix) {
+    if (noteEl) {
+      noteEl.textContent = `${t('gpsLocation')} · ±${Math.round(fix.accuracyM || 0)} m`;
+      noteEl.className = 'tiny muted';
+    }
+    return fix;
+  }
+  const cfg = await api('/config').catch(() => null);
+  if (cfg && cfg.demo) {
+    if (noteEl) {
+      noteEl.textContent = t('simulatedLocation');
+      noteEl.className = 'tiny badge amber';
+    }
+    return { lat: demo.lat, lng: demo.lng, simulated: true };
+  }
+  if (noteEl) {
+    noteEl.textContent = t('locationUnavailable');
+    noteEl.className = 'tiny badge red';
+  }
+  throw new Error(t('locationUnavailable'));
+}
+
+function conditionPanel(job) {
+  const done = job.condition;
+  return `
+    <div class="card tight" style="margin-top:14px;background:#F6F7F4">
+      <div class="between"><h3>${ui.esc(t('conditionPhotos'))}</h3>
+        ${done ? `<span class="badge lime">${ui.esc(t('conditionDone'))}</span>` : ''}</div>
+      <p class="small muted" style="margin-top:6px">${ui.esc(t('conditionHelp'))}</p>
+      ${demoMode ? `<div class="tiny" style="margin-top:6px"><span class="badge amber">${ui.esc(t('simulatedLocation'))}</span></div>` : ''}
+      <div class="field" style="margin-top:10px"><label>${done ? ui.esc(t('conditionRetake')) : ui.esc(t('captureCondition'))}</label>
+        <input class="input" type="file" id="cond-${job.id}" accept="image/*" multiple /></div>
+      <div class="tiny muted" data-loc="cond-${job.id}"></div>
+      <button class="btn lime block" style="margin-top:10px" data-condition="${job.id}" data-demo-lat="${job.pickup.lat}" data-demo-lng="${job.pickup.lng}">${ui.esc(done ? t('conditionRetake') : t('captureCondition'))}</button>
     </div>`;
 }
 
@@ -65,12 +131,14 @@ function podPanel(job) {
           <button class="btn" data-otp="${job.id}">✓</button></div>
         </div>
         <div class="field"><label>${ui.esc(t('photosProof'))}</label><input class="input" type="file" id="photos-${job.id}" accept="image/*" multiple /></div>
-        <div class="field"><label>${ui.esc(t('conditionPhotos'))}</label><input class="input" type="file" id="cond-${job.id}" accept="image/*" multiple /></div>
       </div>
+      <div class="tiny muted" style="margin-top:8px">${ui.esc(t('conditionAtPickup'))}${job.condition ? ' ✓' : ''}</div>
+      ${demoMode ? `<div class="tiny" style="margin-top:6px"><span class="badge amber">${ui.esc(t('simulatedLocation'))}</span></div>` : ''}
+      <div class="tiny muted" data-loc="pod-${job.id}"></div>
       <div class="field" style="margin-top:10px"><label>${ui.esc(t('signature'))}</label>
         <canvas class="sig" id="sig-${job.id}"></canvas>
       </div>
-      <button class="btn lime block" style="margin-top:12px" data-pod="${job.id}" data-lat="${job.dropoff.lat}" data-lng="${job.dropoff.lng}">${ui.esc(t('submitProof'))}</button>
+      <button class="btn lime block" style="margin-top:12px" data-pod="${job.id}" data-demo-lat="${job.dropoff.lat}" data-demo-lng="${job.dropoff.lng}">${ui.esc(t('submitProof'))}</button>
     </div>`;
 }
 
@@ -182,12 +250,14 @@ function openRemittance(host, owed) {
 }
 
 async function load(host) {
-  const [profile, feed, active, wallet] = await Promise.all([
+  const [profile, feed, active, wallet, runtime] = await Promise.all([
     api('/driver/profile'),
     api('/jobs?status=requested'),
     api(`/jobs?status=${ACTIVE}`),
     api('/driver/wallet'),
+    api('/config').catch(() => ({ demo: false })),
   ]);
+  demoMode = Boolean(runtime && runtime.demo);
   const p = profile.driverProfile;
   const available = feed.jobs.filter((j) => !skipped.has(j.id));
 
@@ -264,13 +334,44 @@ async function load(host) {
   );
   host.querySelectorAll('[data-ping]').forEach((btn) =>
     btn.addEventListener('click', async () => {
+      const note = host.querySelector(`[data-loc="ping-${btn.dataset.ping}"]`);
       try {
+        const fix = await capturePosition(
+          { lat: Number(btn.dataset.demoLat), lng: Number(btn.dataset.demoLng) },
+          note,
+        );
         await api(`/jobs/${btn.dataset.ping}/location`, {
           method: 'POST',
-          body: { lat: Number(btn.dataset.lat), lng: Number(btn.dataset.lng) },
+          body: { lat: fix.lat, lng: fix.lng },
         });
         ui.toast(t('saved'), 'ok');
       } catch (err) { ui.toast(err.message, 'err'); }
+    }),
+  );
+  host.querySelectorAll('[data-condition]').forEach((btn) =>
+    btn.addEventListener('click', async () => {
+      const id = btn.dataset.condition;
+      const input = host.querySelector(`#cond-${id}`);
+      const files = input && input.files;
+      if (!files || !files.length) { ui.toast(t('conditionRequired'), 'err'); return; }
+      const note = host.querySelector(`[data-loc="cond-${id}"]`);
+      btn.disabled = true;
+      try {
+        const fix = await capturePosition(
+          { lat: Number(btn.dataset.demoLat), lng: Number(btn.dataset.demoLng) },
+          note,
+        );
+        const form = new FormData();
+        Array.from(files).slice(0, 4).forEach((f) => form.append('photos', f));
+        form.append('lat', String(fix.lat));
+        form.append('lng', String(fix.lng));
+        await api(`/jobs/${id}/condition`, { method: 'POST', form });
+        ui.toast(t('conditionDone'), 'ok');
+        load(host);
+      } catch (err) {
+        ui.toast(err.message, 'err');
+        btn.disabled = false;
+      }
     }),
   );
   host.querySelectorAll('[data-otp]').forEach((btn) =>
@@ -288,18 +389,20 @@ async function load(host) {
       const id = btn.dataset.pod;
       const canvas = host.querySelector(`#sig-${id}`);
       const files = host.querySelector(`#photos-${id}`).files;
-      const cond = host.querySelector(`#cond-${id}`).files;
       if (!files || !files.length) { ui.toast(t('photosProof'), 'err'); return; }
-      if (!cond || !cond.length) { ui.toast(t('conditionPhotos'), 'err'); return; }
       if (!canvas.dataset.dirty) { ui.toast(t('signature'), 'err'); return; }
-      const form = new FormData();
-      Array.from(files).slice(0, 4).forEach((f) => form.append('photos', f));
-      Array.from(cond).slice(0, 4).forEach((f) => form.append('conditionPhotos', f));
-      form.append('signature', canvas.toDataURL('image/png'));
-      form.append('lat', btn.dataset.lat);
-      form.append('lng', btn.dataset.lng);
+      const note = host.querySelector(`[data-loc="pod-${id}"]`);
       btn.disabled = true;
       try {
+        const fix = await capturePosition(
+          { lat: Number(btn.dataset.demoLat), lng: Number(btn.dataset.demoLng) },
+          note,
+        );
+        const form = new FormData();
+        Array.from(files).slice(0, 4).forEach((f) => form.append('photos', f));
+        form.append('signature', canvas.toDataURL('image/png'));
+        form.append('lat', String(fix.lat));
+        form.append('lng', String(fix.lng));
         await api(`/jobs/${id}/pod`, { method: 'POST', form });
         ui.toast(t('completed'), 'ok');
         load(host);

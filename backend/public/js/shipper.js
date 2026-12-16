@@ -1,5 +1,15 @@
 import { api, hydrateFiles } from './api.js';
 import { t, tc, lang } from './i18n.js';
+
+/** The same five tags the Flutter app offers, with the same wire values. */
+const RATING_TAGS = ['on_time', 'careful', 'polite', 'good_value', 'helped'];
+const TAG_LABELS = {
+  on_time: 'tagOnTime',
+  careful: 'tagCareful',
+  polite: 'tagPolite',
+  good_value: 'tagGoodValue',
+  helped: 'tagHelped',
+};
 import * as ui from './ui.js';
 import { voiceBar, mountVoice } from './voice.js';
 
@@ -407,6 +417,10 @@ export async function renderJobDetail(host, id) {
              ${job.rating.comment ? `<p class="small muted" style="margin-top:6px">${ui.esc(job.rating.comment)}</p>` : ''}</div>`
         : `<div class="card" style="margin-top:12px"><h3>${ui.esc(t('rate'))}</h3>
              <div class="stars" id="stars" style="margin-top:10px">${[1, 2, 3, 4, 5].map((n) => `<button class="star" data-star="${n}">★</button>`).join('')}</div>
+             <div class="tag" style="margin-top:12px">${ui.esc(t('ratingTagsTitle'))}</div>
+             <div class="row wrap" id="rating-tags" style="margin-top:8px">
+               ${RATING_TAGS.map((tag) => `<button type="button" class="btn sm outline" data-tag="${tag}" aria-pressed="false">${ui.esc(t(TAG_LABELS[tag]))}</button>`).join('')}
+             </div>
              <div class="field" style="margin-top:10px"><label>${ui.esc(t('notes'))}</label><input class="input" id="rating-comment" /></div>
              <button class="btn lime" style="margin-top:10px" data-action="rate">${ui.esc(t('rate'))}</button>
            </div>`
@@ -478,11 +492,22 @@ export async function renderJobDetail(host, id) {
         host.querySelectorAll('[data-star]').forEach((b) => b.classList.toggle('on', Number(b.dataset.star) <= stars));
       });
     });
+    // The shipper picks the tags; nothing is filled in on their behalf.
+    const chosen = new Set();
+    host.querySelectorAll('[data-tag]').forEach((btn) =>
+      btn.addEventListener('click', () => {
+        const tag = btn.dataset.tag;
+        if (chosen.has(tag)) chosen.delete(tag);
+        else chosen.add(tag);
+        btn.classList.toggle('on', chosen.has(tag));
+        btn.setAttribute('aria-pressed', chosen.has(tag) ? 'true' : 'false');
+      }),
+    );
     host.querySelector('[data-action="rate"]').addEventListener('click', async () => {
       try {
         await api(`/jobs/${job.id}/rating`, {
           method: 'POST',
-          body: { stars, tags: stars >= 4 ? ['careful'] : ['late'], comment: host.querySelector('#rating-comment').value || undefined },
+          body: { stars, tags: [...chosen], comment: host.querySelector('#rating-comment').value || undefined },
         });
         ui.toast(t('saved'), 'ok');
         renderJobDetail(host, job.id);

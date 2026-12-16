@@ -11,7 +11,7 @@ export type PodFailureCode = 'pod_otp' | 'pod_photos' | 'pod_condition' | 'pod_s
 export interface PodInput {
   otpVerified: boolean;
   photoCount: number;
-  /** Photos of the goods at pickup: the baseline for a damage dispute. */
+  /** Photos of the goods at pickup, captured before loading: the baseline for a dispute. */
   conditionPhotoCount: number;
   signature: string | null | undefined;
   point: { lat: number; lng: number };
@@ -76,7 +76,7 @@ export function validateProof(input: PodInput): PodCheck {
       ok: false,
       code: 'pod_condition',
       reason:
-        'At least one pickup condition photo is required. Capture the goods at pickup so a damage claim has a baseline (1 to 4 photos).',
+        'No pickup condition photos on this job. Capture the goods at pickup (POST /jobs/{id}/condition) before loading, so a damage claim has a baseline.',
       distanceM,
     };
   }

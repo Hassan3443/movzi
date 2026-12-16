@@ -143,8 +143,14 @@ export function seed(db: DB): void {
       @pod_otp, @biddable, @created_at, @updated_at)`,
   );
   const proofStmt = db.prepare(
-    `INSERT INTO proofs (id, job_id, photos, signature_path, lat, lng, distance_m, otp_verified, created_at, accepted_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+    `INSERT INTO proofs (id, job_id, photos, condition_photos, signature_path, lat, lng, distance_m, otp_verified, created_at, accepted_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+  );
+  // The goods at pickup, captured before loading: every completed job carries the
+  // baseline a damage claim would be judged against.
+  const conditionStmt = db.prepare(
+    `INSERT INTO job_conditions (job_id, driver_id, photos, lat, lng, distance_m, captured_at, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
   );
   const ratingStmt = db.prepare(
     'INSERT INTO ratings (id, job_id, shipper_id, driver_id, stars, tags, comment, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
@@ -340,10 +346,26 @@ export function seed(db: DB): void {
     const point = { lat: dropZone.lat + 0.0004, lng: dropZone.lng - 0.0003 };
     const distanceM = Math.round(metresFromZone(point, dropZone));
     const proofPhotos = [photoUrls[jobSeq % photoUrls.length], photoUrls[(jobSeq + 3) % photoUrls.length]];
+
+    const pickupZone = findZone(job.pickup_zone_id)!;
+    const pickupPoint = { lat: pickupZone.lat + 0.0003, lng: pickupZone.lng + 0.0002 };
+    const conditionPhotos = [photoUrls[(jobSeq + 1) % photoUrls.length]];
+    conditionStmt.run(
+      job.id,
+      spec.driver,
+      JSON.stringify(conditionPhotos),
+      pickupPoint.lat,
+      pickupPoint.lng,
+      Math.round(metresFromZone(pickupPoint, pickupZone)),
+      iso(t7 - 45 * MIN),
+      iso(t7 - 45 * MIN),
+    );
+
     proofStmt.run(
       newId('prf'),
       job.id,
       JSON.stringify(proofPhotos),
+      JSON.stringify(conditionPhotos),
       signatureUrls[jobSeq % signatureUrls.length],
       point.lat,
       point.lng,

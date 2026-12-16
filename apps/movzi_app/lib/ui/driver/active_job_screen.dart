@@ -19,6 +19,7 @@ import '../../l10n/app_localizations.dart';
 import '../shared/async_state_view.dart';
 import '../shared/job_status_labels.dart';
 import '../shared/offline_banner.dart';
+import '../shared/photo_picker.dart';
 import '../shared/primary_action_button.dart';
 import '../shared/section_card.dart';
 import '../shared/status_timeline.dart';
@@ -160,6 +161,99 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
     }
   }
 
+  /// The goods at pickup, before loading. Kept on this screen rather than in a
+  /// wizard: the driver is standing at the load and should not have to find it.
+  final List<String> _conditionPhotos = <String>[];
+  bool _conditionBusy = false;
+
+  Future<void> _addConditionPhoto() async {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    if (_conditionPhotos.length >= 4) {
+      _notify(l10n.conditionMaxReached);
+      return;
+    }
+    final String? path = await const PhotoPicker().pickFromCamera();
+    if (!mounted || path == null) {
+      return;
+    }
+    setState(() => _conditionPhotos.add(path));
+  }
+
+  void _notify(String message) {
+    if (!mounted) {
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _saveCondition() async {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    if (_conditionPhotos.isEmpty) {
+      _notify(l10n.conditionRequired);
+      return;
+    }
+    setState(() => _conditionBusy = true);
+    final LocationFix? fix = await ref.read(locationServiceProvider).current();
+    if (!mounted) {
+      return;
+    }
+    if (fix == null) {
+      setState(() => _conditionBusy = false);
+      _notify(l10n.errLocationDenied);
+      return;
+    }
+    final DateTime capturedAt = DateTime.now().toUtc();
+    final List<String> photos = List<String>.from(_conditionPhotos);
+    try {
+      await ref.read(jobRepositoryProvider).submitConditionPhotos(
+            jobId: widget.jobId,
+            photoPaths: photos,
+            lat: fix.lat,
+            lng: fix.lng,
+            capturedAt: capturedAt,
+          );
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _conditionPhotos.clear();
+        _conditionBusy = false;
+      });
+      ref.invalidate(jobDetailProvider(widget.jobId));
+      _notify(l10n.conditionSaved);
+    } on ApiException catch (error) {
+      if (!mounted) {
+        return;
+      }
+      if (error.failure == ApiFailure.network || error.failure == ApiFailure.timeout) {
+        // Still standing at the pickup with no signal: keep the photos on the
+        // phone and let the queue send them.
+        await ref.read(offlineQueueProvider).enqueue(
+              QueuedOp.condition(
+                jobId: widget.jobId,
+                photoPaths: photos,
+                lat: fix.lat,
+                lng: fix.lng,
+                capturedAt: capturedAt,
+              ),
+            );
+        await ref.read(syncProvider.notifier).refreshCount();
+        ref.read(syncProvider.notifier).startLoop();
+        if (!mounted) {
+          return;
+        }
+        setState(() {
+          _conditionPhotos.clear();
+          _conditionBusy = false;
+        });
+        _notify(l10n.conditionQueued);
+        return;
+      }
+      setState(() => _conditionBusy = false);
+      _notify(error.message);
+    }
+  }
+
   Future<void> _advance(Job job) async {
     final AppLocalizations l10n = AppLocalizations.of(context);
     if (job.status == JobStatus.atDropoff) {
@@ -276,6 +370,40 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
                       ? null
                       : () => _advance(job),
                 ),
+              if (job.status == JobStatus.atPickup || job.status == JobStatus.loaded) ...<Widget>[
+                const SizedBox(height: AppSpacing.md),
+                SectionCard(
+                  title: l10n.conditionTitle,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      Text(l10n.conditionBody, style: theme.textTheme.bodyMedium),
+                      const SizedBox(height: AppSpacing.sm),
+                      Row(
+                        children: <Widget>[
+                          Text(
+                            '${_conditionPhotos.length} / 4',
+                            style: theme.textTheme.titleMedium,
+                          ),
+                          const Spacer(),
+                          TextButton.icon(
+                            onPressed: _conditionBusy ? null : _addConditionPhoto,
+                            icon: const Icon(Icons.photo_camera_rounded),
+                            label: Text(l10n.conditionAddPhoto),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      PrimaryActionButton(
+                        label: l10n.conditionSave,
+                        busy: _conditionBusy,
+                        onPressed:
+                            _conditionPhotos.isEmpty || _conditionBusy ? null : _saveCondition,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
               const SizedBox(height: AppSpacing.md),
               SectionCard(
                 title: l10n.shipperLabel,

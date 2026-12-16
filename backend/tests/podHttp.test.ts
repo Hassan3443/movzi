@@ -30,17 +30,43 @@ afterAll(async () => {
   await h.app.close();
 });
 
-async function atDropoff() {
+const advance = (jobId: string, to: string) =>
+  h.app.inject({
+    method: 'POST',
+    url: `/api/v1/jobs/${jobId}/advance`,
+    headers: auth(driver),
+    payload: { to },
+  });
+
+/** The goods at pickup, captured before loading: the baseline the proof checks. */
+async function captureCondition(jobId: string, lat: number, lng: number, capturedAt?: string) {
+  const body = multipart(
+    { lat: String(lat), lng: String(lng), ...(capturedAt ? { capturedAt } : {}) },
+    [{ field: 'photos', filename: 'pickup.png', mime: 'image/png', data: png }],
+  );
+  return h.app.inject({
+    method: 'POST',
+    url: `/api/v1/jobs/${jobId}/condition`,
+    headers: { ...auth(driver), ...body.headers },
+    payload: body.payload,
+  });
+}
+
+async function atDropoff(withCondition = true) {
   const { job } = await makeJob(h.app, shipper);
   await h.app.inject({ method: 'POST', url: `/api/v1/jobs/${job.id}/accept`, headers: auth(driver) });
-  for (const to of ['en_route_pickup', 'at_pickup', 'loaded', 'in_transit', 'at_dropoff']) {
-    await h.app.inject({
-      method: 'POST',
-      url: `/api/v1/jobs/${job.id}/advance`,
-      headers: auth(driver),
-      payload: { to },
-    });
+  await advance(job.id, 'en_route_pickup');
+  await advance(job.id, 'at_pickup');
+  const atPickup = await h.app.inject({
+    method: 'GET',
+    url: `/api/v1/jobs/${job.id}`,
+    headers: auth(shipper),
+  });
+  if (withCondition) {
+    const captured = await captureCondition(job.id, atPickup.json().pickup.lat, atPickup.json().pickup.lng);
+    expect(captured.statusCode).toBe(200);
   }
+  for (const to of ['loaded', 'in_transit', 'at_dropoff']) await advance(job.id, to);
   const fresh = await h.app.inject({ method: 'GET', url: `/api/v1/jobs/${job.id}`, headers: auth(shipper) });
   const view = fresh.json();
   return { jobId: job.id as string, otp: view.podOtp as string, lat: view.dropoff.lat, lng: view.dropoff.lng };
@@ -51,7 +77,7 @@ function podPost(
   fields: Record<string, string>,
   photos: number,
   signature?: Buffer,
-  condition = 1,
+  condition = 0,
 ) {
   const files = Array.from({ length: photos }, (_, i) => ({
     field: 'photos',
@@ -218,7 +244,37 @@ describe('proof of delivery over HTTP', () => {
     expect(ids).toContain(jobId);
   });
 
-  it('rejects a proof with no pickup condition photo', async () => {
+  it('rejects a proof when nothing was captured at pickup', async () => {
+    const { jobId, otp, lat, lng } = await atDropoff(false);
+    await h.app.inject({
+      method: 'POST',
+      url: `/api/v1/jobs/${jobId}/pod/otp`,
+      headers: auth(driver),
+      payload: { code: otp },
+    });
+    const res = await podPost(jobId, { lat: String(lat), lng: String(lng) }, 2, png);
+    expect(res.statusCode).toBe(422);
+    expect(res.json().error.code).toBe('pod_condition');
+    expect(res.json().error.message).toContain('/condition');
+    const job = await h.app.inject({ method: 'GET', url: `/api/v1/jobs/${jobId}`, headers: auth(driver) });
+    expect(job.json().status).toBe('at_dropoff');
+  });
+
+  it('refuses condition photos sent with the proof instead of at pickup', async () => {
+    const { jobId, otp, lat, lng } = await atDropoff(false);
+    await h.app.inject({
+      method: 'POST',
+      url: `/api/v1/jobs/${jobId}/pod/otp`,
+      headers: auth(driver),
+      payload: { code: otp },
+    });
+    const res = await podPost(jobId, { lat: String(lat), lng: String(lng) }, 2, png, 1);
+    expect(res.statusCode).toBe(422);
+    expect(res.json().error.code).toBe('pod_condition');
+    expect(res.json().error.message).toContain('captured at pickup');
+  });
+
+  it('stores the pickup baseline as the proof condition photos', async () => {
     const { jobId, otp, lat, lng } = await atDropoff();
     await h.app.inject({
       method: 'POST',
@@ -226,25 +282,25 @@ describe('proof of delivery over HTTP', () => {
       headers: auth(driver),
       payload: { code: otp },
     });
-    const res = await podPost(jobId, { lat: String(lat), lng: String(lng) }, 2, png, 0);
-    expect(res.statusCode).toBe(422);
-    expect(res.json().error.code).toBe('pod_condition');
-    const job = await h.app.inject({ method: 'GET', url: `/api/v1/jobs/${jobId}`, headers: auth(driver) });
-    expect(job.json().status).toBe('at_dropoff');
+    const res = await podPost(jobId, { lat: String(lat), lng: String(lng) }, 2, png);
+    expect(res.statusCode).toBe(200);
+    expect(res.json().conditionPhotos).toHaveLength(1);
+    expect(res.json().conditionPhotos[0]).toContain('/uploads/cnd_');
   });
 
   it('accepts a proof that arrives before the at_dropoff ping, within the grace window', async () => {
     const { job } = await makeJob(h.app, shipper);
     await h.app.inject({ method: 'POST', url: `/api/v1/jobs/${job.id}/accept`, headers: auth(driver) });
     // Driver is still in_transit: the proof was captured offline and the queue drained first.
-    for (const to of ['en_route_pickup', 'at_pickup', 'loaded', 'in_transit']) {
-      await h.app.inject({
-        method: 'POST',
-        url: `/api/v1/jobs/${job.id}/advance`,
-        headers: auth(driver),
-        payload: { to },
-      });
-    }
+    await advance(job.id, 'en_route_pickup');
+    await advance(job.id, 'at_pickup');
+    const atPickup = await h.app.inject({
+      method: 'GET',
+      url: `/api/v1/jobs/${job.id}`,
+      headers: auth(shipper),
+    });
+    await captureCondition(job.id, atPickup.json().pickup.lat, atPickup.json().pickup.lng);
+    for (const to of ['loaded', 'in_transit']) await advance(job.id, to);
     const view = await h.app.inject({ method: 'GET', url: `/api/v1/jobs/${job.id}`, headers: auth(shipper) });
     const { podOtp, dropoff } = view.json();
     await h.app.inject({

@@ -84,6 +84,14 @@ class AppLocalizations {
   String get otpTitle => _s("otpTitle");
   String otpSubtitle(String phone) => _s("otpSubtitle").replaceAll('{phone}', phone);
   String get otpLabel => _s("otpLabel");
+  String get conditionTitle => _s("conditionTitle");
+  String get conditionBody => _s("conditionBody");
+  String get conditionAddPhoto => _s("conditionAddPhoto");
+  String get conditionSave => _s("conditionSave");
+  String get conditionSaved => _s("conditionSaved");
+  String get conditionQueued => _s("conditionQueued");
+  String get conditionRequired => _s("conditionRequired");
+  String get conditionMaxReached => _s("conditionMaxReached");
   String get verifyCode => _s("verifyCode");
   String get resendCode => _s("resendCode");
   String devCodeNotice(String code) => _s("devCodeNotice").replaceAll('{code}', code);
@@ -432,6 +440,14 @@ class AppLocalizations {
       "otpTitle": "اكتب الكود",
       "otpSubtitle": "اتبعت على {phone}",
       "otpLabel": "كود من 6 أرقام",
+      "conditionTitle": "حالة البضاعة عند التحميل",
+      "conditionBody": "صوّر البضاعة قبل التحميل. دي الصور اللي بنحتكم عليها لو حصل خلاف على التلف.",
+      "conditionAddPhoto": "إضافة صورة",
+      "conditionSave": "حفظ حالة البضاعة",
+      "conditionSaved": "تم حفظ حالة البضاعة",
+      "conditionQueued": "اتحفظت على الموبايل وهتترفع لما الشبكة ترجع",
+      "conditionRequired": "محتاج صورة واحدة على الأقل",
+      "conditionMaxReached": "أربع صور كفاية",
       "verifyCode": "تأكيد",
       "resendCode": "ابعت تاني",
       "devCodeNotice": "نسخة تجريبية: الكود {code}",
@@ -779,6 +795,14 @@ class AppLocalizations {
       "otpTitle": "Enter the code",
       "otpSubtitle": "Sent to {phone}",
       "otpLabel": "6-digit code",
+      "conditionTitle": "Goods at pickup",
+      "conditionBody": "Photograph the goods before loading. These are the photos a damage claim is judged against.",
+      "conditionAddPhoto": "Add a photo",
+      "conditionSave": "Save the pickup photos",
+      "conditionSaved": "Pickup photos saved",
+      "conditionQueued": "Saved on the phone; it uploads when the signal is back",
+      "conditionRequired": "Add at least one photo",
+      "conditionMaxReached": "Four photos is the limit",
       "verifyCode": "Verify",
       "resendCode": "Send again",
       "devCodeNotice": "Test build: the code is {code}",

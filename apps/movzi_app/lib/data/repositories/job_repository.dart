@@ -139,6 +139,33 @@ class JobRepository {
     return Job.fromJson(_unwrapJob(body));
   }
 
+  /// The goods at pickup: the baseline the proof of delivery checks for. The
+  /// API refuses it outside the pickup geofence, and refuses it late unless it
+  /// is a queued capture replayed within the grace window.
+  Future<void> submitConditionPhotos({
+    required String jobId,
+    required List<String> photoPaths,
+    required double lat,
+    required double lng,
+    required DateTime capturedAt,
+    String? idempotencyKey,
+  }) async {
+    final List<http.MultipartFile> files = <http.MultipartFile>[];
+    for (final String path in photoPaths) {
+      files.add(await _api.file('photos', path, filename: 'condition.jpg'));
+    }
+    await _api.postMultipart(
+      '/jobs/$jobId/condition',
+      fields: <String, String>{
+        'lat': lat.toStringAsFixed(6),
+        'lng': lng.toStringAsFixed(6),
+        'capturedAt': capturedAt.toUtc().toIso8601String(),
+      },
+      files: files,
+      idempotencyKey: idempotencyKey ?? ApiClient.newIdempotencyKey(),
+    );
+  }
+
   Future<JobRating> rate(
     String jobId, {
     required int stars,

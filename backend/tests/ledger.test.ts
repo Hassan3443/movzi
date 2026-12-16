@@ -34,14 +34,33 @@ afterAll(async () => {
 async function completeJob(payment: 'cod' | 'online') {
   const { job } = await makeJob(h.app, shipper, { paymentMethod: payment });
   await h.app.inject({ method: 'POST', url: `/api/v1/jobs/${job.id}/accept`, headers: auth(driver) });
-  for (const to of ['en_route_pickup', 'at_pickup', 'loaded', 'in_transit', 'at_dropoff']) {
-    await h.app.inject({
+  const advance = (to: string) =>
+    h.app.inject({
       method: 'POST',
       url: `/api/v1/jobs/${job.id}/advance`,
       headers: auth(driver),
       payload: { to },
     });
-  }
+  await advance('en_route_pickup');
+  await advance('at_pickup');
+  // The goods at pickup: the proof of delivery checks this baseline exists.
+  const atPickup = await h.app.inject({
+    method: 'GET',
+    url: `/api/v1/jobs/${job.id}`,
+    headers: auth(shipper),
+  });
+  const condition = multipart(
+    { lat: String(atPickup.json().pickup.lat), lng: String(atPickup.json().pickup.lng) },
+    [{ field: 'photos', filename: 'c.png', mime: 'image/png', data: png }],
+  );
+  const captured = await h.app.inject({
+    method: 'POST',
+    url: `/api/v1/jobs/${job.id}/condition`,
+    headers: { ...auth(driver), ...condition.headers },
+    payload: condition.payload,
+  });
+  expect(captured.statusCode).toBe(200);
+  for (const to of ['loaded', 'in_transit', 'at_dropoff']) await advance(to);
   const view = await h.app.inject({ method: 'GET', url: `/api/v1/jobs/${job.id}`, headers: auth(shipper) });
   const { podOtp, dropoff } = view.json();
   await h.app.inject({
@@ -52,7 +71,6 @@ async function completeJob(payment: 'cod' | 'online') {
   });
   const body = multipart({ lat: String(dropoff.lat), lng: String(dropoff.lng) }, [
     { field: 'photos', filename: 'p.png', mime: 'image/png', data: png },
-    { field: 'conditionPhotos', filename: 'c.png', mime: 'image/png', data: png },
     { field: 'signature', filename: 's.png', mime: 'image/png', data: png },
   ]);
   const res = await h.app.inject({

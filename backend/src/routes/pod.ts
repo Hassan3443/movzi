@@ -13,6 +13,7 @@ import { makeAuth } from '../lib/auth.js';
 import { applyTransition, loadJob, recordEvent, serializeJob } from '../domain/jobs.js';
 import { validateProof } from '../domain/pod.js';
 import { findZone } from '../domain/zones.js';
+import { metresFromZone } from '../domain/distance.js';
 import { writeJobLedger } from '../domain/ledger.js';
 
 const OtpBody = z.object({ code: z.string().min(4).max(6) });
@@ -78,6 +79,112 @@ export function registerPodRoutes(app: FastifyInstance, db: DB, auth: ReturnType
     return { ok: true, verifiedAt: at };
   });
 
+  /**
+   * The goods as they were at pickup: the baseline a damage claim is judged against.
+   * Captured before loading, so the proof of delivery does not have to ask for it at the
+   * door, where it would prove nothing.
+   */
+  app.post('/jobs/:id/condition', { preHandler: [auth.requireRole('driver')] }, async (req) => {
+    const { id } = req.params as { id: string };
+    const job = loadJob(db, id);
+    if (!job) throw notFound('Job not found');
+    if (job.driver_id !== req.user!.id) {
+      throw forbidden('Only the assigned driver can capture the pickup condition');
+    }
+    const body = await readMultipart(req);
+    const captureRaw = body.fields.capturedAt;
+    const capturedAt = captureRaw ? new Date(captureRaw) : new Date();
+    if (Number.isNaN(capturedAt.getTime())) {
+      throw new ApiError(400, 'validation_error', 'capturedAt: must be an ISO-8601 timestamp');
+    }
+    const atPickup = ['at_pickup', 'loaded'].includes(job.status);
+    // A device with no signal queues the capture, so a replay gets the same grace as the
+    // proof of delivery.
+    const replayed = job.status === 'in_transit';
+    if (!atPickup && !replayed) {
+      throw conflict(
+        `Condition photos are captured at pickup; this job is ${job.status}`,
+        'illegal_transition',
+      );
+    }
+    if (replayed && Math.abs(Date.now() - capturedAt.getTime()) > GRACE_MS) {
+      throw conflict(
+        `Condition photos arrived more than ${GRACE_MS / 3_600_000} hours after they were captured; they cannot be attached to this job.`,
+        'pod_stale',
+      );
+    }
+    const photos = filesFor(body, 'photos');
+    const lat = Number(body.fields.lat ?? NaN);
+    const lng = Number(body.fields.lng ?? NaN);
+    const pickupZone = findZone(job.pickup_zone_id);
+    if (!pickupZone) throw notFound('Pickup zone not found');
+    const distanceM =
+      Number.isFinite(lat) && Number.isFinite(lng)
+        ? Math.round(metresFromZone({ lat, lng }, pickupZone))
+        : null;
+
+    const reject = (reason: string, detail: Record<string, unknown> = {}) => {
+      recordEvent(db, {
+        jobId: job.id,
+        type: 'condition_rejected',
+        actorId: req.user!.id,
+        actorRole: 'driver',
+        payload: { reason, ...detail },
+      });
+      throw new ApiError(422, 'pod_condition', reason);
+    };
+    if (!photos.length) {
+      reject('At least one photo of the goods at pickup is required (1 to 4 photos).');
+    }
+    if (photos.length > 4) {
+      reject(`Too many photos (${photos.length}). Upload between 1 and 4.`);
+    }
+    if (distanceM === null) {
+      reject('Pickup location is missing: send lat and lng with the photos.');
+    }
+    if (distanceM! > config.podGeofenceMeters) {
+      reject(
+        `Pickup is ${distanceM} m from the ${pickupZone.name} pickup zone; the limit is ${config.podGeofenceMeters} m.`,
+        { distanceM },
+      );
+    }
+
+    fs.mkdirSync(config.uploadsDir, { recursive: true });
+    const photoUrls: string[] = [];
+    for (const photo of photos) {
+      const photoId = newId('cnd');
+      const ext = photo.mime.includes('png') ? 'png' : 'jpg';
+      fs.writeFileSync(path.join(config.uploadsDir, `${photoId}.${ext}`), photo.buffer);
+      photoUrls.push(`/uploads/${photoId}.${ext}`);
+    }
+    const at = nowIso();
+    db.prepare(
+      `INSERT INTO job_conditions (job_id, driver_id, photos, lat, lng, distance_m, captured_at, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(job_id) DO UPDATE SET
+         driver_id = excluded.driver_id, photos = excluded.photos, lat = excluded.lat,
+         lng = excluded.lng, distance_m = excluded.distance_m,
+         captured_at = excluded.captured_at, created_at = excluded.created_at`,
+    ).run(job.id, req.user!.id, JSON.stringify(photoUrls), lat, lng, distanceM!, capturedAt.toISOString(), at);
+    recordEvent(db, {
+      jobId: job.id,
+      type: 'condition_captured',
+      actorId: req.user!.id,
+      actorRole: 'driver',
+      payload: { photos: photoUrls.length, distanceM },
+      at,
+    });
+    return {
+      jobId: job.id,
+      photos: photoUrls,
+      lat,
+      lng,
+      distanceM,
+      capturedAt: capturedAt.toISOString(),
+      createdAt: at,
+    };
+  });
+
   app.post('/jobs/:id/pod', { preHandler: [auth.requireRole('driver')] }, async (req) => {
     const { id } = req.params as { id: string };
     const job = loadJob(db, id);
@@ -106,7 +213,18 @@ export function registerPodRoutes(app: FastifyInstance, db: DB, auth: ReturnType
       );
     }
     const photos = filesFor(body, 'photos');
-    const conditionPhotos = filesFor(body, 'conditionPhotos');
+    const lateConditionPhotos = filesFor(body, 'conditionPhotos');
+    if (lateConditionPhotos.length) {
+      throw new ApiError(
+        422,
+        'pod_condition',
+        'Condition photos are captured at pickup, not at the door: send them to POST /jobs/{id}/condition before loading.',
+      );
+    }
+    const baseline = db.prepare('SELECT photos FROM job_conditions WHERE job_id = ?').get(job.id) as
+      | { photos: string }
+      | undefined;
+    const baselinePhotos: string[] = baseline ? (JSON.parse(baseline.photos) as string[]) : [];
     const signatureFile = filesFor(body, 'signature')[0];
     const signatureField = body.fields.signature ?? body.fields.signatureData;
     const query = req.query as Record<string, string | undefined>;
@@ -122,7 +240,8 @@ export function registerPodRoutes(app: FastifyInstance, db: DB, auth: ReturnType
     const check = validateProof({
       otpVerified: Boolean(job.pod_otp_verified_at),
       photoCount: photos.length,
-      conditionPhotoCount: conditionPhotos.length,
+      // The baseline comes from the pickup capture, never from this request.
+      conditionPhotoCount: baselinePhotos.length,
       signature: signatureValue,
       point: { lat, lng },
       dropoffZone,
@@ -148,13 +267,6 @@ export function registerPodRoutes(app: FastifyInstance, db: DB, auth: ReturnType
       fs.writeFileSync(path.join(config.uploadsDir, `${photoId}.${ext}`), photo.buffer);
       photoUrls.push(`/uploads/${photoId}.${ext}`);
     }
-    const conditionUrls: string[] = [];
-    for (const photo of conditionPhotos) {
-      const photoId = newId('cnd');
-      const ext = photo.mime.includes('png') ? 'png' : 'jpg';
-      fs.writeFileSync(path.join(config.uploadsDir, `${photoId}.${ext}`), photo.buffer);
-      conditionUrls.push(`/uploads/${photoId}.${ext}`);
-    }
     const signatureId = newId('sig');
     const signatureBuf = signatureFile
       ? signatureFile.buffer
@@ -174,7 +286,7 @@ export function registerPodRoutes(app: FastifyInstance, db: DB, auth: ReturnType
         proofId,
         job.id,
         JSON.stringify(photoUrls),
-        JSON.stringify(conditionUrls),
+        JSON.stringify(baselinePhotos),
         capturedAt.toISOString(),
         `/uploads/${signatureId}.png`,
         lat,

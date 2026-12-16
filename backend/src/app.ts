@@ -74,6 +74,14 @@ export async function buildApp(opts: BuildOptions = {}): Promise<FastifyInstance
 
   app.get('/api/v1/health', async () => ({ ok: true, service: 'movzi', version: '1.0.0' }));
 
+  // Public, read-only runtime facts the browser needs before it acts. `demo` is what lets
+  // the demo simulate a position, and the UI has to say so on screen when it does.
+  app.get('/api/v1/config', async () => ({
+    demo: config.demo,
+    currency: config.currency,
+    podGeofenceMeters: config.podGeofenceMeters,
+  }));
+
   registerUploadRoutes(app, db, auth);
 
   await app.register(

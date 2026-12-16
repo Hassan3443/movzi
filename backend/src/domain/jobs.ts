@@ -222,6 +222,15 @@ export function serializeJob(
   const rating = db.prepare('SELECT * FROM ratings WHERE job_id = ?').get(job.id) as
     | { id: string; stars: number; tags: string; comment: string | null; created_at: string }
     | undefined;
+  const condition = db.prepare('SELECT * FROM job_conditions WHERE job_id = ?').get(job.id) as
+    | {
+        photos: string;
+        lat: number;
+        lng: number;
+        distance_m: number;
+        captured_at: string;
+      }
+    | undefined;
   const proof = db.prepare('SELECT * FROM proofs WHERE job_id = ?').get(job.id) as
     | {
         id: string;
@@ -252,6 +261,11 @@ export function serializeJob(
       nextStates(job.status, isOwnerShipper ? 'shipper' : 'ops').includes('cancelled'),
     canRate: isOwnerShipper && job.status === 'completed' && !rating,
     canSubmitProof: viewer.role === 'driver' && isAssignedDriver && job.status === 'at_dropoff',
+    // The condition photos are a pickup task, not a delivery one.
+    canCaptureCondition:
+      viewer.role === 'driver' &&
+      isAssignedDriver &&
+      ['at_pickup', 'loaded', 'in_transit'].includes(job.status),
   };
 
   return {
@@ -287,6 +301,15 @@ export function serializeJob(
           .get(job.id) as { id: string } | undefined
       )?.id ?? null,
     biddable: Boolean(job.biddable),
+    condition: condition
+      ? {
+          photos: JSON.parse(condition.photos),
+          lat: condition.lat,
+          lng: condition.lng,
+          distanceM: condition.distance_m,
+          capturedAt: condition.captured_at,
+        }
+      : null,
     podOtp: canSeeOtp ? job.pod_otp : undefined,
     podOtpVerified: Boolean(job.pod_otp_verified_at),
     createdAt: job.created_at,
