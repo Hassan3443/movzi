@@ -82,7 +82,7 @@ function landing() {
         <div class="accounts" id="accounts">${ui.loading()}</div>
       </section>
       <section class="section">
-        <div class="grid" style="grid-template-columns:repeat(3,1fr)">
+        <div class="grid cols-3">
           <div class="card"><h3>${ui.esc(t('recommended'))}</h3><p class="muted small" style="margin-top:6px">${ui.esc(t('why'))}: ${ui.esc(t('whyBody'))}</p></div>
           <div class="card"><h3>${ui.esc(t('proof'))}</h3><p class="muted small" style="margin-top:6px">${ui.esc(t('proofBody'))}</p></div>
           <div class="card"><h3>${ui.esc(t('wallet'))}</h3><p class="muted small" style="margin-top:6px">${ui.esc(t('walletBody'))}</p></div>
