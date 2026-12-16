@@ -7,6 +7,7 @@ import '../../core/theme/app_spacing.dart';
 import '../../data/models/job.dart';
 import '../../l10n/app_localizations.dart';
 import 'bidi.dart';
+import 'zone_label.dart';
 import 'job_status_labels.dart';
 import 'money_text.dart';
 import 'section_card.dart';
@@ -69,13 +70,13 @@ class JobCard extends StatelessWidget {
           _RouteRow(
             icon: Icons.trip_origin_rounded,
             color: AppColors.deepGreen,
-            text: _zoneName(job.pickupZoneName, l10n.pickupLabelShort),
+            text: job.pickupLabel(l10n.isArabic, l10n.pickupLabelShort),
           ),
           const SizedBox(height: AppSpacing.xxs),
           _RouteRow(
             icon: Icons.place_rounded,
             color: AppColors.danger,
-            text: _zoneName(job.dropoffZoneName, l10n.dropoffLabelShort),
+            text: job.dropoffLabel(l10n.isArabic, l10n.dropoffLabelShort),
           ),
           const SizedBox(height: AppSpacing.sm),
           Row(
@@ -109,13 +110,6 @@ class JobCard extends StatelessWidget {
         ],
       ),
     );
-  }
-
-  String _zoneName(String? name, String fallback) {
-    if (name == null || name.isEmpty) {
-      return fallback;
-    }
-    return name;
   }
 }
 

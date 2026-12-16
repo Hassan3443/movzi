@@ -12,6 +12,7 @@ import '../shared/job_card.dart';
 import '../shared/job_status_labels.dart';
 import '../shared/primary_action_button.dart';
 import '../shared/section_card.dart';
+import '../shared/zone_label.dart';
 import 'request/request_flow_screen.dart';
 import 'tracking_screen.dart';
 
@@ -271,7 +272,8 @@ class _ActiveJobCard extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.xs),
           Text(
-            '${job.pickupZoneName ?? l10n.pickupLabelShort} → ${job.dropoffZoneName ?? l10n.dropoffLabelShort}',
+            '${job.pickupLabel(l10n.isArabic, l10n.pickupLabelShort)} → '
+            '${job.dropoffLabel(l10n.isArabic, l10n.dropoffLabelShort)}',
             style: theme.textTheme.bodyMedium,
           ),
           const SizedBox(height: AppSpacing.sm),

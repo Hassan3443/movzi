@@ -19,6 +19,7 @@ import '../shared/async_state_view.dart';
 import '../shared/job_status_labels.dart';
 import '../shared/primary_action_button.dart';
 import '../shared/bidi.dart';
+import '../shared/zone_label.dart';
 import '../shared/section_card.dart';
 import '../shared/stage_tracker.dart';
 import '../shared/tracking_map.dart';
@@ -230,11 +231,11 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
                     children: <Widget>[
                       DetailRow(
                         label: l10n.pickupLabelShort,
-                        value: job.pickupZoneName ?? l10n.pickupLabelShort,
+                        value: job.pickupLabel(l10n.isArabic, l10n.pickupLabelShort),
                       ),
                       DetailRow(
                         label: l10n.dropoffLabelShort,
-                        value: job.dropoffZoneName ?? l10n.dropoffLabelShort,
+                        value: job.dropoffLabel(l10n.isArabic, l10n.dropoffLabelShort),
                       ),
                       DetailRow(
                         label: l10n.stepWhen,
