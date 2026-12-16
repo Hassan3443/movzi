@@ -83,7 +83,7 @@ function shellHtml(data) {
     </div>`;
 }
 
-export async function renderTrack(root, jobId) {
+export async function renderTrack(root, token) {
   stopPolling();
   document.documentElement.dir = lang() === 'ar' ? 'rtl' : 'ltr';
   root.innerHTML = `<div class="track-page">${ui.loading()}</div>`;
@@ -91,7 +91,7 @@ export async function renderTrack(root, jobId) {
   const draw = async () => {
     let data;
     try {
-      data = await api(`/track/${encodeURIComponent(jobId)}`);
+      data = await api(`/track/${encodeURIComponent(token)}`);
     } catch {
       stopPolling();
       root.innerHTML = `<div class="track-page"><div class="card track-card">
@@ -112,8 +112,8 @@ export async function renderTrack(root, jobId) {
   };
 
   await draw();
-  active = jobId;
-  timer = setInterval(() => { if (active === jobId) draw(); }, POLL_MS);
+  active = token;
+  timer = setInterval(() => { if (active === token) draw(); }, POLL_MS);
   window.addEventListener('hashchange', stopPolling, { once: true });
 }
 

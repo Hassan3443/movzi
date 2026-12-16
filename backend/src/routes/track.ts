@@ -1,35 +1,38 @@
 import type { FastifyInstance } from 'fastify';
 import type { DB } from '../db/index.js';
 import { notFound } from '../lib/errors.js';
-import { loadJob } from '../domain/jobs.js';
+import type { JobRow } from '../domain/jobs.js';
 import { findZone } from '../domain/zones.js';
 
 /**
- * The receiver's link: no account, no token, no app.
+ * The receiver's link: no account, no session, no app. The credential in the URL is a
+ * random tracking token minted with the job, never the job id.
  *
- * It is deliberately narrow. It answers the three questions the person at the
- * door has (where is it, what state is it in, who is bringing it) and nothing
- * else: no phone numbers, no street addresses, no prices, no other jobs on the
- * account.
+ * It is deliberately narrow. It answers the three questions the person at the door has
+ * (where is it, what state is it in, who is bringing it) and nothing else: no phone
+ * numbers, no street addresses, no prices, no other jobs on the account.
  *
- * It never carries the delivery code. That code exists so the driver cannot
- * finish the move alone, and anyone holding this link is not necessarily the
- * receiver: links get forwarded, and a driver knows every job id it is offered.
- * The receiver reads the code in their own app, which needs a session.
+ * It never carries the delivery code. That code exists so the driver cannot finish the
+ * move alone, and anyone holding this link is not necessarily the receiver: links get
+ * forwarded. The receiver reads the code in their own app, which needs a session.
  *
- * The job id is an unguessable ULID, which is what makes the link shareable at
- * all. There is no account behind it, so the route is rate limited per client
- * and never cached.
+ * The job id was the credential once. It is not any more: a job id is handed to every
+ * driver the job is offered to, so a driver who lost it could keep watching whoever won.
+ * The token is 128 random bits, it is shown only to the shipper who booked the job and to
+ * ops, and it is resolved here and nowhere else. There is no account behind it, so the
+ * route is rate limited per client and never cached.
  */
 export function registerTrackRoutes(app: FastifyInstance, db: DB) {
   app.get(
-    '/track/:jobId',
+    '/track/:token',
     { config: { rateLimit: { max: 120, timeWindow: '1 minute' } } },
     async (req, reply) => {
       reply.header('cache-control', 'no-store');
 
-      const { jobId } = req.params as { jobId: string };
-      const job = loadJob(db, jobId);
+      const { token } = req.params as { token: string };
+      const job = db
+        .prepare('SELECT * FROM jobs WHERE tracking_token = ?')
+        .get(token) as JobRow | undefined;
       if (!job) throw notFound('This tracking link is not valid');
 
       const pickup = findZone(job.pickup_zone_id);

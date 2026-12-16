@@ -166,6 +166,7 @@ CREATE TABLE IF NOT EXISTS jobs (
   is_return_leg INTEGER NOT NULL DEFAULT 0,
   pod_otp TEXT NOT NULL,
   pod_otp_verified_at TEXT,
+  tracking_token TEXT,
   biddable INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
@@ -185,6 +186,8 @@ CREATE TABLE IF NOT EXISTS jobs (
 );
 
 CREATE INDEX IF NOT EXISTS jobs_status_idx ON jobs(status);
+-- One row per tracking link, and no two jobs may share a token.
+CREATE UNIQUE INDEX IF NOT EXISTS jobs_tracking_token ON jobs(tracking_token);
 CREATE INDEX IF NOT EXISTS jobs_shipper_idx ON jobs(shipper_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS jobs_driver_idx ON jobs(driver_id, created_at DESC);
 

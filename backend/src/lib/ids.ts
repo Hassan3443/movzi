@@ -9,6 +9,18 @@ export function newId(prefix: string): string {
   return `${prefix}_${out}`;
 }
 
+/**
+ * The credential in a public tracking link. 128 random bits in the URL, so the link is
+ * unguessable, and separate from the job id: a job id is handed to every driver the job is
+ * offered to, and one of them must not be able to keep watching whoever won it.
+ */
+export function newTrackingToken(): string {
+  const bytes = randomBytes(16);
+  let out = '';
+  for (const b of bytes) out += ALPHABET[b % 32];
+  return out;
+}
+
 export function newToken(): string {
   return randomBytes(32).toString('hex');
 }

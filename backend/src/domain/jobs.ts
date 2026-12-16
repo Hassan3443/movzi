@@ -37,6 +37,7 @@ export interface JobRow {
   is_return_leg: number;
   pod_otp: string;
   pod_otp_verified_at: string | null;
+  tracking_token: string | null;
   biddable: number;
   created_at: string;
   updated_at: string;
@@ -331,6 +332,9 @@ export function serializeJob(
         }
       : null,
     podOtp: canSeeOtp ? job.pod_otp : undefined,
+    // The public link's credential. The shipper shares it with the receiver; ops can read
+    // it out. It never reaches a driver, and it is not the job id.
+    trackingToken: isOwnerShipper || isOps ? job.tracking_token : undefined,
     podOtpVerified: Boolean(job.pod_otp_verified_at),
     createdAt: job.created_at,
     updatedAt: job.updated_at,

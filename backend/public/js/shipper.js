@@ -943,7 +943,9 @@ export async function renderJobDetail(host, id) {
   );
 
   host.querySelector('[data-action="share"]')?.addEventListener('click', () => {
-    const url = `${location.origin}/#/track/${job.id}`;
+    // The link's credential is the job's tracking token, never the job id: the id is what
+    // every driver the job was offered to already knows.
+    const url = `${location.origin}/#/track/${job.trackingToken ?? ''}`;
     const m = ui.modal(`<h2>${ui.esc(t('trackShare'))}</h2>
       <p class="small muted" style="margin-top:6px">${ui.esc(t('trackShareBody'))}</p>
       <input class="input" id="track-url" readonly value="${ui.esc(url)}" style="margin-top:12px" />

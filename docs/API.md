@@ -252,16 +252,23 @@ completedJobs, commission, driverPayout, avgRating, ratingsCount, ledger, window
 
 ## Receiver tracking (public)
 
-**added** `GET /track/:jobId` →
-`{ jobId, status, pickup: { name, nameAr, city }, dropoff: { name, nameAr, city }, driverName, otp,
+**added** `GET /track/:token` →
+`{ jobId, status, pickup: { name, nameAr, city }, dropoff: { name, nameAr, city }, driverName,
 vehicleCode, lastPosition, pickupPoint, dropoffPoint, scheduledAt, updatedAt, deliveredAt,
 isReturnLeg }`.
 
-No token: the link is the credential. It exists so the person receiving the load, with no app and
-no account, can see where it is and the code the driver will ask for. That is why it returns the
-driver's **first name only** and no phone numbers, street addresses or prices, and why `otp` goes
-`null` once the move is finished. `driverName` is `null` until a driver is assigned. The job id is
-a ULID, so a link cannot be guessed from another.
+No session: the link is the credential. It exists so the person receiving the load, with no app and
+no account, can see where it is. That is why it returns the driver's **first name only** and no
+phone numbers, street addresses or prices. `driverName` is `null` until a driver is assigned.
+
+The credential in the link is `trackingToken`, a random 16-character token minted with the job. It
+is **not** the job id: a job id is on every offer handed to every driver in that vehicle class, so
+the id would let a driver who lost the job keep watching whoever won it. The token is returned only
+to the shipper who booked the job and to ops, and a job id in this path is a `404`.
+
+The link never carries the delivery code (`pod_otp`). That code exists so the driver cannot finish
+the move alone, and anyone holding the link is not necessarily the receiver: links get forwarded.
+The receiver reads the code in their own app, which needs a session.
 
 `lastPosition` is the newest position the driver reported (`{ lat, lng, at }`), and `null` when
 the move has not started, has finished, or the driver has not reported yet: only `assigned`

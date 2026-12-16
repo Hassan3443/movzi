@@ -33,7 +33,7 @@ export const PUBLIC_PATHS = new Set([
   'POST /api/v1/pricing/estimate',
   'POST /api/v1/demo/session',
   'GET /api/v1/demo/stats',
-  'GET /api/v1/track/:jobId',
+  'GET /api/v1/track/:token',
 ]);
 
 export function normalizePhone(raw: string): string | null {

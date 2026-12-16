@@ -2,6 +2,7 @@ import Database from 'better-sqlite3';
 import fs from 'node:fs';
 import path from 'node:path';
 import { config } from '../config.js';
+import { newTrackingToken } from '../lib/ids.js';
 
 export type DB = Database.Database;
 
@@ -20,6 +21,17 @@ export function migrate(db: DB): void {
   // schema.sql is IF NOT EXISTS only, so it cannot add a column to a database that
   // already exists. Additive column changes go here, guarded by PRAGMA table_info.
   addColumnIfMissing(db, 'otp_requests', 'attempts', 'INTEGER NOT NULL DEFAULT 0');
+  // The public tracking link used to be the job id. Existing rows get a token of their own
+  // so no link that is already in someone's WhatsApp stops working.
+  if (addColumnIfMissing(db, 'jobs', 'tracking_token', 'TEXT')) {
+    const rows = db.prepare('SELECT id FROM jobs WHERE tracking_token IS NULL').all() as {
+      id: string;
+    }[];
+    const set = db.prepare('UPDATE jobs SET tracking_token = ? WHERE id = ?');
+    db.transaction((list: { id: string }[]) => {
+      for (const r of list) set.run(newTrackingToken(), r.id);
+    })(rows);
+  }
   const applied = db.prepare('SELECT id FROM migrations WHERE id = 1').get();
   if (!applied) {
     db.prepare('INSERT INTO migrations (id, name, applied_at) VALUES (1, ?, ?)').run(
@@ -29,11 +41,12 @@ export function migrate(db: DB): void {
   }
 }
 
-function addColumnIfMissing(db: DB, table: string, column: string, definition: string): void {
+function addColumnIfMissing(db: DB, table: string, column: string, definition: string): boolean {
   const rows = db.prepare(`PRAGMA table_info('${table}')`).all() as { name: string }[];
-  if (!rows.length) return; // table not there yet: schema.sql will create it
-  if (rows.some((r) => r.name === column)) return;
+  if (!rows.length) return false; // table not there yet: schema.sql will create it
+  if (rows.some((r) => r.name === column)) return false;
   db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+  return true;
 }
 
 /** Drops every table. Used by the seed and by tests. */

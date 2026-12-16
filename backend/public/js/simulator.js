@@ -168,7 +168,7 @@ function shipperJobView() {
     </ol>
     ${otp}
     <div class="row wrap" style="margin-top:16px">
-      <a class="btn outline" href="#/track/${ui.esc(job.id)}" target="_blank" rel="noopener">${ui.esc(t('trackShare'))}</a>
+      <a class="btn outline" href="#/track/${ui.esc(job.trackingToken ?? '')}" target="_blank" rel="noopener">${ui.esc(t('trackShare'))}</a>
       <button class="btn lime sm" data-action="reset">${ui.esc(t('simReset'))}</button>
     </div>`;
 }

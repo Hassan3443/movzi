@@ -2,7 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { DB } from '../db/index.js';
 import { ApiError, badRequest, conflict, forbidden, notFound } from '../lib/errors.js';
-import { newId, newPodOtp } from '../lib/ids.js';
+import { newId, newPodOtp, newTrackingToken } from '../lib/ids.js';
 import { isPast, nowIso } from '../lib/time.js';
 import { IsoDate, parse, zNum } from '../lib/validate.js';
 import { encodeCursor, keyset, nextCursorFor, parsePaging } from '../lib/http.js';
@@ -143,11 +143,11 @@ export function registerJobRoutes(
       `INSERT INTO jobs (id, quote_id, shipper_id, driver_id, status, payment_method, receiver_name, receiver_phone,
         notes, pickup_zone_id, dropoff_zone_id, pickup_address, dropoff_address, scheduled_at, distance_km,
         vehicle_code, items, line_items, price_subtotal, price_total, commission, driver_payout, return_leg,
-        pod_otp, biddable, created_at, updated_at)
+        pod_otp, tracking_token, biddable, created_at, updated_at)
        VALUES (@id, @quote_id, @shipper_id, NULL, 'quoted', @payment_method, @receiver_name, @receiver_phone,
         @notes, @pickup_zone_id, @dropoff_zone_id, @pickup_address, @dropoff_address, @scheduled_at, @distance_km,
         @vehicle_code, @items, @line_items, @price_subtotal, @price_total, @commission, @driver_payout, @return_leg,
-        @pod_otp, @biddable, @created_at, @updated_at)`,
+        @pod_otp, @tracking_token, @biddable, @created_at, @updated_at)`,
     ).run({
       id,
       quote_id: quote.id,
@@ -171,6 +171,7 @@ export function registerJobRoutes(
       driver_payout: quote.driver_payout,
       return_leg: quote.return_leg,
       pod_otp: podOtp,
+      tracking_token: newTrackingToken(),
       biddable: biddable ? 1 : 0,
       created_at: at,
       updated_at: at,
@@ -339,11 +340,11 @@ export function registerJobRoutes(
         `INSERT INTO jobs (id, quote_id, shipper_id, driver_id, status, payment_method, receiver_name, receiver_phone,
           notes, pickup_zone_id, dropoff_zone_id, pickup_address, dropoff_address, scheduled_at, distance_km,
           vehicle_code, items, line_items, price_subtotal, price_total, commission, driver_payout, return_leg,
-          parent_job_id, is_return_leg, pod_otp, biddable, created_at, updated_at)
+          parent_job_id, is_return_leg, pod_otp, tracking_token, biddable, created_at, updated_at)
          VALUES (@id, @quote_id, @shipper_id, NULL, 'quoted', @payment_method, @receiver_name, @receiver_phone,
           @notes, @pickup_zone_id, @dropoff_zone_id, @pickup_address, @dropoff_address, @scheduled_at, @distance_km,
           @vehicle_code, @items, @line_items, @price_subtotal, @price_total, @commission, @driver_payout, @return_leg,
-          @parent_job_id, 1, @pod_otp, 0, @created_at, @updated_at)`,
+          @parent_job_id, 1, @pod_otp, @tracking_token, 0, @created_at, @updated_at)`,
       ).run({
         id: newIdValue,
         quote_id: parent.quote_id,
@@ -368,6 +369,7 @@ export function registerJobRoutes(
         return_leg: JSON.stringify(returnLegMeta),
         parent_job_id: parent.id,
         pod_otp: podOtp,
+        tracking_token: newTrackingToken(),
         created_at: at,
         updated_at: at,
       });
