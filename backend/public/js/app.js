@@ -231,6 +231,13 @@ function demoPage() {
     });
 }
 
+/** What each role sees in the top bar. The customer's two tabs are home and orders. */
+const NAV = {
+  shipper: [{ route: 'shipper', key: 'homeTitle' }, { route: 'orders', key: 'myJobs' }],
+  driver: [{ route: 'driver', key: 'driver' }],
+  ops: [{ route: 'ops', key: 'ops' }],
+};
+
 function shell(view) {
   const role = store.user.role;
   const surfaces = (NAV[role] || NAV.shipper).map((n) => n.route);
