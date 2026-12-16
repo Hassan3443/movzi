@@ -1,5 +1,5 @@
 import { store, me, signIn, signOut, demoAccounts, api } from './api.js';
-import { t, lang, statusText, vehicleLabel } from './i18n.js';
+import { t, tc, lang, statusText, vehicleLabel } from './i18n.js';
 import { vehicleSvg, icon } from './icons.js';
 import * as ui from './ui.js';
 import { renderShipper, renderOrders, renderNewMove, renderJobDetail } from './shipper.js';
@@ -48,6 +48,48 @@ function heroVehicles() {
     .join('');
 }
 
+const GUEST_CATS = ['appliance', 'furniture', 'cartons', 'stock'];
+
+/** The landing page's one call to action: a real price, before anyone signs in. */
+function guestCard() {
+  return `
+    <div class="guest-card">
+      <div class="between"><span class="tag">${ui.esc(t('guestTitle'))}</span><span class="badge lime">MOVZI</span></div>
+      <form id="guest-form" style="margin-top:12px">
+        <div class="two">
+          <select class="input" name="pickupZoneId" id="guest-from"></select>
+          <select class="input" name="dropoffZoneId" id="guest-to"></select>
+        </div>
+        <div class="chips" id="guest-cats" style="margin-top:12px">
+          ${GUEST_CATS.map((c, i) => `<button type="button" class="chip${i === 0 ? ' on' : ''}" data-guest-cat="${c}">${ui.esc(tc(c))}</button>`).join('')}
+        </div>
+        <button class="btn lime big block" type="submit" style="margin-top:14px">${ui.esc(t('guestCta'))} ${ui.arrow()}</button>
+      </form>
+      <div id="guest-result" style="margin-top:14px"></div>
+    </div>`;
+}
+
+function guestResult(est) {
+  const price = est.price;
+  if (!price) return '';
+  const alts = (est.alternatives || [])
+    .map((a) => `<div class="alt-row"><span>${ui.esc(lang() === 'ar' ? a.name : a.nameEn)}</span><span class="tnum">${ui.money(a.total)}</span></div>`)
+    .join('');
+  return `
+    <div class="guest-price">
+      <div class="between">
+        <div>
+          <div class="price-num">${ui.num(price.total)}<span class="cur">${lang() === 'ar' ? 'ج.م' : 'EGP'}</span></div>
+          <div class="small muted" style="margin-top:4px">${ui.esc(ui.vehicleName(est.vehicle))} · ${ui.num(est.distanceKm)} ${lang() === 'ar' ? 'كم' : 'km'}</div>
+        </div>
+        <span class="badge lime">${ui.num(est.volumeM3)} m³</span>
+      </div>
+      ${alts}
+      <a class="btn outline block" style="margin-top:12px" href="#/demo">${ui.esc(t('guestContinue'))} ${ui.arrow()}</a>
+      <p class="tiny muted" style="margin-top:8px">${ui.esc(t('guestNote'))}</p>
+    </div>`;
+}
+
 function landing() {
   root.innerHTML = `
     <header class="topbar"><div class="shell">
@@ -62,24 +104,8 @@ function landing() {
           <span class="pill"><i class="dotline" style="background:#0B3D2E"></i> ${ui.esc(t('heroBadge'))}</span>
           <h1 style="margin-top:16px">${ui.esc(t('heroTitle'))}</h1>
           <p class="sub">${ui.esc(t('heroSub'))}</p>
-          <div class="row wrap" style="margin-top:22px">
-            <a class="btn lime big" href="#/simulator">${icon('play')} ${ui.esc(t('openSimulator'))}</a>
-            <span class="badge lime">${ui.esc(t('returnLegNote'))}</span>
-          </div>
         </div>
-        <div class="hero-art">
-          <div class="between"><span class="tag">${ui.esc(t('liveQuote'))}</span><span class="badge lime">MOVZI</span></div>
-          <div class="route-line" id="hero-route">${ui.esc(t('demoRoute'))}</div>
-          <div class="veh-list" id="hero-vehicles">${heroVehicles()}</div>
-          <div class="between hero-total">
-            <span class="muted small">${ui.esc(t('total'))}</span>
-            <strong id="hero-total">${ui.esc(t('demoTotal'))}</strong>
-          </div>
-        </div>
-      </section>
-      <section class="section">
-        <div class="section-head"><h2>${ui.esc(t('pickRole'))}</h2><span class="small muted">${ui.esc(t('demoNote'))}</span></div>
-        <div class="accounts" id="accounts">${ui.loading()}</div>
+        <div>${guestCard()}</div>
       </section>
       <section class="section">
         <div class="grid cols-3">
@@ -88,31 +114,83 @@ function landing() {
           <div class="card"><h3>${ui.esc(t('wallet'))}</h3><p class="muted small" style="margin-top:6px">${ui.esc(t('walletBody'))}</p></div>
         </div>
       </section>
+      <footer class="landing-foot">
+        <a class="small muted" href="#/demo">${ui.esc(t('demoFooterLink'))} ${ui.arrow()}</a>
+      </footer>
     </div>`;
 
   root.querySelector('[data-action="lang"]').addEventListener('click', toggleLang);
 
-  api('/vehicles')
-    .then((list) => {
-      vehicles = list;
-      const host = document.getElementById('hero-vehicles');
-      if (host) host.innerHTML = heroVehicles();
+  let category = GUEST_CATS[0];
+  root.querySelectorAll('[data-guest-cat]').forEach((b) =>
+    b.addEventListener('click', () => {
+      category = b.dataset.guestCat;
+      root.querySelectorAll('[data-guest-cat]').forEach((x) => x.classList.toggle('on', x === b));
+    }),
+  );
+
+  api('/zones')
+    .then((zones) => {
+      const options = zones
+        .map((z) => `<option value="${ui.esc(z.id)}">${ui.esc(lang() === 'ar' ? z.nameAr : z.name)}</option>`)
+        .join('');
+      const from = document.getElementById('guest-from');
+      const to = document.getElementById('guest-to');
+      if (!from || !to) return;
+      from.innerHTML = options;
+      to.innerHTML = options;
+      from.value = zones.some((z) => z.id === 'zn_nasr_city') ? 'zn_nasr_city' : zones[0]?.id;
+      to.value = zones.some((z) => z.id === 'zn_heliopolis') ? 'zn_heliopolis' : zones[1]?.id;
     })
     .catch(() => {});
 
-  // The hero total is the pricing engine's answer for the example route, not a number
-  // typed into the template: the card says "live quote", so it has to be one.
-  api('/pricing/example')
-    .then((example) => {
-      const route = document.getElementById('hero-route');
-      const total = document.getElementById('hero-total');
-      if (route) {
-        const name = (z) => (lang() === 'ar' ? z.nameAr || z.name : z.name);
-        route.textContent = `${name(example.pickup)} ${ui.arrow()} ${name(example.dropoff)}`;
-      }
-      if (total) total.textContent = ui.money(example.total);
-    })
-    .catch(() => {});
+  const form = root.querySelector('#guest-form');
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = form.querySelector('button[type=submit]');
+    const out = document.getElementById('guest-result');
+    btn.disabled = true;
+    out.innerHTML = ui.loading();
+    try {
+      const est = await api('/pricing/estimate', {
+        method: 'POST',
+        idempotencyKey: null,
+        body: {
+          items: [{ category, quantity: 1 }],
+          pickupZoneId: form.pickupZoneId.value,
+          dropoffZoneId: form.dropoffZoneId.value,
+        },
+      });
+      out.innerHTML = guestResult(est);
+    } catch (err) {
+      out.innerHTML = `<div class="small" style="color:var(--danger)">${ui.esc(err.message)}</div>`;
+    } finally {
+      btn.disabled = false;
+    }
+  });
+}
+
+/** The reviewers' page: the demo accounts and the split-screen simulator, off the public landing. */
+function demoPage() {
+  root.innerHTML = `
+    <header class="topbar"><div class="shell">
+      <a class="brand" href="#/"><span class="dot">M</span> MOVZI</a>
+      <div class="spacer"></div>
+      <button class="ghost" data-action="lang">${ui.esc(t('language'))}</button>
+    </div></header>
+    <div class="shell">
+      <div class="page-head">
+        <h1>${ui.esc(t('demoTitle'))}</h1>
+        <p class="muted">${ui.esc(t('demoBody'))}</p>
+      </div>
+      <section class="section">
+        <div class="accounts" id="accounts">${ui.loading()}</div>
+      </section>
+      <section class="section">
+        <a class="btn outline big" href="#/simulator">${icon('play')} ${ui.esc(t('openSimulator'))}</a>
+      </section>
+    </div>`;
+  root.querySelector('[data-action="lang"]').addEventListener('click', toggleLang);
 
   demoAccounts()
     .then((accounts) => {
@@ -152,13 +230,6 @@ function landing() {
       </div>`;
     });
 }
-
-/** What each role sees in the top bar. The customer's two tabs are home and orders. */
-const NAV = {
-  shipper: [{ route: 'shipper', key: 'homeTitle' }, { route: 'orders', key: 'myJobs' }],
-  driver: [{ route: 'driver', key: 'driver' }],
-  ops: [{ route: 'ops', key: 'ops' }],
-};
 
 function shell(view) {
   const role = store.user.role;
@@ -209,6 +280,9 @@ async function route() {
   }
   if (hash.startsWith('/simulator')) {
     return renderSimulator(root);
+  }
+  if (hash.startsWith('/demo')) {
+    return demoPage();
   }
   if (!store.user) return landing();
   if (hash === '/' || hash === '') {

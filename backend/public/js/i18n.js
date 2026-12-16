@@ -16,7 +16,7 @@ const dict = {
     demoTotal: '327 ج.م',
     whyBody: 'الحجم والوزن يحددان الفئة: ربع نقل أو نص نقل أو جامبو.',
     proofBody: 'كود استلام وصور ونطاق 500 متر وتوقيع إلكتروني.',
-    walletBody: '85% من قيمة النقلة للسائق فور التسليم، و15% عمولة MOVZI.',
+    walletBody: 'السواق بياخد مستحقاته فور التسليم، من غير ما تستنى.',
     openSimulator: 'افتح المحاكي المباشر',
     simulator: 'المحاكي المباشر',
     simulatorSubtitle: 'العميل والسائق والتشغيل على شاشة واحدة، وكل إجراء يُنفَّذ فعليًا على الخادم.',
@@ -52,6 +52,11 @@ const dict = {
     wRouteMap: 'المسار على الخريطة', wClassOf: 'الفئة المناسبة',
     // the driver's three tabs
     myAccount: 'حسابي', callCustomer: 'اتصل بالعميل', callReceiver: 'اتصل بالمستلم',
+    // the landing page's one call to action, and the reviewers' page
+    guestTitle: 'اعرف سعر نقلتك قبل ما تسجل', guestCta: 'احسب سعر نقلتك',
+    guestContinue: 'كمّل الحجز', guestNote: 'نفس السعر بعد الدخول، محسوب بالحجم والوزن والمسافة',
+    demoTitle: 'صفحة المراجعين', demoBody: 'حسابات تجريبية جاهزة، الدخول بضغطة واحدة من غير رمز تحقق.',
+    demoFooterLink: 'للمراجعين: صفحة الديمو', guestWhat: 'هتنقل إيه؟',
     // four stages, and the eleven API states folded into them once, for both surfaces
     stage0: 'تم الطلب', stage1: 'جاي يستلم', stage2: 'في الطريق', stage3: 'تم التسليم',
     stageCancelled: 'النقلة ملغية', stageDisputed: 'فيه شكوى مفتوحة', statusNow: 'الحالة دلوقتي',
@@ -200,6 +205,10 @@ const dict = {
     itemFridge: 'Fridge', itemWasher: 'Washing machine', itemSofa: 'Sofa', wStart: 'New move',
     wRouteMap: 'The route', wClassOf: 'Class',
     myAccount: 'My account', callCustomer: 'Call the customer', callReceiver: 'Call the receiver',
+    guestTitle: 'Price your move before you sign up', guestCta: 'Price my move',
+    guestContinue: 'Continue to booking', guestNote: 'Same price after sign-in, on size, weight and distance',
+    demoTitle: 'Reviewers page', demoBody: 'Ready demo accounts, one tap, no verification code.',
+    demoFooterLink: 'For reviewers: the demo page', guestWhat: 'What are you moving?',
     stage0: 'Requested', stage1: 'Coming to pick up', stage2: 'On the way', stage3: 'Delivered',
     stageCancelled: 'This move was cancelled', stageDisputed: 'A dispute is open', statusNow: 'Status now',
     sendLocation: 'Send my location', tripSteps: 'Trip steps', loadDetails: 'The load',

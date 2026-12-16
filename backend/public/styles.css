@@ -349,6 +349,12 @@ table.tbl tr:last-child td{border-bottom:0}
 .stage-status{font-size:12.5px;color:var(--muted);margin-top:2px}
 .stage-banner{margin-top:14px;padding:10px 12px;border-radius:12px;background:#FBEBEA;color:var(--danger);font-size:13px;font-weight:700}
 
+/* the landing page's one call to action: a real price before sign-in */
+.guest-card{background:#fff;border-radius:20px;padding:18px}
+.guest-price{margin-top:4px;border-top:1px solid var(--line);padding-top:12px}
+.guest-price .price-num{font-size:38px}
+.landing-foot{margin-top:34px;padding-top:18px;border-top:1px solid var(--line);display:flex;justify-content:center}
+
 /* Used on the user name and the tagline: without it the chip pushed the sign-out
    button off the screen on a 390 px phone. */
 @media (max-width:640px){
