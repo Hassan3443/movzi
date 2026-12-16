@@ -69,10 +69,12 @@ class _ShipperHomeScreenState extends ConsumerState<ShipperHomeScreen> {
           color: AppColors.deepGreen,
           onRefresh: () => ref.read(shipperJobsProvider.notifier).refresh(),
           child: ListView(
+            // 24, not 16: at 16 the greeting sat hard against the screen edge and read as
+            // clipped. The other pages that carry a heading use the same inset.
             padding: const EdgeInsets.fromLTRB(
-              AppSpacing.screen,
+              AppSpacing.lg,
               AppSpacing.md,
-              AppSpacing.screen,
+              AppSpacing.lg,
               AppSpacing.xxl,
             ),
             children: <Widget>[
