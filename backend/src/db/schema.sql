@@ -188,6 +188,10 @@ CREATE TABLE IF NOT EXISTS jobs (
 CREATE INDEX IF NOT EXISTS jobs_status_idx ON jobs(status);
 -- One row per tracking link, and no two jobs may share a token.
 CREATE UNIQUE INDEX IF NOT EXISTS jobs_tracking_token ON jobs(tracking_token);
+-- One quote makes one job. A return leg carries its parent's quote id on purpose, so it is
+-- excluded; everything else can be booked once and only once.
+CREATE UNIQUE INDEX IF NOT EXISTS jobs_quote_once ON jobs(quote_id)
+  WHERE is_return_leg = 0 AND quote_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS jobs_shipper_idx ON jobs(shipper_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS jobs_driver_idx ON jobs(driver_id, created_at DESC);
 

@@ -139,75 +139,99 @@ export function registerJobRoutes(
     const id = newId('job');
     const at = nowIso();
     const podOtp = newPodOtp();
-    db.prepare(
-      `INSERT INTO jobs (id, quote_id, shipper_id, driver_id, status, payment_method, receiver_name, receiver_phone,
-        notes, pickup_zone_id, dropoff_zone_id, pickup_address, dropoff_address, scheduled_at, distance_km,
-        vehicle_code, items, line_items, price_subtotal, price_total, commission, driver_payout, return_leg,
-        pod_otp, tracking_token, biddable, created_at, updated_at)
-       VALUES (@id, @quote_id, @shipper_id, NULL, 'quoted', @payment_method, @receiver_name, @receiver_phone,
-        @notes, @pickup_zone_id, @dropoff_zone_id, @pickup_address, @dropoff_address, @scheduled_at, @distance_km,
-        @vehicle_code, @items, @line_items, @price_subtotal, @price_total, @commission, @driver_payout, @return_leg,
-        @pod_otp, @tracking_token, @biddable, @created_at, @updated_at)`,
-    ).run({
-      id,
-      quote_id: quote.id,
-      shipper_id: quote.shipper_id,
-      payment_method: body.paymentMethod,
-      receiver_name: body.receiverName,
-      receiver_phone: body.receiverPhone,
-      notes: body.notes ?? null,
-      pickup_zone_id: quote.pickup_zone_id,
-      dropoff_zone_id: quote.dropoff_zone_id,
-      pickup_address: quote.pickup_address,
-      dropoff_address: quote.dropoff_address,
-      scheduled_at: quote.scheduled_at,
-      distance_km: quote.distance_km,
-      vehicle_code: quote.vehicle_code,
-      items: quote.items,
-      line_items: quote.line_items,
-      price_subtotal: quote.subtotal,
-      price_total: quote.total,
-      commission: quote.commission,
-      driver_payout: quote.driver_payout,
-      return_leg: quote.return_leg,
-      pod_otp: podOtp,
-      tracking_token: newTrackingToken(),
-      biddable: biddable ? 1 : 0,
-      created_at: at,
-      updated_at: at,
-    });
-    db.prepare("UPDATE quotes SET status = 'booked' WHERE id = ?").run(quote.id);
+    const book = db.transaction(() => {
+      // Claim the quote with one conditional write: a second booking of the same quote,
+      // however it is raced, changes no rows and gets a 409 instead of a second job. If
+      // anything below this line fails, the claim rolls back with it and the quote is
+      // bookable again, so a half-made booking can no longer eat the quote or leave a job
+      // stuck in 'quoted'.
+      const claim = db
+        .prepare("UPDATE quotes SET status = 'booked' WHERE id = ? AND status = 'quoted'")
+        .run(quote.id);
+      if (claim.changes !== 1) {
+        throw conflict('This quote has already been booked into a job', 'quote_already_used');
+      }
+      db.prepare(
+        `INSERT INTO jobs (id, quote_id, shipper_id, driver_id, status, payment_method, receiver_name, receiver_phone,
+          notes, pickup_zone_id, dropoff_zone_id, pickup_address, dropoff_address, scheduled_at, distance_km,
+          vehicle_code, items, line_items, price_subtotal, price_total, commission, driver_payout, return_leg,
+          pod_otp, tracking_token, biddable, created_at, updated_at)
+         VALUES (@id, @quote_id, @shipper_id, NULL, 'quoted', @payment_method, @receiver_name, @receiver_phone,
+          @notes, @pickup_zone_id, @dropoff_zone_id, @pickup_address, @dropoff_address, @scheduled_at, @distance_km,
+          @vehicle_code, @items, @line_items, @price_subtotal, @price_total, @commission, @driver_payout, @return_leg,
+          @pod_otp, @tracking_token, @biddable, @created_at, @updated_at)`,
+      ).run({
+        id,
+        quote_id: quote.id,
+        shipper_id: quote.shipper_id,
+        payment_method: body.paymentMethod,
+        receiver_name: body.receiverName,
+        receiver_phone: body.receiverPhone,
+        notes: body.notes ?? null,
+        pickup_zone_id: quote.pickup_zone_id,
+        dropoff_zone_id: quote.dropoff_zone_id,
+        pickup_address: quote.pickup_address,
+        dropoff_address: quote.dropoff_address,
+        scheduled_at: quote.scheduled_at,
+        distance_km: quote.distance_km,
+        vehicle_code: quote.vehicle_code,
+        items: quote.items,
+        line_items: quote.line_items,
+        price_subtotal: quote.subtotal,
+        price_total: quote.total,
+        commission: quote.commission,
+        driver_payout: quote.driver_payout,
+        return_leg: quote.return_leg,
+        pod_otp: podOtp,
+        tracking_token: newTrackingToken(),
+        biddable: biddable ? 1 : 0,
+        created_at: at,
+        updated_at: at,
+      });
 
-    recordEvent(db, {
-      jobId: id,
-      type: 'created',
-      actorId: req.user!.id,
-      actorRole: req.user!.role,
-      to: 'quoted',
-      payload: { quoteId: quote.id, total: quote.total },
-    });
+      recordEvent(db, {
+        jobId: id,
+        type: 'created',
+        actorId: req.user!.id,
+        actorRole: req.user!.role,
+        to: 'quoted',
+        payload: { quoteId: quote.id, total: quote.total },
+      });
 
-    let job = loadJob(db, id)!;
-    job = applyTransition(db, job, 'requested', 'shipper', {
-      actorId: req.user!.id,
-      type: 'booked',
-      payload: { paymentMethod: body.paymentMethod, biddable },
-    });
+      let job = loadJob(db, id)!;
+      job = applyTransition(db, job, 'requested', 'shipper', {
+        actorId: req.user!.id,
+        type: 'booked',
+        payload: { paymentMethod: body.paymentMethod, biddable },
+      });
 
-    const eligible = db
-      .prepare(
-        `SELECT count(*) AS n FROM drivers d JOIN users u ON u.id = d.user_id
-         WHERE d.kyc_status = 'approved' AND d.vehicle_code = ? AND d.available = 1`,
-      )
-      .get(quote.vehicle_code) as { n: number };
-    recordEvent(db, {
-      jobId: id,
-      type: 'offered',
-      actorRole: 'system',
-      payload: { eligibleDrivers: eligible.n, vehicleCode: quote.vehicle_code, biddable },
+      const eligible = db
+        .prepare(
+          `SELECT count(*) AS n FROM drivers d JOIN users u ON u.id = d.user_id
+           WHERE d.kyc_status = 'approved' AND d.vehicle_code = ? AND d.available = 1`,
+        )
+        .get(quote.vehicle_code) as { n: number };
+      recordEvent(db, {
+        jobId: id,
+        type: 'offered',
+        actorRole: 'system',
+        payload: { eligibleDrivers: eligible.n, vehicleCode: quote.vehicle_code, biddable },
+      });
+      return job;
     });
-
-    return serializeJob(db, job, req.user!, { events: true, otp: true });
+    let booked: JobRow;
+    try {
+      booked = book();
+    } catch (err) {
+      // The unique index on quote_id is the last line of defence behind the conditional
+      // claim. If it fires, the quote already has a job and the answer is the same 409.
+      const e = err as { code?: string; message?: string };
+      if (e.code === 'SQLITE_CONSTRAINT_UNIQUE' && String(e.message).includes('jobs.quote_id')) {
+        throw conflict('This quote has already been booked into a job', 'quote_already_used');
+      }
+      throw err;
+    }
+    return serializeJob(db, booked, req.user!, { events: true, otp: true });
   });
 
   app.get('/jobs', async (req) => {
