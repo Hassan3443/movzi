@@ -316,6 +316,25 @@ table.tbl tr:last-child td{border-bottom:0}
 .mini-icons{display:flex;gap:10px;margin-top:14px;justify-content:space-between}
 .mini{flex:1;display:grid;place-items:center;padding:12px 0;border-radius:12px;background:#F5F8F2;color:var(--green)}
 
+/* the driver's three tabs and the trip with one primary action */
+.tabbar{display:flex;gap:8px;margin:6px 0 16px;border-bottom:1px solid var(--line);padding-bottom:0}
+.tabbar button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:12px 8px;font-weight:700;font-size:14px;color:var(--muted);border-bottom:3px solid transparent;border-radius:12px 12px 0 0}
+.tabbar button.on{color:var(--green);border-bottom-color:var(--lime);background:rgba(161,252,50,.12)}
+.tabbar .count{background:var(--green);color:#fff;border-radius:99px;font-size:11px;padding:1px 6px}
+.avatar-btn{width:40px;height:40px;border-radius:50%;background:rgba(161,252,50,.35);color:var(--green);font-weight:800;display:grid;place-items:center}
+.trip-steps{list-style:none;display:flex;gap:2px;margin:16px 0;padding:0}
+.trip-steps li{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;position:relative;color:var(--muted)}
+.trip-steps .pip{width:22px;height:22px;border-radius:50%;background:#EDF1EC;display:grid;place-items:center;font-size:11px;font-weight:800}
+.trip-steps .lbl{font-size:10px;text-align:center;line-height:1.2}
+.trip-steps li.done{color:var(--green)}
+.trip-steps li.done .pip{background:var(--green);color:#fff}
+.trip-steps li.now{color:var(--ink)}
+.trip-steps li.now .pip{background:var(--lime);color:var(--green)}
+.point{background:#F7F9F5;border-radius:12px;padding:10px 12px}
+.note-line{display:flex;gap:8px;align-items:flex-start;margin-top:12px;padding:10px 12px;border-radius:12px;background:#FCF7E6;font-size:13px}
+.wallet-num{font-size:36px;font-weight:800;letter-spacing:-1px;margin-top:6px}
+.kyc-banner{background:#FCF1DC;border-color:#F0DDB6;margin-bottom:14px}
+
 /* Used on the user name and the tagline: without it the chip pushed the sign-out
    button off the screen on a 390 px phone. */
 @media (max-width:640px){

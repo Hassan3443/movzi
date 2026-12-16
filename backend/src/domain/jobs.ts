@@ -268,11 +268,26 @@ export function serializeJob(
       ['at_pickup', 'loaded', 'in_transit'].includes(job.status),
   };
 
+  /**
+   * The driver's call button has to reach the customer as well as the receiver: the customer
+   * has the goods and the key, the receiver has the delivery code. So the shipper's phone
+   * rides along with an active job to the driver it was assigned to, and only there - it is
+   * gone once the move is delivered, and it never reaches the public tracking link.
+   */
+  const CALLABLE = new Set(['assigned', 'en_route_pickup', 'at_pickup', 'loaded', 'in_transit', 'at_dropoff']);
+  const shipperContact =
+    viewer.role === 'driver' && isAssignedDriver && CALLABLE.has(job.status)
+      ? (db.prepare('SELECT name, phone FROM users WHERE id = ?').get(job.shipper_id) as
+          | { name: string; phone: string }
+          | undefined)
+      : undefined;
+
   return {
     id: job.id,
     status: job.status,
     quoteId: job.quote_id,
     shipperId: job.shipper_id,
+    shipper: shipperContact ? { name: shipperContact.name, phone: shipperContact.phone } : null,
     driverId: job.driver_id,
     driver: driverSummary(db, job.driver_id),
     paymentMethod: job.payment_method,

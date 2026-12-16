@@ -121,9 +121,15 @@ all. `status` accepts a comma-separated list.
 `GET /jobs/:id` → the job with `events`, `proof`, `rating`, `actions`.
 `403` for another shipper's job or another driver's job.
 
+`shipper` is the customer's name and phone, and it is filled only for the driver the job is
+assigned to, only while the job is running (`assigned` through `at_dropoff`): the driver's
+call button has to reach whoever has the goods and the key. It is `null` for everyone else
+and for the public tracking link.
+
 Job shape:
 ```
-{ id, status, quoteId, shipperId, driverId, driver: { id, name, phone, vehicleCode, plate,
+{ id, status, quoteId, shipperId, shipper: { name, phone } | null, driverId,
+  driver: { id, name, phone, vehicleCode, plate,
   kycStatus, rating, ratingCount, fleetId, fleetName } | null,
   paymentMethod, receiver: { name, phone }, notes,
   pickup: { zoneId, zoneName, zoneNameAr, city, lat, lng, address|null },

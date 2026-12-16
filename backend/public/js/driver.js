@@ -1,4 +1,4 @@
-import { api } from './api.js';
+import { api, store } from './api.js';
 import { t, lang, tc } from './i18n.js';
 import * as ui from './ui.js';
 import { icon } from './icons.js';
@@ -250,6 +250,144 @@ function openRemittance(host, owed) {
   bind();
 }
 
+/** The driver's own view of a move: six steps, one of which is next. */
+const TRIP_STEPS = ['assigned', 'en_route_pickup', 'at_pickup', 'loaded', 'in_transit', 'at_dropoff'];
+
+let tab = 'feed';
+
+const TABS = [
+  { key: 'feed', label: 'jobFeed', icon: 'list' },
+  { key: 'trip', label: 'activeJob', icon: 'map' },
+  { key: 'wallet', label: 'wallet', icon: 'wallet' },
+];
+
+/** The account lives behind the avatar: language, who you are, and the way out. */
+function openAccountSheet(profile) {
+  const u = store.user || {};
+  const m = ui.modal(`
+    <h2>${ui.esc(t('myAccount'))}</h2>
+    <div class="small muted" style="margin-top:6px">${ui.esc(u.name || '')}${u.phone ? ` · <span dir="ltr">${ui.esc(u.phone)}</span>` : ''}</div>
+    <div class="stack" style="margin-top:8px">
+      <div class="between small"><span class="muted">${ui.esc(t('vehicle'))}</span><span>${ui.esc(ui.vehicleNameForCode(profile.vehicleCode))}</span></div>
+      <div class="between small"><span class="muted">${ui.esc(t('kycQueue'))}</span><span>${ui.esc(ui.kycText(profile.kycStatus))}</span></div>
+    </div>
+    <div class="stack" style="margin-top:16px">
+      <button class="btn outline block" data-sheet-action="lang">${ui.esc(t('language'))}</button>
+      <button class="btn danger block" data-sheet-action="signout">${ui.esc(t('signOut'))}</button>
+      <button class="btn ghostbtn block" data-sheet-action="close">${ui.esc(t('closeLabel'))}</button>
+    </div>`);
+  m.querySelector('[data-sheet-action="close"]').addEventListener('click', ui.closeModal);
+  m.querySelector('[data-sheet-action="lang"]').addEventListener('click', () => {
+    store.lang = lang() === 'ar' ? 'en' : 'ar';
+    location.reload();
+  });
+  m.querySelector('[data-sheet-action="signout"]').addEventListener('click', async () => {
+    store.token = '';
+    location.hash = '#/';
+    location.reload();
+  });
+}
+
+function tripSteps(job) {
+  const idx = TRIP_STEPS.indexOf(job.status);
+  return `<ol class="trip-steps">
+    ${TRIP_STEPS.map((s, i) => `<li class="${i < idx ? 'done' : ''}${i === idx ? ' now' : ''}">
+      <span class="pip">${i < idx ? icon('check', 'ico sm') : ui.num(i + 1)}</span>
+      <span class="lbl">${ui.esc(ui.statusText(s))}</span></li>`).join('')}
+  </ol>`;
+}
+
+/** One move, one primary action, and the two people the driver may need to ring. */
+function tripPane(job) {
+  const next = NEXT[job.status];
+  const pod = job.status === 'at_dropoff';
+  return `
+    <div class="card trip-card" style="margin-bottom:14px">
+      <div class="between">
+        <div>
+          <div class="trip-route">${ui.esc(ui.zoneName(job.pickup))} <span class="arrow">${ui.arrow()}</span> ${ui.esc(ui.zoneName(job.dropoff))}</div>
+          <div class="small muted" style="margin-top:4px"><span dir="ltr">${ui.esc(ui.dt(job.scheduledAt))}</span> · ${ui.num(job.distanceKm)} ${lang() === 'ar' ? 'كم' : 'km'}</div>
+        </div>
+        ${ui.badge(job.status)}
+      </div>
+      ${tripSteps(job)}
+      ${next ? `<button class="btn lime big block" data-advance="${job.id}" data-to="${next}">${ui.esc(ui.statusText(next))} ${ui.arrow()}</button>` : ''}
+      <div class="row wrap" style="margin-top:10px">
+        ${job.shipper?.phone ? `<a class="btn outline" href="tel:${ui.esc(job.shipper.phone)}">${icon('phone', 'ico sm')} ${ui.esc(t('callCustomer'))}</a>` : ''}
+        <a class="btn outline" href="tel:${ui.esc(job.receiver.phone)}">${icon('phone', 'ico sm')} ${ui.esc(t('callReceiver'))}</a>
+        <button class="btn outline" data-ping="${job.id}" data-demo-lat="${job.dropoff.lat}" data-demo-lng="${job.dropoff.lng}">${icon('pin', 'ico sm')} ${ui.esc(t('sendLocation'))}</button>
+      </div>
+      <div class="tiny muted" data-loc="ping-${job.id}"></div>
+      <div class="two" style="margin-top:14px">
+        <div class="point"><div class="tag">${ui.esc(t('pickupPoint'))}</div>
+          <div class="small" dir="auto">${ui.esc(job.pickup.address || '—')}</div></div>
+        <div class="point"><div class="tag">${ui.esc(t('dropoffPoint'))}</div>
+          <div class="small" dir="auto">${ui.esc(job.dropoff.address || '—')}</div>
+          <div class="tiny muted">${ui.esc(job.receiver.name)} · ${ui.esc(job.receiver.phone)}</div></div>
+      </div>
+      ${job.notes ? `<div class="note-line">${icon('doc', 'ico sm')} <span dir="auto">${ui.esc(job.notes)}</span></div>` : ''}
+      <div class="between small" style="margin-top:12px">
+        <span class="muted">${ui.esc(t('loadDetails'))}</span>
+        <span>${job.items.map((i) => `${ui.num(i.quantity)} ${ui.esc(tc(i.category))}`).join(' · ')}</span>
+      </div>
+      <div class="between small" style="margin-top:6px">
+        <span class="muted">${ui.esc(t('payout'))}</span><strong class="tnum">${ui.money(job.pricing.driverPayout)}</strong>
+      </div>
+      ${job.actions.canCaptureCondition ? conditionPanel(job) : ''}
+      ${pod ? podPanel(job) : ''}
+    </div>`;
+}
+
+function feedPane(jobs) {
+  if (!jobs.length) return `<div class="empty">${ui.esc(t('driverEmptyFeed'))}</div>`;
+  return `<div class="list">${jobs.map((job) => `
+    <div class="card tight">
+      <div class="between">
+        <div class="route">${ui.esc(ui.zoneName(job.pickup))} <span class="arrow">${ui.arrow()}</span> ${ui.esc(ui.zoneName(job.dropoff))}</div>
+        <div class="right"><div class="tag">${ui.esc(t('payout'))}</div><strong class="money">${ui.money(job.pricing.driverPayout)}</strong></div>
+      </div>
+      <div class="meta" style="margin-top:8px">
+        <span>${ui.num(job.distanceKm)} ${lang() === 'ar' ? 'كم' : 'km'}</span>
+        <span dir="ltr">${ui.esc(ui.dt(job.scheduledAt))}</span>
+        <span>${ui.esc(ui.vehicleNameForCode(job.vehicle.code))}</span>
+        <span>${job.items.map((i) => `${ui.num(i.quantity)} ${ui.esc(tc(i.category))}`).join(' · ')}</span>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn lime grow" data-accept="${job.id}">${ui.esc(t('accept'))}</button>
+        <button class="btn outline" data-skip="${job.id}">${ui.esc(t('skip'))}</button>
+      </div>
+      <div class="tiny muted" style="margin-top:8px">${ui.esc(job.paymentMethod === 'cod' ? t('payCod') : t('payOnline'))} · ${ui.money(job.pricing.total)}</div>
+    </div>`).join('')}</div>`;
+}
+
+function walletPane(wallet) {
+  return `
+    <div class="card wallet-card">
+      <div class="tag">${ui.esc(t('balance'))}</div>
+      <div class="wallet-num">${ui.money(wallet.balance)}</div>
+      <div class="between small" style="margin-top:10px"><span class="muted">${ui.esc(t('pending'))}</span><span class="tnum">${ui.money(wallet.pendingPayout)}</span></div>
+      <div class="between small" style="margin-top:6px"><span class="muted">${ui.esc(t('owed'))}</span><span class="tnum">${ui.money(wallet.commissionOwed)}</span></div>
+      <div class="between tiny muted" style="margin-top:2px"><span>${ui.esc(t('capLabel'))}</span><span class="tnum">${ui.money(wallet.commissionCap)}</span></div>
+      ${wallet.pendingRemittances?.length
+        ? `<div class="between small" style="margin-top:10px"><span class="muted">${ui.esc(t('remitAwaiting'))}</span><span class="tnum">${ui.money(wallet.pendingRemittances.reduce((s, c) => s + c.amount, 0))}</span></div>
+           <div class="tiny muted" style="margin-top:6px">${ui.esc(t('remitWaiting'))}</div>`
+        : wallet.commissionOwed > 0
+          ? `<button class="btn lime block" style="margin-top:14px" data-remit="${wallet.commissionOwed}">${ui.esc(t('settle'))}</button>`
+          : ''}
+    </div>
+    <div class="card" style="margin-top:14px">
+      <div class="tag">${ui.esc(t('walletMovements'))}</div>
+      <div class="list" style="margin-top:10px">
+        ${wallet.entries.slice(0, 12).map((e) => `
+          <div class="between small" style="padding:8px 0;border-bottom:1px solid var(--line)">
+            <div><div>${ui.esc(ui.ledgerKindText(e.kind))}</div>
+              <div class="tiny muted"><span dir="ltr">${ui.esc(ui.dt(e.createdAt))}</span> · ${ui.esc(ui.ledgerStateText(e.status))}</div></div>
+            <strong class="tnum">${e.kind === 'payout' ? '+' : '−'}${ui.money(e.amount)}</strong>
+          </div>`).join('')}
+      </div>
+    </div>`;
+}
+
 async function load(host) {
   const [profile, feed, active, wallet, runtime] = await Promise.all([
     api('/driver/profile'),
@@ -262,6 +400,12 @@ async function load(host) {
   const p = profile.driverProfile;
   const available = feed.jobs.filter((j) => !skipped.has(j.id));
 
+  const panes = {
+    feed: `${p.kycStatus !== 'approved' ? `<div class="card kyc-banner"><strong>${ui.esc(t('kycBlocked'))}</strong>
+      <div class="small muted" style="margin-top:4px">${ui.esc(ui.kycText(p.kycStatus))}</div></div>` : ''}${feedPane(available)}`,
+    trip: active.jobs.length ? active.jobs.map(tripPane).join('') : ui.empty(t('noActiveMove')),
+    wallet: walletPane(wallet),
+  };
   host.innerHTML = `
     <div class="page-head between wrap">
       <div><h1>${ui.esc(t('driver'))}</h1>
@@ -272,45 +416,22 @@ async function load(host) {
           ${p.rating ? `<span>· ${icon('star', 'ico sm')} ${ui.num(p.rating)}</span>` : ''}
         </div>
       </div>
-      <button class="btn ${p.available ? 'outline' : 'lime'}" data-avail="${p.available ? 'false' : 'true'}">
-        ${p.available ? `● ${ui.esc(t('online'))}` : `○ ${ui.esc(t('offline'))}`}
-      </button>
-    </div>
-    <div class="kpis" style="margin-bottom:18px">
-      <div class="kpi"><div class="label">${ui.esc(t('balance'))}</div><div class="value">${ui.money(wallet.balance)}</div><div class="foot">${ui.esc(t('wallet'))}</div></div>
-      <div class="kpi"><div class="label">${ui.esc(t('pending'))}</div><div class="value">${ui.money(wallet.pendingPayout)}</div><div class="foot">${ui.esc(t('settlement'))}</div></div>
-      <div class="kpi"><div class="label">${ui.esc(t('owed'))}</div><div class="value">${ui.money(wallet.commissionOwed)}</div><div class="foot">${ui.esc(t('capLabel'))} ${ui.money(wallet.commissionCap)}</div></div>
-      <div class="kpi"><div class="label">${ui.esc(t('jobs'))}</div><div class="value">${ui.num(wallet.jobsCompleted)}</div><div class="foot">${ui.esc(t('completed'))}</div></div>
-    </div>
-    <div class="split">
-      <div>
-        <div class="section-head"><h2>${ui.esc(t('activeJob'))}</h2><span class="small muted">${ui.num(active.jobs.length)}</span></div>
-        ${active.jobs.length ? active.jobs.map(activeCard).join('') : ui.empty(t('empty'))}
-        <div class="section-head" style="margin-top:24px"><h2>${ui.esc(t('jobFeed'))}</h2><span class="small muted">${ui.num(available.length)}</span></div>
-        ${available.length ? `<div class="list">${available.map(feedCard).join('')}</div>` : ui.empty(t('empty'))}
+      <div class="row">
+        <button class="btn sm ${p.available ? 'outline' : 'lime'}" data-avail="${p.available ? 'false' : 'true'}">
+          <i class="dotline"></i> ${ui.esc(p.available ? t('online') : t('offline'))}
+        </button>
+        <button class="avatar-btn" data-sheet aria-label="${ui.esc(t('myAccount'))}">${ui.esc((store.user?.name || 'M').slice(0, 1))}</button>
       </div>
-      <div class="card">
-        <h3>${ui.esc(t('wallet'))}</h3>
-        <div class="between" style="margin-top:10px"><span class="muted small">${ui.esc(t('balance'))}</span><strong>${ui.money(wallet.balance)}</strong></div>
-        <div class="between"><span class="muted small">${ui.esc(t('pending'))}</span><span>${ui.money(wallet.pendingPayout)}</span></div>
-        <div class="between"><span class="muted small">${ui.esc(t('owed'))}</span><span>${ui.money(wallet.commissionOwed)}</span></div>
-        ${wallet.pendingRemittances?.length
-          ? `<div class="between"><span class="muted small">${ui.esc(t('remitAwaiting'))}</span><span>${ui.money(wallet.pendingRemittances.reduce((s, c) => s + c.amount, 0))}</span></div>
-             <div class="tiny muted" style="margin-top:8px">${ui.esc(t('remitWaiting'))}</div>`
-          : wallet.commissionOwed > 0
-            ? `<button class="btn sm outline block" style="margin-top:10px" data-remit="${wallet.commissionOwed}">${ui.esc(t('settle'))}</button>`
-            : ''}
-        <div class="tag" style="margin-top:14px">${ui.esc(t('ledger'))}</div>
-        <div class="list" style="margin-top:8px;max-height:340px;overflow:auto">
-          ${wallet.entries.slice(0, 12).map((e) => `
-            <div class="between small" style="padding:6px 0;border-bottom:1px solid var(--line)">
-              <div><div>${ui.esc(ui.ledgerKindText(e.kind))}</div><div class="tiny muted">${ui.esc(ui.dt(e.createdAt))} · ${ui.esc(ui.ledgerStateText(e.status))}</div></div>
-              <strong>${e.kind === 'payout' ? '+' : '−'}${ui.money(e.amount)}</strong>
-            </div>`).join('')}
-        </div>
-      </div>
-    </div>`;
+    </div>
+    <div class="tabbar">
+      ${TABS.map((x) => `<button class="${tab === x.key ? 'on' : ''}" data-tab="${x.key}">${icon(x.icon, 'ico sm')} ${ui.esc(t(x.label))}${x.key === 'trip' && active.jobs.length ? ` <span class="count">${ui.num(active.jobs.length)}</span>` : ''}</button>`).join('')}
+    </div>
+    <div class="tab-pane">${panes[tab]}</div>`;
 
+  host.querySelectorAll('[data-tab]').forEach((b) =>
+    b.addEventListener('click', () => { tab = b.dataset.tab; load(host); }),
+  );
+  host.querySelector('[data-sheet]')?.addEventListener('click', () => openAccountSheet(p));
   host.querySelectorAll('[data-accept]').forEach((btn) =>
     btn.addEventListener('click', async () => {
       btn.disabled = true;
