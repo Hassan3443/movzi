@@ -278,13 +278,37 @@ export function registerPodRoutes(app: FastifyInstance, db: DB, auth: ReturnType
     const scheduledMs = Date.parse(job.scheduled_at);
     const onTime = Date.parse(at) <= scheduledMs + ON_TIME_GRACE_MINUTES * 60_000;
 
+    // Everything above this line was decided from a row read before the upload finished.
+    // Multipart bodies take time, and in that time ops can cancel the job, reassign it, or
+    // approve an adjustment. The completion reads the job again inside the transaction and
+    // refuses if any of those changed: a cancelled job must not be delivered and paid, and
+    // the payout must be the money as it stands now, not as it stood before the upload.
     const commit = db.transaction(() => {
+      const fresh = loadJob(db, job.id);
+      if (!fresh) throw notFound('Job not found');
+      if (fresh.driver_id !== req.user!.id) {
+        throw forbidden('This job is no longer assigned to you');
+      }
+      if (!fresh.pod_otp_verified_at) {
+        throw new ApiError(
+          422,
+          'pod_otp',
+          'The receiver code has not been verified for this job. Verify it before submitting proof.',
+        );
+      }
+      if (!['at_dropoff', 'in_transit'].includes(fresh.status)) {
+        throw conflict(
+          `Proof of delivery is captured at the dropoff; this job is now ${fresh.status}`,
+          'illegal_transition',
+        );
+      }
+
       db.prepare(
         `INSERT INTO proofs (id, job_id, photos, condition_photos, captured_at, signature_path, lat, lng, distance_m, otp_verified, created_at, accepted_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
       ).run(
         proofId,
-        job.id,
+        fresh.id,
         JSON.stringify(photoUrls),
         JSON.stringify(baselinePhotos),
         capturedAt.toISOString(),
@@ -296,9 +320,9 @@ export function registerPodRoutes(app: FastifyInstance, db: DB, auth: ReturnType
         at,
       );
 
-      let current = job;
-      if (replayed) {
-        current = applyTransition(db, job, 'at_dropoff', 'system', {
+      let current = fresh;
+      if (fresh.status === 'in_transit') {
+        current = applyTransition(db, fresh, 'at_dropoff', 'system', {
           type: 'at_dropoff_replayed',
           payload: { capturedAt: capturedAt.toISOString(), reason: 'proof queued offline arrived first' },
           at,
@@ -310,21 +334,21 @@ export function registerPodRoutes(app: FastifyInstance, db: DB, auth: ReturnType
         payload: { proofId, distanceM: check.distanceM },
         at,
       });
-      db.prepare('UPDATE jobs SET on_time = ? WHERE id = ?').run(onTime ? 1 : 0, job.id);
+      db.prepare('UPDATE jobs SET on_time = ? WHERE id = ?').run(onTime ? 1 : 0, fresh.id);
 
       updated = applyTransition(db, updated, 'completed', 'system', {
         type: 'completed',
-        payload: { proofId, commission: job.commission, payout: job.driver_payout },
+        payload: { proofId, commission: fresh.commission, payout: fresh.driver_payout },
         at,
       });
 
       writeJobLedger(db, {
-        id: job.id,
-        driver_id: job.driver_id!,
-        price_total: job.price_total,
-        commission: job.commission,
-        driver_payout: job.driver_payout,
-        payment_method: job.payment_method,
+        id: fresh.id,
+        driver_id: fresh.driver_id!,
+        price_total: fresh.price_total,
+        commission: fresh.commission,
+        driver_payout: fresh.driver_payout,
+        payment_method: fresh.payment_method,
         completed_at: at,
       });
       return updated;
