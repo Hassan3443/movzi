@@ -56,7 +56,7 @@ class _ShipperShellState extends State<ShipperShell> {
             NavigationDestination(
               icon: const Icon(Icons.person_outline_rounded),
               selectedIcon: const Icon(Icons.person_rounded, color: AppColors.deepGreen),
-              label: l10n.language,
+              label: l10n.accountTitle,
             ),
           ],
         ),

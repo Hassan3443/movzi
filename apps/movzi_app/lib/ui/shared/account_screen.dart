@@ -25,7 +25,7 @@ class AccountScreen extends ConsumerWidget {
     final bool arabic = locale?.languageCode != 'en';
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.language)),
+      appBar: AppBar(title: Text(l10n.accountTitle)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.screen,

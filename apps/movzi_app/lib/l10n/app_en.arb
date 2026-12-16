@@ -38,6 +38,7 @@
   "invalidCode": "Enter the 4 digits",
   "logout": "Sign out",
   "language": "Language",
+  "accountTitle": "Account",
   "signInTitle": "Sign in to MOVZI",
   "signInSubtitle": "We send a 4-digit code to your phone. No password.",
   "phoneLabel": "Mobile number",
@@ -68,7 +69,7 @@
   "signInAsDriver": "Sign in as a driver",
   "signInAsShipper": "Sign in as a customer",
   "driverSignInHint": "Driver accounts need an approved licence and vehicle papers.",
-  "shipperHomeTitle": "Where to today?",
+  "shipperHomeTitle": "What are you moving today?",
   "shipperGreeting": "Hello, {name}",
   "@shipperGreeting": {
     "placeholders": {
@@ -195,7 +196,7 @@
   "stairsCharge": "Stairs",
   "waitingCharge": "Waiting",
   "returnLeg": "Return leg",
-  "totalLabel": "You pay",
+  "totalLabel": "Total",
   "commissionLabel": "MOVZI commission",
   "driverPayoutLabel": "The driver gets",
   "alternativesTitle": "Other vehicles",
@@ -209,7 +210,7 @@
   },
   "quoteExpired": "This price expired. Get a fresh one.",
   "refreshQuote": "Get the price again",
-  "getPrice": "Show me the price",
+  "getPrice": "Calculate the price",
   "returnLegAvailable": "Return trip available",
   "returnLegNote": "A van is already going back that way. Ask for a return load at a lower price.",
   "confirmTitle": "Confirm the booking",
@@ -294,7 +295,7 @@
   "tagHelped": "Helped carry",
   "submitRating": "Send the rating",
   "ratingThanks": "Thank you",
-  "ratingThanksBody": "Your rating is in. We keep the good drivers busy.",
+  "ratingThanksBody": "Thanks for your rating. It helps us keep the best drivers busy.",
   "backToHome": "Back to home",
   "starsLabel": "{count} out of 5",
   "@starsLabel": {
@@ -321,7 +322,7 @@
   },
   "repeatJob": "Book it again",
   "onboardingTitle": "Drive with MOVZI",
-  "onboardingSubtitle": "Four photos and your vehicle. We review in one working day.",
+  "onboardingSubtitle": "Five photos and your vehicle. We review in one working day.",
   "kycTitle": "Your papers",
   "kycSubtitle": "Photograph each one flat, all four corners visible, no glare.",
   "kycIdFront": "National ID, front",
@@ -358,7 +359,7 @@
   "feedUnavailableBody": "Turn availability on to see loads.",
   "feedEmpty": "No loads right now",
   "feedEmptyBody": "We will show new loads here. Keep availability on.",
-  "acceptJob": "Take this load",
+  "acceptJob": "Accept this load",
   "bidJob": "Offer a price",
   "bidAmount": "Your price in EGP",
   "bidSubmit": "Send the offer",
@@ -429,7 +430,7 @@
   "podSubmittedTitle": "Delivery recorded",
   "podSubmittedBody": "The customer confirms and rates. Your payout lands in the wallet.",
   "podOfflineQueued": "Saved on the phone. It sends itself when the signal returns.",
-  "podGeofenceWarning": "You are {meters} m from the drop-off. Move closer, or delivery will be refused.",
+  "podGeofenceWarning": "You are {meters} m from the drop-off. Move closer so you can confirm the delivery.",
   "@podGeofenceWarning": {
     "placeholders": {
       "meters": {

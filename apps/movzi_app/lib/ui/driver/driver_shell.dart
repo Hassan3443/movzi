@@ -95,7 +95,7 @@ class _DriverTabsState extends State<_DriverTabs> {
               icon: const Icon(Icons.person_outline_rounded, size: 28),
               selectedIcon: const Icon(Icons.person_rounded,
                   size: 28, color: AppColors.deepGreen),
-              label: l10n.language,
+              label: l10n.accountTitle,
             ),
           ],
         ),
