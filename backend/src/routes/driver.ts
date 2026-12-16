@@ -66,6 +66,22 @@ export function registerDriverRoutes(app: FastifyInstance, db: DB, auth: ReturnT
 
   app.patch('/driver/profile', { preHandler: [auth.requireRole('driver')] }, async (req) => {
     const body = parse(ProfilePatch, req.body);
+    const current = db
+      .prepare('SELECT kyc_status, vehicle_code, plate FROM drivers WHERE user_id = ?')
+      .get(req.user!.id) as
+      | { kyc_status: string; vehicle_code: string | null; plate: string | null }
+      | undefined;
+    if (!current) throw notFound('No driver profile for this account');
+
+    const nextVehicle = body.vehicleCode ?? current.vehicle_code;
+    const nextPlate = body.plate ? body.plate.toUpperCase() : current.plate;
+    const changesVehicle = nextVehicle !== current.vehicle_code || nextPlate !== current.plate;
+    // The KYC decision was made on this vehicle, this registration document and this
+    // plate. Swapping either on an approved account would carry the approval onto a
+    // vehicle nobody has seen, so the account goes back to needing KYC and stops being
+    // offered work until ops have looked at the new papers.
+    const needsReverification = changesVehicle && current.kyc_status === 'approved';
+
     const sets: string[] = [];
     const params: unknown[] = [];
     if (body.vehicleCode) {
@@ -76,11 +92,26 @@ export function registerDriverRoutes(app: FastifyInstance, db: DB, auth: ReturnT
       sets.push('plate = ?');
       params.push(body.plate.toUpperCase());
     }
+    if (needsReverification) {
+      sets.push("kyc_status = 'pending_kyc'", 'kyc_reason = ?', 'available = 0');
+      params.push(
+        'Vehicle class or plate changed after approval. Submit KYC documents for the new vehicle.',
+      );
+    }
     if (sets.length) {
       params.push(req.user!.id);
       db.prepare(`UPDATE drivers SET ${sets.join(', ')} WHERE user_id = ?`).run(...params);
     }
-    return { driverProfile: driverProfileJson(db, req.user!.id) };
+    return {
+      driverProfile: driverProfileJson(db, req.user!.id),
+      reverificationRequired: needsReverification,
+      ...(needsReverification
+        ? {
+            message:
+              'Your vehicle changed, so your approval no longer covers it. Submit KYC documents for the new class or plate before taking jobs.',
+          }
+        : {}),
+    };
   });
 
   app.post('/driver/kyc', { preHandler: [auth.requireRole('driver')] }, async (req) => {
