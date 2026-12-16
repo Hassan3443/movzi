@@ -69,11 +69,11 @@ function landing() {
         </div>
         <div class="hero-art">
           <div class="between"><span class="tag">${ui.esc(t('liveQuote'))}</span><span class="badge lime">MOVZI</span></div>
-          <div class="route-line">${ui.esc(t('demoRoute'))}</div>
+          <div class="route-line" id="hero-route">${ui.esc(t('demoRoute'))}</div>
           <div class="veh-list" id="hero-vehicles">${heroVehicles()}</div>
           <div class="between hero-total">
             <span class="muted small">${ui.esc(t('total'))}</span>
-            <strong>${ui.esc(t('demoTotal'))}</strong>
+            <strong id="hero-total">${ui.esc(t('demoTotal'))}</strong>
           </div>
         </div>
       </section>
@@ -97,6 +97,20 @@ function landing() {
       vehicles = list;
       const host = document.getElementById('hero-vehicles');
       if (host) host.innerHTML = heroVehicles();
+    })
+    .catch(() => {});
+
+  // The hero total is the pricing engine's answer for the example route, not a number
+  // typed into the template: the card says "live quote", so it has to be one.
+  api('/pricing/example')
+    .then((example) => {
+      const route = document.getElementById('hero-route');
+      const total = document.getElementById('hero-total');
+      if (route) {
+        const name = (z) => (lang() === 'ar' ? z.nameAr || z.name : z.name);
+        route.textContent = `${name(example.pickup)} ${ui.arrow()} ${name(example.dropoff)}`;
+      }
+      if (total) total.textContent = ui.money(example.total);
     })
     .catch(() => {});
 

@@ -113,6 +113,30 @@ export function registerQuoteRoutes(
   db: DB,
   auth: ReturnType<typeof makeAuth>,
 ) {
+  /**
+   * The example the landing page shows. It is the same pricing code the real quote uses,
+   * so the number on the hero card cannot drift away from what the app charges, and it
+   * needs no account because it books nothing.
+   */
+  app.get('/pricing/example', async () => {
+    const pickup = findZone('zn_nasr_city');
+    const dropoff = findZone('zn_heliopolis');
+    if (!pickup || !dropoff) throw notFound('Example zones are not seeded');
+    const distance = distanceBetween(pickup.id, dropoff.id, db);
+    const est = estimate({ items: [{ category: 'appliance', quantity: 1 }] });
+    const price = priceJob({ vehicleCode: est.vehicleCode, distanceKm: distance.km });
+    return {
+      pickup: { zoneId: pickup.id, name: pickup.name, nameAr: pickup.nameAr },
+      dropoff: { zoneId: dropoff.id, name: dropoff.name, nameAr: dropoff.nameAr },
+      distanceKm: distance.km,
+      vehicle: { code: est.vehicleCode },
+      items: [{ category: 'appliance', quantity: 1 }],
+      lineItems: price.lineItems,
+      total: price.total,
+      currency: config.currency,
+    };
+  });
+
   app.post('/quotes', { preHandler: [auth.requireRole('shipper', 'ops', 'admin')] }, async (req) => {
     const body = parse(QuoteBody, req.body);
     const pickup = findZone(body.pickupZoneId);

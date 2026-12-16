@@ -45,13 +45,13 @@ async function load(host) {
         <div class="section-head"><h2>${ui.esc(t('jobs'))}</h2><span class="small muted">${ui.num(jobs.jobs.length)}</span></div>
         <div class="card tight table-wrap" style="padding:0">
           <table class="tbl">
-            <thead><tr><th>#</th><th>${ui.esc(t('from'))} → ${ui.esc(t('to'))}</th><th>${ui.esc(t('vehicle'))}</th><th>${ui.esc(t('total'))}</th><th>${ui.esc(t('status'))}</th><th></th></tr></thead>
+            <thead><tr><th>#</th><th>${ui.esc(t('from'))} <span class="arrow">${ui.arrow()}</span> ${ui.esc(t('to'))}</th><th>${ui.esc(t('vehicle'))}</th><th>${ui.esc(t('total'))}</th><th>${ui.esc(t('status'))}</th><th></th></tr></thead>
             <tbody>
               ${jobs.jobs.map((j) => `
                 <tr>
                   <td class="tiny muted">${ui.esc(j.id.slice(-6))}</td>
-                  <td>${ui.esc(ui.zoneName(j.pickup))} → ${ui.esc(ui.zoneName(j.dropoff))}<div class="tiny muted">${ui.esc(j.driver?.name || '—')}</div></td>
-                  <td>${ui.esc(j.vehicle.code)}</td>
+                  <td>${ui.esc(ui.zoneName(j.pickup))} <span class="arrow">${ui.arrow()}</span> ${ui.esc(ui.zoneName(j.dropoff))}<div class="tiny muted">${ui.esc(j.driver?.name || '—')}</div></td>
+                  <td>${ui.esc(ui.vehicleNameForCode(j.vehicle.code))}</td>
                   <td>${ui.money(j.pricing.total)}</td>
                   <td>${ui.badge(j.status)}</td>
                   <td>${['requested', 'assigned'].includes(j.status) ? `<button class="btn sm outline" data-dispatch="${j.id}" data-class="${j.vehicle.code}">${ui.esc(t('dispatch'))}</button>` : ''}</td>

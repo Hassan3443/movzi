@@ -28,6 +28,7 @@ export const PUBLIC_PATHS = new Set([
   'GET /api/v1/health',
   'GET /api/v1/demo/accounts',
   'GET /api/v1/config',
+  'GET /api/v1/pricing/example',
   'POST /api/v1/demo/session',
   'GET /api/v1/demo/stats',
   'GET /api/v1/track/:jobId',

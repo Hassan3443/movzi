@@ -1,4 +1,4 @@
-import { lang, statusText, t } from './i18n.js';
+import { lang, statusText, t, vehicleLabel } from './i18n.js';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -11,6 +11,28 @@ const BLANK_PX =
  */
 export function fileImg(url, alt = '') {
   return `<img src="${BLANK_PX}" data-file="${esc(url)}" alt="${esc(alt)}" loading="lazy" />`;
+}
+
+/** A file picker whose button text is ours: the native one renders in the browser's
+ * language, which put "Choose Files" in the middle of an Arabic screen. */
+export function fileInput(id, label, options = {}) {
+  const multiple = options.multiple !== false;
+  const accept = options.accept || 'image/*';
+  return `<label class="file-btn btn sm outline" for="${esc(id)}">${esc(label)}</label>
+    <input class="sr-only" type="file" id="${esc(id)}" accept="${esc(accept)}"${multiple ? ' multiple' : ''} />
+    <span class="file-count" data-count-for="${esc(id)}"></span>`;
+}
+
+/** Shows how many files each picker holds, next to its button. */
+export function bindFileInputs(root) {
+  root.querySelectorAll('input[type=file]').forEach((input) => {
+    input.addEventListener('change', () => {
+      const out = root.querySelector(`[data-count-for="${input.id}"]`);
+      if (!out) return;
+      const count = input.files ? input.files.length : 0;
+      out.textContent = count ? String(count) : '';
+    });
+  });
 }
 
 export function money(n) {
@@ -94,6 +116,11 @@ export function lineLabel(li) {
 export function vehicleName(v) {
   if (!v) return '—';
   return lang() === 'ar' ? v.name : v.nameEn || v.name;
+}
+
+/** The same label from a bare code (V1, V2, V3), for rows that carry no vehicle object. */
+export function vehicleNameForCode(code) {
+  return code ? vehicleLabel(code) : '—';
 }
 
 export function on(root, action, handler) {

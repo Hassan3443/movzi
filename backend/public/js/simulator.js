@@ -183,7 +183,7 @@ function driverView() {
     if (!state.driverUserId) return `${head}${ui.empty(t('simWaiting'))}`;
     return `${head}
       <div class="item">
-        <div class="between"><div class="route">${ui.esc(ui.zoneName(job.pickup))} → ${ui.esc(ui.zoneName(job.dropoff))}</div>
+        <div class="between"><div class="route">${ui.esc(ui.zoneName(job.pickup))} <span class="arrow">${ui.arrow()}</span> ${ui.esc(ui.zoneName(job.dropoff))}</div>
           <span class="money lime tnum">${ui.money(job.pricing.driverPayout)}</span></div>
         <div class="meta">
           <span>${ui.esc(vehicleLabel(job.vehicle.code))}</span>
@@ -216,13 +216,13 @@ function driverView() {
   const next = NEXT[job.status];
   const pod = job.status === 'at_dropoff';
   return `${head}
-    <div class="route">${ui.esc(ui.zoneName(job.pickup))} → ${ui.esc(ui.zoneName(job.dropoff))}</div>
+    <div class="route">${ui.esc(ui.zoneName(job.pickup))} <span class="arrow">${ui.arrow()}</span> ${ui.esc(ui.zoneName(job.dropoff))}</div>
     <div class="meta" style="margin-top:8px">
       <span>${ui.esc(t('receiver'))}: ${ui.esc(job.receiver.name)}</span>
       <span>${ui.esc(t('payout'))}: <strong class="tnum">${ui.money(job.pricing.driverPayout)}</strong></span>
     </div>
     <div class="row wrap" style="margin-top:14px">
-      ${next ? `<button class="btn lime" data-action="advance" data-to="${next}">${ui.esc(statusText(next))} →</button>` : ''}
+      ${next ? `<button class="btn lime" data-action="advance" data-to="${next}">${ui.esc(statusText(next))} <span class="arrow">${ui.arrow()}</span></button>` : ''}
       ${pod ? `<button class="btn" data-action="pod">${ui.esc(t('simPod'))}</button>` : ''}
     </div>
     ${pod ? `<p class="tiny muted" style="margin-top:10px">${ui.esc(t('proof'))}</p>` : ''}`;

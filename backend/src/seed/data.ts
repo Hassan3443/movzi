@@ -102,7 +102,7 @@ export interface JobSpec {
 export const JOB_SPECS: JobSpec[] = [
   {
     shipper: 'usr_shp_mona', driver: 'usr_drv_mahmoud', pickup: 'zn_nasr_city', dropoff: 'zn_heliopolis',
-    items: [{ category: 'fridge', quantity: 1 }, { category: 'cartons', quantity: 6 }],
+    items: [{ category: 'appliance', quantity: 1 }, { category: 'cartons', quantity: 6 }],
     hoursAgo: 3, payment: 'online', loadingHelp: true, stairs: 2,
     receiver: { name: 'Mona Hassan', phone: '+201000000010' },
     notes: 'Fifth floor, the lift is small — the fridge goes up the stairs.',
@@ -207,7 +207,7 @@ export const WAITING: WaitingSpec = {
   shipper: 'usr_shp_mona',
   pickup: 'zn_nasr_city',
   dropoff: 'zn_maadi',
-  items: [{ category: 'fridge', quantity: 1 }, { category: 'cartons', quantity: 4 }],
+  items: [{ category: 'appliance', quantity: 1 }, { category: 'cartons', quantity: 4 }],
   minutesAgo: 40,
   receiver: { name: 'Mona Hassan', phone: '+201000000010' },
   notes: 'Waiting for a driver. Third floor, no lift.',

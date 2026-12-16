@@ -39,8 +39,8 @@ function activeCard(job) {
   return `
     <div class="card" style="margin-bottom:14px">
       <div class="between">
-        <div><div class="route">${ui.esc(ui.zoneName(job.pickup))} → ${ui.esc(ui.zoneName(job.dropoff))}</div>
-        <div class="small muted" style="margin-top:4px">${ui.esc(job.pickup.address || '')} → ${ui.esc(job.dropoff.address || '')}</div></div>
+        <div><div class="route">${ui.esc(ui.zoneName(job.pickup))} <span class="arrow">${ui.arrow()}</span> ${ui.esc(ui.zoneName(job.dropoff))}</div>
+        <div class="small muted" style="margin-top:4px"><span dir="auto">${ui.esc(job.pickup.address || '')}</span> <span class="arrow">${ui.arrow()}</span> <span dir="auto">${ui.esc(job.dropoff.address || '')}</span></div></div>
         ${ui.badge(job.status)}
       </div>
       <div class="meta" style="margin-top:10px">
@@ -115,7 +115,7 @@ function conditionPanel(job) {
       <p class="small muted" style="margin-top:6px">${ui.esc(t('conditionHelp'))}</p>
       ${demoMode ? `<div class="tiny" style="margin-top:6px"><span class="badge amber">${ui.esc(t('simulatedLocation'))}</span></div>` : ''}
       <div class="field" style="margin-top:10px"><label>${done ? ui.esc(t('conditionRetake')) : ui.esc(t('captureCondition'))}</label>
-        <input class="input" type="file" id="cond-${job.id}" accept="image/*" multiple /></div>
+        <div>${ui.fileInput(`cond-${job.id}`, t('choosePhotos'))}</div></div>
       <div class="tiny muted" data-loc="cond-${job.id}"></div>
       <button class="btn lime block" style="margin-top:10px" data-condition="${job.id}" data-demo-lat="${job.pickup.lat}" data-demo-lng="${job.pickup.lng}">${ui.esc(done ? t('conditionRetake') : t('captureCondition'))}</button>
     </div>`;
@@ -130,7 +130,7 @@ function podPanel(job) {
           <div class="row"><input class="input" id="otp-${job.id}" inputmode="numeric" maxlength="4" placeholder="••••" />
           <button class="btn" data-otp="${job.id}">✓</button></div>
         </div>
-        <div class="field"><label>${ui.esc(t('photosProof'))}</label><input class="input" type="file" id="photos-${job.id}" accept="image/*" multiple /></div>
+        <div class="field"><label>${ui.esc(t('photosProof'))}</label><div>${ui.fileInput(`photos-${job.id}`, t('choosePhotos'))}</div></div>
       </div>
       <div class="tiny muted" style="margin-top:8px">${ui.esc(t('conditionAtPickup'))}${job.condition ? ' ✓' : ''}</div>
       ${demoMode ? `<div class="tiny" style="margin-top:6px"><span class="badge amber">${ui.esc(t('simulatedLocation'))}</span></div>` : ''}
@@ -265,7 +265,7 @@ async function load(host) {
     <div class="page-head between wrap">
       <div><h1>${ui.esc(t('driver'))}</h1>
         <div class="row wrap small muted" style="margin-top:6px">
-          <span>${ui.esc(p.vehicleCode || '—')}</span><span>· ${ui.esc(p.plate || '')}</span>
+          <span>${ui.esc(ui.vehicleNameForCode(p.vehicleCode))}</span><span>· ${ui.esc(p.plate || '')}</span>
           <span>· ${ui.esc(ui.kycText(p.kycStatus))}</span>
           ${p.fleetName ? `<span>· ${ui.esc(p.fleetName)}</span>` : ''}
           ${p.rating ? `<span>· ★ ${ui.num(p.rating)}</span>` : ''}
@@ -303,7 +303,7 @@ async function load(host) {
         <div class="list" style="margin-top:8px;max-height:340px;overflow:auto">
           ${wallet.entries.slice(0, 12).map((e) => `
             <div class="between small" style="padding:6px 0;border-bottom:1px solid var(--line)">
-              <div><div>${ui.esc(e.note)}</div><div class="tiny muted">${ui.esc(ui.dt(e.createdAt))} · ${ui.esc(ui.ledgerStateText(e.status))}</div></div>
+              <div><div>${ui.esc(ui.ledgerKindText(e.kind))}</div><div class="tiny muted">${ui.esc(ui.dt(e.createdAt))} · ${ui.esc(ui.ledgerStateText(e.status))}</div></div>
               <strong>${e.kind === 'payout' ? '+' : '−'}${ui.money(e.amount)}</strong>
             </div>`).join('')}
         </div>
@@ -384,6 +384,7 @@ async function load(host) {
     }),
   );
   host.querySelectorAll('canvas.sig').forEach(bindCanvas);
+  ui.bindFileInputs(host);
   host.querySelectorAll('[data-pod]').forEach((btn) =>
     btn.addEventListener('click', async () => {
       const id = btn.dataset.pod;

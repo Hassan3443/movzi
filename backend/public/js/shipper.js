@@ -80,7 +80,7 @@ function newRequestCard() {
         </div>
         <div class="two">
           <label class="row" style="gap:8px"><input type="checkbox" name="needsLoadingHelp" /> ${ui.esc(t('loadingHelp'))}</label>
-          <div class="field"><label>${ui.esc(t('photos'))}</label><input class="input" type="file" name="photos" accept="image/*" multiple /></div>
+          <div class="field"><label>${ui.esc(t('photos'))}</label><div>${ui.fileInput('quote-photos', t('choosePhotos'))}</div></div>
         </div>
         <button class="btn lime big block" type="submit">${ui.esc(t('getQuote'))} ${ui.arrow()}</button>
       </form>
@@ -190,6 +190,7 @@ export async function renderShipper(host, params = {}) {
     onResult: (parsed) => applyVoice(host, parsed),
   });
 
+  ui.bindFileInputs(host);
   host.querySelector('#request-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const form = e.target;
@@ -376,9 +377,10 @@ function timeline(job) {
   return `
     <div class="timeline">
       ${FLOW.map((s, i) => {
-        const done = currentIdx >= i;
+        // Only the steps behind the current one are done; the current one is a ring.
+        const done = currentIdx > i;
         return `<div class="step ${done ? 'done' : ''} ${currentIdx === i ? 'now' : ''}">
-          <div class="marker">${done ? '✓' : i + 1}</div>
+          <div class="marker">${done ? '✓' : currentIdx === i ? '●' : i + 1}</div>
           <div><div class="label">${ui.esc(ui.statusText ? ui.statusText(s) : s)}</div>
           <div class="when">${at[s] ? ui.esc(ui.dt(at[s])) : ''}</div></div>
         </div>`;
@@ -436,7 +438,7 @@ export async function renderJobDetail(host, id) {
     <div class="page-head">
       <div class="between wrap">
         <div><a href="#/shipper" class="small muted">← ${ui.esc(t('myJobs'))}</a>
-          <h1 style="margin-top:6px">${ui.esc(ui.zoneName(job.pickup))} → ${ui.esc(ui.zoneName(job.dropoff))}</h1>
+          <h1 style="margin-top:6px">${ui.esc(ui.zoneName(job.pickup))} <span class="arrow">${ui.arrow()}</span> ${ui.esc(ui.zoneName(job.dropoff))}</h1>
           <div class="row wrap small muted" style="margin-top:6px"><span>#${ui.esc(job.id)}</span><span>· ${ui.esc(ui.dt(job.scheduledAt))}</span><span>· ${ui.esc(job.paymentMethod === 'cod' ? t('payCod') : t('payOnline'))}</span></div>
         </div>
         <div class="right">${ui.badge(job.status)}<div class="money" style="margin-top:8px;font-size:24px">${ui.money(job.pricing.total)}</div>
@@ -475,7 +477,7 @@ export async function renderJobDetail(host, id) {
           <div class="tag" style="margin-top:14px">${ui.esc(t('receiver'))}</div>
           <div class="small" style="margin-top:4px">${ui.esc(job.receiver.name)} · ${ui.esc(job.receiver.phone)}</div>
           <div class="tag" style="margin-top:14px">${ui.esc(t('address'))}</div>
-          <div class="small" style="margin-top:4px">${ui.esc(job.pickup.address || '—')}<br/>${ui.esc(job.dropoff.address || '—')}</div>
+          <div class="small" style="margin-top:4px"><span dir="auto">${ui.esc(job.pickup.address || '—')}</span><br/><span dir="auto">${ui.esc(job.dropoff.address || '—')}</span></div>
         </div>
       </div>
     </div>`;
