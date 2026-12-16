@@ -6,6 +6,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../data/models/quote.dart';
 import '../../l10n/app_localizations.dart';
+import 'vehicle_class_icon.dart';
 
 /// The three classes, as cards the customer can switch between.
 ///
@@ -116,13 +117,7 @@ class _ClassCard extends StatelessWidget {
             ),
             child: Row(
               children: <Widget>[
-                Icon(
-                  info.code == 'V3'
-                      ? Icons.local_shipping_rounded
-                      : (info.code == 'V2' ? Icons.airport_shuttle_rounded : Icons.delivery_dining_rounded),
-                  size: 28,
-                  color: AppColors.deepGreen,
-                ),
+                VehicleClassIcon(code: info.code, size: 28),
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
                   child: Column(

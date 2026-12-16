@@ -7,6 +7,7 @@ import 'data/state/providers.dart';
 import 'data/state/session_controller.dart';
 import 'l10n/app_localizations.dart';
 import 'ui/driver/driver_shell.dart';
+import 'ui/shared/brand_mark.dart';
 import 'ui/shared/login_screen.dart';
 import 'ui/shipper/shipper_shell.dart';
 
@@ -84,6 +85,8 @@ class _SplashScreen extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
+            const MovziMark(size: 96),
+            const SizedBox(height: 14),
             Text(
               'MOVZI',
               style: Theme.of(context).textTheme.displaySmall?.copyWith(
@@ -92,7 +95,7 @@ class _SplashScreen extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                   ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 24),
             const SizedBox(
               width: 22,
               height: 22,
