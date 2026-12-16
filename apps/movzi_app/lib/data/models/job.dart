@@ -221,6 +221,8 @@ class Job {
     this.dropoffZoneId,
     this.pickupZoneName,
     this.dropoffZoneName,
+    this.pickupZoneNameAr,
+    this.dropoffZoneNameAr,
     this.pickupAddress,
     this.dropoffAddress,
     this.scheduledAt,
@@ -255,6 +257,11 @@ class Job {
   /// the zone catalogue when they are absent.
   final String? pickupZoneName;
   final String? dropoffZoneName;
+
+  /// The same zones in Arabic. The API sends both, and an Arabic UI should use
+  /// these rather than the Latin zone names.
+  final String? pickupZoneNameAr;
+  final String? dropoffZoneNameAr;
 
   /// Free text. The API withholds these from the driver until assignment,
   /// so they are nullable on an offered job.
@@ -309,40 +316,55 @@ class Job {
     return latest;
   }
 
+  /// Reads the job as the API actually returns it: the zones, the price, the
+  /// vehicle and the receiver are nested objects, not flat fields. The flat
+  /// names are still accepted, because [toJson] writes them for the offline
+  /// queue and older payloads used them - but reading only the flat names was
+  /// why the app showed 0 for every price and blank zone names.
   factory Job.fromJson(Map<String, Object?> json) {
     final Map<String, Object?> quote = readMap(json['quote']);
     final Map<String, Object?> driver = readMap(json['driver']);
-    final Map<String, Object?> pickupZone = readMap(json['pickupZone']);
-    final Map<String, Object?> dropoffZone = readMap(json['dropoffZone']);
+    final Map<String, Object?> pickup = readMap(json['pickup'] ?? json['pickupZone']);
+    final Map<String, Object?> dropoff = readMap(json['dropoff'] ?? json['dropoffZone']);
+    final Map<String, Object?> pricing = readMap(json['pricing']);
+    final Map<String, Object?> vehicle = readMap(json['vehicle']);
+    final Map<String, Object?> receiver = readMap(json['receiver']);
 
     return Job(
       id: readString(json['id']),
       status: jobStatusFromWire(readStringOrNull(json['status'])),
       createdAt: readDateOr(json['createdAt'], DateTime.now().toUtc()),
       quoteId: readStringOrNull(json['quoteId'] ?? quote['quoteId']),
-      pickupZoneId: readStringOrNull(json['pickupZoneId'] ?? pickupZone['id']),
-      dropoffZoneId: readStringOrNull(json['dropoffZoneId'] ?? dropoffZone['id']),
-      pickupZoneName: readStringOrNull(json['pickupZoneName'] ?? pickupZone['name']),
-      dropoffZoneName: readStringOrNull(json['dropoffZoneName'] ?? dropoffZone['name']),
-      pickupAddress: readStringOrNull(json['pickupAddress']),
-      dropoffAddress: readStringOrNull(json['dropoffAddress']),
-      scheduledAt: readDate(json['scheduledAt']),
+      pickupZoneId: readStringOrNull(json['pickupZoneId'] ?? pickup['zoneId'] ?? pickup['id']),
+      dropoffZoneId: readStringOrNull(json['dropoffZoneId'] ?? dropoff['zoneId'] ?? dropoff['id']),
+      pickupZoneName:
+          readStringOrNull(json['pickupZoneName'] ?? pickup['zoneName'] ?? pickup['name']),
+      dropoffZoneName:
+          readStringOrNull(json['dropoffZoneName'] ?? dropoff['zoneName'] ?? dropoff['name']),
+      pickupZoneNameAr:
+          readStringOrNull(json['pickupZoneNameAr'] ?? pickup['zoneNameAr'] ?? pickup['nameAr']),
+      dropoffZoneNameAr:
+          readStringOrNull(json['dropoffZoneNameAr'] ?? dropoff['zoneNameAr'] ?? dropoff['nameAr']),
+      pickupAddress: readStringOrNull(json['pickupAddress'] ?? pickup['address']),
+      dropoffAddress: readStringOrNull(json['dropoffAddress'] ?? dropoff['address']),
+      scheduledAt: readDate(json['scheduledAt'] ?? quote['scheduledAt']),
       distanceKm: readDoubleOrNull(json['distanceKm'] ?? quote['distanceKm']),
-      vehicleCode: readStringOrNull(json['vehicleCode'] ?? quote['vehicleCode']),
+      vehicleCode: readStringOrNull(json['vehicleCode'] ?? vehicle['code'] ?? quote['vehicleCode']),
       driverId: readStringOrNull(json['driverId'] ?? driver['id']),
       driverName: readStringOrNull(json['driverName'] ?? driver['name']),
       driverPhone: readStringOrNull(json['driverPhone'] ?? driver['phone']),
-      driverRating: readDoubleOrNull(json['driverRating'] ?? driver['ratingAvg']),
-      receiverName: readStringOrNull(json['receiverName']),
-      receiverPhone: readStringOrNull(json['receiverPhone']),
+      driverRating: readDoubleOrNull(json['driverRating'] ?? driver['rating']),
+      receiverName: readStringOrNull(json['receiverName'] ?? receiver['name']),
+      receiverPhone: readStringOrNull(json['receiverPhone'] ?? receiver['phone']),
       notes: readStringOrNull(json['notes']),
-      total: readInt(json['total'] ?? quote['total']),
-      commission: readIntOrNull(json['commission'] ?? quote['commission']),
-      driverPayout: readIntOrNull(json['driverPayout'] ?? quote['driverPayout']),
+      total: readInt(json['total'] ?? pricing['total'] ?? quote['total']),
+      commission: readIntOrNull(json['commission'] ?? pricing['commission'] ?? quote['commission']),
+      driverPayout:
+          readIntOrNull(json['driverPayout'] ?? pricing['driverPayout'] ?? quote['driverPayout']),
       paymentMethod: readString(json['paymentMethod'], fallback: 'cod'),
       biddable: readBool(json['biddable']),
       bidAmount: readIntOrNull(json['bidAmount']),
-      otpCode: readStringOrNull(json['otpCode'] ?? json['podCode']),
+      otpCode: readStringOrNull(json['podOtp'] ?? json['otpCode'] ?? json['podCode']),
       events: readMapList(json['events']).map(JobEvent.fromJson).toList(growable: false),
       proof: json['proof'] == null ? null : JobProof.fromJson(readMap(json['proof'])),
       rating: json['rating'] == null ? null : JobRating.fromJson(readMap(json['rating'])),
@@ -358,6 +380,8 @@ class Job {
         'dropoffZoneId': dropoffZoneId,
         'pickupZoneName': pickupZoneName,
         'dropoffZoneName': dropoffZoneName,
+        'pickupZoneNameAr': pickupZoneNameAr,
+        'dropoffZoneNameAr': dropoffZoneNameAr,
         'pickupAddress': pickupAddress,
         'dropoffAddress': dropoffAddress,
         'scheduledAt': scheduledAt?.toUtc().toIso8601String(),
