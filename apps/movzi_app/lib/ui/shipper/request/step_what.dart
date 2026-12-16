@@ -143,16 +143,13 @@ class StepWhat extends ConsumerWidget {
                     controller.setExtras(needsLoadingHelp: value),
               ),
               const Divider(),
+              // The label sits on the same line as its stepper, and the hint runs under
+              // both. Stacked in a column beside the stepper, the label floated above it
+              // and the block read as two unrelated things.
               Row(
                 children: <Widget>[
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Text(l10n.stairsLabel, style: theme.textTheme.titleSmall),
-                        Text(l10n.stairsHint, style: theme.textTheme.bodySmall),
-                      ],
-                    ),
+                    child: Text(l10n.stairsLabel, style: theme.textTheme.titleSmall),
                   ),
                   _Stepper(
                     value: draft.stairsFloors,
@@ -162,6 +159,8 @@ class StepWhat extends ConsumerWidget {
                   ),
                 ],
               ),
+              const SizedBox(height: 2),
+              Text(l10n.stairsHint, style: theme.textTheme.bodySmall),
             ],
           ),
         ),
