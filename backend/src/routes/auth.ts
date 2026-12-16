@@ -88,7 +88,13 @@ export function registerAuthRoutes(app: FastifyInstance, db: DB, auth: ReturnTyp
     // The ops and admin numbers are the ones worth locking, and the ops number is in the
     // README, so those accounts never take a hard lock: they get a pause that grows.
     const privileged = isPrivilegedPhone(db, phone);
-    const cooldownKey = `otp:cooldown:${phone}`;
+    // A pause on an ops or admin number is keyed by phone AND address. The ops number is in
+    // the README, so anyone can spend an address's budget against it; a phone-wide pause
+    // would hand them the operator's own sign-in for the length of the pause. Keyed this
+    // way, the pause stops the address that earned it and leaves the operator's alone.
+    const cooldownKey = privileged
+      ? `otp:cooldown:${phone}:${address}`
+      : `otp:cooldown:${phone}`;
 
     const cooling = cooldownSeconds(cooldownKey);
     if (cooling > 0) {
@@ -110,7 +116,8 @@ export function registerAuthRoutes(app: FastifyInstance, db: DB, auth: ReturnTyp
     if (pairWait > 0 || addressWait > 0) {
       if (privileged && pairWait > 0 && addressWait === 0) {
         // A pause that doubles with each repeat, never the cooldown of a hard lock.
-        const trips = spend(`otp:ops-trips:${phone}`, 86_400);
+        // Per address as well, so the pause this address earns does not grow the next one's.
+        const trips = spend(`otp:ops-trips:${phone}:${address}`, 86_400);
         const seconds = Math.min(
           config.otpCooldownSeconds,
           config.otpOpsDelaySeconds * 2 ** (trips - 1),

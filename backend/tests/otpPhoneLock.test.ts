@@ -122,3 +122,28 @@ describe('ops and admin numbers', () => {
     expect(ok.json().user.role).toBe('ops');
   });
 });
+
+describe('the ops pause follows the address that earned it', () => {
+  it('does not lock the operator out from their own address while a stranger is paused', async () => {
+    const adminPhone = '+201000000002';
+    const attacker = '198.51.100.21';
+    const operator = '198.51.100.22';
+
+    const asked = await requestCode(adminPhone, attacker);
+    expect(asked.statusCode).toBe(200);
+    const requestId = asked.json().requestId;
+    for (let i = 0; i < PAIR; i++) {
+      expect((await wrong(requestId, attacker)).statusCode).toBe(401);
+    }
+    const paused = await wrong(requestId, attacker);
+    expect(paused.statusCode).toBe(429);
+
+    // No sleep: the pause is live. It belongs to the attacker's address, so the operator's
+    // own sign-in from their own network goes through.
+    const fresh = await requestCode(adminPhone, operator);
+    expect(fresh.statusCode).toBe(200);
+    const ok = await verify(fresh.json().requestId, fresh.json().devCode, operator);
+    expect(ok.statusCode).toBe(200);
+    expect(ok.json().user.role).toBe('admin');
+  });
+});
