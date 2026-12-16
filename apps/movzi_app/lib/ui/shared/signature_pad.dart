@@ -113,9 +113,6 @@ class _SignaturePadState extends State<SignaturePad> {
         onPanUpdate: (DragUpdateDetails details) {
           widget.controller.extendStroke(details.localPosition);
         },
-        onPanEnd: (DragEndDetails details) {
-          widget.controller.extendStroke(Offset.zero);
-        },
         child: CustomPaint(
           painter: _SignaturePainter(controller: widget.controller),
           size: Size.infinite,

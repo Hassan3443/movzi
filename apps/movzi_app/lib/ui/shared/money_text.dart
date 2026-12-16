@@ -32,9 +32,10 @@ class MoneyText extends StatelessWidget {
     return Text(
       text,
       style: (style ?? Theme.of(context).textTheme.titleMedium)?.copyWith(color: color),
-      // A price is a number: keep its own direction so "1,250 ج.م" never
-      // reorders around neighbouring punctuation in an RTL row.
-      textDirection: TextDirection.rtl,
+      // A price keeps its own direction so "1,250 ج.م" never reorders around
+      // neighbouring punctuation, and so the minus sign of an English ledger
+      // row stays in front of the amount.
+      textDirection: arabic ? TextDirection.rtl : TextDirection.ltr,
       textAlign: TextAlign.start,
     );
   }
