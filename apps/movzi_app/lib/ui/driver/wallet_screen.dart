@@ -332,6 +332,13 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
   static bool _isMovement(WalletEntry e) {
     if (e.kind == WalletEntryKind.payoutSettled && e.amount == 0) return false;
     if (e.kind == WalletEntryKind.cashCommissionOwed) return false;
+    // A settled commission row is the platform's cut on a job whose payout already
+    // arrived net of it: it is part of that payout's arithmetic, not a second
+    // charge. Listed in red beside the payout it made the column read 49 lower
+    // than the balance, which is the "was the commission taken twice" question
+    // the review asked. Pending commission still shows, because that money is
+    // still owed.
+    if (e.kind == WalletEntryKind.commission && e.status == 'settled') return false;
     return true;
   }
 
