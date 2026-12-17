@@ -162,7 +162,11 @@ class _KycScreenState extends ConsumerState<KycScreen> {
           ],
           Text(l10n.kycSubtitle, style: theme.textTheme.bodyMedium),
           const SizedBox(height: AppSpacing.md),
-          Text('${l10n.documentsReady} · $count / ${AppLimits.documents}',
+          // A slash between two numbers bidi-reorders in Arabic ("5 / 0" for
+          // 0 of 5), so the ratio is written with the word between them.
+          Text(
+              '${l10n.documentsReady} · '
+              '${l10n.isArabic ? '$count من ${AppLimits.documents}' : '$count of ${AppLimits.documents}'}',
               style: theme.textTheme.titleMedium),
           const SizedBox(height: AppSpacing.xs),
           LinearProgressIndicator(
@@ -172,56 +176,56 @@ class _KycScreenState extends ConsumerState<KycScreen> {
           const SizedBox(height: AppSpacing.md),
           SectionCard(
             title: l10n.kycIdFront,
+            onTap: () => _capture((String path) => _idFront = path),
             child: _PaperRow(
-              label: l10n.kycIdFront,
               path: _idFront,
-              onTap: () => _capture((String path) => _idFront = path),
               hint: l10n.kycPhotoHint,
               retake: l10n.kycRetake,
+              onTap: () => _capture((String path) => _idFront = path),
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
           SectionCard(
             title: l10n.kycIdBack,
+            onTap: () => _capture((String path) => _idBack = path),
             child: _PaperRow(
-              label: l10n.kycIdBack,
               path: _idBack,
-              onTap: () => _capture((String path) => _idBack = path),
               hint: l10n.kycPhotoHint,
               retake: l10n.kycRetake,
+              onTap: () => _capture((String path) => _idBack = path),
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
           SectionCard(
             title: l10n.kycLicence,
+            onTap: () => _capture((String path) => _licence = path),
             child: _PaperRow(
-              label: l10n.kycLicence,
               path: _licence,
-              onTap: () => _capture((String path) => _licence = path),
               hint: l10n.kycPhotoHint,
               retake: l10n.kycRetake,
+              onTap: () => _capture((String path) => _licence = path),
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
           SectionCard(
             title: l10n.kycVehicleRegistration,
+            onTap: () => _capture((String path) => _registration = path),
             child: _PaperRow(
-              label: l10n.kycVehicleRegistration,
               path: _registration,
-              onTap: () => _capture((String path) => _registration = path),
               hint: l10n.kycPhotoHint,
               retake: l10n.kycRetake,
+              onTap: () => _capture((String path) => _registration = path),
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
           SectionCard(
             title: l10n.kycVehiclePhoto,
+            onTap: () => _capture((String path) => _vehiclePhoto = path),
             child: _PaperRow(
-              label: l10n.kycVehiclePhoto,
               path: _vehiclePhoto,
-              onTap: () => _capture((String path) => _vehiclePhoto = path),
               hint: l10n.kycPhotoHint,
               retake: l10n.kycRetake,
+              onTap: () => _capture((String path) => _vehiclePhoto = path),
             ),
           ),
           const SizedBox(height: AppSpacing.md),
@@ -285,33 +289,40 @@ class _KycScreenState extends ConsumerState<KycScreen> {
 
 class _PaperRow extends StatelessWidget {
   const _PaperRow({
-    required this.label,
     required this.path,
-    required this.onTap,
     required this.hint,
     required this.retake,
+    required this.onTap,
   });
 
-  final String label;
   final String? path;
-  final VoidCallback onTap;
   final String hint;
   final String retake;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    if (path == null) {
+      return Row(
+        children: <Widget>[
+          const Icon(Icons.photo_camera_rounded, color: AppColors.greenMid, size: 20),
+          const SizedBox(width: AppSpacing.xs),
+          Expanded(
+            child: Text(hint, style: theme.textTheme.bodyMedium),
+          ),
+        ],
+      );
+    }
     return Row(
       children: <Widget>[
-        if (path != null) ...[
-          PhotoTile(path: path!, onTap: onTap),
-          const SizedBox(width: AppSpacing.sm),
-        ],
+        PhotoTile(path: path!, onTap: onTap),
+        const SizedBox(width: AppSpacing.sm),
+        const Icon(Icons.check_circle_rounded, color: AppColors.success, size: 20),
+        const SizedBox(width: AppSpacing.xxs),
         Expanded(
-            child: TextButton.icon(
-          onPressed: onTap,
-          icon: Icon(path == null ? Icons.photo_camera_rounded : Icons.check_circle_rounded),
-          label: Text(path == null ? hint : retake),
-        )),
+          child: Text(retake, style: theme.textTheme.bodyMedium),
+        ),
       ],
     );
   }
