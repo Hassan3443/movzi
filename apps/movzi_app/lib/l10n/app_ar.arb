@@ -391,5 +391,6 @@
   "bidFailed": "العرض متبعتش. راجع المبلغ وجرّب تاني.",
   "moreOffers": "عرض طلبات أكتر",
   "goOnline": "استقبل طلبات",
-  "availabilityFailed": "الحالة متغيرتش. جرّب تاني."
+  "availabilityFailed": "الحالة متغيرتش. جرّب تاني.",
+  "callReceiver": "اتصل بالمستلم"
 }

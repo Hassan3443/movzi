@@ -556,5 +556,6 @@
   "bidFailed": "Offer not sent. Check the amount and try again.",
   "moreOffers": "Load more offers",
   "goOnline": "Start taking loads",
-  "availabilityFailed": "Availability did not change. Try again."
+  "availabilityFailed": "Availability did not change. Try again.",
+  "callReceiver": "Call receiver"
 }

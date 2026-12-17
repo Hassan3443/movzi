@@ -439,6 +439,7 @@ class AppLocalizations {
   String get moreOffers => _s("moreOffers");
   String get goOnline => _s("goOnline");
   String get availabilityFailed => _s("availabilityFailed");
+  String get callReceiver => _s("callReceiver");
 
   static const Map<String, Map<String, String>> _catalog = <String, Map<String, String>>{
     'ar': <String, String>{
@@ -834,6 +835,7 @@ class AppLocalizations {
       "moreOffers": "عرض طلبات أكتر",
       "goOnline": "استقبل طلبات",
       "availabilityFailed": "الحالة متغيرتش. جرّب تاني.",
+      "callReceiver": "اتصل بالمستلم",
     },
     'en': <String, String>{
       "appName": "MOVZI",
@@ -1228,6 +1230,7 @@ class AppLocalizations {
       "moreOffers": "Load more offers",
       "goOnline": "Start taking loads",
       "availabilityFailed": "Availability did not change. Try again.",
+      "callReceiver": "Call receiver",
     },
   };
 }

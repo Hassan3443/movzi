@@ -26,6 +26,7 @@ import '../shared/offline_banner.dart';
 import '../shared/photo_picker.dart';
 import '../shared/primary_action_button.dart';
 import '../shared/bidi.dart';
+import '../shared/zone_label.dart';
 import '../shared/section_card.dart';
 import '../shared/status_timeline.dart';
 import '../shared/tracking_map.dart';
@@ -146,7 +147,8 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
     if (address == null || address.isEmpty) {
       return;
     }
-    final Uri uri = Uri.parse('https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(address)}');
+    final Uri uri = Uri.parse(
+        'https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(address)}');
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
@@ -360,14 +362,12 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
         onRetry: () => ref.read(jobDetailProvider(widget.jobId).notifier).refresh(),
         builder: (BuildContext context, Job job) {
           final JobStatus? next = job.status.nextDriverState;
-          final bool finished = job.status == JobStatus.delivered ||
-              job.status == JobStatus.completed;
-          final List<JobLocation> points =
-              ref.watch(jobTrackProvider(widget.jobId)).valueOrNull ??
-                  const <JobLocation>[];
+          final bool finished =
+              job.status == JobStatus.delivered || job.status == JobStatus.completed;
+          final track = ref.watch(jobTrackProvider(widget.jobId));
+          final points = track.valueOrNull ?? const <JobLocation>[];
           final AsyncValue<List<Zone>> zones = ref.watch(zonesProvider);
-          final LatLng? myPosition =
-              _lastFix == null ? null : LatLng(_lastFix!.lat, _lastFix!.lng);
+          final LatLng? myPosition = _lastFix == null ? null : LatLng(_lastFix!.lat, _lastFix!.lng);
           return ListView(
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.driverScreen,
@@ -390,7 +390,9 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
                       const SizedBox(height: AppSpacing.sm),
                       DetailRow(
                         label: l10n.driverPayoutLabel,
-                        value: job.driverPayout == null ? l10n.payUnknown : MoneyFormat.egp(job.driverPayout!, arabic: l10n.isArabic),
+                        value: job.driverPayout == null
+                            ? l10n.payUnknown
+                            : MoneyFormat.egp(job.driverPayout!, arabic: l10n.isArabic),
                         emphasized: true,
                       ),
                     ],
@@ -406,6 +408,55 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
                       ? null
                       : () => _advance(job),
                 ),
+              const SizedBox(height: AppSpacing.md),
+              ...[
+                SectionCard(
+                  title: l10n.navigationHint,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      _AddressRow(
+                        icon: Icons.trip_origin_rounded,
+                        color: AppColors.deepGreen,
+                        label: l10n.pickupLabelShort,
+                        address: job.pickupAddress ??
+                            job.pickupLabel(l10n.isArabic, job.pickupZoneName ?? ''),
+                        onNavigate: () => _openMaps(job.pickupAddress ?? job.pickupZoneName),
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      _AddressRow(
+                        icon: Icons.place_rounded,
+                        color: AppColors.danger,
+                        label: l10n.dropoffLabelShort,
+                        address: job.dropoffAddress ??
+                            job.dropoffLabel(l10n.isArabic, job.dropoffZoneName ?? ''),
+                        onNavigate: () => _openMaps(job.dropoffAddress ?? job.dropoffZoneName),
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      // The position also goes out on its own every 30 seconds. This button
+                      // is for the browser, which only grants location from a tap, and for a
+                      // driver who wants the shipper to see where they are right now.
+                      OutlinedButton.icon(
+                        onPressed: _pinging
+                            ? null
+                            : () async {
+                                setState(() => _pinging = true);
+                                final bool sent = await _sendPing();
+                                if (!mounted) {
+                                  return;
+                                }
+                                setState(() => _pinging = false);
+                                if (!sent) {
+                                  _notify(l10n.errLocationDenied);
+                                }
+                              },
+                        icon: const Icon(Icons.my_location_rounded, size: 18),
+                        label: Text(l10n.sendLocationNow),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
               if (job.status == JobStatus.atPickup || job.status == JobStatus.loaded) ...<Widget>[
                 const SizedBox(height: AppSpacing.md),
                 SectionCard(
@@ -415,13 +466,14 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
                     children: <Widget>[
                       Text(l10n.conditionBody, style: theme.textTheme.bodyMedium),
                       const SizedBox(height: AppSpacing.sm),
-                      Row(
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: <Widget>[
                           Text(
                             '${_conditionPhotos.length} / 4',
                             style: theme.textTheme.titleMedium,
                           ),
-                          const Spacer(),
                           TextButton.icon(
                             onPressed: _conditionBusy ? null : _addConditionPhoto,
                             icon: const Icon(Icons.photo_camera_rounded),
@@ -442,7 +494,7 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
               ],
               const SizedBox(height: AppSpacing.md),
               SectionCard(
-                title: l10n.shipperLabel,
+                title: l10n.receiverName,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
@@ -450,20 +502,20 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
                       children: <Widget>[
                         Expanded(
                           child: Text(
-                            job.receiverName == null
-                                ? l10n.shipperLabel
-                                : isolateLtr(job.receiverName!),
+                            job.receiverName == null ? l10n.shipperLabel : job.receiverName!,
                             style: theme.textTheme.titleMedium,
                           ),
                         ),
                         IconButton.filled(
-                          onPressed: () => _call(job.receiverPhone),
+                          onPressed: job.receiverPhone?.trim().isNotEmpty == true
+                              ? () => _call(job.receiverPhone)
+                              : null,
                           style: IconButton.styleFrom(
                             backgroundColor: AppColors.lime,
                             minimumSize: const Size(56, 56),
                           ),
                           icon: const Icon(Icons.call_rounded, color: AppColors.deepGreen),
-                          tooltip: l10n.callShipper,
+                          tooltip: l10n.callReceiver,
                         ),
                       ],
                     ),
@@ -477,60 +529,22 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
                 title: l10n.viewTracking,
                 // Same widget, same track provider, same zone table as the
                 // shipper's tracking screen: one map and one source of truth.
-                child: points.isEmpty && myPosition == null
-                    ? Text(l10n.noTrackYet, style: theme.textTheme.bodySmall)
-                    : TrackingMap(
-                        track: points,
-                        pickup: zoneLatLng(zones.valueOrNull, job.pickupZoneId),
-                        dropoff: zoneLatLng(zones.valueOrNull, job.dropoffZoneId),
-                        driverPosition: myPosition,
-                      ),
+                child: track.hasError && myPosition == null && points.isEmpty
+                    ? ErrorView(
+                        message: l10n.trackFailed,
+                        onRetry: () => ref.invalidate(jobTrackProvider(widget.jobId)))
+                    : track.isLoading && myPosition == null && points.isEmpty
+                        ? const LoadingView()
+                        : points.isEmpty && myPosition == null
+                            ? Text(l10n.noTrackYet, style: theme.textTheme.bodySmall)
+                            : TrackingMap(
+                                track: points,
+                                pickup: zoneLatLng(zones.valueOrNull, job.pickupZoneId),
+                                dropoff: zoneLatLng(zones.valueOrNull, job.dropoffZoneId),
+                                driverPosition: myPosition,
+                              ),
               ),
               const SizedBox(height: AppSpacing.md),
-              SectionCard(
-                title: l10n.navigationHint,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    _AddressRow(
-                      icon: Icons.trip_origin_rounded,
-                      color: AppColors.deepGreen,
-                      label: l10n.pickupLabelShort,
-                      address: job.pickupAddress ?? job.pickupZoneName ?? '',
-                      onNavigate: () => _openMaps(job.pickupAddress ?? job.pickupZoneName),
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    _AddressRow(
-                      icon: Icons.place_rounded,
-                      color: AppColors.danger,
-                      label: l10n.dropoffLabelShort,
-                      address: job.dropoffAddress ?? job.dropoffZoneName ?? '',
-                      onNavigate: () => _openMaps(job.dropoffAddress ?? job.dropoffZoneName),
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    // The position also goes out on its own every 30 seconds. This button
-                    // is for the browser, which only grants location from a tap, and for a
-                    // driver who wants the shipper to see where they are right now.
-                    OutlinedButton.icon(
-                      onPressed: _pinging
-                          ? null
-                          : () async {
-                              setState(() => _pinging = true);
-                              final bool sent = await _sendPing();
-                              if (!mounted) {
-                                return;
-                              }
-                              setState(() => _pinging = false);
-                              if (!sent) {
-                                _notify(l10n.errLocationDenied);
-                              }
-                            },
-                      icon: const Icon(Icons.my_location_rounded, size: 18),
-                      label: Text(l10n.sendLocationNow),
-                    ),
-                  ],
-                ),
-              ),
               if (job.notes != null && job.notes!.isNotEmpty) ...<Widget>[
                 const SizedBox(height: AppSpacing.md),
                 SectionCard(
@@ -542,7 +556,9 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
               SectionCard(
                 title: l10n.summaryTitle,
                 trailing: Text(
-                  job.driverPayout == null ? l10n.payUnknown : MoneyFormat.egp(job.driverPayout!, arabic: l10n.isArabic),
+                  job.driverPayout == null
+                      ? l10n.payUnknown
+                      : MoneyFormat.egp(job.driverPayout!, arabic: l10n.isArabic),
                   style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
                 ),
                 child: Column(
@@ -554,7 +570,9 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
                     ),
                     DetailRow(
                       label: l10n.commissionLabel,
-                      value: job.commission == null ? '—' : MoneyFormat.egp(job.commission!, arabic: l10n.isArabic),
+                      value: job.commission == null
+                          ? '—'
+                          : MoneyFormat.egp(job.commission!, arabic: l10n.isArabic),
                     ),
                     DetailRow(
                       label: l10n.paymentMethod,
@@ -608,9 +626,8 @@ class _BigStatus extends StatelessWidget {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final ThemeData theme = Theme.of(context);
     final bool waiting = status == JobStatus.atPickup && waitingSince != null;
-    final Duration waited = waiting
-        ? DateTime.now().toUtc().difference(waitingSince!)
-        : Duration.zero;
+    final Duration waited =
+        waiting ? DateTime.now().toUtc().difference(waitingSince!) : Duration.zero;
 
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
@@ -684,11 +701,8 @@ class _AddressRow extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               Text(label, style: theme.textTheme.labelSmall),
-              // An address is Latin more often than not ("21 Nasr City St."), and in an
-              // Arabic paragraph its number and punctuation swap ends. Isolated, it reads
-              // in the order it was written.
               Text(
-                address.isEmpty ? '—' : isolateLtr(address),
+                address.isEmpty ? '—' : address,
                 style: theme.textTheme.bodyLarge,
               ),
             ],
