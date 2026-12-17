@@ -164,7 +164,13 @@ class _KycScreenState extends ConsumerState<KycScreen> {
         final double itemWidth = wide ? (columnWidth - AppSpacing.md) / 2 : columnWidth;
         return ListView(
         padding: EdgeInsetsDirectional.only(
-            start: side, end: other < 0 ? 0 : other, top: AppSpacing.md, bottom: AppSpacing.xxl),
+            // The pinned footer's height is reserved at the end of the list as
+            // well as by the Scaffold, so the last card can always be scrolled
+            // clear of the bar instead of stopping under it.
+            start: side,
+            end: other < 0 ? 0 : other,
+            top: AppSpacing.md,
+            bottom: AppSpacing.xxl + 96),
         children: <Widget>[
           Text(l10n.onboardingTitle, style: theme.textTheme.headlineSmall),
           const SizedBox(height: AppSpacing.xxs),
