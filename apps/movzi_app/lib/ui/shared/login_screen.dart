@@ -325,7 +325,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               // is not competing with, and it says what it does instead of
               // looking like the way in. It is the hosted demo's door, not a
               // second login path.
-              if (Env.isDev && !_codePhase) ...<Widget>[
+              // It stays visible on the code step too: on the hosted demo there is
+              // no SMS gateway, so a code that never arrives must not strand the
+              // visitor with the demo door gone.
+              if (Env.isDev) ...<Widget>[
                 const SizedBox(height: AppSpacing.md),
                 TextButton(
                   onPressed: _demoBusy || _busy ? null : _demoSignIn,
