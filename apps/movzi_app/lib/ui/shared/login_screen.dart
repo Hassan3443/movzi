@@ -220,7 +220,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               Text(widget.isDriver ? l10n.driverSignInHint : l10n.startHint,
                   style: theme.textTheme.bodyLarge?.copyWith(color: AppColors.onDark)),
               const SizedBox(height: AppSpacing.lg),
-              Container(
+              // On a wide window the sign-in card keeps the form column's width on
+              // the leading edge instead of stretching across the whole window.
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 560),
+                  child: Container(
                 padding: const EdgeInsets.all(AppSpacing.md),
                 decoration: BoxDecoration(
                   color: AppColors.surface,
@@ -353,7 +359,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   ],
                 ),
               ),
-              // The demo entry lives outside the card, below the primary action it
+
+                ),
+              ),              // The demo entry lives outside the card, below the primary action it
               // is not competing with, and it says what it does instead of
               // looking like the way in. It is the hosted demo's door, not a
               // second login path.
