@@ -432,6 +432,8 @@ class AppLocalizations {
   String get trackFailed => _s("trackFailed");
   String get ratingFailed => _s("ratingFailed");
   String get photoMissing => _s("photoMissing");
+  String get checkStatus => _s("checkStatus");
+  String get documentsReady => _s("documentsReady");
 
   static const Map<String, Map<String, String>> _catalog = <String, Map<String, String>>{
     'ar': <String, String>{
@@ -820,6 +822,8 @@ class AppLocalizations {
       "trackFailed": "مقدرناش نحدّث موقع السواق.",
       "ratingFailed": "تقييمك موصلش. جرّب تبعته تاني.",
       "photoMissing": "الصورة مش متاحة",
+      "checkStatus": "راجع حالة الطلب",
+      "documentsReady": "الصور الجاهزة",
     },
     'en': <String, String>{
       "appName": "MOVZI",
@@ -1207,6 +1211,8 @@ class AppLocalizations {
       "trackFailed": "Could not update the driver’s location.",
       "ratingFailed": "Your rating was not sent. Try again below.",
       "photoMissing": "Photo unavailable",
+      "checkStatus": "Check approval status",
+      "documentsReady": "Photos ready",
     },
   };
 }

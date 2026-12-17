@@ -51,7 +51,7 @@ class _KycScreenState extends ConsumerState<KycScreen> {
 
   Future<void> _capture(void Function(String path) assign) async {
     final String? path = await const PhotoPicker().pickFromCamera();
-    if (path == null) {
+    if (path == null || !mounted) {
       return;
     }
     setState(() => assign(path));
@@ -100,6 +100,8 @@ class _KycScreenState extends ConsumerState<KycScreen> {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final ThemeData theme = Theme.of(context);
     final DriverProfile profile = widget.profile;
+    final int count =
+        [_idFront, _idBack, _licence, _registration, _vehiclePhoto].whereType<String>().length;
 
     if (profile.kycStatus == KycStatus.submitted) {
       return _StatusScaffold(
@@ -159,7 +161,12 @@ class _KycScreenState extends ConsumerState<KycScreen> {
               ),
             ),
           ],
-          Text(l10n.kycSubtitle, style: theme.textTheme.bodySmall),
+          Text(l10n.kycSubtitle, style: theme.textTheme.bodyMedium),
+          const SizedBox(height: AppSpacing.md),
+          Text('${l10n.documentsReady} · $count / 5', style: theme.textTheme.titleMedium),
+          const SizedBox(height: AppSpacing.xs),
+          LinearProgressIndicator(
+              value: count / 5, minHeight: 6, backgroundColor: AppColors.greenTint),
           const SizedBox(height: AppSpacing.md),
           SectionCard(
             title: l10n.kycIdFront,
@@ -295,28 +302,22 @@ class _PaperRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: <Widget>[
-        if (path == null)
-          AddPhotoTile(label: hint, onTap: onTap)
-        else
+        if (path != null) ...[
           PhotoTile(path: path!, onTap: onTap),
-        const SizedBox(width: AppSpacing.md),
+          const SizedBox(width: AppSpacing.sm),
+        ],
         Expanded(
-          child: Text(
-            path == null ? hint : retake,
-            style: Theme.of(context).textTheme.bodyMedium,
-          ),
-        ),
-        IconButton(
+            child: TextButton.icon(
           onPressed: onTap,
-          icon: const Icon(Icons.photo_camera_rounded),
-          tooltip: hint,
-        ),
+          icon: Icon(path == null ? Icons.photo_camera_rounded : Icons.check_circle_rounded),
+          label: Text(path == null ? hint : retake),
+        )),
       ],
     );
   }
 }
 
-class _StatusScaffold extends StatelessWidget {
+class _StatusScaffold extends ConsumerWidget {
   const _StatusScaffold({
     required this.icon,
     required this.tint,
@@ -334,12 +335,13 @@ class _StatusScaffold extends StatelessWidget {
   final String? footnote;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final ThemeData theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       body: SafeArea(
         child: Center(
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.all(AppSpacing.lg),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -362,6 +364,16 @@ class _StatusScaffold extends StatelessWidget {
                     textAlign: TextAlign.center,
                   ),
                 ],
+                const SizedBox(height: AppSpacing.lg),
+                OutlinedButton.icon(
+                    icon: const Icon(Icons.refresh_rounded),
+                    label: Text(l10n.checkStatus),
+                    onPressed: () async {
+                      final ok = await ref.read(driverProfileProvider.notifier).load();
+                      if (context.mounted)
+                        ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text(ok ? l10n.kycPendingTitle : l10n.errNetwork)));
+                    }),
               ],
             ),
           ),

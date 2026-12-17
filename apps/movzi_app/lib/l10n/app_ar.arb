@@ -384,5 +384,7 @@
   "lastPosition": "آخر تحديث للموقع",
   "trackFailed": "مقدرناش نحدّث موقع السواق.",
   "ratingFailed": "تقييمك موصلش. جرّب تبعته تاني.",
-  "photoMissing": "الصورة مش متاحة"
+  "photoMissing": "الصورة مش متاحة",
+  "checkStatus": "راجع حالة الطلب",
+  "documentsReady": "الصور الجاهزة"
 }

@@ -19,16 +19,18 @@ class DriverProfileController extends StateNotifier<AsyncValue<DriverProfile>> {
 
   final DriverRepository _drivers;
 
-  Future<void> load() async {
+  Future<bool> load() async {
     if (!state.hasValue) {
       state = const AsyncValue<DriverProfile>.loading();
     }
     try {
       state = AsyncValue<DriverProfile>.data(await _drivers.profile());
+      return true;
     } on ApiException catch (error, stack) {
       if (!state.hasValue) {
         state = AsyncValue<DriverProfile>.error(error, stack);
       }
+      return false;
     }
   }
 
@@ -78,8 +80,7 @@ class DriverProfileController extends StateNotifier<AsyncValue<DriverProfile>> {
       );
       state = AsyncValue<DriverProfile>.data(updated);
       return true;
-    } on ApiException catch (error, stack) {
-      state = AsyncValue<DriverProfile>.error(error, stack);
+    } on ApiException {
       return false;
     }
   }
@@ -105,8 +106,8 @@ extension EarningsPeriodX on EarningsPeriod {
         final DateTime start = DateTime.utc(end.year, end.month, end.day);
         return (start, end);
       case EarningsPeriod.week:
-        final DateTime start = DateTime.utc(end.year, end.month, end.day)
-            .subtract(const Duration(days: 6));
+        final DateTime start =
+            DateTime.utc(end.year, end.month, end.day).subtract(const Duration(days: 6));
         return (start, end);
       case EarningsPeriod.month:
         final DateTime start = DateTime.utc(end.year, end.month, 1);

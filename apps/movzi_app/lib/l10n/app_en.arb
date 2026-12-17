@@ -549,5 +549,7 @@
   "lastPosition": "Last location update",
   "trackFailed": "Could not update the driver’s location.",
   "ratingFailed": "Your rating was not sent. Try again below.",
-  "photoMissing": "Photo unavailable"
+  "photoMissing": "Photo unavailable",
+  "checkStatus": "Check approval status",
+  "documentsReady": "Photos ready"
 }
