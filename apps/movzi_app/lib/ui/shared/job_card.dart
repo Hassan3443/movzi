@@ -188,6 +188,12 @@ class MoveRef extends StatelessWidget {
         break;
       }
     }
+    // Seeded ids carry a padded counter (`seed_01`, `seed_13`); the padding is
+    // an artefact of the seed, not something a reader needs, so the reference
+    // is one shape across the list: #1, #4, #13.
+    if (RegExp(r'^[0-9]+$').hasMatch(rest)) {
+      rest = rest.replaceFirst(RegExp(r'^0+(?=[0-9])'), '');
+    }
     return rest.length <= 6 ? rest : rest.substring(rest.length - 6);
   }
 
