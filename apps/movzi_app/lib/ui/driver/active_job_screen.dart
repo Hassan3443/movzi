@@ -663,10 +663,13 @@ class _BigStatus extends StatelessWidget {
     final Duration waited =
         waiting ? DateTime.now().toUtc().difference(waitingSince!) : Duration.zero;
 
+    // The banner states where the job stands; the filled deep-green block below it is
+    // the one thing to press. Two solid slabs of the same weight made the screen read
+    // flat, so the banner is a tinted surface with the state in ink.
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.deepGreen,
+        color: AppColors.greenTint,
         borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
       ),
       child: Column(
@@ -678,17 +681,17 @@ class _BigStatus extends StatelessWidget {
                 width: AppSpacing.statusBadge,
                 height: AppSpacing.statusBadge,
                 decoration: const BoxDecoration(
-                  color: AppColors.greenTint,
+                  color: AppColors.deepGreen,
                   shape: BoxShape.circle,
                 ),
                 child: Icon(jobStatusIcon(status),
-                    color: AppColors.deepGreen, size: AppSpacing.iconLg),
+                    color: AppColors.onDark, size: AppSpacing.iconLg),
               ),
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Text(
                   jobStatusLabel(l10n, status),
-                  style: theme.textTheme.headlineSmall?.copyWith(color: AppColors.onDark),
+                  style: theme.textTheme.headlineSmall?.copyWith(color: AppColors.ink),
                 ),
               ),
             ],
@@ -700,7 +703,7 @@ class _BigStatus extends StatelessWidget {
                 '${waited.inMinutes.toString().padLeft(2, '0')}:'
                 '${(waited.inSeconds % 60).toString().padLeft(2, '0')}',
               ),
-              style: theme.textTheme.titleMedium?.copyWith(color: AppColors.onDarkMuted),
+              style: theme.textTheme.titleMedium?.copyWith(color: AppColors.deepGreen),
             ),
           ],
         ],
