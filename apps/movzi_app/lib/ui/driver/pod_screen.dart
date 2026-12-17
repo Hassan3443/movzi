@@ -282,6 +282,36 @@ class _PodScreenState extends ConsumerState<PodScreen> {
           ),
         ),
       ),
+      // The step's action sits at the foot of the screen, the way the request
+      // flow pins its own: inside the card it floated in the middle of the page
+      // with an empty field under it.
+      bottomNavigationBar: _step != 1
+          ? null
+          : Material(
+              color: AppColors.surface,
+              elevation: AppElevation.overlay,
+              child: SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.driverScreen,
+                    AppSpacing.sm,
+                    AppSpacing.driverScreen,
+                    AppSpacing.sm,
+                  ),
+                  child: PrimaryActionButton(
+                    label: l10n.continueLabel,
+                    icon: Icons.arrow_forward_rounded,
+                    onPressed: _photos.isEmpty
+                        ? null
+                        : () => setState(() {
+                              _step = 2;
+                              _error = null;
+                            }),
+                  ),
+                ),
+              ),
+            ),
       body: AsyncStateView<Job>(
         value: jobAsync,
         onRetry: () => ref.read(jobDetailProvider(widget.jobId).notifier).refresh(),
@@ -392,17 +422,6 @@ class _PodScreenState extends ConsumerState<PodScreen> {
                             ],
                           );
                         },
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      PrimaryActionButton(
-                        label: l10n.continueLabel,
-                        icon: Icons.arrow_forward_rounded,
-                        onPressed: _photos.isEmpty
-                            ? null
-                            : () => setState(() {
-                                  _step = 2;
-                                  _error = null;
-                                }),
                       ),
                     ],
                   ),
