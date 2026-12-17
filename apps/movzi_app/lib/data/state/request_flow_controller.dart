@@ -129,7 +129,15 @@ class RequestDraft {
   /// customer is not sent to a second page to confirm what they just saw.
   static const int stepCount = 4;
 
-  String get effectiveVehicleCode => selectedVehicleCode ?? quote?.vehicle.code ?? '';
+  String get effectiveVehicleCode {
+    // An empty selection is no selection: the quote's own class is what the
+    // customer is looking at until they pick another one.
+    final String selected = (selectedVehicleCode ?? '').trim();
+    if (selected.isNotEmpty) {
+      return selected;
+    }
+    return quote?.vehicle.code ?? '';
+  }
 
   int get total {
     final Quote? current = quote;

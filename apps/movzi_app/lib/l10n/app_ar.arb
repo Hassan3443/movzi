@@ -158,7 +158,7 @@
   "commissionLabel": "عمولة موڤزي",
   "driverPayoutLabel": "صافي أجر السائق",
   "alternativesTitle": "سيارات أخرى",
-  "quoteExpiresIn": "السعر ثابت {time}",
+  "quoteExpiresIn": "السعر ثابت لمدة {time}",
   "quoteExpired": "السعر خلص، اطلب سعر جديد",
   "refreshQuote": "احسب السعر تاني",
   "getPrice": "احسب التكلفة",

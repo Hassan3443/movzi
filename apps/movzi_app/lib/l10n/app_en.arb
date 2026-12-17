@@ -253,7 +253,7 @@
   "commissionLabel": "MOVZI commission",
   "driverPayoutLabel": "The driver gets",
   "alternativesTitle": "Other vehicles",
-  "quoteExpiresIn": "Price holds for {time}",
+  "quoteExpiresIn": "Price held for {time}",
   "@quoteExpiresIn": {
     "placeholders": {
       "time": {

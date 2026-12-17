@@ -62,7 +62,9 @@ class TruckLoadBar extends StatelessWidget {
           ClipRRect(
             borderRadius: BorderRadius.circular(99),
             child: LinearProgressIndicator(
-              value: (weightPct.clamp(0, 100).toDouble()) / 100,
+              // The header states the volume, so the bar under it draws the
+              // volume; the weight keeps its own line below.
+              value: (volumePct.clamp(0, 100).toDouble()) / 100,
               minHeight: 6,
               backgroundColor: AppColors.divider,
               valueColor: const AlwaysStoppedAnimation<Color>(AppColors.deepGreen),
@@ -120,12 +122,23 @@ class TruckLoadBar extends StatelessWidget {
                       width: box.width,
                       height: box.height,
                       child: Center(
-                        child: Text(
-                          _volumeLabel(),
-                          textDirection: TextDirection.ltr,
-                          style: theme.textTheme.headlineSmall!.copyWith(
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.ink,
+                        // The label sits across the cargo block, which is part
+                        // dark and part light: a plate behind the number keeps
+                        // the one figure the diagram exists to show legible on
+                        // both.
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: AppColors.surface.withValues(alpha: 0.88),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            _volumeLabel(),
+                            textDirection: TextDirection.ltr,
+                            style: theme.textTheme.headlineSmall!.copyWith(
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.ink,
+                            ),
                           ),
                         ),
                       ),

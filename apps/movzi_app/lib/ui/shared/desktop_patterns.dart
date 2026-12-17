@@ -150,10 +150,34 @@ class FormPage extends StatelessWidget {
           elevation: AppElevation.overlay,
           child: SafeArea(
             top: false,
-            child: WidePage(
-              padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.md, vertical: AppSpacing.sm),
-              child: WideColumn(maxWidth: maxWidth, child: action),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+              // The bar carries the same geometry as the body above it: the
+              // action sits in the column, on the column's own edges, with the
+              // aside's width left empty beside it.
+              child: aside == null || !wide
+                  ? WidePage(
+                      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                      child: WideColumn(maxWidth: maxWidth, child: action),
+                    )
+                  : WidePage(
+                      padding: EdgeInsets.zero,
+                      child: LayoutBuilder(builder: (BuildContext context, BoxConstraints box) {
+                        const double gutter = AppSpacing.lg;
+                        final double colWidth =
+                            (box.maxWidth - asideWidth - gutter).clamp(0.0, maxWidth);
+                        return Center(
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              SizedBox(width: colWidth, child: action),
+                              const SizedBox(width: gutter),
+                              SizedBox(width: asideWidth, child: const SizedBox.shrink()),
+                            ],
+                          ),
+                        );
+                      }),
+                    ),
             ),
           ),
         ),
