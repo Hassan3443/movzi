@@ -260,7 +260,16 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                       )
                     else
                       SectionCard(
-                        child: wallet.entries.isEmpty
+                        // A settlement marker moves no money: it is the ledger's
+                        // note that a pending payout landed, and it printed as a
+                        // zero row in the middle of the real movements, which made
+                        // the driver add up a column that could never reach their
+                        // balance. Markers are dropped from the list; the payout
+                        // that did move the money stays.
+                        child: wallet.entries
+                                    .where((WalletEntry e) =>
+                                        !(e.kind == WalletEntryKind.payoutSettled && e.amount == 0))
+                                    .isEmpty
                             ? EmptyView(
                                 icon: Icons.account_balance_wallet_outlined,
                                 title: l10n.walletEmpty,
@@ -268,7 +277,10 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                             : Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: <Widget>[
-                                  for (final WalletEntry entry in wallet.entries)
+                                  for (final WalletEntry entry in wallet.entries
+                                      .where((WalletEntry e) =>
+                                          !(e.kind == WalletEntryKind.payoutSettled &&
+                                              e.amount == 0)))
                                     _movement(context, l10n, entry),
                                 ],
                               ),
