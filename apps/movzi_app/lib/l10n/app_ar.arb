@@ -306,6 +306,8 @@
   "callShipper": "اتصل بالعميل",
   "shipperLabel": "العميل",
   "mapButton": "الخريطة",
+  "driverVehicleTitle": "المركبة والأوراق",
+  "kycNotStarted": "لم تبدأ",
   "navigationHint": "افتح العنوان في الخرائط",
   "waitingTimer": "انتظار {time}",
   "waitingStart": "ابدأ عداد الانتظار",

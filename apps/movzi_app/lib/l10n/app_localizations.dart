@@ -349,6 +349,8 @@ class AppLocalizations {
   String get callShipper => _s("callShipper");
   String get shipperLabel => _s("shipperLabel");
   String get mapButton => _s("mapButton");
+  String get driverVehicleTitle => _s("driverVehicleTitle");
+  String get kycNotStarted => _s("kycNotStarted");
   String get navigationHint => _s("navigationHint");
   String waitingTimer(String time) => _s("waitingTimer").replaceAll('{time}', time);
   String get waitingStart => _s("waitingStart");
@@ -789,6 +791,8 @@ class AppLocalizations {
       "callShipper": "اتصل بالعميل",
       "shipperLabel": "العميل",
       "mapButton": "الخريطة",
+      "driverVehicleTitle": "المركبة والأوراق",
+      "kycNotStarted": "لم تبدأ",
       "navigationHint": "افتح العنوان في الخرائط",
       "waitingTimer": "انتظار {time}",
       "waitingStart": "ابدأ عداد الانتظار",
@@ -1228,6 +1232,8 @@ class AppLocalizations {
       "callShipper": "Call the customer",
       "shipperLabel": "Customer",
       "mapButton": "Map",
+      "driverVehicleTitle": "Vehicle and documents",
+      "kycNotStarted": "Not started",
       "navigationHint": "Open the address in your maps app",
       "waitingTimer": "Waiting {time}",
       "waitingStart": "Start waiting clock",

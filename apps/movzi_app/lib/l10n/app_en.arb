@@ -457,6 +457,8 @@
   "callShipper": "Call the customer",
   "shipperLabel": "Customer",
   "mapButton": "Map",
+  "driverVehicleTitle": "Vehicle and documents",
+  "kycNotStarted": "Not started",
   "navigationHint": "Open the address in your maps app",
   "waitingTimer": "Waiting {time}",
   "@waitingTimer": {

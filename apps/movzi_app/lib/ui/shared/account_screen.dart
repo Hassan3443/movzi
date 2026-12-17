@@ -1,8 +1,11 @@
 import 'package:movzi_app/core/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/config/vehicle_classes.dart';
 import '../../core/theme/tokens.dart';
+import '../../data/models/driver_profile.dart';
 import '../../data/models/user.dart';
+import '../../data/state/driver_controller.dart';
 import '../../data/state/providers.dart';
 import '../../data/state/session_controller.dart';
 import '../../l10n/app_localizations.dart';
@@ -29,14 +32,14 @@ class AccountScreen extends ConsumerWidget {
     final Widget profile = SectionCard(
       child: Row(
         children: <Widget>[
-          CircleAvatar(
+          const CircleAvatar(
             radius: AppSpacing.iconStep,
             backgroundColor: AppColors.deepGreen,
             // Deep green on deep green drew an empty disc: the icon has to be
             // the light ink, like every other mark on the brand ground.
             // A person, both roles: the role is on the chip beside the name, and
             // the avatar is the only place the screen shows a face at all.
-            child: const Icon(Icons.person_rounded, color: AppColors.onDark),
+            child: Icon(Icons.person_rounded, color: AppColors.onDark),
           ),
           const SizedBox(width: AppSpacing.md),
           Expanded(
@@ -117,6 +120,37 @@ class AccountScreen extends ConsumerWidget {
       ),
     );
 
+    // The driver's own facts, which the app already holds: what they drive and
+    // where their papers stand. A settings page with only a language switch and
+    // a logout is two cards and a hole at a wide window.
+    final DriverProfile? driver = isDriver ? ref.watch(driverProfileProvider).valueOrNull : null;
+    final Widget vehicle = SectionCard(
+      title: l10n.driverVehicleTitle,
+      child: Column(
+        children: <Widget>[
+          DetailRow(
+            label: l10n.kycVehicleClass,
+            value: driver?.vehicleCode == null
+                ? '—'
+                : VehicleCatalog.all
+                    .firstWhere((VehicleClassInfo info) => info.code == driver!.vehicleCode,
+                        orElse: () => VehicleCatalog.all.first)
+                    .name(arabic: arabic),
+          ),
+          DetailRow(label: l10n.kycPlate, value: driver?.plate ?? '—'),
+          DetailRow(
+            label: l10n.kycTitle,
+            value: switch (driver?.kycStatus) {
+              KycStatus.approved => l10n.kycApprovedTitle,
+              KycStatus.submitted => l10n.kycPendingTitle,
+              KycStatus.rejected => l10n.kycRejectedTitle,
+              _ => l10n.kycNotStarted,
+            },
+          ),
+        ],
+      ),
+    );
+
     // On the page's own leading edge, under the column it belongs to, rather
     // than floating in the middle of the window.
     final Widget version = Align(
@@ -148,13 +182,25 @@ class AccountScreen extends ConsumerWidget {
                     ]),
                   ),
                   const SizedBox(width: AppSpacing.md),
-                  Expanded(child: language),
+                  Expanded(
+                    child: Column(children: <Widget>[
+                      language,
+                      if (isDriver) ...<Widget>[
+                        const SizedBox(height: AppSpacing.md),
+                        vehicle,
+                      ],
+                    ]),
+                  ),
                 ],
               )
             else ...<Widget>[
               profile,
               const SizedBox(height: AppSpacing.md),
               language,
+              if (isDriver) ...<Widget>[
+                const SizedBox(height: AppSpacing.md),
+                vehicle,
+              ],
               const SizedBox(height: AppSpacing.md),
               session,
             ],
