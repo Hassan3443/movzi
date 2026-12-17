@@ -285,6 +285,8 @@
   "summaryTitle": "Summary",
   "summaryEmpty": "Nothing set yet",
   "confirmBooking": "Book the move",
+  "quoteExpiredNotice": "The price has expired. Fetch the current price before booking.",
+  "quotePriceChanged": "{now} EGP now, was {was}",
   "bookingSuccess": "Booked",
   "bookingSuccessBody": "We are offering your move to drivers nearby. You will see the van on the map as soon as one accepts.",
   "viewTracking": "Follow the move",

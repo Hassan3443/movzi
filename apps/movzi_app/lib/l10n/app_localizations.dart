@@ -228,6 +228,8 @@ class AppLocalizations {
   String get summaryTitle => _s("summaryTitle");
   String get summaryEmpty => _s("summaryEmpty");
   String get confirmBooking => _s("confirmBooking");
+  String get quoteExpiredNotice => _s("quoteExpiredNotice");
+  String quotePriceChanged(String now, String was) => _s("quotePriceChanged").replaceAll('{now}', now).replaceAll('{was}', was);
   String get bookingSuccess => _s("bookingSuccess");
   String get bookingSuccessBody => _s("bookingSuccessBody");
   String get viewTracking => _s("viewTracking");
@@ -675,6 +677,8 @@ class AppLocalizations {
       "summaryTitle": "الملخص",
       "summaryEmpty": "لسه محددتش",
       "confirmBooking": "احجز النقلة",
+      "quoteExpiredNotice": "صلاحية السعر انتهت. حدّث السعر قبل الحجز.",
+      "quotePriceChanged": "{now} ج.م دلوقتي، كان {was}",
       "bookingSuccess": "اتحجزت",
       "bookingSuccessBody": "نعرض نقلتك على السائقين القريبين، وتقدر تتابع موقع السائق بعد القبول",
       "viewTracking": "تابع النقلة",
@@ -1121,6 +1125,8 @@ class AppLocalizations {
       "summaryTitle": "Summary",
       "summaryEmpty": "Nothing set yet",
       "confirmBooking": "Book the move",
+      "quoteExpiredNotice": "The price has expired. Fetch the current price before booking.",
+      "quotePriceChanged": "{now} EGP now, was {was}",
       "bookingSuccess": "Booked",
       "bookingSuccessBody": "We are offering your move to drivers nearby. You will see the van on the map as soon as one accepts.",
       "viewTracking": "Follow the move",

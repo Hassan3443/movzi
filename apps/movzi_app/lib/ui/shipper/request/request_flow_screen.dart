@@ -329,15 +329,33 @@ class _RequestAside extends StatelessWidget {
 
 /// The last look, as a sheet over the price: the route, the time, the vehicle, the total,
 /// who receives it and how it is paid, with one button under it.
-class _BookingSheet extends ConsumerWidget {
+///
+/// The quote can expire while the customer is reading it. The sheet used to close
+/// itself in that case and send the customer back to a button that said "refresh",
+/// which refreshed the price without ever asking whether they still agreed to it.
+/// It now stays open, states that the price is out of date, fetches the new one and
+/// asks for a second press - and says what the number was before.
+class _BookingSheet extends ConsumerStatefulWidget {
   const _BookingSheet({required this.onBook});
 
   final Future<void> Function() onBook;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_BookingSheet> createState() => _BookingSheetState();
+}
+
+class _BookingSheetState extends ConsumerState<_BookingSheet> {
+  /// The total the customer was looking at when it expired, so the new one can be
+  /// shown against it instead of replacing it silently.
+  int? _wasTotal;
+
+  @override
+  Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final RequestDraft draft = ref.watch(requestFlowProvider);
+    final RequestFlowController controller = ref.read(requestFlowProvider.notifier);
+    final bool expired = draft.quote?.isExpired ?? false;
+    final int? now = draft.quote?.total;
     return SafeArea(
       child: Padding(
         padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
@@ -362,6 +380,25 @@ class _BookingSheet extends ConsumerWidget {
                   AppSpacing.md,
                 ),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  if (expired) ...<Widget>[
+                    Text(
+                      l10n.quoteExpiredNotice,
+                      style: Theme.of(context)
+                          .textTheme
+                          .bodySmall
+                          ?.copyWith(color: AppColors.danger),
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                  ] else if (_wasTotal != null && now != null && now != _wasTotal) ...<Widget>[
+                    Text(
+                      l10n.quotePriceChanged('$now', '$_wasTotal'),
+                      style: Theme.of(context)
+                          .textTheme
+                          .bodySmall
+                          ?.copyWith(color: AppColors.inkMuted),
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                  ],
                   if (draft.bookingError != null)
                     Semantics(
                         liveRegion: true,
@@ -373,11 +410,19 @@ class _BookingSheet extends ConsumerWidget {
                                     .bodyMedium
                                     ?.copyWith(color: AppColors.danger)))),
                   PrimaryActionButton(
-                    label: l10n.confirmBooking,
-                    icon: Icons.check_rounded,
-                    busy: draft.bookingBusy,
+                    label: expired ? l10n.refreshQuote : l10n.confirmBooking,
+                    icon: expired ? Icons.refresh_rounded : Icons.check_rounded,
+                    busy: draft.bookingBusy || draft.quoteBusy,
                     height: AppSpacing.driverTouch,
-                    onPressed: draft.hasReceiver && !draft.bookingBusy ? onBook : null,
+                    // Expired: fetch the new price and stay on this sheet. Live: book.
+                    onPressed: expired
+                        ? () async {
+                            setState(() => _wasTotal = now);
+                            await controller.requestQuote();
+                          }
+                        : draft.hasReceiver && !draft.bookingBusy
+                            ? widget.onBook
+                            : null,
                   )
                 ]),
               ),
