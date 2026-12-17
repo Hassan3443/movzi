@@ -15,7 +15,7 @@ import 'brand_mark.dart';
 import 'async_state_view.dart';
 import 'primary_action_button.dart';
 
-/// Phone plus a 4-digit code. No password anywhere in MOVZI: the number is
+/// Phone plus a six-digit code. No password anywhere in MOVZI: the number is
 /// the identity, and the code is issued by the API.
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({required this.isDriver, super.key});
