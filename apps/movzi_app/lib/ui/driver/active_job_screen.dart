@@ -409,54 +409,52 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
                       : () => _advance(job),
                 ),
               const SizedBox(height: AppSpacing.md),
-              ...[
-                SectionCard(
-                  title: l10n.navigationHint,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: <Widget>[
-                      _AddressRow(
-                        icon: Icons.trip_origin_rounded,
-                        color: AppColors.deepGreen,
-                        label: l10n.pickupLabelShort,
-                        address: job.pickupAddress ??
-                            job.pickupLabel(l10n.isArabic, job.pickupZoneName ?? ''),
-                        onNavigate: () => _openMaps(job.pickupAddress ?? job.pickupZoneName),
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
-                      _AddressRow(
-                        icon: Icons.place_rounded,
-                        color: AppColors.danger,
-                        label: l10n.dropoffLabelShort,
-                        address: job.dropoffAddress ??
-                            job.dropoffLabel(l10n.isArabic, job.dropoffZoneName ?? ''),
-                        onNavigate: () => _openMaps(job.dropoffAddress ?? job.dropoffZoneName),
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
-                      // The position also goes out on its own every 30 seconds. This button
-                      // is for the browser, which only grants location from a tap, and for a
-                      // driver who wants the shipper to see where they are right now.
-                      OutlinedButton.icon(
-                        onPressed: _pinging
-                            ? null
-                            : () async {
-                                setState(() => _pinging = true);
-                                final bool sent = await _sendPing();
-                                if (!mounted) {
-                                  return;
-                                }
-                                setState(() => _pinging = false);
-                                if (!sent) {
-                                  _notify(l10n.errLocationDenied);
-                                }
-                              },
-                        icon: const Icon(Icons.my_location_rounded, size: 18),
-                        label: Text(l10n.sendLocationNow),
-                      ),
-                    ],
-                  ),
+              SectionCard(
+                title: l10n.navigationHint,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    _AddressRow(
+                      icon: Icons.trip_origin_rounded,
+                      color: AppColors.deepGreen,
+                      label: l10n.pickupLabelShort,
+                      address: job.pickupAddress ??
+                          job.pickupLabel(l10n.isArabic, job.pickupZoneName ?? ''),
+                      onNavigate: () => _openMaps(job.pickupAddress ?? job.pickupZoneName),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    _AddressRow(
+                      icon: Icons.place_rounded,
+                      color: AppColors.danger,
+                      label: l10n.dropoffLabelShort,
+                      address: job.dropoffAddress ??
+                          job.dropoffLabel(l10n.isArabic, job.dropoffZoneName ?? ''),
+                      onNavigate: () => _openMaps(job.dropoffAddress ?? job.dropoffZoneName),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    // The position also goes out on its own every 30 seconds. This button
+                    // is for the browser, which only grants location from a tap, and for a
+                    // driver who wants the shipper to see where they are right now.
+                    OutlinedButton.icon(
+                      onPressed: _pinging
+                          ? null
+                          : () async {
+                              setState(() => _pinging = true);
+                              final bool sent = await _sendPing();
+                              if (!mounted) {
+                                return;
+                              }
+                              setState(() => _pinging = false);
+                              if (!sent) {
+                                _notify(l10n.errLocationDenied);
+                              }
+                            },
+                      icon: const Icon(Icons.my_location_rounded, size: 18),
+                      label: Text(l10n.sendLocationNow),
+                    ),
+                  ],
                 ),
-              ],
+              ),
               if (job.status == JobStatus.atPickup || job.status == JobStatus.loaded) ...<Widget>[
                 const SizedBox(height: AppSpacing.md),
                 SectionCard(
@@ -544,7 +542,6 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
                                 driverPosition: myPosition,
                               ),
               ),
-              const SizedBox(height: AppSpacing.md),
               if (job.notes != null && job.notes!.isNotEmpty) ...<Widget>[
                 const SizedBox(height: AppSpacing.md),
                 SectionCard(
@@ -554,7 +551,7 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
               ],
               const SizedBox(height: AppSpacing.md),
               SectionCard(
-                title: l10n.summaryTitle,
+                title: l10n.driverPayoutLabel,
                 trailing: Text(
                   job.driverPayout == null
                       ? l10n.payUnknown

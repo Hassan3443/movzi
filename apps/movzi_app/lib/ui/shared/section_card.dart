@@ -35,9 +35,14 @@ class SectionCard extends StatelessWidget {
             Wrap(
               alignment: WrapAlignment.spaceBetween,
               crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: AppSpacing.xs, runSpacing: AppSpacing.xxs,
+              spacing: AppSpacing.xs,
+              runSpacing: AppSpacing.xxs,
               children: [
-                Text(title!,style: Theme.of(context).textTheme.titleMedium?.copyWith(color: AppColors.deepGreen)),
+                Text(title!,
+                    style: Theme.of(context)
+                        .textTheme
+                        .titleMedium
+                        ?.copyWith(color: AppColors.deepGreen)),
                 if (trailing != null) trailing!,
               ],
             ),
@@ -102,13 +107,16 @@ class DetailRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: AppSpacing.sm),
-          Flexible(flex: 2, child: Text(
-            value, textAlign: TextAlign.end,
-            style: (emphasized ? text.titleMedium : text.bodyMedium)?.copyWith(
-              color: valueColor ?? (emphasized ? AppColors.deepGreen : null),
-              fontWeight: emphasized ? FontWeight.w700 : FontWeight.w500,
-            ),
-          )),
+          Expanded(
+              flex: 2,
+              child: Text(
+                value,
+                textAlign: TextAlign.end,
+                style: (emphasized ? text.titleMedium : text.bodyMedium)?.copyWith(
+                  color: valueColor ?? (emphasized ? AppColors.deepGreen : null),
+                  fontWeight: emphasized ? FontWeight.w700 : FontWeight.w500,
+                ),
+              )),
         ],
       ),
     );

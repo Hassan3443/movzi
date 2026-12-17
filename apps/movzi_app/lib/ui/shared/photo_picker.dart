@@ -96,21 +96,24 @@ class PhotoTile extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
                         color: AppColors.onDark,
-                        
                       ),
                 ),
               ),
             ),
           if (onRemove != null)
             PositionedDirectional(
-              top: 0, end: 0,
-              child: SizedBox.square(dimension: AppSpacing.driverTouch,
-                child: IconButton(
-                  tooltip: AppLocalizations.of(context).remove,
-                  onPressed: onRemove,
-                  icon: const CircleAvatar(radius: 15, backgroundColor: AppColors.danger,
-                    child: Icon(Icons.close, size: 20, color: AppColors.onDark)),
-                )),
+              top: 0,
+              end: 0,
+              child: SizedBox.square(
+                  dimension: AppSpacing.driverTouch,
+                  child: IconButton(
+                    tooltip: AppLocalizations.of(context).remove,
+                    onPressed: onRemove,
+                    icon: const CircleAvatar(
+                        radius: 15,
+                        backgroundColor: AppColors.danger,
+                        child: Icon(Icons.close, size: 20, color: AppColors.onDark)),
+                  )),
             ),
         ],
       ),
@@ -174,7 +177,6 @@ class AddPhotoTile extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.labelSmall?.copyWith(
                           color: AppColors.inkMuted,
-                          
                         ),
                   ),
                 ),

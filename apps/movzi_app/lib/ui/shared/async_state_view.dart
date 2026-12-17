@@ -53,8 +53,7 @@ class AsyncStateView<T> extends StatelessWidget {
   }
 }
 
-/// Turns an exception into the sentence the user should read. The API's own
-/// message is used when it has one, because it is written for a person.
+/// Map failures to localized copy without exposing exception strings.
 String errorMessage(BuildContext context, Object error) {
   final AppLocalizations l10n = AppLocalizations.of(context);
   if (error is! ApiException) return l10n.errUnknown;
@@ -113,12 +112,15 @@ class ErrorView extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(AppSpacing.md),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            const CircleAvatar(radius: 28, backgroundColor: AppColors.dangerTint, child: Icon(Icons.sync_problem_rounded, size: 28, color: AppColors.danger)),
+            const CircleAvatar(
+                radius: 28,
+                backgroundColor: AppColors.dangerTint,
+                child: Icon(Icons.sync_problem_rounded, size: 28, color: AppColors.danger)),
             const SizedBox(height: AppSpacing.md),
             Text(
               l10n.errorTitle,
@@ -144,7 +146,12 @@ class ErrorView extends StatelessWidget {
 }
 
 class EmptyView extends StatelessWidget {
-  const EmptyView({required this.title, required this.body, this.icon = Icons.inbox_rounded, this.action, super.key});
+  const EmptyView(
+      {required this.title,
+      required this.body,
+      this.icon = Icons.inbox_rounded,
+      this.action,
+      super.key});
 
   final String title;
   final String body;
@@ -154,8 +161,8 @@ class EmptyView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(AppSpacing.md),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
@@ -205,12 +212,21 @@ class SkeletonList extends StatefulWidget {
   State<SkeletonList> createState() => _SkeletonListState();
 }
 
-class _SkeletonListState extends State<SkeletonList>
-    with SingleTickerProviderStateMixin {
+class _SkeletonListState extends State<SkeletonList> with SingleTickerProviderStateMixin {
   late final AnimationController _pulse = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1100),
-  )..repeat(reverse: true);
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _pulse.stop();
+    } else if (!_pulse.isAnimating) {
+      _pulse.repeat(reverse: true);
+    }
+  }
 
   @override
   void dispose() {
@@ -220,36 +236,40 @@ class _SkeletonListState extends State<SkeletonList>
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(label: AppLocalizations.of(context).loading, child: FadeTransition(
-      opacity: MediaQuery.disableAnimationsOf(context) ? const AlwaysStoppedAnimation<double>(1) : Tween<double>(begin: 0.45, end: 1).animate(_pulse),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          for (int i = 0; i < widget.rows; i++)
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-              child: Container(
-                padding: const EdgeInsets.all(AppSpacing.md),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                  border: Border.all(color: AppColors.divider),
+    return Semantics(
+        label: AppLocalizations.of(context).loading,
+        child: FadeTransition(
+          opacity: MediaQuery.disableAnimationsOf(context)
+              ? const AlwaysStoppedAnimation<double>(1)
+              : Tween<double>(begin: 0.45, end: 1).animate(_pulse),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              for (int i = 0; i < widget.rows; i++)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                  child: Container(
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+                      border: Border.all(color: AppColors.divider),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        _bar(widthFactor: 0.42, height: 16),
+                        const SizedBox(height: AppSpacing.sm),
+                        _bar(widthFactor: 0.78, height: 12),
+                        const SizedBox(height: AppSpacing.xs),
+                        _bar(widthFactor: 0.3, height: 12),
+                      ],
+                    ),
+                  ),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    _bar(widthFactor: 0.42, height: 16),
-                    const SizedBox(height: AppSpacing.sm),
-                    _bar(widthFactor: 0.78, height: 12),
-                    const SizedBox(height: AppSpacing.xs),
-                    _bar(widthFactor: 0.3, height: 12),
-                  ],
-                ),
-              ),
-            ),
-        ],
-      ),
-    ));
+            ],
+          ),
+        ));
   }
 
   Widget _bar({required double widthFactor, required double height}) {

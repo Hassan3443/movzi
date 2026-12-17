@@ -108,7 +108,8 @@ abstract final class AppTheme {
           textStyle: themed.labelLarge,
         ),
       ),
-      iconButtonTheme: IconButtonThemeData(style: IconButton.styleFrom(minimumSize: Size.square(minTouch))),
+      iconButtonTheme:
+          IconButtonThemeData(style: IconButton.styleFrom(minimumSize: Size.square(minTouch))),
       inputDecorationTheme: InputDecorationTheme(
         errorMaxLines: 3,
         filled: true,

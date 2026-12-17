@@ -87,19 +87,24 @@ class PrimaryActionButton extends StatelessWidget {
           );
 
     return Semantics(
-      button: true, enabled: enabled, liveRegion: busy,
+      button: true,
+      enabled: enabled,
+      liveRegion: busy,
       label: busy ? label : null,
       child: ConstrainedBox(
-      constraints: BoxConstraints(minWidth: expand ? double.infinity : 0, minHeight: minHeight),
-      child: Material(
-        color: background,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-        child: InkWell(
-          onTap: enabled ? onPressed : null,
-          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-          child: Padding(padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm, horizontal: AppSpacing.md), child: Center(widthFactor: 1, heightFactor: 1, child: content)), 
-        ),
-      )),
+          constraints: BoxConstraints(minWidth: expand ? double.infinity : 0, minHeight: minHeight),
+          child: Material(
+            color: background,
+            borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+            child: InkWell(
+              onTap: enabled ? onPressed : null,
+              borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+              child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                      vertical: AppSpacing.sm, horizontal: AppSpacing.md),
+                  child: Center(widthFactor: 1, heightFactor: 1, child: content)),
+            ),
+          )),
     );
   }
 }
