@@ -62,17 +62,58 @@ class TruckLoadBar extends StatelessWidget {
           const SizedBox(height: AppSpacing.xs),
           AspectRatio(
             aspectRatio: 320 / 152,
-            child: CustomPaint(
-              painter: _TruckPainter(
-                fillFraction: clamped / 100,
-                over: over,
-                label: _volumeLabel(),
-                textDirection: Directionality.of(context),
-                labelStyle: theme.textTheme.headlineSmall!.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.ink,
-                ),
-              ),
+            // The load is a widget laid out inside the cargo box's own rect, not a fill
+            // painted by the truck's painter. Painted, it kept escaping the outline on the
+            // price screen; as a Positioned child of a Stack bounded by the canvas it is
+            // placed inside the box by construction and clipped by it.
+            child: LayoutBuilder(
+              builder: (BuildContext context, BoxConstraints constraints) {
+                final double sx = constraints.maxWidth / _TruckPainter.canvasWidth;
+                final double sy = constraints.maxHeight / _TruckPainter.canvasHeight;
+                final Rect box = _TruckPainter.boxInPixels(sx, sy);
+                final double inset = 2 * sx;
+                final double innerWidth = box.width - inset * 2;
+                final double fillWidth =
+                    (innerWidth * clamped / 100).clamp(3.0, innerWidth).toDouble();
+                return Stack(
+                  clipBehavior: Clip.hardEdge,
+                  children: <Widget>[
+                    Positioned.fill(
+                      child: CustomPaint(
+                        painter: _TruckPainter(over: over),
+                      ),
+                    ),
+                    Positioned(
+                      left: box.right - inset - fillWidth,
+                      top: box.top + inset,
+                      width: fillWidth,
+                      height: box.height - inset * 2,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(3 * sx),
+                        child: ColoredBox(
+                          color: over ? AppColors.danger.withAlpha(120) : AppColors.lime,
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      left: box.left,
+                      top: box.top,
+                      width: box.width,
+                      height: box.height,
+                      child: Center(
+                        child: Text(
+                          _volumeLabel(),
+                          textDirection: TextDirection.ltr,
+                          style: theme.textTheme.headlineSmall!.copyWith(
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.ink,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
@@ -107,26 +148,25 @@ class TruckLoadBar extends StatelessWidget {
 }
 
 class _TruckPainter extends CustomPainter {
-  _TruckPainter({
-    required this.fillFraction,
-    required this.over,
-    required this.label,
-    required this.textDirection,
-    required this.labelStyle,
-  });
+  _TruckPainter({required this.over});
 
-  final double fillFraction;
   final bool over;
-  final String label;
-  final TextDirection textDirection;
-  final TextStyle labelStyle;
+
+  /// The drawing's own coordinate space. The widget scales it to the space it is given.
+  static const double canvasWidth = 320;
+  static const double canvasHeight = 152;
 
   static const Rect _box = Rect.fromLTWH(108, 18, 202, 104);
 
+  /// The cargo box in the widget's pixels, so the load and the volume label can be laid
+  /// out as widgets in exactly the place the painter draws the outline.
+  static Rect boxInPixels(double sx, double sy) =>
+      Rect.fromLTWH(_box.left * sx, _box.top * sy, _box.width * sx, _box.height * sy);
+
   @override
   void paint(Canvas canvas, Size size) {
-    final double sx = size.width / 320;
-    final double sy = size.height / 152;
+    final double sx = size.width / canvasWidth;
+    final double sy = size.height / canvasHeight;
     canvas.save();
     canvas.scale(sx, sy);
 
@@ -134,25 +174,11 @@ class _TruckPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2
       ..color = AppColors.divider;
-    final Paint fill = Paint()..color = over ? AppColors.danger.withAlpha(120) : AppColors.lime;
 
-    // The box, then the load inside it, filling from the rear door on the right. The load
-    // is clipped to the inside of the outline: a full box used to paint right up to the
-    // edge and past the rounded corner, so the fill showed outside the cargo box.
+    // The cargo box, drawn empty: the load itself is a widget above this painter, and the
+    // volume is a Text inside it.
     final RRect box = RRect.fromRectAndRadius(_box, const Radius.circular(5));
     canvas.drawRRect(box, Paint()..color = AppColors.surface);
-    final RRect inside = RRect.fromRectAndRadius(_box.deflate(2), const Radius.circular(3));
-    final double fillWidth = (inside.width * fillFraction).clamp(3, inside.width).toDouble();
-    canvas.save();
-    canvas.clipRRect(inside);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(inside.right - fillWidth, inside.top, fillWidth, inside.height),
-        const Radius.circular(3),
-      ),
-      fill,
-    );
-    canvas.restore();
     canvas.drawRRect(box, stroke);
 
     // Cab and window.
@@ -181,21 +207,9 @@ class _TruckPainter extends CustomPainter {
         ..strokeCap = StrokeCap.round,
     );
 
-    // The volume, centred in the box.
-    final TextPainter painter = TextPainter(
-      text: TextSpan(text: label, style: labelStyle),
-      textDirection: TextDirection.ltr,
-      textAlign: TextAlign.center,
-    )..layout();
-    painter.paint(
-      canvas,
-      Offset(_box.center.dx - painter.width / 2, _box.center.dy - painter.height / 2),
-    );
-
     canvas.restore();
   }
 
   @override
-  bool shouldRepaint(_TruckPainter old) =>
-      old.fillFraction != fillFraction || old.over != over || old.label != label;
+  bool shouldRepaint(_TruckPainter old) => old.over != over;
 }
