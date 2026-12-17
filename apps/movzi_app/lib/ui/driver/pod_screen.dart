@@ -63,6 +63,7 @@ class _PodScreenState extends ConsumerState<PodScreen> {
   }
 
   Future<void> _verifyCode() async {
+    if (_busy) return;
     final AppLocalizations l10n = AppLocalizations.of(context);
     if (_code.text.trim().length < 4) {
       setState(() => _error = l10n.invalidCode);
@@ -92,7 +93,7 @@ class _PodScreenState extends ConsumerState<PodScreen> {
       return;
     }
     final String? path = await const PhotoPicker().pickFromCamera();
-    if (path == null) {
+    if (path == null || !mounted) {
       return;
     }
     setState(() => _photos.add(path));
@@ -257,7 +258,7 @@ class _PodScreenState extends ConsumerState<PodScreen> {
       appBar: AppBar(
         title: Text(l10n.podTitle),
         bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(46),
+          preferredSize: Size.fromHeight(28 + MediaQuery.textScalerOf(context).scale(22)),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.driverScreen,
@@ -265,22 +266,12 @@ class _PodScreenState extends ConsumerState<PodScreen> {
               AppSpacing.driverScreen,
               AppSpacing.sm,
             ),
-            child: Row(
-              children: <Widget>[
-                for (int i = 0; i < 3; i++) ...<Widget>[
-                  Expanded(
-                    child: Container(
-                      height: 6,
-                      margin: const EdgeInsetsDirectional.only(end: 4),
-                      decoration: BoxDecoration(
-                        color: i <= _step ? AppColors.deepGreen : AppColors.divider,
-                        borderRadius: BorderRadius.circular(3),
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text(l10n.stepOf('${_step + 1}', '3'), style: theme.textTheme.labelMedium),
+              const SizedBox(height: AppSpacing.xs),
+              LinearProgressIndicator(
+                  value: (_step + 1) / 3, minHeight: 6, backgroundColor: AppColors.greenTint),
+            ]),
           ),
         ),
       ),
@@ -302,7 +293,7 @@ class _PodScreenState extends ConsumerState<PodScreen> {
               ],
               if (_step == 0) ...<Widget>[
                 SectionCard(
-                  title: l10n.podStepOtp,
+                  title: l10n.podOtpTitle,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
@@ -318,7 +309,7 @@ class _PodScreenState extends ConsumerState<PodScreen> {
                           FilteringTextInputFormatter.digitsOnly,
                           LengthLimitingTextInputFormatter(4),
                         ],
-                        style: theme.textTheme.headlineMedium?.copyWith(letterSpacing: 16),
+                        style: theme.textTheme.headlineMedium?.copyWith(letterSpacing: 8),
                         decoration: InputDecoration(
                           counterText: '',
                           labelText: l10n.podOtpHint,
@@ -326,22 +317,6 @@ class _PodScreenState extends ConsumerState<PodScreen> {
                         ),
                         onSubmitted: (_) => _verifyCode(),
                       ),
-                      if (_otpOk) ...<Widget>[
-                        const SizedBox(height: AppSpacing.xs),
-                        Row(
-                          children: <Widget>[
-                            const Icon(Icons.check_circle_rounded,
-                                color: AppColors.success, size: 18),
-                            const SizedBox(width: 4),
-                            Text(
-                              l10n.podOtpOk,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: AppColors.success,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
                       const SizedBox(height: AppSpacing.md),
                       PrimaryActionButton(
                         label: l10n.podOtpVerify,
@@ -354,6 +329,11 @@ class _PodScreenState extends ConsumerState<PodScreen> {
                 ),
               ],
               if (_step == 1) ...<Widget>[
+                if (_otpOk)
+                  Padding(
+                      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                      child: Text(l10n.podOtpOk,
+                          style: theme.textTheme.titleMedium?.copyWith(color: AppColors.success))),
                 SectionCard(
                   title: l10n.podPhotosTitle,
                   trailing: Text(
@@ -398,10 +378,19 @@ class _PodScreenState extends ConsumerState<PodScreen> {
                 ),
               ],
               if (_step == 2) ...<Widget>[
+                TextButton.icon(
+                    onPressed: _busy || _queued
+                        ? null
+                        : () => setState(() {
+                              _step = 1;
+                              _error = null;
+                            }),
+                    icon: const Icon(Icons.arrow_back_rounded),
+                    label: Text(l10n.podStepPhotos)),
                 SectionCard(
                   title: l10n.podSignatureTitle,
                   trailing: TextButton(
-                    onPressed: () => setState(_signature.clear),
+                    onPressed: _busy ? null : () => setState(_signature.clear),
                     child: Text(l10n.podSignatureClear),
                   ),
                   child: Column(
