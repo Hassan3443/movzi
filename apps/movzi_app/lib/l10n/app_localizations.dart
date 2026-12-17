@@ -507,7 +507,7 @@ class AppLocalizations {
       "language": "اللغة",
       "accountTitle": "الحساب",
       "signInTitle": "الدخول على موڤزي",
-      "signInSubtitle": "سنرسل رمزًا من 6 أرقام على موبايلك",
+      "signInSubtitle": "هنبعتلك كود من 6 أرقام على موبايلك",
       "phoneLabel": "رقم الموبايل",
       "phoneHint": "01012345678",
       "sendCode": "إرسال الرمز",

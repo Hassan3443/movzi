@@ -42,7 +42,12 @@ class Zone {
 
   /// Zones are shown as "Name, City" so two Sheikh Zayeds are distinguishable.
   String label({required bool arabic}) =>
-      city.isEmpty ? displayName(arabic) : '${displayName(arabic)}${arabic ? '،' : ','} $city';
+      // The city is stored in Latin and was being printed inside an Arabic
+      // label: "المعادي، Cairo". In Arabic the zone name already says the city,
+      // so the Latin half is dropped rather than transliterated.
+      arabic || city.isEmpty
+          ? displayName(arabic)
+          : '${displayName(arabic)}, $city';
 
   @override
   bool operator ==(Object other) => other is Zone && other.id == id;
