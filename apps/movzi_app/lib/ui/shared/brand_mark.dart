@@ -2,60 +2,58 @@ import 'package:movzi_app/core/material.dart';
 
 import '../../core/theme/tokens.dart';
 
-/// The MOVZI mark: the same M the web app draws in its favicon, lime on the
-/// deep green ground. Drawn as a path rather than loaded from an image so it
-/// is on screen in the first frame, before any asset or font resolves.
+/// The MOVZI mark, from the brand's own artwork.
+///
+/// The lime file is the mark as it is drawn on the deep-green ground; the white
+/// file is the same shape for surfaces where the lime would not read. Both are
+/// keyed PNGs from the brand pack, not traced paths - an earlier version of this
+/// widget redrew the M as a path, which was a placeholder standing in for the
+/// real thing.
 class MovziMark extends StatelessWidget {
   const MovziMark({this.size = 84, this.color = AppColors.lime, super.key});
 
   final double size;
   final Color color;
 
+  /// The mark's own aspect ratio, so the image is never stretched to a square.
+  static const double _aspect = 999 / 905;
+
   @override
   Widget build(BuildContext context) {
+    final bool lime = color == AppColors.lime;
     return SizedBox(
-      width: size,
+      width: size * _aspect,
       height: size,
-      child: CustomPaint(painter: _MarkPainter(color: color)),
+      child: Image.asset(
+        lime ? 'assets/brand/mark_lime.png' : 'assets/brand/mark_white.png',
+        fit: BoxFit.contain,
+        filterQuality: FilterQuality.high,
+        excludeFromSemantics: true,
+      ),
     );
   }
 }
 
-class _MarkPainter extends CustomPainter {
-  _MarkPainter({required this.color});
+/// The MOVZI wordmark, white with the lime accent on the Z, for the places that
+/// want the name rather than the mark.
+class MovziWordmark extends StatelessWidget {
+  const MovziWordmark({this.height = 24, super.key});
 
-  final Color color;
+  final double height;
 
-  static const double _viewBox = 32;
-
-  /// The favicon's path, point for point: two legs, the middle notch and the
-  /// two arms of the M.
-  static const List<Offset> _outline = <Offset>[
-    Offset(8, 22),
-    Offset(8, 10),
-    Offset(11, 10),
-    Offset(16, 17),
-    Offset(21, 10),
-    Offset(24, 10),
-    Offset(24, 22),
-    Offset(21, 22),
-    Offset(21, 15),
-    Offset(16, 22),
-    Offset(11, 15),
-    Offset(11, 22),
-  ];
+  static const double _aspect = 1203 / 245;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final double scale = size.width / _viewBox;
-    final Path path = Path()..moveTo(_outline.first.dx * scale, _outline.first.dy * scale);
-    for (final Offset point in _outline.skip(1)) {
-      path.lineTo(point.dx * scale, point.dy * scale);
-    }
-    path.close();
-    canvas.drawPath(path, Paint()..color = color);
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: height * _aspect,
+      height: height,
+      child: Image.asset(
+        'assets/brand/wordmark_white.png',
+        fit: BoxFit.contain,
+        filterQuality: FilterQuality.high,
+        excludeFromSemantics: true,
+      ),
+    );
   }
-
-  @override
-  bool shouldRepaint(covariant _MarkPainter oldDelegate) => oldDelegate.color != color;
 }

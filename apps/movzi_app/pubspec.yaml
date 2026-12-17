@@ -56,6 +56,12 @@ flutter:
   uses-material-design: true
   generate: true
 
+  # The brand's own artwork. The mark is drawn from these files rather than
+  # traced in a painter, so what the header shows is exactly what the designer
+  # delivered.
+  assets:
+    - assets/brand/
+
   fonts:
     - family: Tajawal
       fonts:
