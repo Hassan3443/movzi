@@ -39,17 +39,13 @@ class MovziApp extends ConsumerWidget {
         // ignore: deprecated_member_use
         GlobalCupertinoLocalizations.delegate,
       ],
-      // Arabic is the default, not the fallback. A phone set to French, or to
-      // Arabic, gets Arabic; only an explicitly English phone gets English.
-      localeResolutionCallback: (Locale? device, Iterable<Locale> supported) {
-        if (chosen != null) {
-          return chosen;
-        }
-        if (device != null && device.languageCode == 'en') {
-          return const Locale('en');
-        }
-        return const Locale('ar');
-      },
+      // Arabic, always, unless the person chose English here. The device language
+      // is ignored on purpose: a phone set to English still gets Arabic, because
+      // the product speaks Egyptian Arabic and an English browser is not a
+      // request for English. Only the toggle on the sign-in and account screens
+      // switches language, and that choice is stored.
+      localeResolutionCallback: (Locale? device, Iterable<Locale> supported) =>
+          chosen ?? const Locale('ar'),
       home: AuthGate(isDriver: isDriver),
     );
   }
