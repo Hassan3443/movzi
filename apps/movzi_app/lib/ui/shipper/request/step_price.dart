@@ -78,12 +78,8 @@ class _StepPriceState extends ConsumerState<StepPrice> {
                   color: AppColors.deepGreen.withAlpha(220),
                 ),
                 const SizedBox(height: AppSpacing.sm),
-                Text(
-                  l10n.stepPrice,
-                  style: theme.textTheme.titleMedium,
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: AppSpacing.xs),
+                // No step title here: the app bar already names this step, and printing it
+                // again made the empty state repeat the header.
                 Text(
                   l10n.priceSubtitle,
                   style: theme.textTheme.bodySmall,
