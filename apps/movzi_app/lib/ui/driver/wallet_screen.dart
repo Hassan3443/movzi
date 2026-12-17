@@ -330,6 +330,11 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
   /// add up to the balance. The lump deduction that settles those cash rows stays,
   /// and it now says what it settles.
   static bool _isMovement(WalletEntry e) {
+    // Cash-channel rows are money the driver took from a receiver, not money in
+    // the wallet: the per-trip earnings tab already lists them against their trip.
+    // In one column with the wallet rows they summed to a number that matched
+    // neither the balance nor the earnings, which is the review's complaint.
+    if (e.channel == 'cash') return false;
     if (e.kind == WalletEntryKind.payoutSettled && e.amount == 0) return false;
     if (e.kind == WalletEntryKind.cashCommissionOwed) return false;
     // A settled commission row is the platform's cut on a job whose payout already
