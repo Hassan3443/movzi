@@ -382,5 +382,7 @@
   "reviewMove": "راجع النقلة",
   "selectedVehicle": "العربية المختارة",
   "lastPosition": "آخر تحديث للموقع",
-  "trackFailed": "مقدرناش نحدّث موقع السواق."
+  "trackFailed": "مقدرناش نحدّث موقع السواق.",
+  "ratingFailed": "تقييمك موصلش. جرّب تبعته تاني.",
+  "photoMissing": "الصورة مش متاحة"
 }

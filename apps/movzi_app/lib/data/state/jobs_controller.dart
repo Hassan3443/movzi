@@ -235,7 +235,7 @@ class JobDetailController extends StateNotifier<AsyncValue<Job>> {
       }
       return rating;
     } on ApiException catch (error, stack) {
-      state = AsyncValue<Job>.error(error, stack);
+      if (!state.hasValue) state = AsyncValue<Job>.error(error, stack);
       return null;
     }
   }

@@ -547,5 +547,7 @@
   "reviewMove": "Review move",
   "selectedVehicle": "Selected vehicle",
   "lastPosition": "Last location update",
-  "trackFailed": "Could not update the driver’s location."
+  "trackFailed": "Could not update the driver’s location.",
+  "ratingFailed": "Your rating was not sent. Try again below.",
+  "photoMissing": "Photo unavailable"
 }

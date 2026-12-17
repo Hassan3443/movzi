@@ -430,6 +430,8 @@ class AppLocalizations {
   String get selectedVehicle => _s("selectedVehicle");
   String get lastPosition => _s("lastPosition");
   String get trackFailed => _s("trackFailed");
+  String get ratingFailed => _s("ratingFailed");
+  String get photoMissing => _s("photoMissing");
 
   static const Map<String, Map<String, String>> _catalog = <String, Map<String, String>>{
     'ar': <String, String>{
@@ -816,6 +818,8 @@ class AppLocalizations {
       "selectedVehicle": "العربية المختارة",
       "lastPosition": "آخر تحديث للموقع",
       "trackFailed": "مقدرناش نحدّث موقع السواق.",
+      "ratingFailed": "تقييمك موصلش. جرّب تبعته تاني.",
+      "photoMissing": "الصورة مش متاحة",
     },
     'en': <String, String>{
       "appName": "MOVZI",
@@ -1201,6 +1205,8 @@ class AppLocalizations {
       "selectedVehicle": "Selected vehicle",
       "lastPosition": "Last location update",
       "trackFailed": "Could not update the driver’s location.",
+      "ratingFailed": "Your rating was not sent. Try again below.",
+      "photoMissing": "Photo unavailable",
     },
   };
 }

@@ -49,23 +49,22 @@ class DeliveryConfirmationScreen extends ConsumerWidget {
               Container(
                 padding: const EdgeInsets.all(AppSpacing.lg),
                 decoration: BoxDecoration(
-                  color: AppColors.successTint,
+                  color: AppColors.deepGreen,
                   borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
                 ),
                 child: Column(
                   children: <Widget>[
-                    const Icon(Icons.check_circle_rounded,
-                        color: AppColors.success, size: 44),
+                    const Icon(Icons.check_circle_rounded, color: AppColors.lime, size: 52),
                     const SizedBox(height: AppSpacing.xs),
                     Text(
                       l10n.deliveryConfirmTitle,
-                      style: theme.textTheme.headlineSmall,
+                      style: theme.textTheme.headlineSmall?.copyWith(color: AppColors.onDark),
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 4),
                     Text(
                       l10n.deliveryConfirmBody,
-                      style: theme.textTheme.bodyMedium,
+                      style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.onDarkMuted),
                       textAlign: TextAlign.center,
                     ),
                   ],
@@ -92,14 +91,21 @@ class DeliveryConfirmationScreen extends ConsumerWidget {
                                   width: 96,
                                   height: 96,
                                   fit: BoxFit.cover,
-                                  errorBuilder: (BuildContext context, Object error,
-                                      StackTrace? stack) {
+                                  semanticLabel: l10n.proofPhotos,
+                                  frameBuilder: (_, child, frame, sync) => sync || frame != null
+                                      ? child
+                                      : const SizedBox.square(
+                                          dimension: 96,
+                                          child: Center(child: CircularProgressIndicator())),
+                                  errorBuilder:
+                                      (BuildContext context, Object error, StackTrace? stack) {
                                     return Container(
                                       width: 96,
                                       height: 96,
                                       color: AppColors.greenTint,
-                                      child: const Icon(
+                                      child: Icon(
                                         Icons.image_not_supported_outlined,
+                                        semanticLabel: l10n.photoMissing,
                                         color: AppColors.inkMuted,
                                       ),
                                     );

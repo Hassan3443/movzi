@@ -27,6 +27,7 @@ class _RatingScreenState extends ConsumerState<RatingScreen> {
   final TextEditingController _comment = TextEditingController();
   bool _busy = false;
   bool _done = false;
+  bool _failed = false;
 
   @override
   void dispose() {
@@ -52,10 +53,11 @@ class _RatingScreenState extends ConsumerState<RatingScreen> {
   }
 
   Future<void> _submit() async {
-    setState(() => _busy = true);
-    final JobRating? rating = await ref
-        .read(jobDetailProvider(widget.jobId).notifier)
-        .rate(
+    setState(() {
+      _busy = true;
+      _failed = false;
+    });
+    final JobRating? rating = await ref.read(jobDetailProvider(widget.jobId).notifier).rate(
           stars: _stars,
           tags: _tags.toList(growable: false),
           comment: _comment.text.trim().isEmpty ? null : _comment.text.trim(),
@@ -66,6 +68,7 @@ class _RatingScreenState extends ConsumerState<RatingScreen> {
     setState(() {
       _busy = false;
       _done = rating != null;
+      _failed = rating == null;
     });
     if (rating != null) {
       ref.read(shipperJobsProvider.notifier).refresh();
@@ -107,7 +110,8 @@ class _RatingScreenState extends ConsumerState<RatingScreen> {
                 PrimaryActionButton(
                   label: l10n.backToHome,
                   height: 56,
-                  onPressed: () => Navigator.of(context).popUntil((Route<dynamic> route) => route.isFirst),
+                  onPressed: () =>
+                      Navigator.of(context).popUntil((Route<dynamic> route) => route.isFirst),
                 ),
               ],
             ),
@@ -131,13 +135,13 @@ class _RatingScreenState extends ConsumerState<RatingScreen> {
           SectionCard(
             child: Column(
               children: <Widget>[
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                Wrap(
+                  alignment: WrapAlignment.center,
                   children: <Widget>[
                     for (int i = 1; i <= 5; i++)
                       IconButton(
                         onPressed: () => setState(() => _stars = i),
-                        iconSize: 42,
+                        iconSize: 32,
                         icon: Icon(
                           i <= _stars ? Icons.star_rounded : Icons.star_outline_rounded,
                           color: i <= _stars ? AppColors.warning : AppColors.divider,
@@ -203,6 +207,13 @@ class _RatingScreenState extends ConsumerState<RatingScreen> {
             ),
           ),
           const SizedBox(height: AppSpacing.lg),
+          if (_failed)
+            Semantics(
+                liveRegion: true,
+                child: Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                    child: Text(l10n.ratingFailed,
+                        style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.danger)))),
           PrimaryActionButton(
             label: l10n.submitRating,
             icon: Icons.send_rounded,
