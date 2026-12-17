@@ -8,7 +8,9 @@ import '../../data/models/job.dart';
 import '../../data/state/jobs_controller.dart';
 import '../../l10n/app_localizations.dart';
 import '../shared/async_state_view.dart';
+import '../shared/desktop_patterns.dart';
 import '../shared/job_card.dart';
+import '../shared/primary_action_button.dart';
 import 'tracking_screen.dart';
 
 enum _HistoryFilter { all, active, completed, cancelled }
@@ -25,6 +27,16 @@ class HistoryScreen extends ConsumerStatefulWidget {
 }
 
 class _HistoryScreenState extends ConsumerState<HistoryScreen> {
+  /// The move the wide layout shows beside the list.
+  String? _selectedId;
+
+  Job? _selected(List<Job> visible) {
+    for (final Job job in visible) {
+      if (job.id == _selectedId) return job;
+    }
+    return visible.isEmpty ? null : visible.first;
+  }
+
   _HistoryFilter _filter = _HistoryFilter.all;
 
   @override
@@ -107,9 +119,10 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
               ),
             ),
           Expanded(
-            // On the same grid as the rest of the app: at 1440 the moves sit in
-            // the page's content width instead of running to both edges.
-            child: WidePage(
+            child: LayoutBuilder(builder: (BuildContext context, BoxConstraints box) {
+              // On the same grid as the rest of the app, and at 1440 a two-pane
+              // screen: the moves in a list, the picked one beside it.
+              final Widget pane = WidePage(
               padding: EdgeInsets.zero,
               child: RefreshIndicator(
               color: AppColors.deepGreen,
@@ -160,20 +173,64 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                               child: JobCard(
                                 job: job,
                                 arabic: l10n.isArabic,
-                                onTap: () => Navigator.of(context).push<void>(
-                                  MaterialPageRoute<void>(
-                                    builder: (_) => TrackingScreen(jobId: job.id),
-                                  ),
-                                ),
+                                // Wide: pick the move and show it beside the list.
+                                // Phone: open the tracking page, as it always did.
+                                onTap: MediaQuery.sizeOf(context).width < AppBreakpoints.wide
+                                    ? () => Navigator.of(context).push<void>(
+                                          MaterialPageRoute<void>(
+                                            builder: (_) => TrackingScreen(jobId: job.id),
+                                          ),
+                                        )
+                                    : () => setState(() => _selectedId = job.id),
                               ),
                             );
                           },
                         )),
               ),
-            ),
+              );
+              if (box.maxWidth < AppBreakpoints.wide) return pane;
+              return TwoPanePage(
+                list: pane,
+                detail: _MoveDetail(
+                  job: _selected(visible),
+                  onOpen: (Job job) => Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(builder: (_) => TrackingScreen(jobId: job.id)),
+                  ),
+                ),
+              );
+            }),
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The detail half of the wide moves screen: the move picked in the list.
+class _MoveDetail extends StatelessWidget {
+  const _MoveDetail({required this.job, required this.onOpen});
+
+  final Job? job;
+  final ValueChanged<Job> onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final Job? move = job;
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    if (move == null) {
+      return const SizedBox.shrink();
+    }
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
+        JobCard(job: move, arabic: l10n.isArabic, onTap: () => onOpen(move)),
+        const SizedBox(height: AppSpacing.md),
+        PrimaryActionButton(
+          label: l10n.viewTracking,
+          icon: Icons.near_me_rounded,
+          onPressed: () => onOpen(move),
+        ),
+      ]),
     );
   }
 }

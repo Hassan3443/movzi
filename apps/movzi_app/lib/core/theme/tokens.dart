@@ -22,6 +22,10 @@ class AppWide {
 
   /// How tall the map is when it sits beside the move's card.
   static const double map = 360;
+
+  /// The list pane of a two-pane screen: wide enough for a route and a price,
+  /// narrow enough that the detail pane still has the window.
+  static const double listPane = 420;
 }
 
 class AppColors {

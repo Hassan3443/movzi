@@ -1,4 +1,6 @@
 import 'package:movzi_app/core/material.dart';
+
+import '../shared/wide_page.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/formatting/cairo_date.dart';
@@ -33,7 +35,10 @@ class PaymentsScreen extends ConsumerWidget {
         .fold<int>(0, (int sum, job) => sum + job.total);
     return Scaffold(
         appBar: AppBar(title: Text(l.walletTitle)),
-        body: RefreshIndicator(
+        // On the page grid: at 1440 the wallet keeps the content width instead
+        // of running its rows to both edges.
+        body: WidePage(
+            child: RefreshIndicator(
             onRefresh: controller.refresh,
             child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -144,7 +149,7 @@ class PaymentsScreen extends ConsumerWidget {
                     const LoadingView()
                   else if (state.hasMore)
                     OutlinedButton(onPressed: controller.loadMore, child: Text(l.moreMoves)),
-                ])));
+                ]))));
   }
 }
 

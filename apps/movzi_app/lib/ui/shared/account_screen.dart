@@ -8,6 +8,7 @@ import '../../data/state/session_controller.dart';
 import '../../l10n/app_localizations.dart';
 import 'bidi.dart';
 import 'section_card.dart';
+import 'wide_page.dart';
 
 /// The account tab, shared by both apps: who you are, the language switch,
 /// and the way out. Small on purpose.
@@ -22,17 +23,14 @@ class AccountScreen extends ConsumerWidget {
     final ThemeData theme = Theme.of(context);
     final User? user = ref.watch(currentUserProvider);
     final bool arabic = l10n.isArabic;
-    final double gutter = isDriver ? AppSpacing.driverScreen : AppSpacing.screen;
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.accountTitle)),
-      body: ListView(
-        padding: EdgeInsets.fromLTRB(
-          gutter,
-          AppSpacing.md,
-          gutter,
-          AppSpacing.xxl,
-        ),
+      // A settings screen is a reading column at any width; at 1440 it sits on
+      // the page grid instead of stretching across the window.
+      body: WidePage(
+        child: ListView(
+        padding: const EdgeInsets.only(top: AppSpacing.md, bottom: AppSpacing.xxl),
         children: <Widget>[
           SectionCard(
             child: Row(
@@ -113,6 +111,7 @@ class AccountScreen extends ConsumerWidget {
             ),
           ),
         ],
+      ),
       ),
     );
   }
