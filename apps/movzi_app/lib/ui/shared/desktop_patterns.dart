@@ -89,23 +89,46 @@ class FormPage extends StatelessWidget {
   const FormPage({
     required this.body,
     required this.action,
+    this.aside,
+    this.asideWidth = 360,
     this.maxWidth = AppBreakpoints.column,
     super.key,
   });
 
   final Widget body;
   final Widget action;
+
+  /// What the person needs in front of them while they fill the fields: the
+  /// answers so far. It sits outside the scrolling column, so it stays put
+  /// while the fields move, and it never repeats a field that is editable in
+  /// the column - it states, it does not offer another way in.
+  final Widget? aside;
+  final double asideWidth;
   final double maxWidth;
 
   @override
   Widget build(BuildContext context) {
+    final bool wide = MediaQuery.sizeOf(context).width >= AppBreakpoints.wide;
+    final Widget column = WidePage(
+      padding: EdgeInsets.zero,
+      child: WideColumn(maxWidth: maxWidth, child: body),
+    );
     return Column(
       children: <Widget>[
         Expanded(
-          child: WidePage(
-            padding: EdgeInsets.zero,
-            child: WideColumn(maxWidth: maxWidth, child: body),
-          ),
+          child: aside == null || !wide
+              ? column
+              : WidePage(
+                  padding: EdgeInsets.zero,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Expanded(child: column),
+                      const SizedBox(width: AppSpacing.lg),
+                      SizedBox(width: asideWidth, child: aside),
+                    ],
+                  ),
+                ),
         ),
         Material(
           color: AppColors.surface,

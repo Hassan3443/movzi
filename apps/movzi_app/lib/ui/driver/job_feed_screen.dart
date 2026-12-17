@@ -12,6 +12,7 @@ import '../../l10n/app_localizations.dart';
 import '../shared/account_screen.dart';
 import '../shared/async_state_view.dart';
 import '../shared/job_card.dart';
+import '../shared/wide_page.dart';
 import '../shared/offline_banner.dart';
 import '../shared/primary_action_button.dart';
 import '../shared/section_card.dart';
@@ -22,6 +23,14 @@ import 'active_job_screen.dart';
 ///
 /// Everything here is a large target. The accept button is the width of the
 /// card and 64 tall, because it is pressed with a thumb while the driver is
+/// Marks where the wide feed splits into its two columns. Renders nothing.
+class _FeedSplit extends StatelessWidget {
+  const _FeedSplit();
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
+}
+
 /// standing next to a van, not sitting at a desk.
 class JobFeedScreen extends ConsumerStatefulWidget {
   const JobFeedScreen({super.key});
@@ -190,18 +199,12 @@ class _JobFeedScreenState extends ConsumerState<JobFeedScreen> {
           ),
         ],
       ),
-      body: RefreshIndicator(
-        color: AppColors.deepGreen,
-        onRefresh: () => ref.read(driverJobsProvider.notifier).refresh(status: 'requested'),
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.driverScreen,
-            AppSpacing.xs,
-            AppSpacing.driverScreen,
-            AppSpacing.xxl,
-          ),
-          children: <Widget>[
+      body: LayoutBuilder(builder: (BuildContext context, BoxConstraints page) {
+        // Wide: whether you are taking work and which zone you are in is a
+        // standing state, so it sits in its own column beside the offers
+        // instead of stacking above them and pushing them down the page.
+        final bool wide = page.maxWidth >= AppBreakpoints.wide;
+        final List<Widget> blocks = <Widget>[
             const OfflineBanner(),
             Container(
               padding: const EdgeInsets.all(AppSpacing.md),
@@ -254,6 +257,7 @@ class _JobFeedScreenState extends ConsumerState<JobFeedScreen> {
                 ],
               ),
             ),
+            const _FeedSplit(),
             const SizedBox(height: AppSpacing.md),
             Row(
               children: <Widget>[
@@ -340,9 +344,56 @@ class _JobFeedScreenState extends ConsumerState<JobFeedScreen> {
                 onPressed: () => ref.read(driverJobsProvider.notifier).loadMore(),
                 child: Text(l10n.moreOffers),
               ),
-          ],
-        ),
-      ),
+        ];
+        final int split = blocks.indexWhere((Widget w) => w is _FeedSplit);
+        final List<Widget> top = split < 0 ? blocks : blocks.sublist(0, split);
+        final List<Widget> list = split < 0
+            ? const <Widget>[]
+            : blocks.sublist(split + 1).where((Widget w) => w is! _FeedSplit).toList();
+        const EdgeInsets pad = EdgeInsets.fromLTRB(
+          AppSpacing.driverScreen,
+          AppSpacing.xs,
+          AppSpacing.driverScreen,
+          AppSpacing.xxl,
+        );
+        if (!wide) {
+          return RefreshIndicator(
+            color: AppColors.deepGreen,
+            onRefresh: () => ref.read(driverJobsProvider.notifier).refresh(status: 'requested'),
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: pad,
+              children: <Widget>[...top, ...list],
+            ),
+          );
+        }
+        return WidePage(
+          padding: EdgeInsets.zero,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              SizedBox(
+                width: AppWide.listPane,
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.md, AppSpacing.xs, 0, AppSpacing.xxl),
+                  children: top,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.lg),
+              Expanded(
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(
+                      0, AppSpacing.xs, AppSpacing.md, AppSpacing.xxl),
+                  children: list,
+                ),
+              ),
+            ],
+          ),
+        );
+      }),
     );
   }
 

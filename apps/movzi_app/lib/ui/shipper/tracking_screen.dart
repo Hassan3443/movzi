@@ -20,6 +20,7 @@ import '../shared/job_status_labels.dart';
 import '../shared/primary_action_button.dart';
 import '../shared/bidi.dart';
 import '../shared/desktop_patterns.dart';
+import '../shared/wide_page.dart';
 import '../shared/zone_label.dart';
 import '../shared/section_card.dart';
 import '../shared/stage_tracker.dart';
@@ -340,7 +341,11 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
           final List<Widget> sidePane = split < 0
               ? const <Widget>[]
               : blocks.sublist(split + 1).where((Widget w) => w is! _PaneSplit).toList();
-          return TwoPanePage(
+          // On the page grid: the map is big, but it is placed on the same
+          // 1240 column as every other screen, not run to the window edges.
+          return WidePage(
+            padding: EdgeInsets.zero,
+            child: TwoPanePage(
             list: ListView(
               padding: const EdgeInsets.fromLTRB(AppSpacing.screen, AppSpacing.md, 0, AppSpacing.xxl),
               children: sidePane,
@@ -348,6 +353,7 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
             detail: ListView(
               padding: const EdgeInsets.fromLTRB(0, AppSpacing.md, AppSpacing.screen, AppSpacing.xxl),
               children: mainPane,
+            ),
             ),
           );
         },

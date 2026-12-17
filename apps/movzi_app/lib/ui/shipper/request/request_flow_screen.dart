@@ -10,6 +10,12 @@ import '../../../data/state/request_flow_controller.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../shared/primary_action_button.dart';
 import '../../shared/wide_page.dart';
+import '../../shared/desktop_patterns.dart';
+import '../../shared/section_card.dart';
+import '../../shared/money_text.dart';
+import '../../../core/formatting/cairo_date.dart';
+import '../../../core/formatting/money_format.dart';
+import '../../../core/config/vehicle_classes.dart';
 import '../../shared/async_state_view.dart';
 import '../tracking_screen.dart';
 import 'step_confirm.dart';
@@ -196,75 +202,101 @@ class _RequestFlowScreenState extends ConsumerState<RequestFlowScreen> {
           ),
         ),
       ),
-      body: SafeArea(
-        child: Column(
+      // The steps are a form: one column of inputs on the grid's leading edge,
+      // the action in a fixed bar under it, and at wide an aside that states the
+      // answers so far while the column scrolls.
+      body: FormPage(
+        body: AnimatedSwitcher(
+          duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : AppMotion.change,
+          switchInCurve: AppMotion.curve,
+          child: switch (draft.step) {
+            0 => const StepWhat(),
+            1 => const StepWhere(),
+            2 => const StepWhen(),
+            _ => const StepPrice(),
+          },
+        ),
+        action: Column(
+          mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            Expanded(
-              // The request steps are a form: one column of inputs on the grid's
-              // leading edge, with the action bar under it, at any width.
-              child: WidePage(
-                padding: EdgeInsets.zero,
-                child: WideColumn(
-                  child: AnimatedSwitcher(
-                duration:
-                    MediaQuery.disableAnimationsOf(context) ? Duration.zero : AppMotion.change,
-                switchInCurve: AppMotion.curve,
-                child: switch (draft.step) {
-                  0 => const StepWhat(),
-                  1 => const StepWhere(),
-                  2 => const StepWhen(),
-                  _ => const StepPrice(),
-                },
-                ),
-                ),
+            if (draft.quoteError != null && draft.step == 3) ...<Widget>[
+              Text(
+                errorMessage(context, draft.quoteError!),
+                style: theme.textTheme.bodySmall?.copyWith(color: AppColors.danger),
               ),
+              const SizedBox(height: AppSpacing.xs),
+            ],
+            PrimaryActionButton(
+              label: draft.step == RequestDraft.stepCount - 1
+                  ? (draft.quote == null
+                      ? l10n.getPrice
+                      : draft.quote!.isExpired
+                          ? l10n.refreshQuote
+                          : draft.effectiveVehicleCode != draft.quote!.vehicle.code
+                              ? l10n.backToQuote
+                              : l10n.reviewMove)
+                  : l10n.continueLabel,
+              icon: draft.step == RequestDraft.stepCount - 1
+                  ? Icons.receipt_long_rounded
+                  : Icons.arrow_forward_rounded,
+              busy: draft.quoteBusy || draft.bookingBusy,
+              height: AppSpacing.driverTouch,
+              onPressed: _canAdvance(draft) ? () => _advance(draft) : null,
             ),
-            Container(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.screen,
-                AppSpacing.sm,
-                AppSpacing.screen,
-                AppSpacing.md,
-              ),
-              decoration: const BoxDecoration(
-                color: AppColors.offWhite,
-                border: Border(top: BorderSide(color: AppColors.divider)),
-              ),
-              child: WidePage(
-                padding: EdgeInsets.zero,
-                child: WideColumn(
-                  child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  if (draft.quoteError != null && draft.step == 3) ...<Widget>[
-                    Text(
-                      errorMessage(context, draft.quoteError!),
-                      style: theme.textTheme.bodySmall?.copyWith(color: AppColors.danger),
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                  ],
-                  PrimaryActionButton(
-                    label: draft.step == RequestDraft.stepCount - 1
-                        ? (draft.quote == null
-                            ? l10n.getPrice
-                            : draft.quote!.isExpired
-                                ? l10n.refreshQuote
-                                : draft.effectiveVehicleCode != draft.quote!.vehicle.code
-                                    ? l10n.backToQuote
-                                    : l10n.reviewMove)
-                        : l10n.continueLabel,
-                    icon: draft.step == RequestDraft.stepCount - 1
-                        ? Icons.receipt_long_rounded
-                        : Icons.arrow_forward_rounded,
-                    busy: draft.quoteBusy || draft.bookingBusy,
-                    height: AppSpacing.driverTouch,
-                    onPressed: _canAdvance(draft) ? () => _advance(draft) : null,
-                  ),
-                ],
-                  ),
-                ),
-              ),
-            ),
+          ],
+        ),
+        aside: _RequestAside(draft: draft),
+      ),
+    );
+  }
+}
+
+/// The aside on the wide request flow: the answers so far, stated. It is not a
+/// second set of inputs - every field in it is edited in the column - and it
+/// does not scroll with the column.
+class _RequestAside extends StatelessWidget {
+  const _RequestAside({required this.draft});
+
+  final RequestDraft draft;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final ThemeData theme = Theme.of(context);
+    final VehicleClassInfo? vehicle = VehicleCatalog.byCode(draft.effectiveVehicleCode);
+    String or(String value, String fallback) => value.trim().isEmpty ? fallback : value.trim();
+    return SingleChildScrollView(
+      padding: const EdgeInsets.only(top: AppSpacing.md, bottom: AppSpacing.md),
+      child: SectionCard(
+        title: l10n.summaryTitle,
+        trailing: draft.quote == null
+            ? null
+            : MoneyText(draft.quote!.total,
+                arabic: l10n.isArabic, style: theme.textTheme.titleMedium),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            DetailRow(
+                label: l10n.pickupLabelShort,
+                value: or(draft.pickupAddress,
+                    draft.pickupZone?.displayName(l10n.isArabic) ?? '—')),
+            DetailRow(
+                label: l10n.dropoffLabelShort,
+                value: or(draft.dropoffAddress,
+                    draft.dropoffZone?.displayName(l10n.isArabic) ?? '—')),
+            DetailRow(
+                label: l10n.stepWhen,
+                value: draft.scheduledNow || draft.scheduledAt == null
+                    ? l10n.whenNow
+                    : CairoDate.dateTime(draft.scheduledAt!, arabic: l10n.isArabic)),
+            if (vehicle != null)
+              DetailRow(label: l10n.vehicleRequired, value: vehicle.name(arabic: l10n.isArabic)),
+            DetailRow(
+                label: l10n.totalLabel,
+                value: draft.quote == null
+                    ? '—'
+                    : MoneyFormat.egp(draft.quote!.total, arabic: l10n.isArabic),
+                emphasized: true),
           ],
         ),
       ),
