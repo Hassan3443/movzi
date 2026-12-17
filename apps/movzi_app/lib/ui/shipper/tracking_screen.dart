@@ -165,8 +165,11 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
               children: <Widget>[
                 _StatusHeader(job: job),
                 const SizedBox(height: AppSpacing.sm),
+                // The card is the map; its heading said "تابع النقلة", which is
+                // what the screen is already called. The caption under the map
+                // does the identifying, and the lines below it say what state
+                // the driver's position is in.
                 SectionCard(
-                  title: l10n.viewTracking,
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     TrackingMap(
                         track: points,
@@ -174,7 +177,17 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
                         dropoff: job.dropoffPoint(zones.valueOrNull),
                         driverPosition:
                             points.isEmpty ? null : LatLng(points.last.lat, points.last.lng)),
-                    Text(l10n.routeHint, style: theme.textTheme.bodySmall),
+                    const SizedBox(height: AppSpacing.xs),
+                    Row(children: <Widget>[
+                      const Icon(Icons.route_rounded,
+                          size: AppSpacing.iconSm, color: AppColors.inkMuted),
+                      const SizedBox(width: AppSpacing.xxs),
+                      Expanded(
+                        child: Text(l10n.routeHint,
+                            style: theme.textTheme.bodySmall
+                                ?.copyWith(color: AppColors.inkMuted)),
+                      ),
+                    ]),
                     if (track.hasError) ...[
                       Text(l10n.trackFailed,
                           style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.danger)),
@@ -185,7 +198,10 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
                     ] else if (points.isEmpty && track.isLoading)
                       const LoadingView()
                     else if (points.isEmpty)
-                      Text(l10n.noTrackYet, style: theme.textTheme.bodyMedium),
+                      Padding(
+                        padding: const EdgeInsets.only(top: AppSpacing.xs),
+                        child: Text(l10n.noTrackYet, style: theme.textTheme.bodyMedium),
+                      ),
                     if (points.isNotEmpty) ...[
                       const SizedBox(height: AppSpacing.xs),
                       Text(
