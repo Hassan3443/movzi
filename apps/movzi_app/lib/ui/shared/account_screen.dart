@@ -152,19 +152,15 @@ class AccountScreen extends ConsumerWidget {
       ),
     );
 
-    // On the page's own leading edge, under the column it belongs to, rather
-    // than floating in the middle of the window.
-    final Widget version = Align(
-      alignment: AlignmentDirectional.centerStart,
-      child: Padding(
-        padding: const EdgeInsets.only(top: AppSpacing.lg),
-        child: Text('MOVZI v1.0.0', style: theme.textTheme.bodySmall),
-      ),
-    );
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.accountTitle)),
-      body: WidePage(
+      // The version sits at the foot of the page, not at the end of the list:
+      // after the cards it reads as a stray line floating in the empty half.
+      body: Column(
+        children: <Widget>[
+          Expanded(
+            child: WidePage(
         child: ListView(
           padding: const EdgeInsets.only(top: AppSpacing.md, bottom: AppSpacing.xxl),
           children: <Widget>[
@@ -205,9 +201,20 @@ class AccountScreen extends ConsumerWidget {
               const SizedBox(height: AppSpacing.md),
               session,
             ],
-            version,
           ],
         ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.md),
+            child: WidePage(
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Text('MOVZI v1.0.0', style: theme.textTheme.bodySmall),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
