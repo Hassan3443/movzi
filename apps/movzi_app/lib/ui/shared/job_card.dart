@@ -47,18 +47,10 @@ class JobCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          if (showPayout) ...[
-            Text(l10n.driverPayoutLabel,
-                style: text.labelMedium?.copyWith(color: AppColors.inkMuted)),
-            if (job.driverPayout == null)
-              Text(l10n.payUnknown, style: text.titleMedium)
-            else
-              MoneyText(job.driverPayout!,
-                  arabic: arabic, style: text.headlineMedium, color: AppColors.deepGreen),
-            const SizedBox(height: AppSpacing.sm),
-          ],
           Wrap(
-            alignment: WrapAlignment.spaceBetween,
+            // The state and the reference belong together at the reading edge; pushed
+            // apart to both corners the reference floated on its own.
+            alignment: WrapAlignment.start,
             spacing: AppSpacing.xs,
             crossAxisAlignment: WrapCrossAlignment.center,
             runSpacing: AppSpacing.xxs,
@@ -89,6 +81,17 @@ class JobCard extends StatelessWidget {
                     style: text.bodySmall?.copyWith(color: AppColors.inkMuted)),
                 if (!showPayout) MoneyText(job.total, arabic: arabic),
               ]),
+          // What the driver keeps closes the card: state, then where, then the money.
+          if (showPayout) ...[
+            const SizedBox(height: AppSpacing.xs),
+            Text(l10n.driverPayoutLabel,
+                style: text.labelMedium?.copyWith(color: AppColors.inkMuted)),
+            if (job.driverPayout == null)
+              Text(l10n.payUnknown, style: text.titleMedium)
+            else
+              MoneyText(job.driverPayout!,
+                  arabic: arabic, style: text.headlineMedium, color: AppColors.deepGreen),
+          ],
           if (trailing != null) ...<Widget>[
             const SizedBox(height: AppSpacing.sm),
             trailing!,

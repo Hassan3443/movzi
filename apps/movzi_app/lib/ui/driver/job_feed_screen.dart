@@ -206,10 +206,12 @@ class _JobFeedScreenState extends ConsumerState<JobFeedScreen> {
             Container(
               padding: const EdgeInsets.all(AppSpacing.md),
               decoration: BoxDecoration(
-                color: available ? AppColors.deepGreen : AppColors.surface,
+                // Availability is a state, not an announcement: a tinted surface keeps
+                // the list of available moves as the loudest thing on the screen.
+                color: available ? AppColors.greenTint : AppColors.surface,
                 borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
                 border: Border.all(
-                  color: available ? AppColors.deepGreen : AppColors.divider,
+                  color: available ? AppColors.greenMid : AppColors.divider,
                 ),
               ),
               child: Column(
@@ -230,13 +232,13 @@ class _JobFeedScreenState extends ConsumerState<JobFeedScreen> {
                             Text(
                               available ? l10n.feedAvailable : l10n.feedUnavailable,
                               style: theme.textTheme.titleLarge?.copyWith(
-                                color: available ? AppColors.onDark : AppColors.ink,
+                                color: AppColors.ink,
                               ),
                             ),
                             Text(
                               _zoneLabel(l10n, available, zone),
                               style: theme.textTheme.bodySmall?.copyWith(
-                                color: available ? AppColors.onDarkMuted : AppColors.inkMuted,
+                                color: AppColors.inkMuted,
                               ),
                             ),
                           ],
