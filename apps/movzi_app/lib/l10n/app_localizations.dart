@@ -475,6 +475,8 @@ class AppLocalizations {
   String get shipperSpentLabel => _s("shipperSpentLabel");
   String get shipperSpentHint => _s("shipperSpentHint");
   String get shipperExpected => _s("shipperExpected");
+  String get payCashShort => _s("payCashShort");
+  String get payOnlineShort => _s("payOnlineShort");
 
   static const Map<String, Map<String, String>> _catalog = <String, Map<String, String>>{
     'ar': <String, String>{
@@ -906,6 +908,8 @@ class AppLocalizations {
       "shipperSpentLabel": "أنفقت على النقلات",
       "shipperSpentHint": "مجموع اللي دفعته على النقلات اللي خلصت. اللي لسه شغالة مش محسوب هنا.",
       "shipperExpected": "متوقع دفعه",
+      "payCashShort": "كاش",
+      "payOnlineShort": "أونلاين",
     },
     'en': <String, String>{
       "appName": "MOVZI",
@@ -1336,6 +1340,8 @@ class AppLocalizations {
       "shipperSpentLabel": "Spent on moves",
       "shipperSpentHint": "The total for moves that finished. Moves still running are not counted here.",
       "shipperExpected": "Expected to pay",
+      "payCashShort": "Cash",
+      "payOnlineShort": "Online",
     },
   };
 }

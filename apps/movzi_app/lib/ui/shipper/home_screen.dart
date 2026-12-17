@@ -8,6 +8,7 @@ import '../../data/models/job.dart';
 import '../../data/state/jobs_controller.dart';
 import '../../data/state/zones_controller.dart';
 import '../../core/formatting/cairo_date.dart';
+import '../../core/formatting/money_format.dart';
 import '../shared/tracking_map.dart';
 import '../shared/zone_label.dart';
 import '../shared/vehicle_class_icon.dart';
@@ -87,7 +88,9 @@ class _ShipperHomeScreenState extends ConsumerState<ShipperHomeScreen> {
         body: RefreshIndicator(
             onRefresh: refresh,
             child: ListView(
-                padding: EdgeInsets.zero,
+                // The shell's bar floats over this list, so the list ends above
+                // it instead of running underneath the last row.
+                padding: const EdgeInsets.only(bottom: AppSpacing.navBarHeight),
                 physics: const AlwaysScrollableScrollPhysics(),
                 children: [
                   Container(
@@ -110,12 +113,8 @@ class _ShipperHomeScreenState extends ConsumerState<ShipperHomeScreen> {
                                           style:
                                               text.titleLarge?.copyWith(color: AppColors.onDark))),
                                   if (current != null)
-                                    Flexible(
-                                        child: TextButton(
-                                            onPressed: _openRequestFlow,
-                                            child: Text(l.newMove,
-                                                style: text.labelMedium
-                                                    ?.copyWith(color: AppColors.onDark))))
+                                    _HeaderAction(
+                                        label: l.newMove, onPressed: _openRequestFlow),
                                 ]),
                                 const SizedBox(height: AppSpacing.md),
                                 if (!jobs.loadedOnce && jobs.error == null)
@@ -124,14 +123,25 @@ class _ShipperHomeScreenState extends ConsumerState<ShipperHomeScreen> {
                                   Text(l.activeMove,
                                       style:
                                           text.labelMedium?.copyWith(color: AppColors.onDarkMuted)),
+                                  const SizedBox(height: AppSpacing.xxs),
                                   Text(jobStatusLabel(l, current.status),
                                       style: text.headlineMedium?.copyWith(color: AppColors.onDark)),
-                                  const SizedBox(height: AppSpacing.sm),
+                                  if (!current.hasDriver) ...[
+                                    const SizedBox(height: AppSpacing.xxs),
+                                    Text(l.awaitingDriverBody,
+                                        style: text.bodySmall
+                                            ?.copyWith(color: AppColors.onDarkMuted)),
+                                  ],
+                                  const SizedBox(height: AppSpacing.md),
                                   _RoutePreview(job: current),
-                                  const SizedBox(height: AppSpacing.sm),
+                                  const SizedBox(height: AppSpacing.md),
                                   Text(_route(current, l),
-                                      style: text.titleMedium?.copyWith(color: AppColors.onDark)),
-                                  const SizedBox(height: AppSpacing.xs),
+                                      style: text.titleLarge?.copyWith(color: AppColors.onDark)),
+                                  const SizedBox(height: AppSpacing.md),
+                                  // The facts a shipper waiting on a driver actually
+                                  // checks: how far, how much, and how it is paid.
+                                  _HeroFacts(job: current),
+                                  const SizedBox(height: AppSpacing.md),
                                   Row(children: [
                                     const Icon(Icons.person_outline_rounded,
                                         color: AppColors.onDarkMuted),
@@ -250,14 +260,126 @@ class _RoutePreview extends ConsumerWidget {
       return Text(l.mapMissing,
           style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.onDarkMuted));
     }
+    final TextStyle? caption = Theme.of(context)
+        .textTheme
+        .bodySmall
+        ?.copyWith(color: AppColors.onDarkMuted);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      TrackingMap(
-          track: points ?? const [],
-          pickup: pickup,
-          dropoff: dropoff,
-          height: AppSpacing.mapPreview),
-      Text(l.routeHint,
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.onDarkMuted))
+      ClipRRect(
+          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+          child: TrackingMap(
+              track: points ?? const [],
+              pickup: pickup,
+              dropoff: dropoff,
+              height: AppSpacing.mapPreview)),
+      const SizedBox(height: AppSpacing.xs),
+      Row(children: <Widget>[
+        const Icon(Icons.route_rounded, size: AppSpacing.iconSm, color: AppColors.onDarkMuted),
+        const SizedBox(width: AppSpacing.xxs),
+        Expanded(child: Text(l.routeHint, style: caption)),
+      ])
     ]);
+  }
+}
+
+/// The header's one action. It is a control, not a word: a bordered pill that
+/// sits at the same weight as the wordmark instead of floating as bare text.
+class _HeaderAction extends StatelessWidget {
+  const _HeaderAction({required this.label, required this.onPressed});
+  final String label;
+  final VoidCallback onPressed;
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Material(
+      color: Colors.transparent,
+      shape: StadiumBorder(side: BorderSide(color: AppColors.onDark.withAlpha(70))),
+      child: InkWell(
+        onTap: onPressed,
+        customBorder: const StadiumBorder(),
+        child: Padding(
+          padding:
+              const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: AppSpacing.xs),
+          child: Row(mainAxisSize: MainAxisSize.min, children: <Widget>[
+            const Icon(Icons.add_rounded, size: AppSpacing.iconSm, color: AppColors.onDark),
+            const SizedBox(width: AppSpacing.xxs),
+            Text(label, style: text.labelLarge?.copyWith(color: AppColors.onDark)),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// Three facts across the hero, divided by hairlines so they read as one strip
+/// rather than three loose lines.
+class _HeroFacts extends StatelessWidget {
+  const _HeroFacts({required this.job});
+  final Job job;
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final km = job.distanceKm;
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+      decoration: BoxDecoration(
+        border: Border.symmetric(
+          horizontal: BorderSide(color: AppColors.onDark.withAlpha(40)),
+        ),
+      ),
+      child: Row(children: <Widget>[
+        if (km != null) ...[
+          Expanded(
+              child: _Fact(
+                  label: l.distanceLabel,
+                  value: l.isArabic
+                      ? '${km.toStringAsFixed(km.truncateToDouble() == km ? 0 : 1)} كم'
+                      : '${km.toStringAsFixed(km.truncateToDouble() == km ? 0 : 1)} km')),
+          const _Rule(),
+        ],
+        Expanded(
+            child: _Fact(
+                label: l.totalLabel,
+                value: MoneyFormat.egp(job.total, arabic: l.isArabic))),
+        const _Rule(),
+        Expanded(
+            child: _Fact(
+                label: l.paymentMethod,
+                value: job.isCashOnDelivery ? l.payCashShort : l.payOnlineShort)),
+      ]),
+    );
+  }
+}
+
+class _Fact extends StatelessWidget {
+  const _Fact({required this.label, required this.value});
+  final String label;
+  final String value;
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
+      Text(label,
+          style: text.bodySmall?.copyWith(color: AppColors.onDarkMuted),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis),
+      const SizedBox(height: AppSpacing.xxs),
+      Text(value,
+          style: text.titleMedium?.copyWith(color: AppColors.onDark),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis),
+    ]);
+  }
+}
+
+class _Rule extends StatelessWidget {
+  const _Rule();
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+        width: 1,
+        height: AppSpacing.lg,
+        margin: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+        color: AppColors.onDark.withAlpha(40));
   }
 }

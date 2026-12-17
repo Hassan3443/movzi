@@ -427,5 +427,7 @@
   "lowRatingHint": "اكتب تفاصيل المشكلة لمساعدة فريقنا في مراجعة النقلة",
   "shipperSpentLabel": "أنفقت على النقلات",
   "shipperSpentHint": "مجموع اللي دفعته على النقلات اللي خلصت. اللي لسه شغالة مش محسوب هنا.",
-  "shipperExpected": "متوقع دفعه"
+  "shipperExpected": "متوقع دفعه",
+  "payCashShort": "كاش",
+  "payOnlineShort": "أونلاين"
 }
