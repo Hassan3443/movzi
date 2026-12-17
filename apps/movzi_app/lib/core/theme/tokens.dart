@@ -89,7 +89,7 @@ abstract final class AppSpacing {
       iconStep = 26,
       iconLg = 28,
       iconStatus = 30,
-      mark = 36,
+      mark = 40,
       star = 38,
       iconHero = 40,
       documentIcon = 42,
