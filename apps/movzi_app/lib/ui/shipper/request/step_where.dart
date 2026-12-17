@@ -170,7 +170,10 @@ class _StepWhereState extends ConsumerState<StepWhere> {
             track: const <JobLocation>[],
             pickup: pickupPoint,
             dropoff: dropoffPoint,
-            height: AppSpacing.mapPreview,
+            // Context for the two stops, not the point of the step: at the
+            // preview height the map was cut by the fold and its caption fell
+            // off the screen, so the step never looked finished.
+            height: AppSpacing.mapHero,
           ),
           if (pickupPoint != null && dropoffPoint != null)
             Text(l10n.routeHint, style: theme.textTheme.bodySmall),

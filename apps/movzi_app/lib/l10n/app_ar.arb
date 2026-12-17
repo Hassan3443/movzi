@@ -213,7 +213,9 @@
   "dropoffLabelShort": "التسليم",
   "otpShareHint": "شارك الرمز مع السائق بعد استلام البضاعة فقط",
   "deliveryConfirmTitle": "هل استلمت البضاعة؟",
-  "deliveryConfirmBody": "سجّل السائق التسليم، راجع الصور وأكّد الاستلام",
+  "deliveryConfirmBody": "راجع الصور وأكّد الاستلام",
+
+  "deliveryConfirmState": "السائق سجّل التسليم",
   "confirmReceipt": "أكّد الاستلام",
   "reportProblem": "فيه مشكلة في التسليم",
   "proofPhotos": "صور التسليم",
@@ -222,6 +224,8 @@
   "ratingTitle": "كيف كانت تجربتك؟",
   "ratingSubtitle": "يساعدنا تقييمك في تحسين الخدمة",
   "ratingCommentHint": "ضيف تعليق",
+
+  "ratingCommentFieldHint": "اكتب ملاحظتك هنا",
   "ratingTagsTitle": "ما الذي أعجبك؟",
   "tagOnTime": "في الميعاد",
   "tagCareful": "حافظ على البضاعة",

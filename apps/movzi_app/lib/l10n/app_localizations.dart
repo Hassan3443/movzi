@@ -261,6 +261,7 @@ class AppLocalizations {
   String get otpShareHint => _s("otpShareHint");
   String get deliveryConfirmTitle => _s("deliveryConfirmTitle");
   String get deliveryConfirmBody => _s("deliveryConfirmBody");
+  String get deliveryConfirmState => _s("deliveryConfirmState");
   String get confirmReceipt => _s("confirmReceipt");
   String get reportProblem => _s("reportProblem");
   String get proofPhotos => _s("proofPhotos");
@@ -269,6 +270,7 @@ class AppLocalizations {
   String get ratingTitle => _s("ratingTitle");
   String get ratingSubtitle => _s("ratingSubtitle");
   String get ratingCommentHint => _s("ratingCommentHint");
+  String get ratingCommentFieldHint => _s("ratingCommentFieldHint");
   String get ratingTagsTitle => _s("ratingTagsTitle");
   String get tagOnTime => _s("tagOnTime");
   String get tagCareful => _s("tagCareful");
@@ -694,7 +696,8 @@ class AppLocalizations {
       "dropoffLabelShort": "التسليم",
       "otpShareHint": "شارك الرمز مع السائق بعد استلام البضاعة فقط",
       "deliveryConfirmTitle": "هل استلمت البضاعة؟",
-      "deliveryConfirmBody": "سجّل السائق التسليم، راجع الصور وأكّد الاستلام",
+      "deliveryConfirmBody": "راجع الصور وأكّد الاستلام",
+      "deliveryConfirmState": "السائق سجّل التسليم",
       "confirmReceipt": "أكّد الاستلام",
       "reportProblem": "فيه مشكلة في التسليم",
       "proofPhotos": "صور التسليم",
@@ -703,6 +706,7 @@ class AppLocalizations {
       "ratingTitle": "كيف كانت تجربتك؟",
       "ratingSubtitle": "يساعدنا تقييمك في تحسين الخدمة",
       "ratingCommentHint": "ضيف تعليق",
+      "ratingCommentFieldHint": "اكتب ملاحظتك هنا",
       "ratingTagsTitle": "ما الذي أعجبك؟",
       "tagOnTime": "في الميعاد",
       "tagCareful": "حافظ على البضاعة",
@@ -1127,7 +1131,8 @@ class AppLocalizations {
       "dropoffLabelShort": "Drop-off",
       "otpShareHint": "Share it only when the load is in your hands.",
       "deliveryConfirmTitle": "Did it arrive?",
-      "deliveryConfirmBody": "The driver recorded delivery. Confirm and rate, or tell us what went wrong.",
+      "deliveryConfirmBody": "Check the photos, then confirm you have the goods",
+      "deliveryConfirmState": "The driver marked it delivered",
       "confirmReceipt": "Yes, it arrived",
       "reportProblem": "Something went wrong",
       "proofPhotos": "Delivery photos",
@@ -1136,6 +1141,7 @@ class AppLocalizations {
       "ratingTitle": "How was the move?",
       "ratingSubtitle": "Your rating decides which drivers get the next job.",
       "ratingCommentHint": "A sentence helps the next customer",
+      "ratingCommentFieldHint": "Write your note here",
       "ratingTagsTitle": "What went well?",
       "tagOnTime": "On time",
       "tagCareful": "Careful with the load",

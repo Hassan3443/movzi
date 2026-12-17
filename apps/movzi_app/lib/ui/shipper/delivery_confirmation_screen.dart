@@ -37,12 +37,15 @@ class DeliveryConfirmationScreen extends ConsumerWidget {
         onRetry: () => ref.read(jobDetailProvider(jobId).notifier).refresh(),
         builder: (BuildContext context, Job job) {
           final JobProof? proof = job.proof;
-          return ListView(
+          return Column(
+            children: <Widget>[
+              Expanded(
+                child: ListView(
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.screen,
               AppSpacing.md,
               AppSpacing.screen,
-              AppSpacing.xxl,
+              AppSpacing.md,
             ),
             children: <Widget>[
               Container(
@@ -56,8 +59,10 @@ class DeliveryConfirmationScreen extends ConsumerWidget {
                     const Icon(Icons.check_circle_rounded,
                         color: AppColors.onDark, size: AppSpacing.statusBadge),
                     const SizedBox(height: AppSpacing.xs),
+                    // The app bar already asks the question; the hero answers it with
+                    // where the trip stands, so the same sentence is not read twice.
                     Text(
-                      l10n.deliveryConfirmTitle,
+                      l10n.deliveryConfirmState,
                       style: theme.textTheme.headlineSmall?.copyWith(color: AppColors.onDark),
                       textAlign: TextAlign.center,
                     ),
@@ -104,7 +109,7 @@ class DeliveryConfirmationScreen extends ConsumerWidget {
                                       height: AppSpacing.photo,
                                       color: AppColors.greenTint,
                                       child: Icon(
-                                        Icons.image_not_supported_outlined,
+                                        Icons.photo_outlined,
                                         semanticLabel: l10n.photoMissing,
                                         color: AppColors.inkMuted,
                                       ),
@@ -126,7 +131,22 @@ class DeliveryConfirmationScreen extends ConsumerWidget {
                     ],
                   ),
                 ),
-              const SizedBox(height: AppSpacing.lg),
+            ],
+                ),
+              ),
+              // The two decisions a receiver makes sit at the bottom of the screen: a
+              // short proof card used to leave them stranded halfway up a blank page.
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.screen,
+                  AppSpacing.sm,
+                  AppSpacing.screen,
+                  AppSpacing.lg,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
               PrimaryActionButton(
                 label: l10n.confirmReceipt,
                 icon: Icons.check_rounded,
@@ -154,6 +174,9 @@ class DeliveryConfirmationScreen extends ConsumerWidget {
                       ),
                     ],
                   ),
+                ),
+              ),
+                  ],
                 ),
               ),
             ],

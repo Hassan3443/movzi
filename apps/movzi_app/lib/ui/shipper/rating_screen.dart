@@ -122,12 +122,15 @@ class _RatingScreenState extends ConsumerState<RatingScreen> {
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.ratingTitle)),
-      body: ListView(
+      body: Column(
+        children: <Widget>[
+          Expanded(
+            child: ListView(
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.screen,
           AppSpacing.md,
           AppSpacing.screen,
-          AppSpacing.xxl,
+          AppSpacing.md,
         ),
         children: <Widget>[
           Text(l10n.ratingSubtitle, style: theme.textTheme.bodyMedium),
@@ -203,10 +206,27 @@ class _RatingScreenState extends ConsumerState<RatingScreen> {
               minLines: AppContent.reviewMin,
               maxLines: AppContent.reviewLines,
               maxLength: AppLimits.reviewLength,
-              decoration: InputDecoration(hintText: l10n.ratingCommentHint),
+              // The card title already says "add a comment"; the field hints at what to
+              // write instead of saying the same words again.
+              decoration: InputDecoration(hintText: l10n.ratingCommentFieldHint),
             ),
           ),
-          const SizedBox(height: AppSpacing.lg),
+        ],
+            ),
+          ),
+          // The one action on this screen stays within thumb reach instead of floating
+          // halfway up a page that ends in blank space.
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.screen,
+              AppSpacing.sm,
+              AppSpacing.screen,
+              AppSpacing.lg,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
           if (_failed)
             Semantics(
                 liveRegion: true,
@@ -220,6 +240,9 @@ class _RatingScreenState extends ConsumerState<RatingScreen> {
             height: AppSpacing.touchLarge,
             busy: _busy,
             onPressed: _busy ? null : _submit,
+          ),
+              ],
+            ),
           ),
         ],
       ),

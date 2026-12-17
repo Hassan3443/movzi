@@ -322,7 +322,9 @@
   "dropoffLabelShort": "Drop-off",
   "otpShareHint": "Share it only when the load is in your hands.",
   "deliveryConfirmTitle": "Did it arrive?",
-  "deliveryConfirmBody": "The driver recorded delivery. Confirm and rate, or tell us what went wrong.",
+  "deliveryConfirmBody": "Check the photos, then confirm you have the goods",
+
+  "deliveryConfirmState": "The driver marked it delivered",
   "confirmReceipt": "Yes, it arrived",
   "reportProblem": "Something went wrong",
   "proofPhotos": "Delivery photos",
@@ -338,6 +340,8 @@
   "ratingTitle": "How was the move?",
   "ratingSubtitle": "Your rating decides which drivers get the next job.",
   "ratingCommentHint": "A sentence helps the next customer",
+
+  "ratingCommentFieldHint": "Write your note here",
   "ratingTagsTitle": "What went well?",
   "tagOnTime": "On time",
   "tagCareful": "Careful with the load",
