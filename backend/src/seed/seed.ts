@@ -5,7 +5,7 @@ import { config } from '../config.js';
 import { migrate, resetDb } from '../db/index.js';
 import { newId, newTrackingToken } from '../lib/ids.js';
 import { nowIso } from '../lib/time.js';
-import { ZONES, ZONE_DISTANCES, findZone } from '../domain/zones.js';
+import { ZONES, ZONE_DISTANCES, findZone, type Zone } from '../domain/zones.js';
 import { distanceBetween, metresFromZone } from '../domain/distance.js';
 import { estimate } from '../domain/estimator.js';
 import { alternativesFor, priceJob, returnLegFor } from '../domain/pricing.js';
@@ -18,6 +18,37 @@ import { ADMIN_ID, DRIVERS, JOB_SPECS, OPS_ID, SEED_ACCOUNTS, SHIPPERS, WAITING,
 const MIN = 60_000;
 const HOUR = 60 * MIN;
 const iso = (ms: number) => new Date(ms).toISOString();
+
+const AR_CITY: Record<string, string> = {
+  Cairo: 'القاهرة',
+  Giza: 'الجيزة',
+  Alexandria: 'الإسكندرية',
+};
+
+// Use a more specific district when the zone covers the whole city.
+const SEED_STREETS: Record<string, { street: string; district?: string }> = {
+  zn_cairo_center: { street: '15 شارع طلعت حرب' },
+  zn_zamalek: { street: '10 شارع الكامل محمد' },
+  zn_heliopolis: { street: '20 شارع غرناطة' },
+  zn_nasr_city: { street: '45 شارع عباس العقاد' },
+  zn_maadi: { street: '28 شارع كورنيش النيل' },
+  zn_dokki: { street: '24 شارع المساحة' },
+  zn_mohandessin: { street: '15 شارع وادي النيل' },
+  zn_shubra: { street: '68 شارع روض الفرج' },
+  zn_new_cairo: { street: '338 شارع التسعين' },
+  zn_6october: { street: '316 شارع المحور المركزي' },
+  zn_sheikh_zayed: { street: '57 شارع البستان' },
+  zn_giza: { street: '511 شارع الأهرام', district: 'ميدان الجيزة' },
+  zn_alexandria: { street: '12 شارع سوريا', district: 'رشدي' },
+  zn_borg_el_arab: { street: '18 شارع شركة بداية' },
+};
+
+function seedAddress(zone: Zone): string {
+  const location = SEED_STREETS[zone.id];
+  const city = AR_CITY[zone.city];
+  if (!location || !city) throw new Error(`Missing Arabic seed address for ${zone.id}`);
+  return `${location.street}، ${location.district ?? zone.nameAr}، ${city}`;
+}
 
 function writeUpload(name: string, buf: Buffer): string {
   fs.mkdirSync(config.uploadsDir, { recursive: true });
@@ -192,8 +223,8 @@ export function seed(db: DB): void {
     const scheduledAt = opts.createdAt + 90 * MIN;
     const quoteId = newId('qte');
     const jobId = `job_seed_${String(jobSeq).padStart(2, '0')}`;
-    const pickupAddress = `${8 + jobSeq} ${pickupZone.name} St., ${pickupZone.name}, ${pickupZone.city}`;
-    const dropoffAddress = `${30 + jobSeq} ${dropoffZone.name} Ave., ${dropoffZone.name}, ${dropoffZone.city}`;
+    const pickupAddress = seedAddress(pickupZone);
+    const dropoffAddress = seedAddress(dropoffZone);
     const biddable = pickupZone.city !== dropoffZone.city || distance.km >= 120;
 
     quoteStmt.run({
