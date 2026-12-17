@@ -20,6 +20,7 @@ List<Zone> filterZones(List<Zone> zones, String query) {
   return zones
       .where((Zone zone) =>
           zone.name.toLowerCase().contains(needle) ||
+          (zone.nameAr?.toLowerCase().contains(needle) ?? false) ||
           zone.city.toLowerCase().contains(needle))
       .toList(growable: false);
 }

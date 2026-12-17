@@ -311,7 +311,7 @@ class _ZonePickerSheetState extends ConsumerState<_ZonePickerSheet> {
                         final Zone zone = filtered[index];
                         return ListTile(
                           contentPadding: EdgeInsets.zero,
-                          title: Text(zone.name),
+                          title: Text(zone.displayName(l10n.isArabic)),
                           subtitle: Text(zone.city),
                           // chevron_right mirrors itself in a right-to-left layout, so
                           // one icon points the right way in both: forward is right in

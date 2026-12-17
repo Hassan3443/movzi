@@ -346,6 +346,8 @@ class _JobFeedScreenState extends ConsumerState<JobFeedScreen> {
     if (zone == null) {
       return available ? l10n.feedAvailableBody(l10n.feedZoneLabel) : l10n.feedUnavailableBody;
     }
-    return available ? l10n.feedAvailableBody(zone.name) : l10n.feedUnavailableBody;
+    return available
+        ? l10n.feedAvailableBody(zone.displayName(l10n.isArabic))
+        : l10n.feedUnavailableBody;
   }
 }

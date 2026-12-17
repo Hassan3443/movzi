@@ -78,11 +78,11 @@ class _StepConfirmState extends ConsumerState<StepConfirm> {
             children: <Widget>[
               DetailRow(
                 label: l10n.pickupLabelShort,
-                value: _place(draft.pickupZone?.name, draft.pickupAddress),
+                value: _place(draft.pickupZone?.displayName(l10n.isArabic), draft.pickupAddress),
               ),
               DetailRow(
                 label: l10n.dropoffLabelShort,
-                value: _place(draft.dropoffZone?.name, draft.dropoffAddress),
+                value: _place(draft.dropoffZone?.displayName(l10n.isArabic), draft.dropoffAddress),
               ),
               DetailRow(
                 label: l10n.stepWhen,
