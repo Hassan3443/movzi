@@ -67,21 +67,20 @@ class TrackingMap extends StatelessWidget {
 
     if (points.isEmpty) return Text(AppLocalizations.of(context).mapMissing);
     final bounds = LatLngBounds.fromPoints(points);
+
+    // Pins and route are drawn against the card, not the screen. A 34pt pin is a
+    // quarter of the short home card and only a sixth of the tall tracking map,
+    // so the eye went to the pin instead of the trip. Both scale with the map's
+    // own height, which the caller already sets.
+    final double pin = (height * 0.13).clamp(20.0, 34.0);
+    final double routeWidth = (pin * 0.16).clamp(2.5, 5.0);
+    final double routeBorder = (pin * 0.06).clamp(1.0, 2.0);
+    final double pinIcon = pin * 0.52;
     return ClipRRect(
       borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
       child: SizedBox(
         height: height,
-        // Pins and route are drawn against the card, not the screen. A 34pt pin
-        // is a quarter of the home card and only a sixth of the tall tracking
-        // map, so the eye went to the pin instead of the trip. Both now scale
-        // with the map's own height.
-        child: LayoutBuilder(builder: (BuildContext context, BoxConstraints box) {
-          final double mapHeight = box.maxHeight.isFinite ? box.maxHeight : height;
-          final double pin = (mapHeight * 0.13).clamp(20.0, 34.0);
-          final double routeWidth = (pin * 0.16).clamp(2.5, 5.0);
-          final double routeBorder = (pin * 0.06).clamp(1.0, 2.0);
-          final double pinIcon = pin * 0.52;
-          return Stack(
+        child: Stack(
           children: <Widget>[
             FlutterMap(
               // Keyed on the stops, not on the live bounds. The old key was
@@ -101,8 +100,13 @@ class TrackingMap extends StatelessWidget {
                     ? CameraFit.bounds(
                         bounds: bounds,
                         maxZoom: 15,
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.iconHero, vertical: AppSpacing.driverTouch),
+                        // The fit padding is part of the frame, so it scales with
+                        // the card too. Fixed 40/56 padding on a 132pt card left
+                        // almost no viewport to fit into, and the camera answered
+                        // by zooming out until the two stops sat on top of each
+                        // other near the middle of a half-country view.
+                        padding: EdgeInsets.symmetric(
+                            horizontal: pin * 1.6, vertical: pin * 1.4),
                       )
                     : null,
                 interactionOptions: const InteractionOptions(
@@ -134,6 +138,25 @@ class TrackingMap extends StatelessWidget {
                       ),
                     ],
                   ),
+                Align(
+                    alignment: Alignment.bottomLeft,
+                    child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Material(
+                            // Behind the markers and slightly translucent: the
+                            // credit stays readable without cutting a pin in half
+                            // when a stop lands near the bottom of the card.
+                            color: AppColors.surface.withValues(alpha: 0.82),
+                            child: InkWell(
+                                onTap: () => launchUrl(
+                                    Uri.parse('https://www.openstreetmap.org/copyright'),
+                                    mode: LaunchMode.externalApplication),
+                                child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: AppSpacing.xs, vertical: AppSpacing.xxs),
+                                    child: Text('© OpenStreetMap contributors',
+                                        textDirection: TextDirection.ltr,
+                                        style: Theme.of(context).textTheme.bodySmall)))))),
                 MarkerLayer(
                   markers: <Marker>[
                     if (pickup != null)
@@ -181,27 +204,10 @@ class TrackingMap extends StatelessWidget {
                       ),
                   ],
                 ),
-                Align(
-                    alignment: Alignment.bottomLeft,
-                    child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Material(
-                            color: AppColors.surface,
-                            child: InkWell(
-                                onTap: () => launchUrl(
-                                    Uri.parse('https://www.openstreetmap.org/copyright'),
-                                    mode: LaunchMode.externalApplication),
-                                child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: AppSpacing.xs, vertical: AppSpacing.xxs),
-                                    child: Text('© OpenStreetMap contributors',
-                                        textDirection: TextDirection.ltr,
-                                        style: Theme.of(context).textTheme.bodySmall)))))),
               ],
             ),
           ],
-          );
-        }),
+        ),
       ),
     );
   }
