@@ -40,8 +40,7 @@ class DriverProfileController extends StateNotifier<AsyncValue<DriverProfile>> {
           await _drivers.setAvailability(available: available, zoneId: zoneId);
       state = AsyncValue<DriverProfile>.data(updated);
       return true;
-    } on ApiException catch (error, stack) {
-      state = AsyncValue<DriverProfile>.error(error, stack);
+    } on ApiException {
       return false;
     }
   }

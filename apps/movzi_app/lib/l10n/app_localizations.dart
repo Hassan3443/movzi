@@ -434,6 +434,11 @@ class AppLocalizations {
   String get photoMissing => _s("photoMissing");
   String get checkStatus => _s("checkStatus");
   String get documentsReady => _s("documentsReady");
+  String get bidInvalid => _s("bidInvalid");
+  String get bidFailed => _s("bidFailed");
+  String get moreOffers => _s("moreOffers");
+  String get goOnline => _s("goOnline");
+  String get availabilityFailed => _s("availabilityFailed");
 
   static const Map<String, Map<String, String>> _catalog = <String, Map<String, String>>{
     'ar': <String, String>{
@@ -824,6 +829,11 @@ class AppLocalizations {
       "photoMissing": "الصورة مش متاحة",
       "checkStatus": "راجع حالة الطلب",
       "documentsReady": "الصور الجاهزة",
+      "bidInvalid": "اكتب مبلغ صحيح بالجنيه أكبر من صفر.",
+      "bidFailed": "العرض متبعتش. راجع المبلغ وجرّب تاني.",
+      "moreOffers": "عرض طلبات أكتر",
+      "goOnline": "استقبل طلبات",
+      "availabilityFailed": "الحالة متغيرتش. جرّب تاني.",
     },
     'en': <String, String>{
       "appName": "MOVZI",
@@ -1213,6 +1223,11 @@ class AppLocalizations {
       "photoMissing": "Photo unavailable",
       "checkStatus": "Check approval status",
       "documentsReady": "Photos ready",
+      "bidInvalid": "Enter a positive whole amount in EGP.",
+      "bidFailed": "Offer not sent. Check the amount and try again.",
+      "moreOffers": "Load more offers",
+      "goOnline": "Start taking loads",
+      "availabilityFailed": "Availability did not change. Try again.",
     },
   };
 }

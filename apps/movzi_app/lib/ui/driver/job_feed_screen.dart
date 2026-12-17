@@ -32,7 +32,8 @@ class JobFeedScreen extends ConsumerStatefulWidget {
 }
 
 class _JobFeedScreenState extends ConsumerState<JobFeedScreen> {
-  bool _busy = false;
+  String? _accepting;
+  bool _switching = false;
 
   @override
   void initState() {
@@ -46,25 +47,37 @@ class _JobFeedScreenState extends ConsumerState<JobFeedScreen> {
     final List<Zone> zones = ref.read(zonesProvider).valueOrNull ?? const <Zone>[];
     final DriverProfile? profile = ref.read(driverProfileProvider).valueOrNull;
     final String? zoneId = profile?.zoneId ?? (zones.isEmpty ? null : zones.first.id);
+    if (_switching) return;
     if (zoneId == null) {
+      ref.invalidate(zonesProvider);
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).availabilityFailed)));
       return;
     }
-    await ref.read(driverProfileProvider.notifier).setAvailability(
+    setState(() => _switching = true);
+    final bool changed = await ref.read(driverProfileProvider.notifier).setAvailability(
           available: value,
           zoneId: zoneId,
         );
+    if (!mounted) return;
+    setState(() => _switching = false);
+    if (!changed) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).availabilityFailed)));
+      return;
+    }
     if (value) {
       await ref.read(driverJobsProvider.notifier).refresh(status: 'requested');
     }
   }
 
   Future<void> _accept(Job job) async {
-    setState(() => _busy = true);
+    setState(() => _accepting = job.id);
     final Job? accepted = await ref.read(jobDetailProvider(job.id).notifier).accept();
     if (!mounted) {
       return;
     }
-    setState(() => _busy = false);
+    setState(() => _accepting = null);
     if (accepted == null) {
       final String? reason = ref.read(jobDetailProvider(job.id).notifier).lastError;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -74,6 +87,7 @@ class _JobFeedScreenState extends ConsumerState<JobFeedScreen> {
       return;
     }
     ref.read(driverJobsProvider.notifier).replace(accepted);
+    ref.read(activeJobsProvider.notifier).replace(accepted);
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
         builder: (_) => ActiveJobScreen(jobId: accepted.id),
@@ -86,44 +100,61 @@ class _JobFeedScreenState extends ConsumerState<JobFeedScreen> {
 
   Future<void> _bid(Job job) async {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final TextEditingController amount = TextEditingController();
-    final String? value = await showDialog<String>(
+    String amount = '';
+    String? error;
+    bool busy = false;
+    final bool? sent = await showDialog<bool>(
       context: context,
-      builder: (BuildContext context) => AlertDialog(
-        title: Text(l10n.bidJob),
-        content: TextField(
-          controller: amount,
-          keyboardType: TextInputType.number,
-          decoration: InputDecoration(
-            labelText: l10n.bidAmount,
-            hintText: l10n.bidAmountHint,
-          ),
-        ),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(l10n.cancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(amount.text),
-            child: Text(l10n.bidSubmit),
-          ),
-        ],
-      ),
+      barrierDismissible: false,
+      builder: (dialog) => StatefulBuilder(
+          builder: (context, update) => PopScope(
+              canPop: !busy,
+              child: AlertDialog(
+                scrollable: true,
+                title: Text(l10n.bidJob),
+                content: TextField(
+                  enabled: !busy,
+                  autofocus: true,
+                  textDirection: TextDirection.ltr,
+                  onChanged: (value) => amount = value,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                      labelText: l10n.bidAmount, hintText: l10n.bidAmountHint, errorText: error),
+                ),
+                actions: [
+                  TextButton(
+                      onPressed: busy ? null : () => Navigator.pop(dialog),
+                      child: Text(l10n.cancel)),
+                  PrimaryActionButton(
+                      label: l10n.bidSubmit,
+                      busy: busy,
+                      onPressed: () async {
+                        final parsed = int.tryParse(amount.trim());
+                        if (parsed == null || parsed <= 0) {
+                          update(() => error = l10n.bidInvalid);
+                          return;
+                        }
+                        update(() {
+                          busy = true;
+                          error = null;
+                        });
+                        final updated =
+                            await ref.read(jobDetailProvider(job.id).notifier).bid(parsed);
+                        if (!dialog.mounted) return;
+                        if (updated == null) {
+                          update(() {
+                            busy = false;
+                            error = l10n.bidFailed;
+                          });
+                        } else {
+                          Navigator.pop(dialog, true);
+                        }
+                      }),
+                ],
+              ))),
     );
-    amount.dispose();
-    final int? parsed = int.tryParse((value ?? '').trim());
-    if (parsed == null || parsed <= 0) {
-      return;
-    }
-    final Job? updated = await ref.read(jobDetailProvider(job.id).notifier).bid(parsed);
-    if (!mounted) {
-      return;
-    }
-    if (updated != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.bidPlaced)),
-      );
+    if (mounted && sent == true) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.bidPlaced)));
     }
   }
 
@@ -161,6 +192,7 @@ class _JobFeedScreenState extends ConsumerState<JobFeedScreen> {
         color: AppColors.deepGreen,
         onRefresh: () => ref.read(driverJobsProvider.notifier).refresh(status: 'requested'),
         child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.driverScreen,
             AppSpacing.xs,
@@ -210,8 +242,8 @@ class _JobFeedScreenState extends ConsumerState<JobFeedScreen> {
                       ),
                       Switch.adaptive(
                         value: available,
-                        activeColor: AppColors.lime,
-                        onChanged: (bool value) => _toggleAvailability(value),
+                        activeThumbColor: AppColors.lime,
+                        onChanged: _switching ? null : _toggleAvailability,
                       ),
                     ],
                   ),
@@ -252,18 +284,18 @@ class _JobFeedScreenState extends ConsumerState<JobFeedScreen> {
               const LoadingView()
             else if (offered.isEmpty)
               SectionCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    Text(l10n.feedEmpty, style: theme.textTheme.titleMedium),
-                    const SizedBox(height: 4),
-                    Text(
-                      available ? l10n.feedEmptyBody : l10n.feedUnavailableBody,
-                      style: theme.textTheme.bodyMedium,
-                    ),
-                  ],
-                ),
-              )
+                  child: EmptyView(
+                icon: available ? Icons.local_shipping_outlined : Icons.wifi_tethering_off_rounded,
+                title: available ? l10n.feedEmpty : l10n.feedUnavailable,
+                body: available ? l10n.feedEmptyBody : l10n.feedUnavailableBody,
+                action: TextButton(
+                    onPressed: _switching
+                        ? null
+                        : () => available
+                            ? ref.read(driverJobsProvider.notifier).refresh(status: 'requested')
+                            : _toggleAvailability(true),
+                    child: Text(available ? l10n.retry : l10n.goOnline)),
+              ))
             else
               for (final Job job in offered)
                 Padding(
@@ -278,14 +310,14 @@ class _JobFeedScreenState extends ConsumerState<JobFeedScreen> {
                         PrimaryActionButton(
                           label: l10n.acceptJob,
                           icon: Icons.check_rounded,
-                          busy: _busy,
+                          busy: _accepting == job.id,
                           height: AppSpacing.driverPrimaryTouch,
-                          onPressed: _busy ? null : () => _accept(job),
+                          onPressed: _accepting != null ? null : () => _accept(job),
                         ),
                         if (job.biddable) ...<Widget>[
                           const SizedBox(height: AppSpacing.xs),
                           OutlinedButton.icon(
-                            onPressed: _busy ? null : () => _bid(job),
+                            onPressed: _accepting != null ? null : () => _bid(job),
                             icon: const Icon(Icons.gavel_rounded, size: 20),
                             label: Text(l10n.bidJob),
                             style: OutlinedButton.styleFrom(
@@ -297,10 +329,12 @@ class _JobFeedScreenState extends ConsumerState<JobFeedScreen> {
                     ),
                   ),
                 ),
-            if (jobs.hasMore)
+            if (jobs.loadingMore)
+              const LoadingView()
+            else if (jobs.hasMore)
               OutlinedButton(
                 onPressed: () => ref.read(driverJobsProvider.notifier).loadMore(),
-                child: Text(l10n.seeAll),
+                child: Text(l10n.moreOffers),
               ),
           ],
         ),
@@ -312,8 +346,6 @@ class _JobFeedScreenState extends ConsumerState<JobFeedScreen> {
     if (zone == null) {
       return available ? l10n.feedAvailableBody(l10n.feedZoneLabel) : l10n.feedUnavailableBody;
     }
-    return available
-        ? l10n.feedAvailableBody(zone.name)
-        : l10n.feedUnavailableBody;
+    return available ? l10n.feedAvailableBody(zone.name) : l10n.feedUnavailableBody;
   }
 }

@@ -551,5 +551,10 @@
   "ratingFailed": "Your rating was not sent. Try again below.",
   "photoMissing": "Photo unavailable",
   "checkStatus": "Check approval status",
-  "documentsReady": "Photos ready"
+  "documentsReady": "Photos ready",
+  "bidInvalid": "Enter a positive whole amount in EGP.",
+  "bidFailed": "Offer not sent. Check the amount and try again.",
+  "moreOffers": "Load more offers",
+  "goOnline": "Start taking loads",
+  "availabilityFailed": "Availability did not change. Try again."
 }

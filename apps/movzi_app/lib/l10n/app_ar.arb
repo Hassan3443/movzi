@@ -386,5 +386,10 @@
   "ratingFailed": "تقييمك موصلش. جرّب تبعته تاني.",
   "photoMissing": "الصورة مش متاحة",
   "checkStatus": "راجع حالة الطلب",
-  "documentsReady": "الصور الجاهزة"
+  "documentsReady": "الصور الجاهزة",
+  "bidInvalid": "اكتب مبلغ صحيح بالجنيه أكبر من صفر.",
+  "bidFailed": "العرض متبعتش. راجع المبلغ وجرّب تاني.",
+  "moreOffers": "عرض طلبات أكتر",
+  "goOnline": "استقبل طلبات",
+  "availabilityFailed": "الحالة متغيرتش. جرّب تاني."
 }
