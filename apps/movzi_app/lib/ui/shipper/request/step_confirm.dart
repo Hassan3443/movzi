@@ -10,6 +10,7 @@ import '../../../data/models/quote.dart';
 import '../../../data/state/request_flow_controller.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../shared/money_text.dart';
+import '../../shared/bidi.dart';
 import '../../shared/section_card.dart';
 
 /// The last look before the money, shown as a sheet over the price step.
@@ -77,11 +78,11 @@ class _StepConfirmState extends ConsumerState<StepConfirm> {
             children: <Widget>[
               DetailRow(
                 label: l10n.pickupLabelShort,
-                value: _place(draft.pickupZone?.name, draft.pickupAddress),
+                value: isolateLtr(_place(draft.pickupZone?.name, draft.pickupAddress)),
               ),
               DetailRow(
                 label: l10n.dropoffLabelShort,
-                value: _place(draft.dropoffZone?.name, draft.dropoffAddress),
+                value: isolateLtr(_place(draft.dropoffZone?.name, draft.dropoffAddress)),
               ),
               DetailRow(
                 label: l10n.stepWhen,

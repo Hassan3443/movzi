@@ -233,15 +233,19 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
                         label: l10n.pickupLabelShort,
                         // The street the card above shows, not the zone name: the
                         // receiver is meeting a van at an address.
-                        value: job.pickupAddress?.trim().isNotEmpty == true
-                            ? job.pickupAddress!
-                            : job.pickupLabel(l10n.isArabic, l10n.pickupLabelShort),
+                        value: isolateLtr(
+                          job.pickupAddress?.trim().isNotEmpty == true
+                              ? job.pickupAddress!
+                              : job.pickupLabel(l10n.isArabic, l10n.pickupLabelShort),
+                        ),
                       ),
                       DetailRow(
                         label: l10n.dropoffLabelShort,
-                        value: job.dropoffAddress?.trim().isNotEmpty == true
-                            ? job.dropoffAddress!
-                            : job.dropoffLabel(l10n.isArabic, l10n.dropoffLabelShort),
+                        value: isolateLtr(
+                          job.dropoffAddress?.trim().isNotEmpty == true
+                              ? job.dropoffAddress!
+                              : job.dropoffLabel(l10n.isArabic, l10n.dropoffLabelShort),
+                        ),
                       ),
                       DetailRow(
                         label: l10n.stepWhen,
@@ -367,7 +371,12 @@ class _DriverCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text(job.driverName ?? l10n.driverLabel, style: theme.textTheme.titleSmall),
+                Text(
+                  job.driverName == null
+                      ? l10n.driverLabel
+                      : isolateLtr(job.driverName!),
+                  style: theme.textTheme.titleSmall,
+                ),
                 Row(
                   children: <Widget>[
                     const Icon(Icons.star_rounded, size: 14, color: AppColors.warning),

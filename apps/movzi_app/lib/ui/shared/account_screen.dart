@@ -7,6 +7,7 @@ import '../../data/models/user.dart';
 import '../../data/state/providers.dart';
 import '../../data/state/session_controller.dart';
 import '../../l10n/app_localizations.dart';
+import 'bidi.dart';
 import 'section_card.dart';
 
 /// The account tab, shared by both apps: who you are, the language switch,
@@ -51,7 +52,10 @@ class AccountScreen extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       Text(user?.displayName ?? '—', style: theme.textTheme.titleMedium),
-                      Text(user?.phone ?? '', style: theme.textTheme.bodySmall),
+                      Text(
+                        isolateLtr(user?.phone ?? ''),
+                        style: theme.textTheme.bodySmall,
+                      ),
                       const SizedBox(height: 2),
                       Text(
                         isDriver ? l10n.roleDriver : l10n.roleShipper,

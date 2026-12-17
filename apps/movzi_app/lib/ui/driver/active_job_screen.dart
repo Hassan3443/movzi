@@ -25,6 +25,7 @@ import '../shared/job_status_labels.dart';
 import '../shared/offline_banner.dart';
 import '../shared/photo_picker.dart';
 import '../shared/primary_action_button.dart';
+import '../shared/bidi.dart';
 import '../shared/section_card.dart';
 import '../shared/status_timeline.dart';
 import '../shared/tracking_map.dart';
@@ -449,7 +450,9 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
                       children: <Widget>[
                         Expanded(
                           child: Text(
-                            job.receiverName ?? l10n.shipperLabel,
+                            job.receiverName == null
+                                ? l10n.shipperLabel
+                                : isolateLtr(job.receiverName!),
                             style: theme.textTheme.titleMedium,
                           ),
                         ),
@@ -465,7 +468,7 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
                       ],
                     ),
                     if (job.receiverPhone != null)
-                      Text(job.receiverPhone!, style: theme.textTheme.bodyMedium),
+                      Text(isolateLtr(job.receiverPhone!), style: theme.textTheme.bodyMedium),
                   ],
                 ),
               ),
@@ -681,8 +684,11 @@ class _AddressRow extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               Text(label, style: theme.textTheme.labelSmall),
+              // An address is Latin more often than not ("21 Nasr City St."), and in an
+              // Arabic paragraph its number and punctuation swap ends. Isolated, it reads
+              // in the order it was written.
               Text(
-                address.isEmpty ? '—' : address,
+                address.isEmpty ? '—' : isolateLtr(address),
                 style: theme.textTheme.bodyLarge,
               ),
             ],
