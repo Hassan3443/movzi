@@ -118,6 +118,9 @@ class _ShipperHomeScreenState extends ConsumerState<ShipperHomeScreen> {
         .take(AppContent.recentMoves);
     final text = Theme.of(context).textTheme;
     final refresh = ref.read(shipperJobsProvider.notifier).refresh;
+    // A wide window composes: the move's facts sit beside the map instead of
+    // stacked under a map that has been stretched into a letterbox band.
+    final bool wide = MediaQuery.sizeOf(context).width >= AppBreakpoints.wide;
     return Scaffold(
         body: RefreshIndicator(
             onRefresh: refresh,
@@ -134,7 +137,10 @@ class _ShipperHomeScreenState extends ConsumerState<ShipperHomeScreen> {
                               BorderRadius.vertical(bottom: Radius.circular(AppSpacing.radiusLg))),
                       child: SafeArea(
                           bottom: false,
-                          child: Padding(
+                          child: Center(
+                              child: ConstrainedBox(
+                                  constraints: const BoxConstraints(maxWidth: AppWide.shell),
+                                  child: Padding(
                               padding: const EdgeInsets.fromLTRB(
                                   AppSpacing.md, AppSpacing.sm, AppSpacing.md, AppSpacing.lg),
                               child:
@@ -172,34 +178,27 @@ class _ShipperHomeScreenState extends ConsumerState<ShipperHomeScreen> {
                                             ?.copyWith(color: AppColors.onDarkMuted)),
                                   ],
                                   const SizedBox(height: AppSpacing.md),
-                                  _RoutePreview(job: current),
-                                  const SizedBox(height: AppSpacing.md),
-                                  Text(_route(current, l),
-                                      style: text.titleLarge?.copyWith(color: AppColors.onDark)),
-                                  const SizedBox(height: AppSpacing.md),
-                                  // The facts a shipper waiting on a driver actually
-                                  // checks: how far, how much, and how it is paid.
-                                  _HeroFacts(job: current),
-                                  const SizedBox(height: AppSpacing.md),
-                                  Row(children: [
-                                    const Icon(Icons.person_outline_rounded,
-                                        color: AppColors.onDarkMuted),
-                                    const SizedBox(width: AppSpacing.xs),
-                                    Expanded(
-                                        child: Text(
-                                            current.driverName ??
-                                                (current.hasDriver
-                                                    ? l.driverLabel
-                                                    : l.awaitingDriver),
-                                            style:
-                                                text.bodyLarge?.copyWith(color: AppColors.onDark)))
-                                  ]),
-                                  const SizedBox(height: AppSpacing.md),
-                                  PrimaryActionButton(
-                                      label: l.viewTracking,
-                                      icon: Icons.near_me_rounded,
-                                      tone: ActionTone.lime,
-                                      onPressed: () => _track(current)),
+                                  if (wide)
+                                    Row(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Expanded(
+                                              flex: 5,
+                                              child: Column(
+                                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                                  children: _moveCard(
+                                                      context, l, current, text))),
+                                          const SizedBox(width: AppSpacing.lg),
+                                          Expanded(
+                                              flex: 6,
+                                              child: _RoutePreview(
+                                                  job: current, mapHeight: AppWide.map)),
+                                        ])
+                                  else ...[
+                                    _RoutePreview(job: current),
+                                    const SizedBox(height: AppSpacing.md),
+                                    ..._moveCard(context, l, current, text),
+                                  ],
                                 ] else if (jobs.loadedOnce) ...[
                                   const Row(children: [
                                     Icon(Icons.trip_origin_rounded, color: AppColors.onDarkMuted),
@@ -224,8 +223,11 @@ class _ShipperHomeScreenState extends ConsumerState<ShipperHomeScreen> {
                                       tone: ActionTone.lime,
                                       onPressed: _openRequestFlow),
                                 ],
-                              ])))),
-                  Padding(
+                              ])))))),
+                  Center(
+                      child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: AppBreakpoints.column),
+                          child: Padding(
                       padding: const EdgeInsets.all(AppSpacing.md),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                         if (jobs.error != null)
@@ -274,8 +276,37 @@ class _ShipperHomeScreenState extends ConsumerState<ShipperHomeScreen> {
                                     child: Text('${step.$1 + 1}')),
                                 title: Text(step.$2)),
                         ],
-                      ])),
+                      ])))),
                 ])));
+  }
+
+  /// The move's own facts: route, distance and pay, who is driving, and the
+  /// action. Phone stacks it under the map; a wide window puts it beside it.
+  List<Widget> _moveCard(
+      BuildContext context, AppLocalizations l, Job current, TextTheme text) {
+    return <Widget>[
+      Text(_route(current, l), style: text.titleLarge?.copyWith(color: AppColors.onDark)),
+      const SizedBox(height: AppSpacing.md),
+      // The facts a shipper waiting on a driver actually checks: how far, how
+      // much, and how it is paid.
+      _HeroFacts(job: current),
+      const SizedBox(height: AppSpacing.md),
+      Row(children: [
+        const Icon(Icons.person_outline_rounded, color: AppColors.onDarkMuted),
+        const SizedBox(width: AppSpacing.xs),
+        Expanded(
+            child: Text(
+                current.driverName ??
+                    (current.hasDriver ? l.driverLabel : l.awaitingDriver),
+                style: text.bodyLarge?.copyWith(color: AppColors.onDark)))
+      ]),
+      const SizedBox(height: AppSpacing.md),
+      PrimaryActionButton(
+          label: l.viewTracking,
+          icon: Icons.near_me_rounded,
+          tone: ActionTone.lime,
+          onPressed: () => _track(current)),
+    ];
   }
 
   String _route(Job job, AppLocalizations l) => [
@@ -285,8 +316,12 @@ class _ShipperHomeScreenState extends ConsumerState<ShipperHomeScreen> {
 }
 
 class _RoutePreview extends ConsumerWidget {
-  const _RoutePreview({required this.job});
+  const _RoutePreview({required this.job, this.mapHeight = AppSpacing.mapHero});
   final Job job;
+
+  /// A wide window has the height to show the route properly; the phone keeps
+  /// the band it has room for.
+  final double mapHeight;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final zones = job.pickupLat == null || job.dropoffLat == null
@@ -310,7 +345,7 @@ class _RoutePreview extends ConsumerWidget {
               track: points ?? const [],
               pickup: pickup,
               dropoff: dropoff,
-              height: AppSpacing.mapHero)),
+              height: mapHeight)),
       const SizedBox(height: AppSpacing.xs),
       Row(children: <Widget>[
         const Icon(Icons.route_rounded, size: AppSpacing.iconSm, color: AppColors.onDarkMuted),

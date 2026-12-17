@@ -14,6 +14,16 @@ class AppBreakpoints {
   static const double column = 720;
 }
 
+/// Fixed sizes a wide layout composes with.
+class AppWide {
+  /// The hero block never gets wider than this; past it the eye has to travel
+  /// from the price on one edge to the status on the other.
+  static const double shell = 1240;
+
+  /// How tall the map is when it sits beside the move's card.
+  static const double map = 360;
+}
+
 class AppColors {
   /// Brand ground. Primary actions, headers, the driver app's chrome.
   static const Color deepGreen = Color(0xFF0B3D2E);
