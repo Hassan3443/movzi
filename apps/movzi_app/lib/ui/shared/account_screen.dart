@@ -29,6 +29,7 @@ class AccountScreen extends ConsumerWidget {
       // A settings screen is a reading column at any width; at 1440 it sits on
       // the page grid instead of stretching across the window.
       body: WidePage(
+        child: WideColumn(
         child: ListView(
         padding: const EdgeInsets.only(top: AppSpacing.md, bottom: AppSpacing.xxl),
         children: <Widget>[
@@ -111,6 +112,7 @@ class AccountScreen extends ConsumerWidget {
             ),
           ),
         ],
+      ),
       ),
       ),
     );

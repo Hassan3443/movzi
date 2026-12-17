@@ -21,6 +21,7 @@ class PaymentsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final text = Theme.of(context).textTheme;
+    final bool wide = MediaQuery.sizeOf(context).width >= AppBreakpoints.wide;
     final state = ref.watch(shipperJobsProvider);
     final controller = ref.read(shipperJobsProvider.notifier);
     final completed = state.jobs.where((job) => job.status == JobStatus.completed);
@@ -119,30 +120,53 @@ class PaymentsScreen extends ConsumerWidget {
                             MaterialPageRoute<void>(builder: (_) => TrackingScreen(jobId: job.id))),
                         child: Padding(
                             padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-                            child: Row(children: <Widget>[
-                              Expanded(
-                                child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: <Widget>[
-                                      MoneyText(job.total,
+                            child: wide
+                                // A table row: the amount, then how and when it
+                                // was paid, then the move. Each column keeps its
+                                // place down the list instead of the ref drifting
+                                // to the far edge with an empty middle.
+                                ? Row(children: <Widget>[
+                                    SizedBox(
+                                      width: AppWide.moneyColumn,
+                                      child: MoneyText(job.total,
                                           arabic: l.isArabic, style: text.headlineSmall),
-                                      const SizedBox(height: AppSpacing.xxs),
-                                      // Method and date share the line under the
-                                      // amount, so a long Arabic date cannot push
-                                      // the row wider than the screen.
-                                      Text(
+                                    ),
+                                    Expanded(
+                                      child: Text(
                                         '${job.paymentMethod == 'cod' ? l.payCash : l.payOnline}'
                                         ' · ${CairoDate.dayOrDate(job.lastActivityAt, arabic: l.isArabic)}',
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
-                                        style: text.bodySmall
-                                            ?.copyWith(color: AppColors.inkMuted),
+                                        style:
+                                            text.bodySmall?.copyWith(color: AppColors.inkMuted),
                                       ),
-                                    ]),
-                              ),
-                              const SizedBox(width: AppSpacing.sm),
-                              MoveRef(id: job.id),
-                            ]))),
+                                    ),
+                                    MoveRef(id: job.id),
+                                  ])
+                                : Row(children: <Widget>[
+                                    Expanded(
+                                      child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: <Widget>[
+                                            MoneyText(job.total,
+                                                arabic: l.isArabic, style: text.headlineSmall),
+                                            const SizedBox(height: AppSpacing.xxs),
+                                            // Method and date share the line under the
+                                            // amount, so a long Arabic date cannot push
+                                            // the row wider than the screen.
+                                            Text(
+                                              '${job.paymentMethod == 'cod' ? l.payCash : l.payOnline}'
+                                              ' · ${CairoDate.dayOrDate(job.lastActivityAt, arabic: l.isArabic)}',
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: text.bodySmall
+                                                  ?.copyWith(color: AppColors.inkMuted),
+                                            ),
+                                          ]),
+                                    ),
+                                    const SizedBox(width: AppSpacing.sm),
+                                    MoveRef(id: job.id),
+                                  ]))),
                     const Divider(),
                   ],
                   if (state.loadingMore)

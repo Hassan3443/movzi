@@ -23,6 +23,11 @@ class AppWide {
   /// How tall the map is when it sits beside the move's card.
   static const double map = 360;
 
+  /// Table columns: the amount and the move reference keep one width down the
+  /// list so the numbers line up instead of drifting per row.
+  static const double moneyColumn = 200;
+  static const double refColumn = 24;
+
   /// The list pane of a two-pane screen: wide enough for a route and a price,
   /// narrow enough that the detail pane still has the window.
   static const double listPane = 420;

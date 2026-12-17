@@ -10,6 +10,8 @@ import '../../l10n/app_localizations.dart';
 import '../shared/async_state_view.dart';
 import '../shared/desktop_patterns.dart';
 import '../shared/job_card.dart';
+import '../shared/job_status_labels.dart';
+import '../shared/stage_tracker.dart';
 import '../shared/primary_action_button.dart';
 import 'tracking_screen.dart';
 
@@ -223,6 +225,16 @@ class _MoveDetail extends StatelessWidget {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(AppSpacing.md),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
+        // The detail pane earns its width by saying more than the row: where the
+        // move has got to, then the card's own summary under it.
+        Text(jobStatusLabel(l10n, move.status),
+            style: Theme.of(context)
+                .textTheme
+                .titleLarge
+                ?.copyWith(color: jobStatusColor(move.status))),
+        const SizedBox(height: AppSpacing.md),
+        JobStageTracker(status: move.status, arabic: l10n.isArabic),
+        const SizedBox(height: AppSpacing.lg),
         JobCard(job: move, arabic: l10n.isArabic, onTap: () => onOpen(move)),
         const SizedBox(height: AppSpacing.md),
         PrimaryActionButton(
