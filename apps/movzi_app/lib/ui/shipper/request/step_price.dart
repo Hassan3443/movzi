@@ -204,12 +204,14 @@ class _StepPriceState extends ConsumerState<StepPrice> {
           child: Text(
             chosen == null
                 ? quote.vehicle.reason
+                // The generated signature is alphabetical (capacity, payload, vehicle,
+                // volume, weight), not the order the placeholders appear in the sentence.
                 : l10n.whyThisVehicleBody(
-                    _volume(quote.volumeM3),
-                    MoneyFormat.number(quote.weightKg),
-                    chosen.name(arabic: l10n.isArabic),
                     _volume(chosen.volumeM3),
                     MoneyFormat.number(chosen.payloadKg),
+                    chosen.name(arabic: l10n.isArabic),
+                    _volume(quote.volumeM3),
+                    MoneyFormat.number(quote.weightKg),
                   ),
             style: theme.textTheme.bodyMedium,
           ),

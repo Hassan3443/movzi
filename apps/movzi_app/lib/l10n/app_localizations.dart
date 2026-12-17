@@ -175,7 +175,7 @@ class AppLocalizations {
   String get priceSubtitle => _s("priceSubtitle");
   String get recommendedVehicle => _s("recommendedVehicle");
   String get whyThisVehicle => _s("whyThisVehicle");
-  String whyThisVehicleBody(String volume, String weight, String vehicle, String capacity, String payload) => _s("whyThisVehicleBody").replaceAll('{volume}', volume).replaceAll('{weight}', weight).replaceAll('{vehicle}', vehicle).replaceAll('{capacity}', capacity).replaceAll('{payload}', payload);
+  String whyThisVehicleBody(String capacity, String payload, String vehicle, String volume, String weight) => _s("whyThisVehicleBody").replaceAll('{capacity}', capacity).replaceAll('{payload}', payload).replaceAll('{vehicle}', vehicle).replaceAll('{volume}', volume).replaceAll('{weight}', weight);
   String get changeVehicle => _s("changeVehicle");
   String vehicleCapacity(String payload, String volume) => _s("vehicleCapacity").replaceAll('{payload}', payload).replaceAll('{volume}', volume);
   String get stageRequested => _s("stageRequested");
