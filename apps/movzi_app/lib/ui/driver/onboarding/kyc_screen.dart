@@ -370,9 +370,13 @@ class _StatusScaffold extends ConsumerWidget {
                     label: Text(l10n.checkStatus),
                     onPressed: () async {
                       final ok = await ref.read(driverProfileProvider.notifier).load();
-                      if (context.mounted)
+                      if (!context.mounted) return;
+                      if (!ok ||
+                          ref.read(driverProfileProvider).valueOrNull?.kycStatus ==
+                              KycStatus.submitted) {
                         ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(content: Text(ok ? l10n.kycPendingTitle : l10n.errNetwork)));
+                      }
                     }),
               ],
             ),

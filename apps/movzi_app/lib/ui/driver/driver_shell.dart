@@ -60,7 +60,7 @@ class _DriverTabsState extends ConsumerState<_DriverTabs> {
   /// phone app and as a web page, and both get reopened mid-move; without this the
   /// driver saw the feed and had to find the job in the second tab.
   Future<void> _restoreActiveJob() async {
-    if (_restored) {
+    if (_restored || !mounted) {
       return;
     }
     _restored = true;
@@ -69,7 +69,7 @@ class _DriverTabsState extends ConsumerState<_DriverTabs> {
       return;
     }
     final List<Job> active = ref.read(activeJobsProvider).active;
-    if (active.isEmpty) {
+    if (active.isEmpty || _index != 0 || ModalRoute.of(context)?.isCurrent != true) {
       return;
     }
     setState(() => _index = 1);
@@ -86,10 +86,10 @@ class _DriverTabsState extends ConsumerState<_DriverTabs> {
     return Scaffold(
       body: IndexedStack(
         index: _index,
-        children: const <Widget>[
-          JobFeedScreen(),
-          ActiveJobsTab(),
-          WalletScreen(),
+        children: <Widget>[
+          const JobFeedScreen(),
+          ActiveJobsTab(onBrowse: () => setState(() => _index = 0)),
+          const WalletScreen(),
         ],
       ),
       bottomNavigationBar: NavigationBarTheme(
@@ -107,14 +107,14 @@ class _DriverTabsState extends ConsumerState<_DriverTabs> {
           destinations: <Widget>[
             NavigationDestination(
               icon: const Icon(Icons.list_alt_rounded, size: 28),
-              selectedIcon: const Icon(Icons.list_alt_rounded,
-                  size: 28, color: AppColors.deepGreen),
+              selectedIcon:
+                  const Icon(Icons.list_alt_rounded, size: 28, color: AppColors.deepGreen),
               label: l10n.feedTitle,
             ),
             NavigationDestination(
               icon: const Icon(Icons.local_shipping_outlined, size: 28),
-              selectedIcon: const Icon(Icons.local_shipping_rounded,
-                  size: 28, color: AppColors.deepGreen),
+              selectedIcon:
+                  const Icon(Icons.local_shipping_rounded, size: 28, color: AppColors.deepGreen),
               label: l10n.myActiveJobs,
             ),
             NavigationDestination(

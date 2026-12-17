@@ -14,21 +14,14 @@ import 'active_job_screen.dart';
 /// The loads this driver has in hand. Normally one; the list exists because
 /// a driver finishing a job can already be carrying the next.
 class ActiveJobsTab extends ConsumerStatefulWidget {
-  const ActiveJobsTab({super.key});
+  const ActiveJobsTab({required this.onBrowse, super.key});
+  final VoidCallback onBrowse;
 
   @override
   ConsumerState<ActiveJobsTab> createState() => _ActiveJobsTabState();
 }
 
 class _ActiveJobsTabState extends ConsumerState<ActiveJobsTab> {
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      ref.read(activeJobsProvider.notifier).refresh();
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
@@ -41,6 +34,7 @@ class _ActiveJobsTabState extends ConsumerState<ActiveJobsTab> {
         color: AppColors.deepGreen,
         onRefresh: () => ref.read(activeJobsProvider.notifier).refresh(),
         child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.driverScreen,
             AppSpacing.xs,
@@ -75,6 +69,8 @@ class _ActiveJobsTabState extends ConsumerState<ActiveJobsTab> {
                 child: EmptyView(
                   title: l10n.noActiveJobs,
                   body: l10n.noActiveJobsBody,
+                  icon: Icons.local_shipping_outlined,
+                  action: ElevatedButton(onPressed: widget.onBrowse, child: Text(l10n.feedTitle)),
                 ),
               )
             else
