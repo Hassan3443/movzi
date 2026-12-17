@@ -176,8 +176,8 @@ export function verifySeed(db: DB): SeedSummary {
   if (summary.drivers !== 6) fail(`expected 6 drivers, got ${summary.drivers}`);
   if (summary.shippers !== 3) fail(`expected 3 shippers, got ${summary.shippers}`);
   if (summary.kycOpen !== 2) fail(`expected 2 open KYC submissions, got ${summary.kycOpen}`);
-  if (summary.jobsWaiting !== 1) fail(`expected 1 job waiting for a driver, got ${summary.jobsWaiting}`);
-  if (summary.jobs !== 13) fail(`expected 13 jobs (12 historical + 1 waiting), got ${summary.jobs}`);
+  if (summary.jobsWaiting !== 4) fail(`expected 4 jobs waiting for a driver, got ${summary.jobsWaiting}`);
+  if (summary.jobs !== 16) fail(`expected 16 jobs (12 historical + 4 waiting), got ${summary.jobs}`);
   if (summary.jobsCompleted !== 11) fail(`expected 11 completed jobs, got ${summary.jobsCompleted}`);
   if (summary.ledgerRowsWithJob !== summary.jobsCompleted * 2) {
     fail(`expected ${summary.jobsCompleted * 2} job-linked ledger rows, got ${summary.ledgerRowsWithJob}`);
