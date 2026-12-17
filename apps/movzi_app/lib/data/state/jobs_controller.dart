@@ -141,7 +141,18 @@ final StateNotifierProvider<JobListController, JobListState> shipperJobsProvider
   (Ref ref) => JobListController(ref.watch(jobRepositoryProvider)),
 );
 
+/// The driver's open offers: unassigned jobs in their class. The feed filters this
+/// to `status=requested`, so it is the only list that may carry a status filter.
 final StateNotifierProvider<JobListController, JobListState> driverJobsProvider =
+    StateNotifierProvider<JobListController, JobListState>(
+  (Ref ref) => JobListController(ref.watch(jobRepositoryProvider)),
+);
+
+/// The driver's own work, unfiltered. It used to share [driverJobsProvider], so a feed
+/// that asked for `status=requested` left the filter on and the active tab inherited it:
+/// a driver who reloaded mid-job was told they had nothing in hand while the API was
+/// returning the job they were carrying. Two lists, two providers, two queries.
+final StateNotifierProvider<JobListController, JobListState> activeJobsProvider =
     StateNotifierProvider<JobListController, JobListState>(
   (Ref ref) => JobListController(ref.watch(jobRepositoryProvider)),
 );

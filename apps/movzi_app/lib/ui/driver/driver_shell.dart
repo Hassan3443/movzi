@@ -3,9 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../data/models/driver_profile.dart';
+import '../../data/models/job.dart';
+import '../../data/state/jobs_controller.dart';
 import '../../data/state/driver_controller.dart';
 import '../../l10n/app_localizations.dart';
 import '../shared/async_state_view.dart';
+import 'active_job_screen.dart';
 import 'active_jobs_tab.dart';
 import 'job_feed_screen.dart';
 import 'onboarding/kyc_screen.dart';
@@ -36,15 +39,46 @@ class DriverShell extends ConsumerWidget {
   }
 }
 
-class _DriverTabs extends StatefulWidget {
+class _DriverTabs extends ConsumerStatefulWidget {
   const _DriverTabs();
 
   @override
-  State<_DriverTabs> createState() => _DriverTabsState();
+  ConsumerState<_DriverTabs> createState() => _DriverTabsState();
 }
 
-class _DriverTabsState extends State<_DriverTabs> {
+class _DriverTabsState extends ConsumerState<_DriverTabs> {
   int _index = 0;
+  bool _restored = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _restoreActiveJob());
+  }
+
+  /// A driver who reloads while carrying a load lands back on it. The app runs as a
+  /// phone app and as a web page, and both get reopened mid-move; without this the
+  /// driver saw the feed and had to find the job in the second tab.
+  Future<void> _restoreActiveJob() async {
+    if (_restored) {
+      return;
+    }
+    _restored = true;
+    await ref.read(activeJobsProvider.notifier).refresh();
+    if (!mounted) {
+      return;
+    }
+    final List<Job> active = ref.read(activeJobsProvider).active;
+    if (active.isEmpty) {
+      return;
+    }
+    setState(() => _index = 1);
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => ActiveJobScreen(jobId: active.first.id),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {

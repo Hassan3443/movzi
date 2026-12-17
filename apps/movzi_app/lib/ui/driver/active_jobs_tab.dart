@@ -25,21 +25,21 @@ class _ActiveJobsTabState extends ConsumerState<ActiveJobsTab> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      ref.read(driverJobsProvider.notifier).refresh();
+      ref.read(activeJobsProvider.notifier).refresh();
     });
   }
 
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final JobListState jobs = ref.watch(driverJobsProvider);
+    final JobListState jobs = ref.watch(activeJobsProvider);
     final List<Job> active = jobs.active;
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.myActiveJobs)),
       body: RefreshIndicator(
         color: AppColors.deepGreen,
-        onRefresh: () => ref.read(driverJobsProvider.notifier).refresh(),
+        onRefresh: () => ref.read(activeJobsProvider.notifier).refresh(),
         child: ListView(
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.driverScreen,
@@ -57,7 +57,7 @@ class _ActiveJobsTabState extends ConsumerState<ActiveJobsTab> {
             else if (jobs.error != null && !jobs.loadedOnce)
               ErrorView(
                 message: jobs.error!,
-                onRetry: () => ref.read(driverJobsProvider.notifier).refresh(),
+                onRetry: () => ref.read(activeJobsProvider.notifier).refresh(),
               )
             else if (active.isEmpty)
               Padding(
@@ -82,7 +82,7 @@ class _ActiveJobsTabState extends ConsumerState<ActiveJobsTab> {
                         ),
                       );
                       if (mounted) {
-                        await ref.read(driverJobsProvider.notifier).refresh();
+                        await ref.read(activeJobsProvider.notifier).refresh();
                       }
                     },
                   ),

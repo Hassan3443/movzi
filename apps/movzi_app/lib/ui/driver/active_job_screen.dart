@@ -276,7 +276,8 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
         ),
       );
       if (done == true) {
-        ref.read(driverJobsProvider.notifier).refresh();
+        ref.read(activeJobsProvider.notifier).refresh();
+        ref.read(driverJobsProvider.notifier).refresh(status: 'requested');
         ref.invalidate(walletProvider);
       }
       return;
@@ -318,6 +319,8 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
       );
       return;
     }
+    // The job is in both lists: the active tab shows it, the feed stops offering it.
+    ref.read(activeJobsProvider.notifier).replace(updated);
     ref.read(driverJobsProvider.notifier).replace(updated);
   }
 
