@@ -12,7 +12,7 @@ import '../shared/job_card.dart';
 import '../shared/job_status_labels.dart';
 import '../shared/primary_action_button.dart';
 import '../shared/section_card.dart';
-import '../shared/zone_label.dart';
+import '../shared/brand_mark.dart';
 import 'request/request_flow_screen.dart';
 import 'tracking_screen.dart';
 
@@ -69,14 +69,9 @@ class _ShipperHomeScreenState extends ConsumerState<ShipperHomeScreen> {
           color: AppColors.deepGreen,
           onRefresh: () => ref.read(shipperJobsProvider.notifier).refresh(),
           child: ListView(
-            // 24, not 16: at 16 the greeting sat hard against the screen edge and read as
-            // clipped. The other pages that carry a heading use the same inset.
+            physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(
-              AppSpacing.lg,
-              AppSpacing.md,
-              AppSpacing.lg,
-              AppSpacing.xxl,
-            ),
+                AppSpacing.screen, AppSpacing.lg, AppSpacing.screen, AppSpacing.xxl),
             children: <Widget>[
               Row(
                 children: <Widget>[
@@ -85,9 +80,7 @@ class _ShipperHomeScreenState extends ConsumerState<ShipperHomeScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
                         Text(
-                          name.isEmpty
-                              ? l10n.shipperHomeTitle
-                              : l10n.shipperGreeting(name),
+                          name.isEmpty ? l10n.shipperHomeTitle : l10n.shipperGreeting(name),
                           style: theme.textTheme.headlineSmall,
                         ),
                         const SizedBox(height: 2),
@@ -104,24 +97,24 @@ class _ShipperHomeScreenState extends ConsumerState<ShipperHomeScreen> {
                     width: 44,
                     height: 44,
                     decoration: const BoxDecoration(
-                      color: AppColors.lime,
+                      color: AppColors.deepGreen,
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.local_shipping_rounded, color: AppColors.deepGreen),
+                    child: const Center(child: MovziMark(size: 28)),
                   ),
                 ],
               ),
               const SizedBox(height: AppSpacing.lg),
-            if (jobs.error != null && jobs.jobs.isNotEmpty)
-              ListTile(
-                leading: const Icon(Icons.sync_problem_rounded),
-                title: Text(errorMessage(context, jobs.error!)),
-                trailing: IconButton(
-                  tooltip: l10n.retry,
-                  icon: const Icon(Icons.refresh_rounded),
-                  onPressed: () => ref.read(shipperJobsProvider.notifier).refresh(),
+              if (jobs.error != null && jobs.jobs.isNotEmpty)
+                ListTile(
+                  leading: const Icon(Icons.sync_problem_rounded),
+                  title: Text(errorMessage(context, jobs.error!)),
+                  trailing: IconButton(
+                    tooltip: l10n.retry,
+                    icon: const Icon(Icons.refresh_rounded),
+                    onPressed: () => ref.read(shipperJobsProvider.notifier).refresh(),
+                  ),
                 ),
-              ),
               if (jobs.loading && !jobs.loadedOnce)
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: AppSpacing.md),
@@ -143,7 +136,13 @@ class _ShipperHomeScreenState extends ConsumerState<ShipperHomeScreen> {
                     ),
                   const SizedBox(height: AppSpacing.md),
                 ],
-                _NewMoveCard(onTap: _openRequestFlow),
+                if (active.isEmpty)
+                  _NewMoveCard(onTap: _openRequestFlow)
+                else
+                  OutlinedButton.icon(
+                      onPressed: _openRequestFlow,
+                      icon: const Icon(Icons.add_rounded),
+                      label: Text(l10n.newMove)),
                 const SizedBox(height: AppSpacing.lg),
                 if (recent.isNotEmpty) ...<Widget>[
                   Row(
@@ -263,9 +262,9 @@ class _ActiveJobCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.limeTint,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-        border: Border.all(color: AppColors.lime, width: 1.5),
+        border: Border.all(color: AppColors.greenTint, width: 2),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -277,26 +276,24 @@ class _ActiveJobCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   jobStatusLabel(l10n, job.status),
-                  style: theme.textTheme.titleMedium?.copyWith(color: AppColors.deepGreen),
+                  style: theme.textTheme.titleLarge?.copyWith(color: AppColors.deepGreen),
                 ),
               ),
             ],
           ),
           const SizedBox(height: AppSpacing.xs),
-          Text(
-            '${job.pickupLabel(l10n.isArabic, l10n.pickupLabelShort)} → '
-            '${job.dropoffLabel(l10n.isArabic, l10n.dropoffLabelShort)}',
-            style: theme.textTheme.bodyMedium,
-          ),
+          const Divider(),
           const SizedBox(height: AppSpacing.sm),
-          OutlinedButton.icon(
+          JobRoute(job: job),
+          const SizedBox(height: AppSpacing.md),
+          PrimaryActionButton(
             onPressed: () => Navigator.of(context).push<void>(
               MaterialPageRoute<void>(
                 builder: (_) => TrackingScreen(jobId: job.id),
               ),
             ),
-            icon: const Icon(Icons.map_rounded, size: 18),
-            label: Text(l10n.viewTracking),
+            icon: Icons.map_rounded,
+            label: l10n.viewTracking,
           ),
         ],
       ),

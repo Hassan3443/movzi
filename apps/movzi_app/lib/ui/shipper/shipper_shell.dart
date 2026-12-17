@@ -5,6 +5,7 @@ import '../../l10n/app_localizations.dart';
 import '../shared/account_screen.dart';
 import 'history_screen.dart';
 import 'home_screen.dart';
+import 'request/request_flow_screen.dart';
 
 /// The shipper app's frame: three destinations, nothing more. The request
 /// flow is pushed on top of it, not a tab, because it is a task with a start
@@ -24,7 +25,9 @@ class _ShipperShellState extends State<ShipperShell> {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final List<Widget> pages = <Widget>[
       ShipperHomeScreen(onOpenHistory: () => setState(() => _index = 1)),
-      const HistoryScreen(),
+      HistoryScreen(
+          onNewMove: () => Navigator.of(context)
+              .push<void>(MaterialPageRoute<void>(builder: (_) => const RequestFlowScreen()))),
       const AccountScreen(isDriver: false),
     ];
 
@@ -40,7 +43,7 @@ class _ShipperShellState extends State<ShipperShell> {
         ),
         child: NavigationBar(
           selectedIndex: _index,
-          height: 68,
+          height: 72,
           onDestinationSelected: (int value) => setState(() => _index = value),
           destinations: <Widget>[
             NavigationDestination(

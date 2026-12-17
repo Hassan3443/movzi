@@ -16,7 +16,8 @@ enum _HistoryFilter { all, active, completed, cancelled }
 /// the API filters by one exact status, and a customer's idea of "active"
 /// spans seven of them.
 class HistoryScreen extends ConsumerStatefulWidget {
-  const HistoryScreen({super.key});
+  const HistoryScreen({required this.onNewMove, super.key});
+  final VoidCallback onNewMove;
 
   @override
   ConsumerState<HistoryScreen> createState() => _HistoryScreenState();
@@ -30,7 +31,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final JobListState current = ref.read(shipperJobsProvider);
-      if (!current.loadedOnce) {
+      if (!current.loadedOnce && !current.loading) {
         ref.read(shipperJobsProvider.notifier).refresh();
       }
     });
@@ -77,7 +78,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
       body: Column(
         children: <Widget>[
           SizedBox(
-            height: 52,
+            height: 36 + MediaQuery.textScalerOf(context).scale(18),
             child: ListView(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screen),
@@ -133,7 +134,12 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                               if (visible.isNotEmpty) return const SizedBox.shrink();
                               if (state.jobs.isEmpty) {
                                 return EmptyView(
-                                    title: l10n.historyEmpty, body: l10n.historyEmptyBody);
+                                  title: l10n.historyEmpty,
+                                  body: l10n.historyEmptyBody,
+                                  icon: Icons.local_shipping_outlined,
+                                  action: ElevatedButton(
+                                      onPressed: widget.onNewMove, child: Text(l10n.newMove)),
+                                );
                               }
                               return Column(children: [
                                 Text(l10n.noFilterMoves),
