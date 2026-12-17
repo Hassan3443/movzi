@@ -148,12 +148,8 @@ class _ShipperHomeScreenState extends ConsumerState<ShipperHomeScreen> {
                               child:
                                   Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                                 Row(children: [
-                                  const MovziMark(size: AppSpacing.mark),
-                                  const SizedBox(width: AppSpacing.xs),
-                                  Expanded(
-                                      child: Text('MOVZI',
-                                          style:
-                                              text.titleLarge?.copyWith(color: AppColors.onDark))),
+                                  const MovziLockup(height: AppSpacing.mark),
+                                  const Spacer(),
                                   if (current != null)
                                     _HeaderAction(
                                         label: l.newMove, onPressed: _openRequestFlow),

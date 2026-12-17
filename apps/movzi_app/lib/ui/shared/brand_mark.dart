@@ -34,6 +34,34 @@ class MovziMark extends StatelessWidget {
   }
 }
 
+/// The MOVZI lockup as one image: the mark and the wordmark at the ratio the
+/// brand's own vector uses (353.01 : 100), so it is scaled by height only.
+///
+/// Built for a dark ground - the wordmark in it is white - so it belongs in a
+/// header on the deep green, not on a light surface.
+class MovziLockup extends StatelessWidget {
+  const MovziLockup({this.height = 40, super.key});
+
+  final double height;
+
+  static const double _aspect = 353.01 / 100;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: height * _aspect,
+      height: height,
+      child: Image.asset(
+        'assets/brand/lockup_horizontal.png',
+        fit: BoxFit.contain,
+        filterQuality: FilterQuality.high,
+        gaplessPlayback: false,
+        excludeFromSemantics: true,
+      ),
+    );
+  }
+}
+
 /// The full MOVZI lockup: the mark above the wordmark with the lime Z.
 class MovziWordmark extends StatelessWidget {
   const MovziWordmark({this.height = 64, super.key});
