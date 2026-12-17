@@ -117,7 +117,7 @@ class _StepPriceState extends ConsumerState<StepPrice> {
               Text(comparing ? l10n.comparisonPrice : l10n.totalLabel,
                   style: theme.textTheme.labelMedium?.copyWith(color: AppColors.onDarkMuted)),
               Text(MoneyFormat.egp(selectedTotal, arabic: l10n.isArabic),
-                  style: theme.textTheme.displaySmall?.copyWith(color: AppColors.lime)),
+                  style: theme.textTheme.displaySmall?.copyWith(color: AppColors.onDark)),
               const SizedBox(height: AppSpacing.sm),
               const Divider(color: AppColors.greenMid),
               const SizedBox(height: AppSpacing.sm),

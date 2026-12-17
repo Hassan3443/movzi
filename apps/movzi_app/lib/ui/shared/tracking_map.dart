@@ -120,7 +120,7 @@ class TrackingMap extends StatelessWidget {
                         borderColor: AppColors.deepGreen,
                         borderStrokeWidth: 2,
                         strokeWidth: 4,
-                        color: AppColors.lime,
+                        color: AppColors.ink,
                       ),
                     ],
                   ),
@@ -208,7 +208,7 @@ class _Pin extends StatelessWidget {
           BoxShadow(color: Color(0x220B3D2E), blurRadius: 6, offset: Offset(0, 2)),
         ],
       ),
-      child: Icon(icon, size: 18, color: filled ? AppColors.lime : color),
+      child: Icon(icon, size: 18, color: filled ? AppColors.onDark : color),
     );
   }
 }

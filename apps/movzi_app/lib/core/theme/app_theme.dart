@@ -34,8 +34,11 @@ abstract final class AppTheme {
       onPrimary: AppColors.onDark,
       primaryContainer: AppColors.greenTint,
       onPrimaryContainer: AppColors.deepGreen,
-      secondary: AppColors.lime,
-      onSecondary: AppColors.deepGreen,
+      // Secondary is not lime. Lime is the one action on a screen, and the
+      // scheme's secondary colours leak into chips, switches and dividers, so it
+      // points at ink instead.
+      secondary: AppColors.ink,
+      onSecondary: AppColors.onDark,
       secondaryContainer: AppColors.limeTint,
       onSecondaryContainer: AppColors.deepGreen,
       error: AppColors.danger,
@@ -57,7 +60,7 @@ abstract final class AppTheme {
       pageTransitionsTheme: PageTransitionsTheme(builders: {
         for (final platform in TargetPlatform.values) platform: const _MoveTransition(),
       }),
-      highlightColor: AppColors.lime.withAlpha(55),
+      highlightColor: AppColors.ink.withAlpha(20),
       useMaterial3: true,
       colorScheme: scheme,
       scaffoldBackgroundColor: AppColors.offWhite,
@@ -157,7 +160,7 @@ abstract final class AppTheme {
       snackBarTheme: SnackBarThemeData(
         backgroundColor: AppColors.deepGreen,
         contentTextStyle: themed.bodyMedium?.copyWith(color: AppColors.onDark),
-        actionTextColor: AppColors.lime,
+        actionTextColor: AppColors.onDark,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppSpacing.radiusMd),

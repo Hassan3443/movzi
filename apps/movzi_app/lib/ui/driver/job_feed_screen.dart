@@ -219,7 +219,7 @@ class _JobFeedScreenState extends ConsumerState<JobFeedScreen> {
                     children: <Widget>[
                       Icon(
                         available ? Icons.wifi_tethering_rounded : Icons.wifi_tethering_off_rounded,
-                        color: available ? AppColors.lime : AppColors.inkMuted,
+                        color: available ? AppColors.deepGreen : AppColors.inkMuted,
                         size: AppSpacing.iconLg,
                       ),
                       const SizedBox(width: AppSpacing.sm),
@@ -244,7 +244,7 @@ class _JobFeedScreenState extends ConsumerState<JobFeedScreen> {
                       ),
                       Switch.adaptive(
                         value: available,
-                        activeThumbColor: AppColors.lime,
+                        activeThumbColor: AppColors.deepGreen,
                         onChanged: _switching ? null : _toggleAvailability,
                       ),
                     ],

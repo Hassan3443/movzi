@@ -125,7 +125,7 @@ class _ShipperHomeScreenState extends ConsumerState<ShipperHomeScreen> {
                                       style:
                                           text.labelMedium?.copyWith(color: AppColors.onDarkMuted)),
                                   Text(jobStatusLabel(l, current.status),
-                                      style: text.headlineMedium?.copyWith(color: AppColors.lime)),
+                                      style: text.headlineMedium?.copyWith(color: AppColors.onDark)),
                                   const SizedBox(height: AppSpacing.sm),
                                   _RoutePreview(job: current),
                                   const SizedBox(height: AppSpacing.sm),
@@ -153,14 +153,14 @@ class _ShipperHomeScreenState extends ConsumerState<ShipperHomeScreen> {
                                       onPressed: () => _track(current)),
                                 ] else if (jobs.loadedOnce) ...[
                                   const Row(children: [
-                                    Icon(Icons.trip_origin, color: AppColors.lime),
+                                    Icon(Icons.trip_origin, color: AppColors.onDarkMuted),
                                     Expanded(child: Divider(color: AppColors.onDarkMuted)),
                                     VehicleClassIcon(
                                         code: 'V2',
                                         size: AppSpacing.document,
-                                        color: AppColors.lime),
+                                        color: AppColors.onDarkMuted),
                                     Expanded(child: Divider(color: AppColors.onDarkMuted)),
-                                    Icon(Icons.location_on, color: AppColors.lime)
+                                    Icon(Icons.location_on, color: AppColors.onDarkMuted)
                                   ]),
                                   Text(l.moveNow,
                                       style: text.displaySmall?.copyWith(color: AppColors.onDark)),

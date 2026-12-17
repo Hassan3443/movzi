@@ -107,7 +107,7 @@ class TruckLoadBar extends StatelessWidget {
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(3 * sx),
                         child: ColoredBox(
-                          color: over ? AppColors.danger.withAlpha(120) : AppColors.lime,
+                          color: over ? AppColors.danger.withAlpha(120) : AppColors.deepGreen,
                         ),
                       ),
                     ),

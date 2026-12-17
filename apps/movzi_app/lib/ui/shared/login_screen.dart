@@ -167,7 +167,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               ]),
               const SizedBox(height: AppSpacing.xl),
               Text(widget.isDriver ? l10n.navActive : l10n.moveNow,
-                  style: theme.textTheme.headlineLarge?.copyWith(color: AppColors.lime)),
+                  style: theme.textTheme.headlineLarge?.copyWith(color: AppColors.onDark)),
               const SizedBox(height: AppSpacing.xs),
               Text(widget.isDriver ? l10n.driverSignInHint : l10n.startHint,
                   style: theme.textTheme.bodyLarge?.copyWith(color: AppColors.onDark)),
@@ -380,7 +380,7 @@ class _Bullet extends StatelessWidget {
             height: AppSpacing.iconAction,
             alignment: Alignment.center,
             decoration: const BoxDecoration(
-              color: AppColors.lime,
+              color: AppColors.greenTint,
               shape: BoxShape.circle,
             ),
             child: Text(

@@ -403,8 +403,8 @@ class _DriverCard extends StatelessWidget {
           ),
           IconButton.filled(
             onPressed: onCall,
-            style: IconButton.styleFrom(backgroundColor: AppColors.lime),
-            icon: const Icon(Icons.call_rounded, color: AppColors.deepGreen),
+            style: IconButton.styleFrom(backgroundColor: AppColors.deepGreen),
+            icon: const Icon(Icons.call_rounded, color: AppColors.onDark),
             tooltip: l10n.callDriver,
           ),
         ],
@@ -434,7 +434,7 @@ class _OtpCard extends StatelessWidget {
           Row(
             children: <Widget>[
               const Icon(Icons.lock_outline_rounded,
-                  color: AppColors.lime, size: AppSpacing.iconMd),
+                  color: AppColors.onDarkMuted, size: AppSpacing.iconMd),
               const SizedBox(width: AppSpacing.xs),
               Expanded(
                 child: Text(
@@ -458,7 +458,7 @@ class _OtpCard extends StatelessWidget {
             textAlign: TextAlign.center,
             textDirection: TextDirection.ltr,
             style: theme.textTheme.displaySmall?.copyWith(
-              color: AppColors.lime,
+              color: AppColors.onDark,
               letterSpacing: AppSpacing.progress,
             ),
           ),
@@ -469,7 +469,7 @@ class _OtpCard extends StatelessWidget {
           ),
           Text(
             l10n.otpShareHint,
-            style: theme.textTheme.bodySmall?.copyWith(color: AppColors.lime),
+            style: theme.textTheme.bodySmall?.copyWith(color: AppColors.onDarkMuted),
           ),
         ],
       ),

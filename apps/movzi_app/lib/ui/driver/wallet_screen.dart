@@ -94,7 +94,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                               child: Text(
                                 MoneyFormat.egp(wallet.balance, arabic: l10n.isArabic),
                                 style: theme.textTheme.displayMedium?.copyWith(
-                                  color: AppColors.lime,
+                                  color: AppColors.onDark,
                                 ),
                               )),
                           const SizedBox(height: AppSpacing.xxs),
@@ -374,7 +374,7 @@ class _MiniStat extends StatelessWidget {
           Text(
             value,
             style: theme.textTheme.titleMedium?.copyWith(
-              color: warn ? AppColors.lime : AppColors.onDark,
+              color: warn ? AppColors.danger : AppColors.onDark,
             ),
           ),
         ],

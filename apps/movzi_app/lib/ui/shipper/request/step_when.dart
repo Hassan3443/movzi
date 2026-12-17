@@ -189,7 +189,7 @@ class _ChoiceCard extends StatelessWidget {
                 ),
                 child: Icon(
                   icon,
-                  color: selected ? AppColors.lime : AppColors.deepGreen,
+                  color: selected ? AppColors.onDark : AppColors.deepGreen,
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),

@@ -122,7 +122,7 @@ class _TimelineRow extends StatelessWidget {
                   width: dense ? 20 : 24,
                   height: dense ? 20 : 24,
                   decoration: BoxDecoration(
-                    color: current ? AppColors.lime : dotColor,
+                    color: current ? AppColors.ink : dotColor,
                     shape: BoxShape.circle,
                     border: Border.all(color: dotColor, width: 2),
                   ),

@@ -60,7 +60,7 @@ class _DestinationShellState extends State<DestinationShell> {
                 child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
                     child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      Icon(page.icon, color: active ? AppColors.lime : AppColors.inkMuted),
+                      Icon(page.icon, color: active ? AppColors.ink : AppColors.inkMuted),
                       const SizedBox(height: AppSpacing.xxs),
                       Text(page.label,
                           textAlign: TextAlign.center,

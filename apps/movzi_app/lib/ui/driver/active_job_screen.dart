@@ -547,10 +547,10 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
                               ? () => _call(job.receiverPhone)
                               : null,
                           style: IconButton.styleFrom(
-                            backgroundColor: AppColors.lime,
+                            backgroundColor: AppColors.deepGreen,
                             minimumSize: const Size.square(AppSpacing.driverTouch),
                           ),
-                          icon: const Icon(Icons.call_rounded, color: AppColors.deepGreen),
+                          icon: const Icon(Icons.call_rounded, color: AppColors.onDark),
                           tooltip: l10n.callReceiver,
                         ),
                       ],
@@ -678,7 +678,7 @@ class _BigStatus extends StatelessWidget {
                 width: AppSpacing.statusBadge,
                 height: AppSpacing.statusBadge,
                 decoration: const BoxDecoration(
-                  color: AppColors.lime,
+                  color: AppColors.greenTint,
                   shape: BoxShape.circle,
                 ),
                 child: Icon(jobStatusIcon(status),
@@ -700,7 +700,7 @@ class _BigStatus extends StatelessWidget {
                 '${waited.inMinutes.toString().padLeft(2, '0')}:'
                 '${(waited.inSeconds % 60).toString().padLeft(2, '0')}',
               ),
-              style: theme.textTheme.titleMedium?.copyWith(color: AppColors.lime),
+              style: theme.textTheme.titleMedium?.copyWith(color: AppColors.onDarkMuted),
             ),
           ],
         ],

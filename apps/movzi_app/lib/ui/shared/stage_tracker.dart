@@ -154,7 +154,7 @@ class _StagePip extends StatelessWidget {
               width: 26,
               height: 26,
               decoration: BoxDecoration(
-                color: current ? AppColors.lime : (done ? AppColors.deepGreen : AppColors.divider),
+                color: current ? AppColors.ink : (done ? AppColors.deepGreen : AppColors.divider),
                 shape: BoxShape.circle,
               ),
               child: done ? const Icon(Icons.check_rounded, size: 16, color: Colors.white) : null,

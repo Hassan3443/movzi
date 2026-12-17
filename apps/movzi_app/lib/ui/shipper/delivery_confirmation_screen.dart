@@ -54,7 +54,7 @@ class DeliveryConfirmationScreen extends ConsumerWidget {
                 child: Column(
                   children: <Widget>[
                     const Icon(Icons.check_circle_rounded,
-                        color: AppColors.lime, size: AppSpacing.statusBadge),
+                        color: AppColors.onDark, size: AppSpacing.statusBadge),
                     const SizedBox(height: AppSpacing.xs),
                     Text(
                       l10n.deliveryConfirmTitle,

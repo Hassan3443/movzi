@@ -42,7 +42,7 @@ class AccountScreen extends ConsumerWidget {
                   backgroundColor: AppColors.deepGreen,
                   child: Icon(
                     isDriver ? Icons.local_shipping_rounded : Icons.person_rounded,
-                    color: AppColors.lime,
+                    color: AppColors.deepGreen,
                   ),
                 ),
                 const SizedBox(width: AppSpacing.md),
