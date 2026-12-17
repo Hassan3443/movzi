@@ -392,5 +392,8 @@
   "moreOffers": "عرض طلبات أكتر",
   "goOnline": "استقبل طلبات",
   "availabilityFailed": "الحالة متغيرتش. جرّب تاني.",
-  "callReceiver": "اتصل بالمستلم"
+  "callReceiver": "اتصل بالمستلم",
+  "compareVehicles": "قارن العربيات",
+  "comparisonOnly": "للمقارنة بس. الحجز بالعربية المقترحة وبالسعر الأصلي.",
+  "backToQuote": "ارجع للسعر الأصلي"
 }

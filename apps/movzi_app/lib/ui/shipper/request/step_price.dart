@@ -96,6 +96,7 @@ class _StepPriceState extends ConsumerState<StepPrice> {
     final VehicleClassInfo? chosen = VehicleCatalog.byCode(draft.effectiveVehicleCode);
     final bool expired = quote.isExpired;
     final int selectedTotal = draft.total;
+    final bool comparing = draft.effectiveVehicleCode != quote.vehicle.code;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(
@@ -114,7 +115,7 @@ class _StepPriceState extends ConsumerState<StepPrice> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              Text(l10n.totalLabel,
+              Text(comparing ? l10n.selectedVehicle : l10n.totalLabel,
                   style: theme.textTheme.labelMedium?.copyWith(color: AppColors.onDarkMuted)),
               Text(MoneyFormat.egp(selectedTotal, arabic: l10n.isArabic),
                   style: theme.textTheme.displaySmall?.copyWith(color: AppColors.lime)),
@@ -146,6 +147,8 @@ class _StepPriceState extends ConsumerState<StepPrice> {
             ],
           ),
         ),
+        const SizedBox(height: AppSpacing.sm),
+        if (comparing) Text(l10n.comparisonOnly, style: theme.textTheme.bodyLarge),
         Row(
           children: <Widget>[
             Icon(
@@ -197,7 +200,7 @@ class _StepPriceState extends ConsumerState<StepPrice> {
         ],
         const SizedBox(height: AppSpacing.md),
         SectionCard(
-          title: l10n.whyThisVehicle,
+          title: comparing ? l10n.selectedVehicle : l10n.whyThisVehicle,
           trailing: IconButton(
             onPressed: draft.quoteBusy ? null : () => controller.requestQuote(),
             icon: const Icon(Icons.refresh_rounded, size: 20),
@@ -207,23 +210,25 @@ class _StepPriceState extends ConsumerState<StepPrice> {
           // the quote carries the volume, the weight and the class, so the sentence can be
           // in the reader's language and in the app's voice.
           child: Text(
-            chosen == null
-                ? quote.vehicle.reason
-                // The generated signature is alphabetical (capacity, payload, vehicle,
-                // volume, weight), not the order the placeholders appear in the sentence.
-                : l10n.whyThisVehicleBody(
-                    _volume(chosen.volumeM3),
-                    MoneyFormat.number(chosen.payloadKg),
-                    chosen.name(arabic: l10n.isArabic),
-                    _volume(quote.volumeM3),
-                    MoneyFormat.number(quote.weightKg),
-                  ),
+            comparing
+                ? l10n.comparisonOnly
+                : chosen == null
+                    ? quote.vehicle.reason
+                    // The generated signature is alphabetical (capacity, payload, vehicle,
+                    // volume, weight), not the order the placeholders appear in the sentence.
+                    : l10n.whyThisVehicleBody(
+                        _volume(chosen.volumeM3),
+                        MoneyFormat.number(chosen.payloadKg),
+                        chosen.name(arabic: l10n.isArabic),
+                        _volume(quote.volumeM3),
+                        MoneyFormat.number(quote.weightKg),
+                      ),
             style: theme.textTheme.bodyMedium,
           ),
         ),
         const SizedBox(height: AppSpacing.md),
         SectionCard(
-          title: l10n.changeVehicle,
+          title: l10n.compareVehicles,
           child: VehicleClassPicker(
             quote: quote,
             selectedCode: draft.effectiveVehicleCode,
@@ -232,27 +237,28 @@ class _StepPriceState extends ConsumerState<StepPrice> {
           ),
         ),
         const SizedBox(height: AppSpacing.md),
-        SectionCard(
-          padding: EdgeInsets.zero,
-          child: ExpansionTile(
-            shape: const Border(),
-            collapsedShape: const Border(),
-            title: Text(l10n.priceBreakdownTitle, style: theme.textTheme.titleMedium),
-            childrenPadding: const EdgeInsets.fromLTRB(
-              AppSpacing.md,
-              0,
-              AppSpacing.md,
-              AppSpacing.md,
-            ),
-            children: <Widget>[
-              PriceBreakdownCard(
-                quote: quote,
-                arabic: l10n.isArabic,
-                totalOverride: selectedTotal,
+        if (!comparing)
+          SectionCard(
+            padding: EdgeInsets.zero,
+            child: ExpansionTile(
+              shape: const Border(),
+              collapsedShape: const Border(),
+              title: Text(l10n.priceBreakdownTitle, style: theme.textTheme.titleMedium),
+              childrenPadding: const EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                0,
+                AppSpacing.md,
+                AppSpacing.md,
               ),
-            ],
+              children: <Widget>[
+                PriceBreakdownCard(
+                  quote: quote,
+                  arabic: l10n.isArabic,
+                  totalOverride: quote.total,
+                ),
+              ],
+            ),
           ),
-        ),
         if (quote.returnLeg.available) ...<Widget>[
           const SizedBox(height: AppSpacing.md),
           SectionCard(

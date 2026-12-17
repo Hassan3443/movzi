@@ -119,8 +119,8 @@ class RequestDraft {
 
   final bool quoteBusy;
   final bool bookingBusy;
-  final String? quoteError;
-  final String? bookingError;
+  final Object? quoteError;
+  final Object? bookingError;
 
   /// Set once the booking succeeds, so the confirm page can move to tracking.
   final Job? job;
@@ -129,8 +129,7 @@ class RequestDraft {
   /// customer is not sent to a second page to confirm what they just saw.
   static const int stepCount = 4;
 
-  String get effectiveVehicleCode =>
-      selectedVehicleCode ?? quote?.vehicle.code ?? '';
+  String get effectiveVehicleCode => selectedVehicleCode ?? quote?.vehicle.code ?? '';
 
   int get total {
     final Quote? current = quote;
@@ -142,11 +141,9 @@ class RequestDraft {
 
   bool get hasItems => items.isNotEmpty;
   bool get hasZones => pickupZone != null && dropoffZone != null;
-  bool get hasAddresses =>
-      pickupAddress.trim().isNotEmpty && dropoffAddress.trim().isNotEmpty;
+  bool get hasAddresses => pickupAddress.trim().isNotEmpty && dropoffAddress.trim().isNotEmpty;
   bool get hasSchedule => scheduledNow || scheduledAt != null;
-  bool get hasReceiver =>
-      receiverName.trim().length >= 2 && receiverPhone.trim().length >= 10;
+  bool get hasReceiver => receiverName.trim().length >= 2 && receiverPhone.trim().length >= 10;
 
   /// The first step that is not answered, or [stepCount] when all are.
   int get firstIncompleteStep {
@@ -186,8 +183,8 @@ class RequestDraft {
     String? paymentMethod,
     bool? quoteBusy,
     bool? bookingBusy,
-    String? quoteError,
-    String? bookingError,
+    Object? quoteError,
+    Object? bookingError,
     bool clearQuoteError = false,
     bool clearBookingError = false,
     bool clearQuote = false,
@@ -208,8 +205,7 @@ class RequestDraft {
       needsLoadingHelp: needsLoadingHelp ?? this.needsLoadingHelp,
       stairsFloors: stairsFloors ?? this.stairsFloors,
       quote: clearQuote ? null : (quote ?? this.quote),
-      selectedVehicleCode:
-          clearVehicle ? null : (selectedVehicleCode ?? this.selectedVehicleCode),
+      selectedVehicleCode: clearVehicle ? null : (selectedVehicleCode ?? this.selectedVehicleCode),
       receiverName: receiverName ?? this.receiverName,
       receiverPhone: receiverPhone ?? this.receiverPhone,
       notes: notes ?? this.notes,
@@ -239,9 +235,8 @@ class RequestFlowController extends StateNotifier<RequestDraft> {
   void reset() => state = const RequestDraft();
 
   void goToStep(int step) {
-    final int clamped = step < 0
-        ? 0
-        : (step > RequestDraft.stepCount - 1 ? RequestDraft.stepCount - 1 : step);
+    final int clamped =
+        step < 0 ? 0 : (step > RequestDraft.stepCount - 1 ? RequestDraft.stepCount - 1 : step);
     state = state.copyWith(step: clamped);
   }
 
@@ -393,7 +388,7 @@ class RequestFlowController extends StateNotifier<RequestDraft> {
     if (body == null) {
       return false;
     }
-    state = state.copyWith(quoteBusy: true, clearQuoteError: true);
+    state = state.copyWith(quoteBusy: true, clearQuoteError: true, clearBookingError: true);
     try {
       Quote quote = await _quotes.createQuote(body);
       if (state.photoPaths.isNotEmpty) {
@@ -427,10 +422,10 @@ class RequestFlowController extends StateNotifier<RequestDraft> {
       );
       return true;
     } on ApiException catch (error) {
-      state = state.copyWith(quoteBusy: false, quoteError: error.message);
+      state = state.copyWith(quoteBusy: false, quoteError: error);
       return false;
     } on Object catch (error) {
-      state = state.copyWith(quoteBusy: false, quoteError: '$error');
+      state = state.copyWith(quoteBusy: false, quoteError: error);
       return false;
     }
   }
@@ -478,10 +473,10 @@ class RequestFlowController extends StateNotifier<RequestDraft> {
       state = state.copyWith(bookingBusy: false, job: job);
       return job;
     } on ApiException catch (error) {
-      state = state.copyWith(bookingBusy: false, bookingError: error.message);
+      state = state.copyWith(bookingBusy: false, bookingError: error);
       return null;
     } on Object catch (error) {
-      state = state.copyWith(bookingBusy: false, bookingError: '$error');
+      state = state.copyWith(bookingBusy: false, bookingError: error);
       return null;
     }
   }

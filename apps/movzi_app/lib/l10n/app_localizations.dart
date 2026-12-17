@@ -440,6 +440,9 @@ class AppLocalizations {
   String get goOnline => _s("goOnline");
   String get availabilityFailed => _s("availabilityFailed");
   String get callReceiver => _s("callReceiver");
+  String get compareVehicles => _s("compareVehicles");
+  String get comparisonOnly => _s("comparisonOnly");
+  String get backToQuote => _s("backToQuote");
 
   static const Map<String, Map<String, String>> _catalog = <String, Map<String, String>>{
     'ar': <String, String>{
@@ -836,6 +839,9 @@ class AppLocalizations {
       "goOnline": "استقبل طلبات",
       "availabilityFailed": "الحالة متغيرتش. جرّب تاني.",
       "callReceiver": "اتصل بالمستلم",
+      "compareVehicles": "قارن العربيات",
+      "comparisonOnly": "للمقارنة بس. الحجز بالعربية المقترحة وبالسعر الأصلي.",
+      "backToQuote": "ارجع للسعر الأصلي",
     },
     'en': <String, String>{
       "appName": "MOVZI",
@@ -1231,6 +1237,9 @@ class AppLocalizations {
       "goOnline": "Start taking loads",
       "availabilityFailed": "Availability did not change. Try again.",
       "callReceiver": "Call receiver",
+      "compareVehicles": "Compare vehicles",
+      "comparisonOnly": "For comparison only. Booking uses the recommended vehicle and the original price.",
+      "backToQuote": "Back to the quoted price",
     },
   };
 }

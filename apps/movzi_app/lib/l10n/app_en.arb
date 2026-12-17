@@ -557,5 +557,8 @@
   "moreOffers": "Load more offers",
   "goOnline": "Start taking loads",
   "availabilityFailed": "Availability did not change. Try again.",
-  "callReceiver": "Call receiver"
+  "callReceiver": "Call receiver",
+  "compareVehicles": "Compare vehicles",
+  "comparisonOnly": "For comparison only. Booking uses the recommended vehicle and the original price.",
+  "backToQuote": "Back to the quoted price"
 }

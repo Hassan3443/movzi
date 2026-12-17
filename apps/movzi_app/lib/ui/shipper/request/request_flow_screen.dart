@@ -8,6 +8,7 @@ import '../../../data/state/jobs_controller.dart';
 import '../../../data/state/request_flow_controller.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../shared/primary_action_button.dart';
+import '../../shared/async_state_view.dart';
 import '../tracking_screen.dart';
 import 'step_confirm.dart';
 import 'step_price.dart';
@@ -74,6 +75,10 @@ class _RequestFlowScreenState extends ConsumerState<RequestFlowScreen> {
       await controller.requestQuote();
       return;
     }
+    if (draft.effectiveVehicleCode != draft.quote!.vehicle.code) {
+      controller.selectVehicle(draft.quote!.vehicle.code);
+      return;
+    }
     // The last step does not advance to a page: it opens the booking sheet, which carries
     // the receiver, the payment method and the one button that spends the money.
     await _openBookingSheet();
@@ -90,6 +95,11 @@ class _RequestFlowScreenState extends ConsumerState<RequestFlowScreen> {
       ),
       builder: (BuildContext sheetContext) => _BookingSheet(
         onBook: () async {
+          if (ref.read(requestFlowProvider).quote?.isExpired == true) {
+            Navigator.of(sheetContext).pop();
+            if (mounted) setState(() {});
+            return;
+          }
           final Job? booked = await controller.book();
           if (booked != null && sheetContext.mounted) {
             Navigator.of(sheetContext).pop(booked);
@@ -195,22 +205,20 @@ class _RequestFlowScreenState extends ConsumerState<RequestFlowScreen> {
                 children: <Widget>[
                   if (draft.quoteError != null && draft.step == 3) ...<Widget>[
                     Text(
-                      draft.quoteError!,
-                      style: theme.textTheme.bodySmall?.copyWith(color: AppColors.danger),
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                  ],
-                  if (draft.bookingError != null &&
-                      draft.step == RequestDraft.stepCount - 1) ...<Widget>[
-                    Text(
-                      draft.bookingError!,
+                      errorMessage(context, draft.quoteError!),
                       style: theme.textTheme.bodySmall?.copyWith(color: AppColors.danger),
                     ),
                     const SizedBox(height: AppSpacing.xs),
                   ],
                   PrimaryActionButton(
                     label: draft.step == RequestDraft.stepCount - 1
-                        ? (draft.quote == null ? l10n.getPrice : l10n.reviewMove)
+                        ? (draft.quote == null
+                            ? l10n.getPrice
+                            : draft.quote!.isExpired
+                                ? l10n.refreshQuote
+                                : draft.effectiveVehicleCode != draft.quote!.vehicle.code
+                                    ? l10n.backToQuote
+                                    : l10n.reviewMove)
                         : l10n.continueLabel,
                     icon: draft.step == RequestDraft.stepCount - 1
                         ? Icons.receipt_long_rounded
@@ -269,7 +277,7 @@ class _BookingSheet extends ConsumerWidget {
                         liveRegion: true,
                         child: Padding(
                             padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-                            child: Text(draft.bookingError!,
+                            child: Text(errorMessage(context, draft.bookingError!),
                                 style: Theme.of(context)
                                     .textTheme
                                     .bodyMedium

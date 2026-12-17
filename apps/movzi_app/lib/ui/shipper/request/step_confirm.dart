@@ -53,7 +53,7 @@ class _StepConfirmState extends ConsumerState<StepConfirm> {
     final RequestDraft draft = ref.watch(requestFlowProvider);
     final RequestFlowController controller = ref.read(requestFlowProvider.notifier);
     final Quote? quote = draft.quote;
-    final VehicleClassInfo? vehicle = VehicleCatalog.byCode(draft.effectiveVehicleCode);
+    final VehicleClassInfo? vehicle = VehicleCatalog.byCode(quote?.vehicle.code ?? '');
 
     return ListView(
       // Room at the end so the last card in the sheet never meets the booking button.
@@ -69,7 +69,7 @@ class _StepConfirmState extends ConsumerState<StepConfirm> {
         SectionCard(
           title: l10n.summaryTitle,
           trailing: MoneyText(
-            draft.total,
+            quote?.total ?? draft.total,
             arabic: l10n.isArabic,
             style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
           ),
@@ -178,12 +178,13 @@ class _StepConfirmState extends ConsumerState<StepConfirm> {
             children: <Widget>[
               const Icon(Icons.timer_outlined, size: 16, color: AppColors.inkMuted),
               const SizedBox(width: AppSpacing.xs),
-              Text(
+              Expanded(
+                  child: Text(
                 l10n.quoteExpiresIn(
                   CairoDate.countdown(quote.expiresAt, arabic: l10n.isArabic),
                 ),
                 style: theme.textTheme.bodySmall,
-              ),
+              )),
             ],
           ),
         ],
