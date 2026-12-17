@@ -220,7 +220,13 @@ export function serializeJob(
   // what the shipper wrote for the driver. A driver browsing an unassigned offer in their
   // class is not that driver yet, so none of it is theirs to see (SPEC §5).
   const canSeeAddress = isOwnerShipper || isAssignedDriver || isOps;
-  const canSeeOtp = (isOwnerShipper || isOps) && opts.otp !== false;
+  // The delivery code is the proof that the goods reached the right hands. It used to
+  // reach the shipper the moment the job was booked, hours before a driver existed, so a
+  // code read out at booking time proved nothing. The shipper sees it once the van is at
+  // the door; support can always read it out, which is the fallback when the receiver has
+  // no phone to hand.
+  const otpDue = ['at_dropoff', 'delivered', 'completed'].includes(job.status);
+  const canSeeOtp = (isOwnerShipper || isOps) && opts.otp !== false && (isOps || otpDue);
 
   const pickup = zoneJson(job.pickup_zone_id);
   const dropoff = zoneJson(job.dropoff_zone_id);

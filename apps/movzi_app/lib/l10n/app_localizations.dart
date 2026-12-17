@@ -264,6 +264,7 @@ class AppLocalizations {
   String get pickupLabelShort => _s("pickupLabelShort");
   String get dropoffLabelShort => _s("dropoffLabelShort");
   String get otpShareHint => _s("otpShareHint");
+  String get otpFallback => _s("otpFallback");
   String get deliveryConfirmTitle => _s("deliveryConfirmTitle");
   String get deliveryConfirmBody => _s("deliveryConfirmBody");
   String get deliveryConfirmState => _s("deliveryConfirmState");
@@ -709,6 +710,7 @@ class AppLocalizations {
       "pickupLabelShort": "التحميل",
       "dropoffLabelShort": "التسليم",
       "otpShareHint": "شارك الرمز مع السائق بعد استلام البضاعة فقط",
+      "otpFallback": "لو المستلم مش قادر يديك الكود، كلّم الدعم وهما يقدرروا يأكدوا الاستلام بدلًا منه.",
       "deliveryConfirmTitle": "هل استلمت البضاعة؟",
       "deliveryConfirmBody": "راجع الصور وأكّد الاستلام",
       "deliveryConfirmState": "السائق سجّل التسليم",
@@ -1153,6 +1155,7 @@ class AppLocalizations {
       "pickupLabelShort": "Pickup",
       "dropoffLabelShort": "Drop-off",
       "otpShareHint": "Share it only when the load is in your hands.",
+      "otpFallback": "If the receiver cannot read it out, support can confirm the delivery instead.",
       "deliveryConfirmTitle": "Did it arrive?",
       "deliveryConfirmBody": "Check the photos, then confirm you have the goods",
       "deliveryConfirmState": "The driver marked it delivered",

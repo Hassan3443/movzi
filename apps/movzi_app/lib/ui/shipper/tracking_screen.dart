@@ -236,7 +236,12 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
                   _DriverCard(job: job, onCall: () => _call(job.driverPhone ?? '')),
                   const SizedBox(height: AppSpacing.md),
                 ],
-                if (job.otpCode != null && !job.status.isTerminal) ...<Widget>[
+                // Only when the van is at the door: the code proves the goods arrived,
+                // so showing it at booking taught the customer to read it out before
+                // anything was delivered.
+                if (job.otpCode != null &&
+                    !job.status.isTerminal &&
+                    job.status.index >= JobStatus.atDropoff.index) ...<Widget>[
                   _OtpCard(code: job.otpCode!),
                   const SizedBox(height: AppSpacing.md),
                 ],
@@ -539,6 +544,13 @@ class _OtpCard extends StatelessWidget {
           ),
           Text(
             l10n.otpShareHint,
+            style: theme.textTheme.bodySmall?.copyWith(color: AppColors.onDarkMuted),
+          ),
+          // The review asked for a way through when the code cannot be produced. Support
+          // can always read it out (ops sees it at any status), so the card says so
+          // rather than leaving the customer stuck at the door.
+          Text(
+            l10n.otpFallback,
             style: theme.textTheme.bodySmall?.copyWith(color: AppColors.onDarkMuted),
           ),
         ],

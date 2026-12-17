@@ -219,6 +219,7 @@
   "pickupLabelShort": "التحميل",
   "dropoffLabelShort": "التسليم",
   "otpShareHint": "شارك الرمز مع السائق بعد استلام البضاعة فقط",
+  "otpFallback": "لو المستلم مش قادر يديك الكود، كلّم الدعم وهما يقدرروا يأكدوا الاستلام بدلًا منه.",
   "deliveryConfirmTitle": "هل استلمت البضاعة؟",
   "deliveryConfirmBody": "راجع الصور وأكّد الاستلام",
 

@@ -328,6 +328,7 @@
   "pickupLabelShort": "Pickup",
   "dropoffLabelShort": "Drop-off",
   "otpShareHint": "Share it only when the load is in your hands.",
+  "otpFallback": "If the receiver cannot read it out, support can confirm the delivery instead.",
   "deliveryConfirmTitle": "Did it arrive?",
   "deliveryConfirmBody": "Check the photos, then confirm you have the goods",
 
