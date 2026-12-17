@@ -175,9 +175,25 @@ class _StatusChip extends StatelessWidget {
 class MoveRef extends StatelessWidget {
   const MoveRef({required this.id, super.key});
   final String id;
+
+  /// The reference a person reads. Ids arrive as `job_<opaque>` or
+  /// `job_seed_<n>`; slicing the last six characters of the raw id gave
+  /// "#eed_13", a Latin fragment with a dangling underscore. Strip the
+  /// namespace first, then keep the tail of what a person would call the move.
+  static String shortRef(String id) {
+    String rest = id;
+    for (final String prefix in <String>['job_seed_', 'job_']) {
+      if (rest.startsWith(prefix)) {
+        rest = rest.substring(prefix.length);
+        break;
+      }
+    }
+    return rest.length <= 6 ? rest : rest.substring(rest.length - 6);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final short = id.length <= 6 ? id : id.substring(id.length - 6);
+    final short = shortRef(id);
     return Hero(
         tag: 'move-$id',
         child: Material(
