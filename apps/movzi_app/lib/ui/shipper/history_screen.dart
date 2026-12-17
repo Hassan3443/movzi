@@ -94,15 +94,25 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
               ],
             ),
           ),
+            if (state.error != null && state.jobs.isNotEmpty)
+              ListTile(
+                leading: const Icon(Icons.sync_problem_rounded),
+                title: Text(errorMessage(context, state.error!)),
+                trailing: IconButton(
+                  tooltip: l10n.retry,
+                  icon: const Icon(Icons.refresh_rounded),
+                  onPressed: () => ref.read(shipperJobsProvider.notifier).refresh(),
+                ),
+              ),
           Expanded(
             child: RefreshIndicator(
               color: AppColors.deepGreen,
               onRefresh: () => ref.read(shipperJobsProvider.notifier).refresh(),
               child: state.loading && !state.loadedOnce
                   ? const LoadingView()
-                  : (state.error != null && !state.loadedOnce
+                  : (state.error != null && state.jobs.isEmpty
                       ? ErrorView(
-                          message: state.error!,
+                          message: errorMessage(context, state.error!),
                           onRetry: () => ref.read(shipperJobsProvider.notifier).refresh(),
                         )
                       : (visible.isEmpty

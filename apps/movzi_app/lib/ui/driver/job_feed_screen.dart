@@ -233,9 +233,19 @@ class _JobFeedScreenState extends ConsumerState<JobFeedScreen> {
               ],
             ),
             const SizedBox(height: AppSpacing.sm),
-            if (jobs.error != null && !jobs.loadedOnce)
+            if (jobs.error != null && jobs.jobs.isNotEmpty)
+              ListTile(
+                leading: const Icon(Icons.sync_problem_rounded),
+                title: Text(errorMessage(context, jobs.error!)),
+                trailing: IconButton(
+                  tooltip: l10n.retry,
+                  icon: const Icon(Icons.refresh_rounded),
+                  onPressed: () => ref.read(driverJobsProvider.notifier).refresh(),
+                ),
+              ),
+            if (jobs.error != null && jobs.jobs.isEmpty)
               ErrorView(
-                message: jobs.error!,
+                message: errorMessage(context, jobs.error!),
                 onRetry: () => ref.read(driverJobsProvider.notifier).refresh(status: 'requested'),
               )
             else if (jobs.loading && !jobs.loadedOnce)

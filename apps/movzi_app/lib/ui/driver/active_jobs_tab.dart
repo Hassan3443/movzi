@@ -49,14 +49,24 @@ class _ActiveJobsTabState extends ConsumerState<ActiveJobsTab> {
           ),
           children: <Widget>[
             const OfflineBanner(),
+            if (jobs.error != null && jobs.jobs.isNotEmpty)
+              ListTile(
+                leading: const Icon(Icons.sync_problem_rounded),
+                title: Text(errorMessage(context, jobs.error!)),
+                trailing: IconButton(
+                  tooltip: l10n.retry,
+                  icon: const Icon(Icons.refresh_rounded),
+                  onPressed: () => ref.read(activeJobsProvider.notifier).refresh(),
+                ),
+              ),
             if (jobs.loading && !jobs.loadedOnce)
               const Padding(
                 padding: EdgeInsets.only(top: AppSpacing.xxl),
                 child: LoadingView(),
               )
-            else if (jobs.error != null && !jobs.loadedOnce)
+            else if (jobs.error != null && jobs.jobs.isEmpty)
               ErrorView(
-                message: jobs.error!,
+                message: errorMessage(context, jobs.error!),
                 onRetry: () => ref.read(activeJobsProvider.notifier).refresh(),
               )
             else if (active.isEmpty)

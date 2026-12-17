@@ -21,7 +21,7 @@ class JobListState {
   final List<Job> jobs;
   final bool loading;
   final bool loadingMore;
-  final String? error;
+  final Object? error;
   final String? nextCursor;
   final String? statusFilter;
 
@@ -47,7 +47,7 @@ class JobListState {
     List<Job>? jobs,
     bool? loading,
     bool? loadingMore,
-    String? error,
+    Object? error,
     String? nextCursor,
     String? statusFilter,
     bool? loadedOnce,
@@ -92,9 +92,9 @@ class JobListController extends StateNotifier<JobListState> {
         loadedOnce: true,
       );
     } on ApiException catch (error) {
-      state = state.copyWith(loading: false, error: error.message, loadedOnce: true);
+      state = state.copyWith(loading: false, error: error);
     } on Object catch (error) {
-      state = state.copyWith(loading: false, error: '$error', loadedOnce: true);
+      state = state.copyWith(loading: false, error: error);
     }
   }
 
@@ -116,7 +116,7 @@ class JobListController extends StateNotifier<JobListState> {
         clearCursor: page.nextCursor == null,
       );
     } on ApiException catch (error) {
-      state = state.copyWith(loadingMore: false, error: error.message);
+      state = state.copyWith(loadingMore: false, error: error);
     }
   }
 

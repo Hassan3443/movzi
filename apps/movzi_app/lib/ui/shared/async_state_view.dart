@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
+import '../../data/api/api_exception.dart';
 import '../../l10n/app_localizations.dart';
 
 /// Renders the four states every screen in this app must have: loading,
@@ -56,39 +57,18 @@ class AsyncStateView<T> extends StatelessWidget {
 /// message is used when it has one, because it is written for a person.
 String errorMessage(BuildContext context, Object error) {
   final AppLocalizations l10n = AppLocalizations.of(context);
-  final String raw = error.toString();
-  if (raw.contains('ApiFailure.network')) {
-    return l10n.errNetwork;
-  }
-  if (raw.contains('ApiFailure.timeout')) {
-    return l10n.errTimeout;
-  }
-  if (raw.contains('ApiFailure.unauthorized')) {
-    return l10n.errUnauthorized;
-  }
-  if (raw.contains('ApiFailure.forbidden')) {
-    return l10n.errForbidden;
-  }
-  if (raw.contains('ApiFailure.notFound')) {
-    return l10n.errNotFound;
-  }
-  if (raw.contains('ApiFailure.conflict')) {
-    return l10n.errConflict;
-  }
-  if (raw.contains('ApiFailure.validation')) {
-    return l10n.errValidation;
-  }
-  if (raw.contains('ApiFailure.server')) {
-    return l10n.errServer;
-  }
-  if (raw.startsWith('ApiException(')) {
-    // The exception's message is after the closing parenthesis.
-    final int split = raw.indexOf('): ');
-    if (split > 0 && split + 3 < raw.length) {
-      return raw.substring(split + 3);
-    }
-  }
-  return l10n.errUnknown;
+  if (error is! ApiException) return l10n.errUnknown;
+  return switch (error.failure) {
+    ApiFailure.network => l10n.errNetwork,
+    ApiFailure.timeout => l10n.errTimeout,
+    ApiFailure.unauthorized => l10n.errUnauthorized,
+    ApiFailure.forbidden => l10n.errForbidden,
+    ApiFailure.notFound => l10n.errNotFound,
+    ApiFailure.conflict => l10n.errConflict,
+    ApiFailure.validation => l10n.errValidation,
+    ApiFailure.server => l10n.errServer,
+    ApiFailure.unknown => l10n.errUnknown,
+  };
 }
 
 class LoadingView extends StatelessWidget {

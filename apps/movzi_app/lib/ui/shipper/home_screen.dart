@@ -112,14 +112,24 @@ class _ShipperHomeScreenState extends ConsumerState<ShipperHomeScreen> {
                 ],
               ),
               const SizedBox(height: AppSpacing.lg),
+            if (jobs.error != null && jobs.jobs.isNotEmpty)
+              ListTile(
+                leading: const Icon(Icons.sync_problem_rounded),
+                title: Text(errorMessage(context, jobs.error!)),
+                trailing: IconButton(
+                  tooltip: l10n.retry,
+                  icon: const Icon(Icons.refresh_rounded),
+                  onPressed: () => ref.read(shipperJobsProvider.notifier).refresh(),
+                ),
+              ),
               if (jobs.loading && !jobs.loadedOnce)
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: AppSpacing.md),
                   child: SkeletonList(rows: 3),
                 )
-              else if (jobs.error != null && !jobs.loadedOnce)
+              else if (jobs.error != null && jobs.jobs.isEmpty)
                 ErrorView(
-                  message: jobs.error!,
+                  message: errorMessage(context, jobs.error!),
                   onRetry: () => ref.read(shipperJobsProvider.notifier).refresh(),
                 )
               else ...<Widget>[
