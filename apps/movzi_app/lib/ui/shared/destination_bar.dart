@@ -60,7 +60,9 @@ class _DestinationShellState extends State<DestinationShell> {
                 child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
                     child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      Icon(page.icon, color: active ? AppColors.ink : AppColors.inkMuted),
+                      // The active tab is a deep-green pill: its icon has to be the
+                      // light ink, or it disappears into the pill it just lit up.
+                      Icon(page.icon, color: active ? AppColors.onDark : AppColors.inkMuted),
                       const SizedBox(height: AppSpacing.xxs),
                       Text(page.label,
                           textAlign: TextAlign.center,
