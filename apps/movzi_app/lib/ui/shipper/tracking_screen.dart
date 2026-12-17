@@ -149,6 +149,23 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
         onRetry: () => ref.read(jobDetailProvider(widget.jobId).notifier).refresh(),
         builder: (BuildContext context, Job job) {
           final AsyncValue<List<JobLocation>> track = ref.watch(jobTrackProvider(widget.jobId));
+          // The last refresh failed, so what is below is the last confirmed state,
+          // not the current one.
+          final DateTime? stale =
+              ref.watch(jobDetailProvider(widget.jobId).notifier).staleSince;
+          void refreshAll() {
+            ref.read(jobDetailProvider(widget.jobId).notifier).refresh();
+            ref.invalidate(jobTrackProvider(widget.jobId));
+          }
+
+          // The summary is the receipt for the move: an address, a time, a way to
+          // pay, a price. Half of it filled in reads as a bug in the booking, so a
+          // missing core fact gets said out loud with a way to fetch it again
+          // instead of leaving empty rows to be guessed at.
+          final bool detailsComplete =
+              (job.pickupAddress?.trim().isNotEmpty ?? false) &&
+                  (job.dropoffAddress?.trim().isNotEmpty ?? false) &&
+                  job.total > 0;
           final AsyncValue<List<Zone>> zones = ref.watch(zonesProvider);
           final List<JobLocation> points = track.valueOrNull ?? const <JobLocation>[];
 
@@ -273,9 +290,49 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
                       ),
                       if (job.receiverName != null)
                         DetailRow(label: l10n.receiverName, value: job.receiverName!),
+                      if (!detailsComplete)
+                        Padding(
+                          padding: const EdgeInsets.only(top: AppSpacing.xs),
+                          child: Row(
+                            children: <Widget>[
+                              const Icon(Icons.error_outline_rounded,
+                                  size: AppSpacing.iconSm, color: AppColors.danger),
+                              const SizedBox(width: AppSpacing.xxs),
+                              Expanded(
+                                child: Text(
+                                  l10n.detailsUnavailable,
+                                  style: theme.textTheme.bodySmall
+                                      ?.copyWith(color: AppColors.danger),
+                                ),
+                              ),
+                              TextButton(onPressed: refreshAll, child: Text(l10n.retry)),
+                            ],
+                          ),
+                        ),
                     ],
                   ),
                 ),
+                // A dropped connection must not turn the last confirmed price into
+                // a silent one: the amount above stands, and this says how old it is.
+                if (stale != null) ...<Widget>[
+                  const SizedBox(height: AppSpacing.xs),
+                  Row(
+                    children: <Widget>[
+                      const Icon(Icons.cloud_off_rounded,
+                          size: AppSpacing.iconSm, color: AppColors.inkMuted),
+                      const SizedBox(width: AppSpacing.xxs),
+                      Expanded(
+                        child: Text(
+                          l10n.staleSummary(
+                              CairoDate.relative(stale, arabic: l10n.isArabic)),
+                          style: theme.textTheme.bodySmall
+                              ?.copyWith(color: AppColors.inkMuted),
+                        ),
+                      ),
+                      TextButton(onPressed: refreshAll, child: Text(l10n.retry)),
+                    ],
+                  ),
+                ],
                 if (job.status == JobStatus.delivered ||
                     job.status == JobStatus.completed) ...<Widget>[
                   const SizedBox(height: AppSpacing.md),

@@ -283,7 +283,9 @@
   "notesLabel": "Anything the driver should know",
   "notesHint": "Gate code, which entrance, fragile, call before arriving",
   "summaryTitle": "Summary",
-  "summaryEmpty": "Nothing set yet",
+
+  "detailsUnavailable": "Could not load the details",
+  "staleSummary": "Last confirmed price · updated {when}",  "summaryEmpty": "Nothing set yet",
   "confirmBooking": "Book the move",
   "quoteExpiredNotice": "The price has expired. Fetch the current price before booking.",
   "quotePriceChanged": "{now} EGP now, was {was}",

@@ -179,7 +179,9 @@
   "notesLabel": "ملاحظات للسائق",
   "notesHint": "رمز البوابة، أي مدخل، قابل للكسر، اتصل قبل ما توصل",
   "summaryTitle": "الملخص",
-  "summaryEmpty": "لسه محددتش",
+
+  "detailsUnavailable": "تعذر تحميل التفاصيل",
+  "staleSummary": "ده آخر سعر مؤكد · آخر تحديث {when}",  "summaryEmpty": "لسه محددتش",
   "confirmBooking": "أكد الحجز",
   "quoteExpiredNotice": "صلاحية السعر انتهت. حدّث السعر قبل الحجز.",
   "quotePriceChanged": "{now} ج.م دلوقتي، كان {was}",

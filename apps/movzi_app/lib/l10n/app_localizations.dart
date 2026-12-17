@@ -226,6 +226,8 @@ class AppLocalizations {
   String get notesLabel => _s("notesLabel");
   String get notesHint => _s("notesHint");
   String get summaryTitle => _s("summaryTitle");
+  String get detailsUnavailable => _s("detailsUnavailable");
+  String staleSummary(String when) => _s("staleSummary").replaceAll('{when}', when);
   String get summaryEmpty => _s("summaryEmpty");
   String get confirmBooking => _s("confirmBooking");
   String get quoteExpiredNotice => _s("quoteExpiredNotice");
@@ -675,6 +677,8 @@ class AppLocalizations {
       "notesLabel": "ملاحظات للسائق",
       "notesHint": "رمز البوابة، أي مدخل، قابل للكسر، اتصل قبل ما توصل",
       "summaryTitle": "الملخص",
+      "detailsUnavailable": "تعذر تحميل التفاصيل",
+      "staleSummary": "ده آخر سعر مؤكد · آخر تحديث {when}",
       "summaryEmpty": "لسه محددتش",
       "confirmBooking": "أكد الحجز",
       "quoteExpiredNotice": "صلاحية السعر انتهت. حدّث السعر قبل الحجز.",
@@ -1123,6 +1127,8 @@ class AppLocalizations {
       "notesLabel": "Anything the driver should know",
       "notesHint": "Gate code, which entrance, fragile, call before arriving",
       "summaryTitle": "Summary",
+      "detailsUnavailable": "Could not load the details",
+      "staleSummary": "Last confirmed price · updated {when}",
       "summaryEmpty": "Nothing set yet",
       "confirmBooking": "Book the move",
       "quoteExpiredNotice": "The price has expired. Fetch the current price before booking.",

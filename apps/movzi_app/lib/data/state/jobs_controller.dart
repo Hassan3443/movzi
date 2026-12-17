@@ -188,18 +188,31 @@ class JobDetailController extends StateNotifier<AsyncValue<Job>> {
   /// instead of a generic conflict.
   ApiException? lastError;
 
+  /// When the newest refresh failed while a good job was already on screen, or
+  /// null when what is on screen came back from the server. Keeping the last
+  /// good job is right mid-trip, but the customer then reads a price and a
+  /// stage as current when they are only the last confirmed ones, so the screen
+  /// says how old they are instead of pretending the connection held.
+  DateTime? staleSince;
+
   Future<void> refresh() async {
     if (!state.hasValue) {
       state = const AsyncValue<Job>.loading();
     }
     try {
       final Job job = await _jobs.getJob(jobId);
+      staleSince = null;
       state = AsyncValue<Job>.data(job);
     } on ApiException catch (error, stack) {
       // Keep the last good job on screen when there is one: a dropped refresh
       // must not replace a live job with an error page mid-trip.
       if (!state.hasValue) {
         state = AsyncValue<Job>.error(error, stack);
+      } else {
+        staleSince = DateTime.now();
+        // Re-emit the job so the screens watching it redraw with the new
+        // staleness; the value itself did not change.
+        state = AsyncValue<Job>.data(state.requireValue);
       }
     }
   }
