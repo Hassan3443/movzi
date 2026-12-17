@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/config/vehicle_classes.dart';
 import '../../core/formatting/cairo_date.dart';
+import '../../core/formatting/money_format.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../data/models/job.dart';
@@ -47,64 +48,39 @@ class JobCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Row(
-            children: <Widget>[
+          if (showPayout) ...[
+            Text(l10n.driverPayoutLabel, style: text.labelMedium?.copyWith(color: AppColors.inkMuted)),
+            if (job.driverPayout == null)
+              Text(l10n.payUnknown, style: text.titleMedium)
+            else
+              MoneyText(job.driverPayout!, arabic: arabic, style: text.headlineMedium, color: AppColors.deepGreen),
+            const SizedBox(height: AppSpacing.sm),
+          ],
+          Wrap(alignment: WrapAlignment.spaceBetween, spacing: AppSpacing.xs,
+            crossAxisAlignment: WrapCrossAlignment.center, runSpacing: AppSpacing.xxs,
+            children: [
               _StatusChip(status: job.status, label: jobStatusLabel(l10n, job.status)),
-              const SizedBox(width: AppSpacing.xs),
-              Expanded(
-                child: Text(
-                  // Isolated so the "#" stays in front in an Arabic paragraph.
-                  l10n.jobNumber(isolateLtr(job.shortRef)),
-                  style: text.bodySmall,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              if (vehicle != null)
-                Text(
-                  vehicle.name(arabic: arabic),
-                  style: text.labelMedium?.copyWith(color: AppColors.inkMuted),
-                ),
+              Text(l10n.jobNumber(isolateLtr('#${job.shortRef}')), style: text.bodySmall),
             ],
           ),
           const SizedBox(height: AppSpacing.sm),
-          _RouteRow(
-            icon: Icons.trip_origin_rounded,
-            color: AppColors.deepGreen,
-            text: job.pickupLabel(l10n.isArabic, l10n.pickupLabelShort),
-          ),
-          const SizedBox(height: AppSpacing.xxs),
-          _RouteRow(
-            icon: Icons.place_rounded,
-            color: AppColors.danger,
-            text: job.dropoffLabel(l10n.isArabic, l10n.dropoffLabelShort),
-          ),
+          JobRoute(job: job),
           const SizedBox(height: AppSpacing.sm),
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: Text(
-                  job.scheduledAt == null
-                      ? CairoDate.relative(job.createdAt, arabic: arabic)
-                      : CairoDate.dayOrDate(job.scheduledAt!, arabic: arabic),
-                  style: text.bodySmall,
-                ),
-              ),
+          const Divider(),
+          const SizedBox(height: AppSpacing.xs),
+          Wrap(spacing: AppSpacing.sm, runSpacing: AppSpacing.xxs,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              if (vehicle != null) Text(vehicle.name(arabic: arabic),style: text.labelMedium),
               if (job.distanceKm != null)
-                Text(
-                  '${job.distanceKm!.toStringAsFixed(job.distanceKm! % 1 == 0 ? 0 : 1)} '
-                  '${arabic ? 'كم' : 'km'}',
-                  style: text.bodySmall,
-                ),
-              const SizedBox(width: AppSpacing.sm),
-              if (showPayout && job.driverPayout == null)
-                Flexible(child: Text(l10n.payUnknown, style: text.labelMedium))
-              else MoneyText(
-                showPayout ? job.driverPayout! : job.total,
-                arabic: arabic,
-                style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-              ),
-            ],
-          ),
+                Text(MoneyFormat.distanceKm(job.distanceKm!,arabic: arabic),style: text.bodySmall),
+              Text(job.scheduledAt == null
+                  ? CairoDate.relative(job.createdAt, arabic: arabic)
+                  : CairoDate.dayOrDate(job.scheduledAt!, arabic: arabic),
+                style: text.bodySmall?.copyWith(color: AppColors.inkMuted)),
+              if (!showPayout) MoneyText(job.total,arabic: arabic),
+            ]),
           if (trailing != null) ...<Widget>[
             const SizedBox(height: AppSpacing.sm),
             trailing!,
@@ -113,6 +89,20 @@ class JobCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class JobRoute extends StatelessWidget {
+ const JobRoute({required this.job, super.key});
+ final Job job;
+ @override
+ Widget build(BuildContext context) {
+ final l10n = AppLocalizations.of(context);
+ return Column(children: [
+ _RouteRow(icon: Icons.trip_origin_rounded, color: AppColors.greenMid, text: job.pickupLabel(l10n.isArabic, l10n.pickupLabelShort)),
+ const SizedBox(height: AppSpacing.xs),
+ _RouteRow(icon: Icons.place_rounded, color: AppColors.deepGreen, text: job.dropoffLabel(l10n.isArabic, l10n.dropoffLabelShort)),
+ ]);
+ }
 }
 
 class _RouteRow extends StatelessWidget {
@@ -131,8 +121,8 @@ class _RouteRow extends StatelessWidget {
         Expanded(
           child: Text(
             text,
-            style: Theme.of(context).textTheme.bodyMedium,
-            maxLines: 1,
+            style: Theme.of(context).textTheme.bodyLarge,
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
         ),

@@ -28,7 +28,8 @@ abstract final class MoneyFormat {
   /// Signed amount for ledger rows: `+850 ج.م`, `−127 ج.م`.
   static String signedEgp(int amount, {required bool arabic}) {
     final String sign = amount < 0 ? '\u2212' : '+';
-    return '$sign${egp(amount.abs(), arabic: arabic)}';
+    if (arabic) return '\u2066$sign${_grouped.format(amount.abs())}\u2069 ج.م';
+    return '$sign${egp(amount.abs(), arabic: false)}';
   }
 
   /// Plain number with grouping, for distances, counts and percentages.
