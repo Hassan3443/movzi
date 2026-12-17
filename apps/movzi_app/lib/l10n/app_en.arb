@@ -528,6 +528,7 @@
   "entryCashCommissionOwed": "Cash commission owed",
   "entryPayoutSettled": "Payout credited to wallet",
   "entryDeduction": "Commission deducted from payout",
+  "entryDeductionReason": "Settles the cash commission owed on earlier moves, listed under those moves.",
   "entryRemittance": "Commission paid back",
   "entryReversal": "Reversal",
   "entryCancellationFee": "Cancellation compensation",

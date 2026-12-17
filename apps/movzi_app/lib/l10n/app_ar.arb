@@ -363,6 +363,7 @@
   "entryCashCommissionOwed": "عمولة كاش مستحقة",
   "entryPayoutSettled": "تمت إضافة المستحقات إلى المحفظة",
   "entryDeduction": "خصم عمولة من الرصيد",
+  "entryDeductionReason": "بيسدد عمولة الكاش المستحقة على نقلات سابقة، وهي مسجلة على النقلات دي.",
   "entryRemittance": "سداد عمولة",
   "entryReversal": "استرداد",
   "entryCancellationFee": "تعويض إلغاء",

@@ -267,8 +267,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                         // balance. Markers are dropped from the list; the payout
                         // that did move the money stays.
                         child: wallet.entries
-                                    .where((WalletEntry e) =>
-                                        !(e.kind == WalletEntryKind.payoutSettled && e.amount == 0))
+                                    .where(_isMovement)
                                     .isEmpty
                             ? EmptyView(
                                 icon: Icons.account_balance_wallet_outlined,
@@ -278,9 +277,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: <Widget>[
                                   for (final WalletEntry entry in wallet.entries
-                                      .where((WalletEntry e) =>
-                                          !(e.kind == WalletEntryKind.payoutSettled &&
-                                              e.amount == 0)))
+                                      .where(_isMovement))
                                     _movement(context, l10n, entry),
                                 ],
                               ),
@@ -325,6 +322,19 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
     );
   }
 
+  /// Rows that move the wallet balance, which is what the movements list is.
+  /// A settlement marker moves nothing, and a cash-channel commission row is
+  /// recorded against money the driver already collected in cash - it never
+  /// touches the wallet. Both used to be listed as debits beside the payout that
+  /// did move, so the column double-counted the same commission and could never
+  /// add up to the balance. The lump deduction that settles those cash rows stays,
+  /// and it now says what it settles.
+  static bool _isMovement(WalletEntry e) {
+    if (e.kind == WalletEntryKind.payoutSettled && e.amount == 0) return false;
+    if (e.kind == WalletEntryKind.cashCommissionOwed) return false;
+    return true;
+  }
+
   Widget _movement(BuildContext context, AppLocalizations l, WalletEntry entry) {
     final text = Theme.of(context).textTheme;
     final marker = entry.kind == WalletEntryKind.payoutSettled;
@@ -358,6 +368,11 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                 if (entry.jobId != null) isolateLtr('#${entry.jobId!.split('_').last}')
               ].join('  '),
               style: text.bodySmall),
+          if (entry.kind == WalletEntryKind.deduction)
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Text(l.entryDeductionReason, style: text.bodySmall),
+            ),
           const SizedBox(height: AppSpacing.xs),
           const Divider(),
         ]));

@@ -406,6 +406,7 @@ class AppLocalizations {
   String get entryCashCommissionOwed => _s("entryCashCommissionOwed");
   String get entryPayoutSettled => _s("entryPayoutSettled");
   String get entryDeduction => _s("entryDeduction");
+  String get entryDeductionReason => _s("entryDeductionReason");
   String get entryRemittance => _s("entryRemittance");
   String get entryReversal => _s("entryReversal");
   String get entryCancellationFee => _s("entryCancellationFee");
@@ -852,6 +853,7 @@ class AppLocalizations {
       "entryCashCommissionOwed": "عمولة كاش مستحقة",
       "entryPayoutSettled": "تمت إضافة المستحقات إلى المحفظة",
       "entryDeduction": "خصم عمولة من الرصيد",
+      "entryDeductionReason": "بيسدد عمولة الكاش المستحقة على نقلات سابقة، وهي مسجلة على النقلات دي.",
       "entryRemittance": "سداد عمولة",
       "entryReversal": "استرداد",
       "entryCancellationFee": "تعويض إلغاء",
@@ -1297,6 +1299,7 @@ class AppLocalizations {
       "entryCashCommissionOwed": "Cash commission owed",
       "entryPayoutSettled": "Payout credited to wallet",
       "entryDeduction": "Commission deducted from payout",
+      "entryDeductionReason": "Settles the cash commission owed on earlier moves, listed under those moves.",
       "entryRemittance": "Commission paid back",
       "entryReversal": "Reversal",
       "entryCancellationFee": "Cancellation compensation",
