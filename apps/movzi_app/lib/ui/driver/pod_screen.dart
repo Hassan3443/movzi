@@ -322,13 +322,21 @@ class _PodScreenState extends ConsumerState<PodScreen> {
                           counterText: '',
                           labelText: l10n.podOtpHint,
                           filled: true,
+                          // Four digits in a box a third of the card tall read as an
+                          // empty field; the box is only as tall as its digits now.
+                          contentPadding: const EdgeInsets.symmetric(
+                            vertical: AppSpacing.md,
+                            horizontal: AppSpacing.md,
+                          ),
                         ),
                         onSubmitted: (_) => _verifyCode(),
                       ),
                       const SizedBox(height: AppSpacing.md),
                       PrimaryActionButton(
                         label: l10n.podOtpVerify,
-                        icon: Icons.password_rounded,
+                        // The password glyph draws three asterisks, which read as a
+                        // masked code on the button itself.
+                        icon: Icons.check_rounded,
                         busy: _busy,
                         onPressed: _busy ? null : _verifyCode,
                       ),
@@ -353,22 +361,37 @@ class _PodScreenState extends ConsumerState<PodScreen> {
                     children: <Widget>[
                       Text(l10n.podPhotosBody, style: theme.textTheme.bodyMedium),
                       const SizedBox(height: AppSpacing.sm),
-                      Wrap(
-                        spacing: AppSpacing.xs,
-                        runSpacing: AppSpacing.xs,
-                        children: <Widget>[
-                          for (final String path in _photos)
-                            PhotoTile(
-                              path: path,
-                              onRemove: () => setState(() => _photos.remove(path)),
-                            ),
-                          if (_photos.length < AppLimits.photos)
-                            AddPhotoTile(
-                              label: l10n.addPhoto,
-                              size: AppSpacing.photo,
-                              onTap: _addPhoto,
-                            ),
-                        ],
+                      // Four slots have to sit on one row at 414 wide, so the
+                      // tile size comes from the width the card actually has.
+                      LayoutBuilder(
+                        builder: (BuildContext context, BoxConstraints box) {
+                          const int slots = AppLimits.photos;
+                          final double size =
+                              (box.maxWidth - AppSpacing.xs * (slots - 1)) / slots;
+                          return Wrap(
+                            spacing: AppSpacing.xs,
+                            runSpacing: AppSpacing.xs,
+                            children: <Widget>[
+                              for (final String path in _photos)
+                                PhotoTile(
+                                  path: path,
+                                  size: size,
+                                  onRemove: () => setState(() => _photos.remove(path)),
+                                ),
+                              if (_photos.length < AppLimits.photos)
+                                AddPhotoTile(
+                                  label: l10n.addPhoto,
+                                  size: size,
+                                  onTap: _addPhoto,
+                                ),
+                              // The empty slots show how many photos the step wants;
+                              // one small tile in a wide card said neither how many
+                              // nor where the rest go.
+                              for (int i = _photos.length + 1; i < AppLimits.photos; i++)
+                                _EmptyPhotoSlot(size: size),
+                            ],
+                          );
+                        },
                       ),
                       const SizedBox(height: AppSpacing.md),
                       PrimaryActionButton(
@@ -468,6 +491,26 @@ class _Notice extends StatelessWidget {
       child: Text(
         text,
         style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: tone),
+      ),
+    );
+  }
+}
+
+/// A photo slot the driver has not filled yet.
+class _EmptyPhotoSlot extends StatelessWidget {
+  const _EmptyPhotoSlot({required this.size});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: AppColors.greenTint.withValues(alpha: 0.45),
+        borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+        border: Border.all(color: AppColors.divider),
       ),
     );
   }
