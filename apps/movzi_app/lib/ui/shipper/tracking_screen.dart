@@ -161,6 +161,10 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
                 SectionCard(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     TrackingMap(
+                        // Wide, the map is the screen: it takes the window's
+                        // height beside the status column instead of sitting in a
+                        // 240 band with dead space under it.
+                        height: wide ? 460 : 240,
                         track: points,
                         pickup: job.pickupPoint(zones.valueOrNull),
                         dropoff: job.dropoffPoint(zones.valueOrNull),
