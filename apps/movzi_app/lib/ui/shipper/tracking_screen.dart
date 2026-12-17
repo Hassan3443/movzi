@@ -162,10 +162,12 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
           // pay, a price. Half of it filled in reads as a bug in the booking, so a
           // missing core fact gets said out loud with a way to fetch it again
           // instead of leaving empty rows to be guessed at.
+          // The price has its own state in the card's trailing slot ("still being
+          // worked out" instead of a confident zero), so this covers the facts
+          // that would otherwise leave an empty row: where from, where to, when.
           final bool detailsComplete =
               (job.pickupAddress?.trim().isNotEmpty ?? false) &&
-                  (job.dropoffAddress?.trim().isNotEmpty ?? false) &&
-                  job.total > 0;
+                  (job.dropoffAddress?.trim().isNotEmpty ?? false);
           final AsyncValue<List<Zone>> zones = ref.watch(zonesProvider);
           final List<JobLocation> points = track.valueOrNull ?? const <JobLocation>[];
 
