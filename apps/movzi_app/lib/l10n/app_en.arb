@@ -490,6 +490,7 @@
   "podRetrySync": "Send now",
   "walletTitle": "Wallet",
   "walletBalance": "Available",
+  "walletBalanceHint": "Earnings that reached the wallet. Cash you took at the door is not counted here.",
   "walletPending": "On the way",
   "walletCommissionOwed": "Commission you owe",
   "walletEntries": "Ledger",

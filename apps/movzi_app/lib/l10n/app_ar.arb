@@ -325,6 +325,7 @@
   "podRetrySync": "إرسال الآن",
   "walletTitle": "المحفظة",
   "walletBalance": "الرصيد المتاح",
+  "walletBalanceHint": "الأجر اللي دخل المحفظة. الأجر النقدي اللي خدته في إيدك مش محسوب هنا.",
   "walletPending": "قيد التسوية",
   "walletCommissionOwed": "عمولة مستحقة عليك",
   "walletEntries": "الحركات",

@@ -372,6 +372,7 @@ class AppLocalizations {
   String get podRetrySync => _s("podRetrySync");
   String get walletTitle => _s("walletTitle");
   String get walletBalance => _s("walletBalance");
+  String get walletBalanceHint => _s("walletBalanceHint");
   String get walletPending => _s("walletPending");
   String get walletCommissionOwed => _s("walletCommissionOwed");
   String get walletEntries => _s("walletEntries");
@@ -796,6 +797,7 @@ class AppLocalizations {
       "podRetrySync": "إرسال الآن",
       "walletTitle": "المحفظة",
       "walletBalance": "الرصيد المتاح",
+      "walletBalanceHint": "الأجر اللي دخل المحفظة. الأجر النقدي اللي خدته في إيدك مش محسوب هنا.",
       "walletPending": "قيد التسوية",
       "walletCommissionOwed": "عمولة مستحقة عليك",
       "walletEntries": "الحركات",
@@ -1219,6 +1221,7 @@ class AppLocalizations {
       "podRetrySync": "Send now",
       "walletTitle": "Wallet",
       "walletBalance": "Available",
+      "walletBalanceHint": "Earnings that reached the wallet. Cash you took at the door is not counted here.",
       "walletPending": "On the way",
       "walletCommissionOwed": "Commission you owe",
       "walletEntries": "Ledger",

@@ -97,6 +97,17 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                                   color: AppColors.lime,
                                 ),
                               )),
+                          const SizedBox(height: AppSpacing.xxs),
+                          // The hero is a number a driver compares against the list below
+                          // it, where most rows are cash he already has in hand. Say what
+                          // the number is, in the hero, so the two do not read as a
+                          // contradiction.
+                          Text(
+                            l10n.walletBalanceHint,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: AppColors.onDarkMuted,
+                            ),
+                          ),
                           const SizedBox(height: AppSpacing.md),
                           IntrinsicHeight(
                               child: Row(
