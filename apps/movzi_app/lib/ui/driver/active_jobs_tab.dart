@@ -11,6 +11,11 @@ import '../shared/desktop_patterns.dart';
 import '../shared/job_status_labels.dart';
 import '../shared/offline_banner.dart';
 import '../shared/primary_action_button.dart';
+import '../shared/section_card.dart';
+import '../shared/money_text.dart';
+import '../shared/bidi.dart';
+import '../shared/zone_label.dart';
+import '../../core/formatting/money_format.dart';
 import '../shared/stage_tracker.dart';
 import '../shared/wide_page.dart';
 import 'active_job_screen.dart';
@@ -127,10 +132,56 @@ class _ActiveJobsTabState extends ConsumerState<ActiveJobsTab> {
                   MoveRef(id: selected.id),
                 ]),
                 const SizedBox(height: AppSpacing.md),
-                // Only what the row cannot say: how far the job has got. The
-                // card in the list already carries the route, the time and the
-                // payout, so repeating it here would be the same card twice.
                 JobStageTracker(status: selected.status, arabic: l10n.isArabic),
+                const SizedBox(height: AppSpacing.md),
+                // What the row cannot say, and what decides whether the driver
+                // taps the action: the addresses they will actually drive to,
+                // who is receiving it and on what number, the note on the job,
+                // and where the money goes.
+                SectionCard(
+                  title: l10n.summaryTitle,
+                  trailing: MoneyText(selected.driverPayout ?? selected.total,
+                      arabic: l10n.isArabic, style: theme.textTheme.titleMedium),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      DetailRow(
+                        label: l10n.pickupLabelShort,
+                        value: selected.pickupAddress?.trim().isNotEmpty == true
+                            ? selected.pickupAddress!
+                            : selected.pickupLabel(l10n.isArabic, l10n.pickupLabelShort),
+                      ),
+                      DetailRow(
+                        label: l10n.dropoffLabelShort,
+                        value: selected.dropoffAddress?.trim().isNotEmpty == true
+                            ? selected.dropoffAddress!
+                            : selected.dropoffLabel(l10n.isArabic, l10n.dropoffLabelShort),
+                      ),
+                      if (selected.receiverName != null)
+                        DetailRow(label: l10n.receiverName, value: selected.receiverName!),
+                      if (selected.receiverPhone != null)
+                        DetailRow(
+                          label: l10n.receiverPhone,
+                          value: isolateLtr(selected.receiverPhone!),
+                        ),
+                      if (selected.notes != null && selected.notes!.trim().isNotEmpty)
+                        DetailRow(label: l10n.notesLabel, value: selected.notes!.trim()),
+                      if (selected.commission != null)
+                        DetailRow(
+                          label: l10n.commissionLabel,
+                          value: MoneyFormat.signedEgp(-selected.commission!.abs(),
+                              arabic: l10n.isArabic),
+                          valueColor: AppColors.danger,
+                        ),
+                      if (selected.driverPayout != null)
+                        DetailRow(
+                          label: l10n.driverPayoutLabel,
+                          value: MoneyFormat.egp(selected.driverPayout!, arabic: l10n.isArabic),
+                          emphasized: true,
+                        ),
+                    ],
+                  ),
+                ),
                 const SizedBox(height: AppSpacing.md),
                 PrimaryActionButton(
                   label: l10n.activeJobTitle,

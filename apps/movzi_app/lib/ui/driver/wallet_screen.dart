@@ -9,6 +9,7 @@ import '../../data/models/wallet.dart';
 import '../../data/state/driver_controller.dart';
 import '../../l10n/app_localizations.dart';
 import '../shared/async_state_view.dart';
+import '../shared/wide_page.dart';
 import '../shared/money_text.dart';
 import '../shared/offline_banner.dart';
 import '../shared/section_card.dart';
@@ -17,6 +18,14 @@ import '../shared/section_card.dart';
 /// commission, and the movements that produced those three numbers.
 ///
 /// Fast payout is the point of this screen. A driver checks it after every
+/// Marks where the wide wallet splits into its two columns. Renders nothing.
+class _WalletSplit extends StatelessWidget {
+  const _WalletSplit();
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
+}
+
 /// load, so the balance is the largest number on it.
 class WalletScreen extends ConsumerStatefulWidget {
   const WalletScreen({super.key});
@@ -56,7 +65,9 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
           ref.invalidate(earningsProvider);
           await ref.read(walletProvider.future).then<void>((_) {}, onError: (Object _) {});
         },
-        child: ListView(
+        child: WidePage(
+          padding: EdgeInsets.zero,
+          child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.driverScreen,
@@ -70,9 +81,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
               value: walletAsync,
               onRetry: () => ref.invalidate(walletProvider),
               builder: (BuildContext context, Wallet wallet) {
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
+                final List<Widget> blocks = <Widget>[
                     Container(
                       padding: const EdgeInsets.all(AppSpacing.md),
                       decoration: BoxDecoration(
@@ -160,6 +169,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                         ),
                       ),
                     ],
+                    const _WalletSplit(),
                     const SizedBox(height: AppSpacing.md),
                     Wrap(spacing: AppSpacing.xs, children: [
                       ChoiceChip(
@@ -259,11 +269,41 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                                 ],
                               ),
                       ),
+                ];
+                // Wide: the money the driver is owed and what is owed on it stay
+                // in a column of their own, and the movements get the width they
+                // need to be read as a ledger rather than a phone list.
+                final bool wide =
+                    MediaQuery.sizeOf(context).width >= AppBreakpoints.wide;
+                final List<Widget> flat = blocks
+                    .where((Widget w) => w is! _WalletSplit)
+                    .toList(growable: false);
+                if (!wide) {
+                  return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch, children: flat);
+                }
+                final int split = blocks.indexWhere((Widget w) => w is _WalletSplit);
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    SizedBox(
+                      width: 380,
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: blocks.sublist(0, split)),
+                    ),
+                    const SizedBox(width: AppSpacing.lg),
+                    Expanded(
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: blocks.sublist(split + 1)),
+                    ),
                   ],
                 );
               },
             ),
           ],
+        ),
         ),
       ),
     );
