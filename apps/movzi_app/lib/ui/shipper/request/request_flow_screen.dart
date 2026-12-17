@@ -9,6 +9,7 @@ import '../../../data/state/jobs_controller.dart';
 import '../../../data/state/request_flow_controller.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../shared/primary_action_button.dart';
+import '../../shared/wide_page.dart';
 import '../../shared/async_state_view.dart';
 import '../tracking_screen.dart';
 import 'step_confirm.dart';
@@ -166,7 +167,10 @@ class _RequestFlowScreenState extends ConsumerState<RequestFlowScreen> {
               AppSpacing.screen,
               AppSpacing.sm,
             ),
-            child: Column(
+            child: WidePage(
+              padding: EdgeInsets.zero,
+              child: WideColumn(
+                child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
                 // Only the counter here: the step's name is already the app bar title, and
@@ -186,6 +190,8 @@ class _RequestFlowScreenState extends ConsumerState<RequestFlowScreen> {
                   ),
                 ),
               ],
+                ),
+              ),
             ),
           ),
         ),
@@ -194,7 +200,12 @@ class _RequestFlowScreenState extends ConsumerState<RequestFlowScreen> {
         child: Column(
           children: <Widget>[
             Expanded(
-              child: AnimatedSwitcher(
+              // The request steps are a form: one column of inputs on the grid's
+              // leading edge, with the action bar under it, at any width.
+              child: WidePage(
+                padding: EdgeInsets.zero,
+                child: WideColumn(
+                  child: AnimatedSwitcher(
                 duration:
                     MediaQuery.disableAnimationsOf(context) ? Duration.zero : AppMotion.change,
                 switchInCurve: AppMotion.curve,
@@ -204,6 +215,8 @@ class _RequestFlowScreenState extends ConsumerState<RequestFlowScreen> {
                   2 => const StepWhen(),
                   _ => const StepPrice(),
                 },
+                ),
+                ),
               ),
             ),
             Container(
@@ -217,7 +230,10 @@ class _RequestFlowScreenState extends ConsumerState<RequestFlowScreen> {
                 color: AppColors.offWhite,
                 border: Border(top: BorderSide(color: AppColors.divider)),
               ),
-              child: Column(
+              child: WidePage(
+                padding: EdgeInsets.zero,
+                child: WideColumn(
+                  child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
                   if (draft.quoteError != null && draft.step == 3) ...<Widget>[
@@ -245,6 +261,8 @@ class _RequestFlowScreenState extends ConsumerState<RequestFlowScreen> {
                     onPressed: _canAdvance(draft) ? () => _advance(draft) : null,
                   ),
                 ],
+                  ),
+                ),
               ),
             ),
           ],
