@@ -13,6 +13,7 @@ class TruckLoadBar extends StatelessWidget {
     required this.volumePct,
     required this.weightPct,
     required this.volumeM3,
+    required this.volumeCapacityM3,
     required this.weightKg,
     required this.payloadKg,
     required this.over,
@@ -24,6 +25,7 @@ class TruckLoadBar extends StatelessWidget {
   final double volumePct;
   final double weightPct;
   final double volumeM3;
+  final double volumeCapacityM3;
   final double weightKg;
   final double payloadKg;
   final bool over;
@@ -44,43 +46,36 @@ class TruckLoadBar extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: Text(
-                  caption ?? '',
-                  style: theme.textTheme.labelMedium?.copyWith(color: AppColors.inkMuted),
-                ),
+          if (caption != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+              child: Text(
+                caption!,
+                style: theme.textTheme.labelMedium?.copyWith(color: AppColors.inkMuted),
               ),
-              Text(
-                '${volumePct.round()}%',
-                style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
-              ),
-            ],
+            ),
+          // Two measurements, two bars, each with its own label and its own
+          // reading. One bar with a percentage and the weight as a line under it
+          // let a customer think 60% was the whole load, and the weight - the
+          // number that decides whether the van is overloaded - had no bar at all.
+          _LoadMeter(
+            label: arabic ? 'الحجم' : 'Volume',
+            value: arabic
+                ? '${_n(volumeM3)} من ${_n(volumeCapacityM3)} م³'
+                : '${_n(volumeM3)} of ${_n(volumeCapacityM3)} m³',
+            pct: volumePct,
+            theme: theme,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          _LoadMeter(
+            label: arabic ? 'الوزن' : 'Weight',
+            value: arabic
+                ? '${weightKg.round()} من ${payloadKg.round()} كجم'
+                : '${weightKg.round()} of ${payloadKg.round()} kg',
+            pct: weightPct,
+            theme: theme,
           ),
           const SizedBox(height: AppSpacing.xs),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(99),
-            child: LinearProgressIndicator(
-              // The header states the volume, so the bar under it draws the
-              // volume; the weight keeps its own line below.
-              value: (volumePct.clamp(0, 100).toDouble()) / 100,
-              minHeight: 6,
-              backgroundColor: AppColors.divider,
-              valueColor: const AlwaysStoppedAnimation<Color>(AppColors.deepGreen),
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            // "60 / 750" in an Arabic sentence is reordered by bidi into
-            // "750 / 60", which reads as more than the payload. "of" has no slash
-            // to reorder.
-            arabic
-                ? 'الوزن ${weightKg.round()} من ${payloadKg.round()} كجم'
-                : 'Weight ${weightKg.round()} of ${payloadKg.round()} kg',
-            style: theme.textTheme.bodySmall?.copyWith(color: AppColors.inkMuted),
-            textAlign: TextAlign.start,
-          ),
           AspectRatio(
             aspectRatio: 320 / 152,
             // The load is a widget laid out inside the cargo box's own rect, not a fill
@@ -228,3 +223,60 @@ class _TruckPainter extends CustomPainter {
   @override
   bool shouldRepaint(_TruckPainter old) => old.over != over;
 }
+
+/// One measurement: what it is, what it reads, and how full it is. The two
+/// meters in the card are deliberately identical in shape so the volume and the
+/// weight can be compared at a glance instead of one being a bar and the other a
+/// sentence.
+class _LoadMeter extends StatelessWidget {
+  const _LoadMeter({
+    required this.label,
+    required this.value,
+    required this.pct,
+    required this.theme,
+  });
+
+  final String label;
+  final String value;
+  final double pct;
+  final ThemeData theme;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool over = pct > 100;
+    final Color ink = over ? AppColors.danger : AppColors.deepGreen;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Row(
+          children: <Widget>[
+            Text(label,
+                style: theme.textTheme.labelMedium?.copyWith(color: AppColors.inkMuted)),
+            const SizedBox(width: AppSpacing.xs),
+            Expanded(
+              child: Text(value,
+                  style: theme.textTheme.bodySmall?.copyWith(color: AppColors.inkMuted)),
+            ),
+            Text(
+              '${pct.round()}%',
+              style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w800, color: ink),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(99),
+          child: LinearProgressIndicator(
+            value: (pct.clamp(0, 100).toDouble()) / 100,
+            minHeight: 6,
+            backgroundColor: AppColors.divider,
+            valueColor: AlwaysStoppedAnimation<Color>(ink),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+String _n(double v) => v == v.roundToDouble() ? '${v.round()}' : v.toStringAsFixed(1);

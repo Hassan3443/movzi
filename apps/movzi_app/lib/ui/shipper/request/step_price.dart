@@ -181,6 +181,7 @@ class _StepPriceState extends ConsumerState<StepPrice> {
                 ? (quote.weightKg / chosen.payloadKg) * 100
                 : 0,
             volumeM3: quote.volumeM3,
+            volumeCapacityM3: chosen?.volumeM3 ?? 0,
             weightKg: quote.weightKg,
             payloadKg: chosen?.payloadKg.toDouble() ?? 0,
             over: chosen != null && quote.volumeM3 > chosen.volumeM3,
