@@ -589,5 +589,8 @@
   "photoAddHint": "Take a clear photo before saving",
   "tripCount": "Trips",
   "reloadMap": "Reload map",
-  "lowRatingHint": "Describe the problem to help our team review the trip"
+  "lowRatingHint": "Describe the problem to help our team review the trip",
+  "shipperSpentLabel": "Spent on moves",
+  "shipperSpentHint": "The total for moves that finished. Moves still running are not counted here.",
+  "shipperExpected": "Expected to pay"
 }

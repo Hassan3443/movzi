@@ -472,6 +472,9 @@ class AppLocalizations {
   String get tripCount => _s("tripCount");
   String get reloadMap => _s("reloadMap");
   String get lowRatingHint => _s("lowRatingHint");
+  String get shipperSpentLabel => _s("shipperSpentLabel");
+  String get shipperSpentHint => _s("shipperSpentHint");
+  String get shipperExpected => _s("shipperExpected");
 
   static const Map<String, Map<String, String>> _catalog = <String, Map<String, String>>{
     'ar': <String, String>{
@@ -900,6 +903,9 @@ class AppLocalizations {
       "tripCount": "عدد النقلات",
       "reloadMap": "إعادة تحميل الخريطة",
       "lowRatingHint": "اكتب تفاصيل المشكلة لمساعدة فريقنا في مراجعة النقلة",
+      "shipperSpentLabel": "أنفقت على النقلات",
+      "shipperSpentHint": "مجموع اللي دفعته على النقلات اللي خلصت. اللي لسه شغالة مش محسوب هنا.",
+      "shipperExpected": "متوقع دفعه",
     },
     'en': <String, String>{
       "appName": "MOVZI",
@@ -1327,6 +1333,9 @@ class AppLocalizations {
       "tripCount": "Trips",
       "reloadMap": "Reload map",
       "lowRatingHint": "Describe the problem to help our team review the trip",
+      "shipperSpentLabel": "Spent on moves",
+      "shipperSpentHint": "The total for moves that finished. Moves still running are not counted here.",
+      "shipperExpected": "Expected to pay",
     },
   };
 }

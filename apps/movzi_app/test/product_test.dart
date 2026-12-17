@@ -162,6 +162,10 @@ void main() {
     await tester.tap(find.text(l.walletTitle).last);
     await tester.pumpAndSettle();
     expect(find.textContaining('850'), findsWidgets);
+    // The wallet opens on its hero now, so the rows sit below the fold.
+    await tester.scrollUntilVisible(find.byType(MoveRef), 200,
+        scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
     await tester.tap(find.byType(MoveRef));
     await tester.pumpAndSettle();
     expect(find.byType(TrackingScreen), findsOneWidget);

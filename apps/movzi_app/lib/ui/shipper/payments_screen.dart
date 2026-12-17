@@ -2,6 +2,7 @@ import 'package:movzi_app/core/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/formatting/cairo_date.dart';
+import '../../core/formatting/money_format.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/models/job.dart';
 import '../../data/state/jobs_controller.dart';
@@ -21,6 +22,15 @@ class PaymentsScreen extends ConsumerWidget {
     final state = ref.watch(shipperJobsProvider);
     final controller = ref.read(shipperJobsProvider.notifier);
     final completed = state.jobs.where((job) => job.status == JobStatus.completed);
+    final int spent = completed.fold<int>(0, (int sum, job) => sum + job.total);
+    final int expected = state.jobs
+        .where((job) =>
+            job.status != JobStatus.completed &&
+            job.status != JobStatus.cancelled &&
+            job.status != JobStatus.expired &&
+            job.status != JobStatus.draft &&
+            job.status != JobStatus.quoted)
+        .fold<int>(0, (int sum, job) => sum + job.total);
     return Scaffold(
         appBar: AppBar(title: Text(l.walletTitle)),
         body: RefreshIndicator(
@@ -29,9 +39,57 @@ class PaymentsScreen extends ConsumerWidget {
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.all(AppSpacing.md),
                 children: [
-                  Text(l.paymentHistory, style: text.headlineMedium),
-                  Text(l.paymentHistoryHint, style: text.bodyMedium),
+                  // With nothing completed the empty state is the hero: a hero
+                  // reading zero above an empty list says nothing twice.
+                  if (completed.isEmpty && state.loadedOnce && state.error == null)
+                    EmptyView(
+                        title: l.noPayments,
+                        body: l.paymentHistoryHint,
+                        action: ElevatedButton(onPressed: onBook, child: Text(l.newMove)))
+                  else ...[
+                  // One hero. A shipper does not hold a balance in this app, so
+                  // the number that leads the screen is what they have actually
+                  // spent, with the moves still running stated beside it rather
+                  // than left to be discovered in the list below.
+                  Container(
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    decoration: BoxDecoration(
+                      color: AppColors.deepGreen,
+                      borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(l.shipperSpentLabel,
+                            style: text.labelMedium?.copyWith(color: AppColors.onDarkMuted)),
+                        const SizedBox(height: AppSpacing.xxs),
+                        FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              MoneyFormat.egp(spent, arabic: l.isArabic),
+                              style: text.displayMedium?.copyWith(color: AppColors.onDark),
+                            )),
+                        const SizedBox(height: AppSpacing.xxs),
+                        Text(l.shipperSpentHint,
+                            style: text.bodySmall?.copyWith(color: AppColors.onDarkMuted)),
+                        const SizedBox(height: AppSpacing.md),
+                        Row(children: <Widget>[
+                          Expanded(child: _Stat(label: l.statusCompleted, value: '${completed.length}')),
+                          const SizedBox(width: AppSpacing.sm),
+                          Expanded(
+                              child: _Stat(
+                                  label: l.shipperExpected,
+                                  value: MoneyFormat.egp(expected, arabic: l.isArabic))),
+                        ]),
+                      ],
+                    ),
+                  ),
                   const SizedBox(height: AppSpacing.lg),
+                  Text(l.paymentHistory, style: text.titleMedium),
+                  const SizedBox(height: AppSpacing.xxs),
+                  Text(l.paymentHistoryHint, style: text.bodySmall),
+                  const SizedBox(height: AppSpacing.md),
+                  ],
                   if (state.error != null)
                     ErrorView(
                         message: errorMessage(context, state.error!), onRetry: controller.refresh),
@@ -56,12 +114,22 @@ class PaymentsScreen extends ConsumerWidget {
                   if (state.loadingMore)
                     const LoadingView()
                   else if (state.hasMore)
-                    OutlinedButton(onPressed: controller.loadMore, child: Text(l.moreMoves))
-                  else if (completed.isEmpty && state.loadedOnce && state.error == null)
-                    EmptyView(
-                        title: l.noPayments,
-                        body: l.paymentHistoryHint,
-                        action: ElevatedButton(onPressed: onBook, child: Text(l.newMove))),
+                    OutlinedButton(onPressed: controller.loadMore, child: Text(l.moreMoves)),
                 ])));
+  }
+}
+
+class _Stat extends StatelessWidget {
+  const _Stat({required this.label, required this.value});
+  final String label;
+  final String value;
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
+      Text(label, style: text.bodySmall?.copyWith(color: AppColors.onDarkMuted)),
+      const SizedBox(height: AppSpacing.xxs),
+      Text(value, style: text.titleMedium?.copyWith(color: AppColors.onDark)),
+    ]);
   }
 }
