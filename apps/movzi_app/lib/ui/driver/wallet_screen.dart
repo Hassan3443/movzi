@@ -51,13 +51,12 @@ class WalletScreen extends ConsumerWidget {
           await ref.read(walletProvider.future);
         },
         child: ListView(
-          // The last entry used to sit under the shell's bottom bar: the list keeps room
-          // for the bar and the safe area, not just a small gap.
+          physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.driverScreen,
             AppSpacing.xs,
             AppSpacing.driverScreen,
-            AppSpacing.xxl + AppSpacing.navBarHeight,
+            AppSpacing.xxl,
           ),
           children: <Widget>[
             const OfflineBanner(),
@@ -69,7 +68,7 @@ class WalletScreen extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
                     Container(
-                      padding: const EdgeInsets.all(AppSpacing.lg),
+                      padding: const EdgeInsets.all(AppSpacing.md),
                       decoration: BoxDecoration(
                         color: AppColors.deepGreen,
                         borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
@@ -129,8 +128,7 @@ class WalletScreen extends ConsumerWidget {
                         ),
                         child: Row(
                           children: <Widget>[
-                            const Icon(Icons.warning_amber_rounded,
-                                color: AppColors.warning),
+                            const Icon(Icons.warning_amber_rounded, color: AppColors.warning),
                             const SizedBox(width: AppSpacing.xs),
                             Expanded(
                               child: Text(
@@ -150,7 +148,8 @@ class WalletScreen extends ConsumerWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: <Widget>[
-                          Row(
+                          Wrap(
+                            runSpacing: AppSpacing.xxs,
                             children: <Widget>[
                               for (final EarningsPeriod option in EarningsPeriod.values)
                                 Padding(
@@ -226,13 +225,10 @@ class WalletScreen extends ConsumerWidget {
                     SectionCard(
                       title: l10n.walletEntries,
                       child: wallet.entries.isEmpty
-                          ? Padding(
-                              padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-                              child: Text(
-                                l10n.walletEmptyBody,
-                                style: theme.textTheme.bodySmall,
-                              ),
-                            )
+                          ? EmptyView(
+                              icon: Icons.account_balance_wallet_outlined,
+                              title: l10n.walletEmpty,
+                              body: l10n.walletEmptyBody)
                           : Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: <Widget>[
@@ -281,7 +277,8 @@ class WalletScreen extends ConsumerWidget {
                                             ],
                                           ),
                                         ),
-                                        MoneyText(
+                                        Flexible(
+                                            child: MoneyText(
                                           entry.amount,
                                           arabic: l10n.isArabic,
                                           signed: true,
@@ -290,7 +287,7 @@ class WalletScreen extends ConsumerWidget {
                                                 ? AppColors.danger
                                                 : AppColors.success,
                                           ),
-                                        ),
+                                        )),
                                       ],
                                     ),
                                   ),
