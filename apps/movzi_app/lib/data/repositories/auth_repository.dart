@@ -24,6 +24,22 @@ class AuthRepository {
     return OtpRequestResult.fromJson(body);
   }
 
+  /// The demo sign-in: POST /demo/session mints a token for a seeded phone with
+  /// no OTP, which is what the web demo uses. The backend answers 404 when
+  /// MOVZI_DEMO is off, so the caller shows the honest Arabic message instead of
+  /// pretending a code was sent.
+  Future<AuthSession> demoSession(String phone) async {
+    final Map<String, Object?> body = await _api.post(
+      '/demo/session',
+      body: <String, Object?>{'phone': phone},
+    );
+    final Map<String, Object?> user = readMap(body['user']);
+    return AuthSession(
+      token: readString(body['token']),
+      user: User.fromJson(user),
+    );
+  }
+
   Future<AuthSession> verifyOtp({
     required String requestId,
     required String code,

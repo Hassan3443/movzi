@@ -36,6 +36,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   String? _requestId;
   String? _devCode;
   String? _localError;
+  bool _demoBusy = false;
   bool _busy = false;
 
   @override
@@ -71,6 +72,30 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       _codePhase = true;
       if (result.devCode != null && result.devCode!.isNotEmpty) {
         _code.text = result.devCode!;
+      }
+    });
+  }
+
+  /// The demo sign-in, for a hosted build that has no SMS and no OTP. It is
+  /// never the main action and never silent about failing: when the server has
+  /// the demo off it answers 404 and the screen says so in Arabic.
+  Future<void> _demoSignIn() async {
+    setState(() {
+      _demoBusy = true;
+      _localError = null;
+    });
+    final Object? error = await ref
+        .read(sessionProvider.notifier)
+        .demoSignIn(widget.isDriver ? '+201000000020' : '+201000000010');
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _demoBusy = false;
+      if (error != null) {
+        _localError = error is ApiException && error.failure == ApiFailure.notFound
+            ? AppLocalizations.of(context).demoUnavailable
+            : AppLocalizations.of(context).errNetwork;
       }
     });
   }
@@ -279,6 +304,26 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       TextButton(
                         onPressed: _busy ? null : _requestCode,
                         child: Text(l10n.resendCode),
+                      ),
+                    ],
+                    // Demo entry: a quiet text action, not a second primary. It
+                    // exists for the hosted demo, where there is no SMS gateway,
+                    // and it says what it does instead of looking like the way in.
+                    if (Env.isDev) ...<Widget>[
+                      const SizedBox(height: AppSpacing.xs),
+                      TextButton(
+                        onPressed: _demoBusy || _busy ? null : _demoSignIn,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            Text(l10n.demoSignIn),
+                            Text(
+                              l10n.demoSignInHint,
+                              style: theme.textTheme.bodySmall
+                                  ?.copyWith(color: AppColors.inkMuted),
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                     if (_localError != null) ...<Widget>[

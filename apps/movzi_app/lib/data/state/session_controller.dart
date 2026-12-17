@@ -144,6 +144,27 @@ class SessionController extends StateNotifier<SessionState> {
     }
   }
 
+  /// Demo sign-in for a seeded phone. Same session shape as the OTP path, so
+  /// everything downstream cannot tell the difference. Returns the error so the
+  /// screen can say why in Arabic: a 404 means this server has the demo off.
+  Future<Object?> demoSignIn(String phone) async {
+    state = state.copyWith(busy: true, clearError: true);
+    try {
+      final AuthSession session = await _auth.demoSession(phone);
+      _holder.set(session.token);
+      await _store.save(token: session.token, user: session.user.toJson());
+      state = SessionState(
+        status: SessionStatus.signedIn,
+        user: session.user,
+        token: session.token,
+      );
+      return null;
+    } on Object catch (error) {
+      state = state.copyWith(busy: false, error: error);
+      return error;
+    }
+  }
+
   Future<void> refreshMe() async {
     if (_holder.token == null) {
       return;

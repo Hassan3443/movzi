@@ -83,6 +83,9 @@ class AppLocalizations {
   String get accountTitle => _s("accountTitle");
   String get signInTitle => _s("signInTitle");
   String get signInSubtitle => _s("signInSubtitle");
+  String get demoSignIn => _s("demoSignIn");
+  String get demoSignInHint => _s("demoSignInHint");
+  String get demoUnavailable => _s("demoUnavailable");
   String get phoneLabel => _s("phoneLabel");
   String get phoneHint => _s("phoneHint");
   String get sendCode => _s("sendCode");
@@ -508,6 +511,9 @@ class AppLocalizations {
       "accountTitle": "الحساب",
       "signInTitle": "الدخول على موڤزي",
       "signInSubtitle": "هنبعتلك كود من 6 أرقام على موبايلك",
+      "demoSignIn": "دخول تجريبي",
+      "demoSignInHint": "يفتح حساب تجريبي جاهز، من غير كود",
+      "demoUnavailable": "الدخول التجريبي مش متاح على السيرفر ده",
       "phoneLabel": "رقم الموبايل",
       "phoneHint": "01012345678",
       "sendCode": "إرسال الرمز",
@@ -932,6 +938,9 @@ class AppLocalizations {
       "accountTitle": "Account",
       "signInTitle": "Sign in to MOVZI",
       "signInSubtitle": "We’ll send a six-digit code to your phone",
+      "demoSignIn": "Demo sign-in",
+      "demoSignInHint": "Opens a ready demo account, no code",
+      "demoUnavailable": "Demo sign-in is not available on this server",
       "phoneLabel": "Mobile number",
       "phoneHint": "01012345678",
       "sendCode": "Send the code",
