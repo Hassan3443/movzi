@@ -1,6 +1,8 @@
 import '../shared/bidi.dart';
 import 'dart:async';
 import 'package:movzi_app/core/material.dart';
+
+import '../shared/wide_page.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/tokens.dart';
@@ -224,11 +226,11 @@ class _ShipperHomeScreenState extends ConsumerState<ShipperHomeScreen> {
                                       onPressed: _openRequestFlow),
                                 ],
                               ])))))),
-                  Center(
-                      child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: AppBreakpoints.column),
-                          child: Padding(
+                  // Same grid as the hero above: the list keeps the page's
+                  // leading edge instead of centring itself in its own box.
+                  WidePage(
                       padding: const EdgeInsets.all(AppSpacing.md),
+                      child: WideColumn(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                         if (jobs.error != null)
                           ErrorView(message: errorMessage(context, jobs.error!), onRetry: refresh),
@@ -276,7 +278,7 @@ class _ShipperHomeScreenState extends ConsumerState<ShipperHomeScreen> {
                                     child: Text('${step.$1 + 1}')),
                                 title: Text(step.$2)),
                         ],
-                      ])))),
+                      ]))),
                 ])));
   }
 
