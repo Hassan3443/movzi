@@ -25,6 +25,13 @@ function writeUpload(name: string, buf: Buffer): string {
   return `/uploads/${name}`;
 }
 
+/// City names as they are written on an Egyptian address.
+const AR_CITY: Record<string, string> = {
+  Cairo: 'القاهرة',
+  Giza: 'الجيزة',
+  Alexandria: 'الإسكندرية',
+};
+
 export function seed(db: DB): void {
   resetDb(db);
   migrate(db);
@@ -192,8 +199,15 @@ export function seed(db: DB): void {
     const scheduledAt = opts.createdAt + 90 * MIN;
     const quoteId = newId('qte');
     const jobId = `job_seed_${String(jobSeq).padStart(2, '0')}`;
-    const pickupAddress = `${8 + jobSeq} ${pickupZone.name} St., ${pickupZone.name}, ${pickupZone.city}`;
-    const dropoffAddress = `${30 + jobSeq} ${dropoffZone.name} Ave., ${dropoffZone.name}, ${dropoffZone.city}`;
+    // Seeded addresses are Arabic: the demo is an Egyptian product, and a driver reads
+    // the street line, not the zone name. Zone names come from the same table the app
+    // labels zones with, so the two cannot drift.
+    const cityAr = AR_CITY[pickupZone.city] ?? pickupZone.city;
+    const dropCityAr = AR_CITY[dropoffZone.city] ?? dropoffZone.city;
+    const pickupAddress =
+      `${8 + jobSeq} شارع ${pickupZone.nameAr}، ${pickupZone.nameAr}، ${cityAr}`;
+    const dropoffAddress =
+      `${30 + jobSeq} شارع ${dropoffZone.nameAr}، ${dropoffZone.nameAr}، ${dropCityAr}`;
     const biddable = pickupZone.city !== dropoffZone.city || distance.km >= 120;
 
     quoteStmt.run({
