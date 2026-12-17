@@ -3,7 +3,18 @@ import 'package:movzi_app/core/material.dart';
 /// The MOVZI palette. Deep green is the brand ground, lime is the action
 /// colour, off-white is the surface. Nothing else is invented here: every
 /// screen pulls from this class so a palette change is one file.
-abstract final class AppColors {
+abstract final /// Where the layout stops being a phone screen. A wide window gets its own
+/// arrangement (a side rail and composed columns), never a stretched phone.
+class AppBreakpoints {
+  /// Below this the app is a phone screen with bottom tabs.
+  static const double wide = 900;
+
+  /// The widest a column of text and cards is allowed to get before it reads
+  /// as a line that is too long to follow.
+  static const double column = 720;
+}
+
+class AppColors {
   /// Brand ground. Primary actions, headers, the driver app's chrome.
   static const Color deepGreen = Color(0xFF0B3D2E);
 
