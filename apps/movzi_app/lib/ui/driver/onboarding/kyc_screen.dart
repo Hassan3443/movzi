@@ -124,13 +124,61 @@ class _KycScreenState extends ConsumerState<KycScreen> {
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.driverScreen,
-          AppSpacing.md,
-          AppSpacing.driverScreen,
-          AppSpacing.xxl,
+      // The action is pinned at the foot rather than at the end of a list the
+      // driver has to scroll to find, the same rule as POD.
+      bottomNavigationBar: Material(
+        color: AppColors.surface,
+        elevation: AppElevation.overlay,
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.driverScreen,
+              AppSpacing.sm,
+              AppSpacing.driverScreen,
+              AppSpacing.sm,
+            ),
+            // A bar must not hold an expanding widget: Align without a height
+            // factor would take the whole window and push the body off screen.
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              heightFactor: 1,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: AppBreakpoints.column),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    if (_error != null) ...<Widget>[
+                      Text(
+                        _error!,
+                        style: theme.textTheme.bodySmall?.copyWith(color: AppColors.danger),
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                    ],
+                    PrimaryActionButton(
+                      label: l10n.kycSubmit,
+                      icon: Icons.upload_rounded,
+                      busy: _busy,
+                      onPressed: _busy ? null : _submit,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
         ),
+      ),
+      body: LayoutBuilder(builder: (BuildContext context, BoxConstraints constraints) {
+        // A form: one column of cards on the grid. At a wide window the five
+        // papers sit two to a row instead of stretching across the whole shell.
+        final bool wide = constraints.maxWidth > AppBreakpoints.wide;
+        final double columnWidth = wide ? 760 : constraints.maxWidth;
+        final double side =
+            wide ? (constraints.maxWidth - columnWidth) / 2 : AppSpacing.driverScreen;
+        final double itemWidth = wide ? (columnWidth - AppSpacing.md) / 2 : columnWidth;
+        return ListView(
+        padding: EdgeInsets.fromLTRB(side, AppSpacing.md, side, AppSpacing.xxl),
         children: <Widget>[
           Text(l10n.onboardingTitle, style: theme.textTheme.headlineSmall),
           const SizedBox(height: AppSpacing.xxs),
@@ -174,59 +222,78 @@ class _KycScreenState extends ConsumerState<KycScreen> {
               minHeight: AppSpacing.progress,
               backgroundColor: AppColors.greenTint),
           const SizedBox(height: AppSpacing.md),
-          SectionCard(
-            title: l10n.kycIdFront,
-            onTap: () => _capture((String path) => _idFront = path),
-            child: _PaperRow(
-              path: _idFront,
-              hint: l10n.kycPhotoHint,
-              retake: l10n.kycRetake,
-              onTap: () => _capture((String path) => _idFront = path),
+          // The five papers are a checklist, not a page each: at a wide window
+          // they read two to a row and stay the width of the form column.
+          Wrap(
+            spacing: AppSpacing.md,
+            runSpacing: AppSpacing.sm,
+            children: <Widget>[
+            SizedBox(
+              width: itemWidth,
+              child: SectionCard(
+                title: l10n.kycIdFront,
+                onTap: () => _capture((String path) => _idFront = path),
+                child: _PaperRow(
+                  path: _idFront,
+                  hint: l10n.kycPhotoHint,
+                  retake: l10n.kycRetake,
+                  onTap: () => _capture((String path) => _idFront = path),
+                ),
+              ),
             ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          SectionCard(
-            title: l10n.kycIdBack,
-            onTap: () => _capture((String path) => _idBack = path),
-            child: _PaperRow(
-              path: _idBack,
-              hint: l10n.kycPhotoHint,
-              retake: l10n.kycRetake,
-              onTap: () => _capture((String path) => _idBack = path),
+            SizedBox(
+              width: itemWidth,
+              child: SectionCard(
+                title: l10n.kycIdBack,
+                onTap: () => _capture((String path) => _idBack = path),
+                child: _PaperRow(
+                  path: _idBack,
+                  hint: l10n.kycPhotoHint,
+                  retake: l10n.kycRetake,
+                  onTap: () => _capture((String path) => _idBack = path),
+                ),
+              ),
             ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          SectionCard(
-            title: l10n.kycLicence,
-            onTap: () => _capture((String path) => _licence = path),
-            child: _PaperRow(
-              path: _licence,
-              hint: l10n.kycPhotoHint,
-              retake: l10n.kycRetake,
-              onTap: () => _capture((String path) => _licence = path),
+            SizedBox(
+              width: itemWidth,
+              child: SectionCard(
+                title: l10n.kycLicence,
+                onTap: () => _capture((String path) => _licence = path),
+                child: _PaperRow(
+                  path: _licence,
+                  hint: l10n.kycPhotoHint,
+                  retake: l10n.kycRetake,
+                  onTap: () => _capture((String path) => _licence = path),
+                ),
+              ),
             ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          SectionCard(
-            title: l10n.kycVehicleRegistration,
-            onTap: () => _capture((String path) => _registration = path),
-            child: _PaperRow(
-              path: _registration,
-              hint: l10n.kycPhotoHint,
-              retake: l10n.kycRetake,
-              onTap: () => _capture((String path) => _registration = path),
+            SizedBox(
+              width: itemWidth,
+              child: SectionCard(
+                title: l10n.kycVehicleRegistration,
+                onTap: () => _capture((String path) => _registration = path),
+                child: _PaperRow(
+                  path: _registration,
+                  hint: l10n.kycPhotoHint,
+                  retake: l10n.kycRetake,
+                  onTap: () => _capture((String path) => _registration = path),
+                ),
+              ),
             ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          SectionCard(
-            title: l10n.kycVehiclePhoto,
-            onTap: () => _capture((String path) => _vehiclePhoto = path),
-            child: _PaperRow(
-              path: _vehiclePhoto,
-              hint: l10n.kycPhotoHint,
-              retake: l10n.kycRetake,
-              onTap: () => _capture((String path) => _vehiclePhoto = path),
+            SizedBox(
+              width: itemWidth,
+              child: SectionCard(
+                title: l10n.kycVehiclePhoto,
+                onTap: () => _capture((String path) => _vehiclePhoto = path),
+                child: _PaperRow(
+                  path: _vehiclePhoto,
+                  hint: l10n.kycPhotoHint,
+                  retake: l10n.kycRetake,
+                  onTap: () => _capture((String path) => _vehiclePhoto = path),
+                ),
+              ),
             ),
+          ],
           ),
           const SizedBox(height: AppSpacing.md),
           SectionCard(
@@ -275,14 +342,9 @@ class _KycScreenState extends ConsumerState<KycScreen> {
             ),
           ],
           const SizedBox(height: AppSpacing.lg),
-          PrimaryActionButton(
-            label: l10n.kycSubmit,
-            icon: Icons.upload_rounded,
-            busy: _busy,
-            onPressed: _busy ? null : _submit,
-          ),
         ],
-      ),
+        );
+      }),
     );
   }
 }

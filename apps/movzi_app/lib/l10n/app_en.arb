@@ -456,6 +456,7 @@
   "confirmAdvanceBody": "The customer sees this straight away. It cannot be undone.",
   "callShipper": "Call the customer",
   "shipperLabel": "Customer",
+  "mapButton": "Map",
   "navigationHint": "Open the address in your maps app",
   "waitingTimer": "Waiting {time}",
   "@waitingTimer": {

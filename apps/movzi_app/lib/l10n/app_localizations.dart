@@ -348,6 +348,7 @@ class AppLocalizations {
   String get confirmAdvanceBody => _s("confirmAdvanceBody");
   String get callShipper => _s("callShipper");
   String get shipperLabel => _s("shipperLabel");
+  String get mapButton => _s("mapButton");
   String get navigationHint => _s("navigationHint");
   String waitingTimer(String time) => _s("waitingTimer").replaceAll('{time}', time);
   String get waitingStart => _s("waitingStart");
@@ -787,6 +788,7 @@ class AppLocalizations {
       "confirmAdvanceBody": "سيظهر التحديث للعميل فورًا ولا يمكن التراجع عنه",
       "callShipper": "اتصل بالعميل",
       "shipperLabel": "العميل",
+      "mapButton": "الخريطة",
       "navigationHint": "افتح العنوان في الخرائط",
       "waitingTimer": "انتظار {time}",
       "waitingStart": "ابدأ عداد الانتظار",
@@ -1225,6 +1227,7 @@ class AppLocalizations {
       "confirmAdvanceBody": "The customer sees this straight away. It cannot be undone.",
       "callShipper": "Call the customer",
       "shipperLabel": "Customer",
+      "mapButton": "Map",
       "navigationHint": "Open the address in your maps app",
       "waitingTimer": "Waiting {time}",
       "waitingStart": "Start waiting clock",

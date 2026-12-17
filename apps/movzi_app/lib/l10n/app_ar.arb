@@ -305,6 +305,7 @@
   "confirmAdvanceBody": "سيظهر التحديث للعميل فورًا ولا يمكن التراجع عنه",
   "callShipper": "اتصل بالعميل",
   "shipperLabel": "العميل",
+  "mapButton": "الخريطة",
   "navigationHint": "افتح العنوان في الخرائط",
   "waitingTimer": "انتظار {time}",
   "waitingStart": "ابدأ عداد الانتظار",

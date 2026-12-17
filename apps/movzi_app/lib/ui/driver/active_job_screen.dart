@@ -383,7 +383,6 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
         value: jobAsync,
         onRetry: () => ref.read(jobDetailProvider(widget.jobId).notifier).refresh(),
         builder: (BuildContext context, Job job) {
-          final JobStatus? next = job.status.nextDriverState;
           final bool finished =
               job.status == JobStatus.delivered || job.status == JobStatus.completed;
           final track = ref.watch(jobTrackProvider(widget.jobId));
@@ -465,16 +464,6 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
                       ),
                     ],
                   ),
-                )
-              else if (job.status != JobStatus.atDropoff || job.hasCondition || queuedCondition)
-                PrimaryActionButton(
-                  label: _nextLabel(l10n, job.status),
-                  icon: _nextIcon(job.status),
-                  busy: _busy,
-                  height: AppSpacing.actionTall,
-                  onPressed: (next == null && job.status != JobStatus.atDropoff) || _busy
-                      ? null
-                      : () => _advance(job),
                 ),
               const SizedBox(height: AppSpacing.md),
               SectionCard(
@@ -499,27 +488,6 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
                           job.dropoffLabel(l10n.isArabic, job.dropoffZoneName ?? ''),
                       onNavigate: () => _openMaps(job.dropoffAddress ?? job.dropoffZoneName),
                     ),
-                    const SizedBox(height: AppSpacing.sm),
-                    // The position also goes out on its own every 30 seconds. This button
-                    // is for the browser, which only grants location from a tap, and for a
-                    // driver who wants the shipper to see where they are right now.
-                    OutlinedButton.icon(
-                      onPressed: _pinging
-                          ? null
-                          : () async {
-                              setState(() => _pinging = true);
-                              final bool sent = await _sendPing();
-                              if (!mounted) {
-                                return;
-                              }
-                              setState(() => _pinging = false);
-                              if (!sent) {
-                                _notify(l10n.errLocationDenied);
-                              }
-                            },
-                      icon: const Icon(Icons.my_location_rounded, size: AppSpacing.iconSm),
-                      label: Text(l10n.sendLocationNow),
-                    ),
                   ],
                 ),
               ),
@@ -533,12 +501,21 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
                   children: <Widget>[
                     Row(
                       children: <Widget>[
-                        Expanded(
-                          child: Text(
-                            job.receiverName == null ? l10n.shipperLabel : job.receiverName!,
-                            style: theme.textTheme.titleMedium,
+                        Flexible(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Text(
+                                job.receiverName == null ? l10n.shipperLabel : job.receiverName!,
+                                style: theme.textTheme.titleMedium,
+                              ),
+                              if (job.receiverPhone != null)
+                                Text(isolateLtr(job.receiverPhone!),
+                                    style: theme.textTheme.bodyMedium),
+                            ],
                           ),
                         ),
+                        const SizedBox(width: AppSpacing.sm),
                         IconButton.filled(
                           onPressed: job.receiverPhone?.trim().isNotEmpty == true
                               ? () => _call(job.receiverPhone)
@@ -552,8 +529,6 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
                         ),
                       ],
                     ),
-                    if (job.receiverPhone != null)
-                      Text(isolateLtr(job.receiverPhone!), style: theme.textTheme.bodyMedium),
                   ],
                 ),
               ),
@@ -568,6 +543,27 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
                       pickup: job.pickupPoint(zones.valueOrNull),
                       dropoff: job.dropoffPoint(zones.valueOrNull),
                       driverPosition: myPosition),
+                  const SizedBox(height: AppSpacing.sm),
+                  // The position also goes out on its own every 30 seconds. This button
+                  // is for the browser, which only grants location from a tap, and for a
+                  // driver who wants the shipper to see where they are right now.
+                  OutlinedButton.icon(
+                    onPressed: _pinging
+                        ? null
+                        : () async {
+                            setState(() => _pinging = true);
+                            final bool sent = await _sendPing();
+                            if (!mounted) {
+                              return;
+                            }
+                            setState(() => _pinging = false);
+                            if (!sent) {
+                              _notify(l10n.errLocationDenied);
+                            }
+                          },
+                    icon: const Icon(Icons.my_location_rounded, size: AppSpacing.iconSm),
+                    label: Text(l10n.sendLocationNow),
+                  ),
                   Text(l10n.routeHint, style: theme.textTheme.bodySmall),
                   if (track.hasError)
                     TextButton.icon(
@@ -660,6 +656,59 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
             ),
           );
         },
+      ),
+      bottomNavigationBar: _actionBar(context, jobAsync.valueOrNull, queuedCondition),
+    );
+  }
+
+  /// The screen's one primary action, pinned at the foot of the window the way
+  /// POD pins its own: the driver should not scroll past the map to find the
+  /// button that moves the job on.
+  Widget? _actionBar(BuildContext context, Job? job, bool queuedCondition) {
+    if (job == null) {
+      return null;
+    }
+    final bool finished =
+        job.status == JobStatus.delivered || job.status == JobStatus.completed;
+    if (finished) {
+      return null;
+    }
+    if (job.status == JobStatus.atDropoff && !job.hasCondition && !queuedCondition) {
+      return null;
+    }
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final JobStatus? next = job.status.nextDriverState;
+    return Material(
+      color: AppColors.surface,
+      elevation: AppElevation.overlay,
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.driverScreen,
+            AppSpacing.sm,
+            AppSpacing.driverScreen,
+            AppSpacing.sm,
+          ),
+          // A bar must not contain an expanding widget: Align without a height
+          // factor would take the whole window and push the body off screen.
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            heightFactor: 1,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: AppBreakpoints.column),
+              child: PrimaryActionButton(
+                label: _nextLabel(l10n, job.status),
+                icon: _nextIcon(job.status),
+                busy: _busy,
+                height: AppSpacing.actionTall,
+                onPressed: (next == null && job.status != JobStatus.atDropoff) || _busy
+                    ? null
+                    : () => _advance(job),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -769,7 +818,7 @@ class _AddressRow extends StatelessWidget {
       children: <Widget>[
         Icon(icon, color: color, size: AppSpacing.iconMd),
         const SizedBox(width: AppSpacing.sm),
-        Expanded(
+        Flexible(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
@@ -781,11 +830,13 @@ class _AddressRow extends StatelessWidget {
             ],
           ),
         ),
-        IconButton(
+        const SizedBox(width: AppSpacing.xs),
+        // The control sits against the address it opens, and says what it does:
+        // a bare glyph at the far edge of a wide card reads as nothing.
+        TextButton.icon(
           onPressed: onNavigate,
-          icon: const Icon(Icons.map_rounded),
-          iconSize: AppSpacing.iconStep,
-          tooltip: AppLocalizations.of(context).navigationHint,
+          icon: const Icon(Icons.map_rounded, size: AppSpacing.iconSm),
+          label: Text(AppLocalizations.of(context).mapButton),
         ),
       ],
     );
