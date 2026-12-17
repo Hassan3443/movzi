@@ -34,10 +34,9 @@ class AccountScreen extends ConsumerWidget {
             backgroundColor: AppColors.deepGreen,
             // Deep green on deep green drew an empty disc: the icon has to be
             // the light ink, like every other mark on the brand ground.
-            child: Icon(
-              isDriver ? Icons.local_shipping_rounded : Icons.person_rounded,
-              color: AppColors.onDark,
-            ),
+            // A person, both roles: the role is on the chip beside the name, and
+            // the avatar is the only place the screen shows a face at all.
+            child: const Icon(Icons.person_rounded, color: AppColors.onDark),
           ),
           const SizedBox(width: AppSpacing.md),
           Expanded(
@@ -118,7 +117,10 @@ class AccountScreen extends ConsumerWidget {
       ),
     );
 
-    final Widget version = Center(
+    // On the page's own leading edge, under the column it belongs to, rather
+    // than floating in the middle of the window.
+    final Widget version = Align(
+      alignment: AlignmentDirectional.centerStart,
       child: Padding(
         padding: const EdgeInsets.only(top: AppSpacing.lg),
         child: Text('MOVZI v1.0.0', style: theme.textTheme.bodySmall),
