@@ -678,37 +678,18 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
     }
     final AppLocalizations l10n = AppLocalizations.of(context);
     final JobStatus? next = job.status.nextDriverState;
-    return Material(
-      color: AppColors.surface,
-      elevation: AppElevation.overlay,
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.driverScreen,
-            AppSpacing.sm,
-            AppSpacing.driverScreen,
-            AppSpacing.sm,
-          ),
-          // A bar must not contain an expanding widget: Align without a height
-          // factor would take the whole window and push the body off screen.
-          child: Align(
-            alignment: AlignmentDirectional.centerStart,
-            heightFactor: 1,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: AppBreakpoints.column),
-              child: PrimaryActionButton(
-                label: _nextLabel(l10n, job.status),
-                icon: _nextIcon(job.status),
-                busy: _busy,
-                height: AppSpacing.actionTall,
-                onPressed: (next == null && job.status != JobStatus.atDropoff) || _busy
-                    ? null
-                    : () => _advance(job),
-              ),
-            ),
-          ),
-        ),
+    // The action belongs to the pane the job itself is in, so the bar pins to
+    // that pane's edge instead of floating over the window.
+    return WideActionBar(
+      alignment: AlignmentDirectional.centerEnd,
+      child: PrimaryActionButton(
+        label: _nextLabel(l10n, job.status),
+        icon: _nextIcon(job.status),
+        busy: _busy,
+        height: AppSpacing.actionTall,
+        onPressed: (next == null && job.status != JobStatus.atDropoff) || _busy
+            ? null
+            : () => _advance(job),
       ),
     );
   }

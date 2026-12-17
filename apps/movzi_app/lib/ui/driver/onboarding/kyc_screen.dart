@@ -9,6 +9,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../shared/photo_picker.dart';
 import '../../shared/primary_action_button.dart';
 import '../../shared/section_card.dart';
+import '../../shared/wide_page.dart';
 
 /// Driver onboarding: five papers, a vehicle class and a plate.
 ///
@@ -125,60 +126,45 @@ class _KycScreenState extends ConsumerState<KycScreen> {
         ],
       ),
       // The action is pinned at the foot rather than at the end of a list the
-      // driver has to scroll to find, the same rule as POD.
-      bottomNavigationBar: Material(
-        color: AppColors.surface,
-        elevation: AppElevation.overlay,
-        child: SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.driverScreen,
-              AppSpacing.sm,
-              AppSpacing.driverScreen,
-              AppSpacing.sm,
-            ),
-            // A bar must not hold an expanding widget: Align without a height
-            // factor would take the whole window and push the body off screen.
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              heightFactor: 1,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: AppBreakpoints.column),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    if (_error != null) ...<Widget>[
-                      Text(
-                        _error!,
-                        style: theme.textTheme.bodySmall?.copyWith(color: AppColors.danger),
-                      ),
-                      const SizedBox(height: AppSpacing.xs),
-                    ],
-                    PrimaryActionButton(
-                      label: l10n.kycSubmit,
-                      icon: Icons.upload_rounded,
-                      busy: _busy,
-                      onPressed: _busy ? null : _submit,
-                    ),
-                  ],
-                ),
+      // driver has to scroll to find, the same rule and the same width as POD.
+      bottomNavigationBar: WideActionBar(
+        columnWidth: 760,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            if (_error != null) ...<Widget>[
+              Text(
+                _error!,
+                style: theme.textTheme.bodySmall?.copyWith(color: AppColors.danger),
               ),
+              const SizedBox(height: AppSpacing.xs),
+            ],
+            PrimaryActionButton(
+              label: l10n.kycSubmit,
+              icon: Icons.upload_rounded,
+              busy: _busy,
+              onPressed: _busy ? null : _submit,
             ),
-          ),
+          ],
         ),
       ),
       body: LayoutBuilder(builder: (BuildContext context, BoxConstraints constraints) {
         // A form: one column of cards on the grid. At a wide window the five
         // papers sit two to a row instead of stretching across the whole shell.
-        final bool wide = constraints.maxWidth > AppBreakpoints.wide;
-        final double columnWidth = wide ? 760 : constraints.maxWidth;
-        final double side =
-            wide ? (constraints.maxWidth - columnWidth) / 2 : AppSpacing.driverScreen;
+        final double width = constraints.maxWidth;
+        final bool wide = width > AppBreakpoints.wide;
+        final double columnWidth = wide ? 760 : width;
+        // The column sits on the shell's leading edge, not centred: the bar
+        // below it pins to the same edge, so the two share an edge.
+        final double side = wide && width > AppWide.shell
+            ? (width - AppWide.shell) / 2
+            : AppSpacing.driverScreen;
+        final double other = wide ? width - side - columnWidth : side;
         final double itemWidth = wide ? (columnWidth - AppSpacing.md) / 2 : columnWidth;
         return ListView(
-        padding: EdgeInsets.fromLTRB(side, AppSpacing.md, side, AppSpacing.xxl),
+        padding: EdgeInsetsDirectional.only(
+            start: side, end: other < 0 ? 0 : other, top: AppSpacing.md, bottom: AppSpacing.xxl),
         children: <Widget>[
           Text(l10n.onboardingTitle, style: theme.textTheme.headlineSmall),
           const SizedBox(height: AppSpacing.xxs),
