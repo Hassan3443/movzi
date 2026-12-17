@@ -75,17 +75,15 @@ class AccountScreen extends ConsumerWidget {
             title: l10n.language,
             child: Column(
               children: <Widget>[
-                ListTile(
-                  leading: Icon(arabic ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded),
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('العربية'),
+                // Two rows, not two list tiles: the default tile height plus its vertical
+                // padding turned a two-option card into a mostly empty one.
+                _LanguageRow(
+                  label: 'العربية',
                   selected: arabic,
                   onTap: () => ref.read(localeProvider.notifier).setLanguage('ar'),
                 ),
-                ListTile(
-                  leading: Icon(!arabic ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded),
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('English'),
+                _LanguageRow(
+                  label: 'English',
                   selected: !arabic,
                   onTap: () => ref.read(localeProvider.notifier).setLanguage('en'),
                 ),
@@ -115,6 +113,43 @@ class AccountScreen extends ConsumerWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _LanguageRow extends StatelessWidget {
+  const _LanguageRow({required this.label, required this.selected, required this.onTap});
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+        child: Row(
+          children: <Widget>[
+            Icon(
+              selected ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
+              color: selected ? AppColors.deepGreen : AppColors.inkMuted,
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: Text(
+                label,
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
