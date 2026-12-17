@@ -443,6 +443,7 @@ class AppLocalizations {
   String get compareVehicles => _s("compareVehicles");
   String get comparisonOnly => _s("comparisonOnly");
   String get backToQuote => _s("backToQuote");
+  String get comparisonPrice => _s("comparisonPrice");
 
   static const Map<String, Map<String, String>> _catalog = <String, Map<String, String>>{
     'ar': <String, String>{
@@ -842,6 +843,7 @@ class AppLocalizations {
       "compareVehicles": "قارن العربيات",
       "comparisonOnly": "للمقارنة بس. الحجز بالعربية المقترحة وبالسعر الأصلي.",
       "backToQuote": "ارجع للسعر الأصلي",
+      "comparisonPrice": "سعر للمقارنة",
     },
     'en': <String, String>{
       "appName": "MOVZI",
@@ -1240,6 +1242,7 @@ class AppLocalizations {
       "compareVehicles": "Compare vehicles",
       "comparisonOnly": "For comparison only. Booking uses the recommended vehicle and the original price.",
       "backToQuote": "Back to the quoted price",
+      "comparisonPrice": "Comparison price",
     },
   };
 }

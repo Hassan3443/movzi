@@ -115,7 +115,7 @@ class _StepPriceState extends ConsumerState<StepPrice> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              Text(comparing ? l10n.selectedVehicle : l10n.totalLabel,
+              Text(comparing ? l10n.comparisonPrice : l10n.totalLabel,
                   style: theme.textTheme.labelMedium?.copyWith(color: AppColors.onDarkMuted)),
               Text(MoneyFormat.egp(selectedTotal, arabic: l10n.isArabic),
                   style: theme.textTheme.displaySmall?.copyWith(color: AppColors.lime)),
@@ -169,13 +169,9 @@ class _StepPriceState extends ConsumerState<StepPrice> {
                 ),
               ),
             ),
-            if (expired)
-              TextButton(
-                onPressed: draft.quoteBusy ? null : () => controller.requestQuote(),
-                child: Text(l10n.refreshQuote),
-              ),
           ],
         ),
+        const SizedBox(height: AppSpacing.sm),
         if (quote.volumeM3 > 0 || quote.weightKg > 0) ...<Widget>[
           const SizedBox(height: AppSpacing.md),
           TruckLoadBar(
@@ -199,33 +195,32 @@ class _StepPriceState extends ConsumerState<StepPrice> {
           ),
         ],
         const SizedBox(height: AppSpacing.md),
-        SectionCard(
-          title: comparing ? l10n.selectedVehicle : l10n.whyThisVehicle,
-          trailing: IconButton(
-            onPressed: draft.quoteBusy ? null : () => controller.requestQuote(),
-            icon: const Icon(Icons.refresh_rounded, size: 20),
-            tooltip: l10n.refreshQuote,
+        if (!comparing)
+          SectionCard(
+            title: l10n.whyThisVehicle,
+            trailing: IconButton(
+              onPressed: draft.quoteBusy ? null : () => controller.requestQuote(),
+              icon: const Icon(Icons.refresh_rounded, size: 20),
+              tooltip: l10n.refreshQuote,
+            ),
+            // Built here from the numbers, not printed from the server's English reason:
+            // the quote carries the volume, the weight and the class, so the sentence can be
+            // in the reader's language and in the app's voice.
+            child: Text(
+              chosen == null
+                  ? quote.vehicle.reason
+                  // The generated signature is alphabetical (capacity, payload, vehicle,
+                  // volume, weight), not the order the placeholders appear in the sentence.
+                  : l10n.whyThisVehicleBody(
+                      _volume(chosen.volumeM3),
+                      MoneyFormat.number(chosen.payloadKg),
+                      chosen.name(arabic: l10n.isArabic),
+                      _volume(quote.volumeM3),
+                      MoneyFormat.number(quote.weightKg),
+                    ),
+              style: theme.textTheme.bodyMedium,
+            ),
           ),
-          // Built here from the numbers, not printed from the server's English reason:
-          // the quote carries the volume, the weight and the class, so the sentence can be
-          // in the reader's language and in the app's voice.
-          child: Text(
-            comparing
-                ? l10n.comparisonOnly
-                : chosen == null
-                    ? quote.vehicle.reason
-                    // The generated signature is alphabetical (capacity, payload, vehicle,
-                    // volume, weight), not the order the placeholders appear in the sentence.
-                    : l10n.whyThisVehicleBody(
-                        _volume(chosen.volumeM3),
-                        MoneyFormat.number(chosen.payloadKg),
-                        chosen.name(arabic: l10n.isArabic),
-                        _volume(quote.volumeM3),
-                        MoneyFormat.number(quote.weightKg),
-                      ),
-            style: theme.textTheme.bodyMedium,
-          ),
-        ),
         const SizedBox(height: AppSpacing.md),
         SectionCard(
           title: l10n.compareVehicles,

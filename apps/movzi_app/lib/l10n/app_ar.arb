@@ -395,5 +395,6 @@
   "callReceiver": "اتصل بالمستلم",
   "compareVehicles": "قارن العربيات",
   "comparisonOnly": "للمقارنة بس. الحجز بالعربية المقترحة وبالسعر الأصلي.",
-  "backToQuote": "ارجع للسعر الأصلي"
+  "backToQuote": "ارجع للسعر الأصلي",
+  "comparisonPrice": "سعر للمقارنة"
 }

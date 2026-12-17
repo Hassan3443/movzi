@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -25,6 +27,7 @@ class StepConfirm extends ConsumerStatefulWidget {
 }
 
 class _StepConfirmState extends ConsumerState<StepConfirm> {
+  Timer? _countdown;
   final TextEditingController _name = TextEditingController();
   final TextEditingController _phone = TextEditingController();
   final TextEditingController _notes = TextEditingController();
@@ -33,6 +36,10 @@ class _StepConfirmState extends ConsumerState<StepConfirm> {
   void initState() {
     super.initState();
     final RequestDraft draft = ref.read(requestFlowProvider);
+    _countdown = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (draft.quote?.isExpired != false) timer.cancel();
+      if (mounted) setState(() {});
+    });
     _name.text = draft.receiverName;
     _phone.text = draft.receiverPhone;
     _notes.text = draft.notes;
@@ -40,6 +47,7 @@ class _StepConfirmState extends ConsumerState<StepConfirm> {
 
   @override
   void dispose() {
+    _countdown?.cancel();
     _name.dispose();
     _phone.dispose();
     _notes.dispose();
@@ -180,9 +188,11 @@ class _StepConfirmState extends ConsumerState<StepConfirm> {
               const SizedBox(width: AppSpacing.xs),
               Expanded(
                   child: Text(
-                l10n.quoteExpiresIn(
-                  CairoDate.countdown(quote.expiresAt, arabic: l10n.isArabic),
-                ),
+                quote.isExpired
+                    ? l10n.quoteExpired
+                    : l10n.quoteExpiresIn(
+                        CairoDate.countdown(quote.expiresAt, arabic: l10n.isArabic),
+                      ),
                 style: theme.textTheme.bodySmall,
               )),
             ],

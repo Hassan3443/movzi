@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -27,6 +29,14 @@ class RequestFlowScreen extends ConsumerStatefulWidget {
 }
 
 class _RequestFlowScreenState extends ConsumerState<RequestFlowScreen> {
+  Timer? _expiry;
+
+  @override
+  void dispose() {
+    _expiry?.cancel();
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -124,6 +134,13 @@ class _RequestFlowScreenState extends ConsumerState<RequestFlowScreen> {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final RequestDraft draft = ref.watch(requestFlowProvider);
     final RequestFlowController controller = ref.read(requestFlowProvider.notifier);
+    ref.listen(requestFlowProvider.select((draft) => draft.quote?.expiresAt), (_, expiry) {
+      _expiry?.cancel();
+      if (expiry == null || !expiry.isAfter(DateTime.now())) return;
+      _expiry = Timer(expiry.difference(DateTime.now()) + const Duration(milliseconds: 10), () {
+        if (mounted) setState(() {});
+      });
+    });
     final ThemeData theme = Theme.of(context);
 
     return Scaffold(
