@@ -153,7 +153,7 @@ class _ShipperHomeScreenState extends ConsumerState<ShipperHomeScreen> {
                                       onPressed: () => _track(current)),
                                 ] else if (jobs.loadedOnce) ...[
                                   const Row(children: [
-                                    Icon(Icons.trip_origin, color: AppColors.onDarkMuted),
+                                    Icon(Icons.trip_origin_rounded, color: AppColors.onDarkMuted),
                                     Expanded(child: Divider(color: AppColors.onDarkMuted)),
                                     VehicleClassIcon(
                                         code: 'V2',

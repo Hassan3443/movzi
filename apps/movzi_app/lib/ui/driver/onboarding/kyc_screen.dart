@@ -233,8 +233,8 @@ class _KycScreenState extends ConsumerState<KycScreen> {
                   ListTile(
                     selected: _vehicleCode == info.code,
                     leading: Icon(_vehicleCode == info.code
-                        ? Icons.radio_button_checked
-                        : Icons.radio_button_off),
+                        ? Icons.radio_button_checked_rounded
+                        : Icons.radio_button_off_rounded),
                     contentPadding: EdgeInsets.zero,
                     title: Text(
                       info.name(arabic: l10n.isArabic),

@@ -139,14 +139,14 @@ class _ConnectionFrameState extends ConsumerState<_ConnectionFrame> {
                 child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
                     child: Row(children: [
-                      const Icon(Icons.cloud_off, color: AppColors.warning),
+                      const Icon(Icons.cloud_off_rounded, color: AppColors.warning),
                       const SizedBox(width: AppSpacing.xs),
                       Expanded(
                           child: Text(l.unreachable, style: Theme.of(context).textTheme.bodySmall)),
                       IconButton(
                           onPressed: checking ? null : _check,
                           tooltip: l.retry,
-                          icon: Icon(checking ? Icons.schedule : Icons.refresh)),
+                          icon: Icon(checking ? Icons.schedule_rounded : Icons.refresh_rounded)),
                     ])))),
       Expanded(
           child:

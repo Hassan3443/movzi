@@ -180,7 +180,7 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
                           style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.danger)),
                       TextButton.icon(
                           onPressed: () => ref.invalidate(jobTrackProvider(widget.jobId)),
-                          icon: const Icon(Icons.refresh),
+                          icon: const Icon(Icons.refresh_rounded),
                           label: Text(l10n.retry)),
                     ] else if (points.isEmpty && track.isLoading)
                       const LoadingView()

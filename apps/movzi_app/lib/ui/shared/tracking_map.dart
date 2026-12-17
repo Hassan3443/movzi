@@ -246,7 +246,7 @@ class _StreetTilesState extends State<_StreetTiles> {
                           generation = UniqueKey();
                           failed = false;
                         }),
-                    icon: const Icon(Icons.cloud_off),
+                    icon: const Icon(Icons.cloud_off_rounded),
                     tooltip: AppLocalizations.of(context).reloadMap)))
     ]);
   }

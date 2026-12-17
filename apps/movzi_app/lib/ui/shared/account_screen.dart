@@ -74,14 +74,14 @@ class AccountScreen extends ConsumerWidget {
             child: Column(
               children: <Widget>[
                 ListTile(
-                  leading: Icon(arabic ? Icons.radio_button_checked : Icons.radio_button_off),
+                  leading: Icon(arabic ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded),
                   contentPadding: EdgeInsets.zero,
                   title: const Text('العربية'),
                   selected: arabic,
                   onTap: () => ref.read(localeProvider.notifier).setLanguage('ar'),
                 ),
                 ListTile(
-                  leading: Icon(!arabic ? Icons.radio_button_checked : Icons.radio_button_off),
+                  leading: Icon(!arabic ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded),
                   contentPadding: EdgeInsets.zero,
                   title: const Text('English'),
                   selected: !arabic,

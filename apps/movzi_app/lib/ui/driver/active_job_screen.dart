@@ -575,7 +575,7 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
                   if (track.hasError)
                     TextButton.icon(
                         onPressed: () => ref.invalidate(jobTrackProvider(widget.jobId)),
-                        icon: const Icon(Icons.refresh),
+                        icon: const Icon(Icons.refresh_rounded),
                         label: Text(l10n.trackFailed)),
                 ]),
               ),
