@@ -113,6 +113,7 @@ class AppLocalizations {
   String get newMove => _s("newMove");
   String get newMoveBody => _s("newMoveBody");
   String get activeMove => _s("activeMove");
+  String get requestedMove => _s("requestedMove");
   String get noActiveMove => _s("noActiveMove");
   String get noActiveMoveBody => _s("noActiveMoveBody");
   String get recentMoves => _s("recentMoves");
@@ -549,6 +550,7 @@ class AppLocalizations {
       "newMove": "حجز نقلة",
       "newMoveBody": "حدّد البضاعة والعناوين لمعرفة السعر",
       "activeMove": "نقلتك الحالية",
+      "requestedMove": "طلبك الحالي",
       "noActiveMove": "مفيش نقلة جارية",
       "noActiveMoveBody": "تقدر تتابع النقلة هنا بعد الحجز",
       "recentMoves": "آخر النقلات",
@@ -984,6 +986,7 @@ class AppLocalizations {
       "newMove": "New move",
       "newMoveBody": "Photos, two addresses, a price in a minute.",
       "activeMove": "Happening now",
+      "requestedMove": "Your request",
       "noActiveMove": "No move in progress",
       "noActiveMoveBody": "When you book, you can follow the van here.",
       "recentMoves": "Recent moves",

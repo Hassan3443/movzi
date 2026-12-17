@@ -101,6 +101,8 @@
   "newMove": "New move",
   "newMoveBody": "Photos, two addresses, a price in a minute.",
   "activeMove": "Happening now",
+
+  "requestedMove": "Your request",
   "noActiveMove": "No move in progress",
   "noActiveMoveBody": "When you book, you can follow the van here.",
   "recentMoves": "Recent moves",

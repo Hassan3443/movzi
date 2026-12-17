@@ -66,6 +66,8 @@
   "newMove": "حجز نقلة",
   "newMoveBody": "حدّد البضاعة والعناوين لمعرفة السعر",
   "activeMove": "نقلتك الحالية",
+
+  "requestedMove": "طلبك الحالي",
   "noActiveMove": "مفيش نقلة جارية",
   "noActiveMoveBody": "تقدر تتابع النقلة هنا بعد الحجز",
   "recentMoves": "آخر النقلات",

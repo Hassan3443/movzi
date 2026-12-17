@@ -70,6 +70,34 @@ class _ShipperHomeScreenState extends ConsumerState<ShipperHomeScreen> {
     }
   }
 
+  /// Which live move takes the hero. One rule, predictable from the phone: the move
+  /// that has gone furthest along wins, and the newest breaks a tie (the list arrives
+  /// newest-first, so the tie-break is just the list order). When nothing has been
+  /// accepted the hero falls back to the newest move still waiting for a driver, and
+  /// the eyebrow calls it a request.
+  static const List<JobStatus> _heroOrder = <JobStatus>[
+    JobStatus.delivered,
+    JobStatus.inTransit,
+    JobStatus.atDropoff,
+    JobStatus.loaded,
+    JobStatus.atPickup,
+    JobStatus.enRoutePickup,
+    JobStatus.assigned,
+  ];
+
+  Job? _heroMove(JobListState jobs) {
+    Job? best;
+    int bestRank = _heroOrder.length;
+    for (final Job job in jobs.active) {
+      final int rank = _heroOrder.indexOf(job.status);
+      if (rank >= 0 && rank < bestRank) {
+        best = job;
+        bestRank = rank;
+      }
+    }
+    return best ?? jobs.offered.firstOrNull;
+  }
+
   Future<void> _track(Job job) async {
     await Navigator.of(context)
         .push<void>(MaterialPageRoute<void>(builder: (_) => TrackingScreen(jobId: job.id)));
@@ -80,7 +108,7 @@ class _ShipperHomeScreenState extends ConsumerState<ShipperHomeScreen> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final jobs = ref.watch(shipperJobsProvider);
-    final current = jobs.active.firstOrNull ?? jobs.offered.firstOrNull;
+    final current = _heroMove(jobs);
     // آخر النقلات is history, so it holds only moves that are over. A move
     // still being searched for used to land here whenever a second live move
     // took the hero, and the row then read "يبحث عن سائق" under a heading that
@@ -126,7 +154,12 @@ class _ShipperHomeScreenState extends ConsumerState<ShipperHomeScreen> {
                                 if (!jobs.loadedOnce && jobs.error == null)
                                   const SkeletonList(rows: 1)
                                 else if (current != null) ...[
-                                  Text(l.activeMove,
+                                  // A move nobody has accepted yet is a request, not a
+                                  // move in hand; the eyebrow said otherwise.
+                                  Text(
+                                      current.status == JobStatus.requested
+                                          ? l.requestedMove
+                                          : l.activeMove,
                                       style:
                                           text.labelMedium?.copyWith(color: AppColors.onDarkMuted)),
                                   const SizedBox(height: AppSpacing.xxs),
