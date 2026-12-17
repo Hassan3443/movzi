@@ -390,7 +390,7 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
                       const SizedBox(height: AppSpacing.sm),
                       DetailRow(
                         label: l10n.driverPayoutLabel,
-                        value: MoneyFormat.egp(job.driverPayout ?? 0, arabic: l10n.isArabic),
+                        value: job.driverPayout == null ? l10n.payUnknown : MoneyFormat.egp(job.driverPayout!, arabic: l10n.isArabic),
                         emphasized: true,
                       ),
                     ],
@@ -542,7 +542,7 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
               SectionCard(
                 title: l10n.summaryTitle,
                 trailing: Text(
-                  MoneyFormat.egp(job.driverPayout ?? 0, arabic: l10n.isArabic),
+                  job.driverPayout == null ? l10n.payUnknown : MoneyFormat.egp(job.driverPayout!, arabic: l10n.isArabic),
                   style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
                 ),
                 child: Column(
@@ -554,7 +554,7 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
                     ),
                     DetailRow(
                       label: l10n.commissionLabel,
-                      value: MoneyFormat.egp(job.commission ?? 0, arabic: l10n.isArabic),
+                      value: job.commission == null ? '—' : MoneyFormat.egp(job.commission!, arabic: l10n.isArabic),
                     ),
                     DetailRow(
                       label: l10n.paymentMethod,

@@ -538,5 +538,6 @@
   "availabilityOn": "Availability is on",
   "availabilityOff": "Availability is off",
   "plateRequired": "Enter the plate number",
-  "vehicleRequired": "Choose your vehicle class"
+  "vehicleRequired": "Choose your vehicle class",
+  "payUnknown": "Earnings unavailable"
 }

@@ -373,5 +373,6 @@
   "availabilityOn": "الاستقبال شغال",
   "availabilityOff": "الاستقبال مقفول",
   "plateRequired": "اكتب رقم اللوحة",
-  "vehicleRequired": "اختار فئة عربيتك"
+  "vehicleRequired": "اختار فئة عربيتك",
+  "payUnknown": "صافي الأجر غير متاح"
 }

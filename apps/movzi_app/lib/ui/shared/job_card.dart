@@ -96,8 +96,10 @@ class JobCard extends StatelessWidget {
                   style: text.bodySmall,
                 ),
               const SizedBox(width: AppSpacing.sm),
-              MoneyText(
-                showPayout ? (job.driverPayout ?? job.total) : job.total,
+              if (showPayout && job.driverPayout == null)
+                Flexible(child: Text(l10n.payUnknown, style: text.labelMedium))
+              else MoneyText(
+                showPayout ? job.driverPayout! : job.total,
                 arabic: arabic,
                 style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
               ),

@@ -421,6 +421,7 @@ class AppLocalizations {
   String get availabilityOff => _s("availabilityOff");
   String get plateRequired => _s("plateRequired");
   String get vehicleRequired => _s("vehicleRequired");
+  String get payUnknown => _s("payUnknown");
 
   static const Map<String, Map<String, String>> _catalog = <String, Map<String, String>>{
     'ar': <String, String>{
@@ -798,6 +799,7 @@ class AppLocalizations {
       "availabilityOff": "الاستقبال مقفول",
       "plateRequired": "اكتب رقم اللوحة",
       "vehicleRequired": "اختار فئة عربيتك",
+      "payUnknown": "صافي الأجر غير متاح",
     },
     'en': <String, String>{
       "appName": "MOVZI",
@@ -1174,6 +1176,7 @@ class AppLocalizations {
       "availabilityOff": "Availability is off",
       "plateRequired": "Enter the plate number",
       "vehicleRequired": "Choose your vehicle class",
+      "payUnknown": "Earnings unavailable",
     },
   };
 }
