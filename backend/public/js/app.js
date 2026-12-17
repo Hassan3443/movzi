@@ -238,7 +238,7 @@ const NAV = {
   ops: [{ route: 'ops', key: 'ops' }],
 };
 
-function shell(view) {
+function shell(view, opts = {}) {
   const role = store.user.role;
   const surfaces = (NAV[role] || NAV.shipper).map((n) => n.route);
   const current = view.split('/')[1] || surfaces[0];
@@ -270,6 +270,7 @@ function shell(view) {
     route();
   });
 
+  if (opts.chromeOnly) return;
   const host = document.getElementById('view');
   if (current === 'shipper') return renderShipper(host);
   if (current === 'orders') return renderOrders(host);
@@ -303,7 +304,9 @@ async function route() {
   }
   if (hash.startsWith('/job/')) {
     const id = hash.split('/')[2];
-    shell('shipper');
+    // Render the shell chrome only: shell('shipper') would also start renderShipper(),
+    // whose async write lands after the detail and replaces it with the home screen.
+    shell('shipper', { chromeOnly: true });
     const host = document.getElementById('view');
     if (host) return renderJobDetail(host, id);
     return;
