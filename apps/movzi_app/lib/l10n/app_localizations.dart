@@ -399,6 +399,7 @@ class AppLocalizations {
   String get errQuoteExpired => _s("errQuoteExpired");
   String get errOfflineQueued => _s("errOfflineQueued");
   String get errLocationDenied => _s("errLocationDenied");
+  String get sendLocationNow => _s("sendLocationNow");
   String get errCameraDenied => _s("errCameraDenied");
   String get reportProblemBody => _s("reportProblemBody");
   String get reportProblemSent => _s("reportProblemSent");
@@ -769,6 +770,7 @@ class AppLocalizations {
       "errQuoteExpired": "السعر ده انتهى. اطلب سعر جديد.",
       "errOfflineQueued": "مفيش اتصال. اتحفظ عشان يتبعت بعدين.",
       "errLocationDenied": "شغّل الموقع عشان دي تشتغل.",
+      "sendLocationNow": "ابعت موقعي دلوقتي",
       "errCameraDenied": "إذن الكاميرا مقفول. افتحه من الإعدادات.",
       "reportProblemBody": "بنفتح بلاغ للنقلة دي وبنكلمك في خلال ساعة. إثبات السائق محفوظ عندنا.",
       "reportProblemSent": "البلاغ اتفتح. فريقنا هيكلمك في خلال ساعة.",
@@ -1138,6 +1140,7 @@ class AppLocalizations {
       "errQuoteExpired": "This price expired. Get a fresh one.",
       "errOfflineQueued": "No connection. Saved to send later.",
       "errLocationDenied": "Turn on location for this to work.",
+      "sendLocationNow": "Send my location now",
       "errCameraDenied": "Camera permission is off. Enable it in settings.",
       "reportProblemBody": "We open a case for this move and call you within the hour. The driver's proof stays on file.",
       "reportProblemSent": "Case opened. Our team calls you within the hour.",

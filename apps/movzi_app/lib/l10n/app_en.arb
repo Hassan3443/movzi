@@ -517,6 +517,7 @@
   "errQuoteExpired": "This price expired. Get a fresh one.",
   "errOfflineQueued": "No connection. Saved to send later.",
   "errLocationDenied": "Turn on location for this to work.",
+  "sendLocationNow": "Send my location now",
   "errCameraDenied": "Camera permission is off. Enable it in settings.",
   "reportProblemBody": "We open a case for this move and call you within the hour. The driver's proof stays on file.",
   "reportProblemSent": "Case opened. Our team calls you within the hour.",

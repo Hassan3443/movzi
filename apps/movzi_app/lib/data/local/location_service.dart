@@ -26,13 +26,30 @@ class LocationService {
   const LocationService();
 
   Future<LocationPermissionState> ensurePermission() async {
-    final bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+    // On the web none of these three calls is a plugin method: geolocator answers them
+    // through the browser's Permissions API, and an engine that does not implement one
+    // throws instead of answering. A throw here used to escape the trip screen's ping and
+    // take the timer with it, so every failure below is a state, never an exception: an
+    // unsupported service check counts as enabled, and the position call that follows is
+    // what actually fails, with a reason the driver can act on.
+    bool serviceEnabled = true;
+    try {
+      serviceEnabled = await Geolocator.isLocationServiceEnabled();
+    } on Object {
+      serviceEnabled = true;
+    }
     if (!serviceEnabled) {
       return LocationPermissionState.serviceOff;
     }
-    LocationPermission permission = await Geolocator.checkPermission();
-    if (permission == LocationPermission.denied) {
-      permission = await Geolocator.requestPermission();
+    LocationPermission permission;
+    try {
+      permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+    } on Object {
+      // No Permissions API: let the position call decide, and report a refusal as a denial.
+      permission = LocationPermission.whileInUse;
     }
     switch (permission) {
       case LocationPermission.always:
@@ -57,9 +74,16 @@ class LocationService {
         timeLimit: const Duration(seconds: 20),
       );
       return _toFix(position);
-    } on TimeoutException {
-      final Position? last = await Geolocator.getLastKnownPosition();
-      return last == null ? null : _toFix(last);
+    } on Object {
+      // A timeout, a refusal the browser reports late, or a platform that cannot answer:
+      // fall back to the last known fix, and otherwise report no fix. Never throw at the
+      // caller, which is a timer.
+      try {
+        final Position? last = await Geolocator.getLastKnownPosition();
+        return last == null ? null : _toFix(last);
+      } on Object {
+        return null;
+      }
     }
   }
 

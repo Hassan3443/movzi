@@ -56,6 +56,9 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
   /// and the server's track cannot disagree.
   LocationFix? _lastFix;
 
+  /// True while a manual ping is in flight, so the button cannot be tapped twice.
+  bool _pinging = false;
+
   @override
   void initState() {
     super.initState();
@@ -79,15 +82,24 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
       return;
     }
     _trackingStarted = true;
-    await _sendPing();
+    // The timer goes up first. When the first ping threw, the line that starts the timer
+    // was never reached, so one bad permission answer meant no ping for the rest of the
+    // trip - which is what a driver on the web saw: an empty track and no error.
     _pingTimer = Timer.periodic(const Duration(seconds: 30), (_) => _sendPing());
+    await _sendPing();
   }
 
-  Future<void> _sendPing() async {
+  /// Sends one position. Returns false when no fix could be taken, so a caller can say so.
+  Future<bool> _sendPing() async {
     final LocationService location = ref.read(locationServiceProvider);
-    final LocationFix? fix = await location.current();
+    LocationFix? fix;
+    try {
+      fix = await location.current();
+    } on Object {
+      fix = null;
+    }
     if (fix == null || !mounted) {
-      return;
+      return false;
     }
     setState(() => _lastFix = fix);
     final String key = 'ping-${widget.jobId}-${fix.at.microsecondsSinceEpoch}';
@@ -119,6 +131,7 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
         ref.read(syncProvider.notifier).startLoop();
       }
     }
+    return true;
   }
 
   Future<void> _call(String? phone) async {
@@ -490,6 +503,27 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
                       label: l10n.dropoffLabelShort,
                       address: job.dropoffAddress ?? job.dropoffZoneName ?? '',
                       onNavigate: () => _openMaps(job.dropoffAddress ?? job.dropoffZoneName),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    // The position also goes out on its own every 30 seconds. This button
+                    // is for the browser, which only grants location from a tap, and for a
+                    // driver who wants the shipper to see where they are right now.
+                    OutlinedButton.icon(
+                      onPressed: _pinging
+                          ? null
+                          : () async {
+                              setState(() => _pinging = true);
+                              final bool sent = await _sendPing();
+                              if (!mounted) {
+                                return;
+                              }
+                              setState(() => _pinging = false);
+                              if (!sent) {
+                                _notify(l10n.errLocationDenied);
+                              }
+                            },
+                      icon: const Icon(Icons.my_location_rounded, size: 18),
+                      label: Text(l10n.sendLocationNow),
                     ),
                   ],
                 ),
