@@ -75,9 +75,14 @@ class JobStageTracker extends StatelessWidget {
     final JobStage stage = stageOfStatus(status);
     // A delivered trip has passed every stage, including the last one: leaving the last
     // dot in the "current" ink reads as still in progress on a finished trip.
+    // The dot and the chip must say the same thing. at_dropoff is the delivery
+    // stage in progress - the van is at the door, the code has not been given -
+    // so the last dot is current there, not the middle one.
     final int reached = side
         ? -1
-        : (stage == JobStage.delivered ? JobStage.values.length : stage.index);
+        : (stage == JobStage.delivered
+            ? JobStage.values.length
+            : (status == JobStatus.atDropoff ? JobStage.delivered.index : stage.index));
     const List<JobStage> stages = JobStage.values;
 
     return Column(
@@ -173,8 +178,15 @@ class _StagePip extends StatelessWidget {
               width: 26,
               height: 26,
               decoration: BoxDecoration(
-                color: current ? AppColors.ink : (done ? AppColors.deepGreen : AppColors.divider),
+                // Current is the same green as done, ringed, so the tracker reads
+                // as one family with one place you are standing in.
+                color: current
+                    ? AppColors.greenMid
+                    : (done ? AppColors.deepGreen : AppColors.divider),
                 shape: BoxShape.circle,
+                border: current
+                    ? Border.all(color: AppColors.deepGreen, width: 2)
+                    : null,
               ),
               child: done ? const Icon(Icons.check_rounded, size: 16, color: Colors.white) : null,
             ),

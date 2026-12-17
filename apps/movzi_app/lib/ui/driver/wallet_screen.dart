@@ -169,6 +169,10 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                         ),
                       ),
                     ],
+                    // No second card here on purpose: the only other real fact is
+                    // the last settled payout, and that is the ledger's own first
+                    // row. Printing it twice on one screen is the duplication the
+                    // list already avoids.
                     const _WalletSplit(),
                     const SizedBox(height: AppSpacing.md),
                     Wrap(spacing: AppSpacing.xs, children: [
@@ -328,9 +332,12 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Text(_entryLabel(l, entry), style: text.titleSmall),
-                if (marker)
-                  Icon(Icons.task_alt_rounded, color: color)
-                else
+                // A settled payout still moved money: the tick says how, the
+                // amount says how much. A tick alone read as a row with none.
+                if (marker) ...<Widget>[
+                  MoneyText(amount, arabic: l.isArabic, signed: true, color: color),
+                  Icon(Icons.task_alt_rounded, color: color, size: AppSpacing.iconSm),
+                ] else
                   MoneyText(amount, arabic: l.isArabic, signed: true, color: color),
               ]),
           Text(

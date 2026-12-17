@@ -105,7 +105,7 @@ export const JOB_SPECS: JobSpec[] = [
     items: [{ category: 'appliance', quantity: 1 }, { category: 'cartons', quantity: 6 }],
     hoursAgo: 3, payment: 'online', loadingHelp: true, stairs: 2,
     receiver: { name: 'Mona Hassan', phone: '+201000000010' },
-    notes: 'Fifth floor, the lift is small — the fridge goes up the stairs.',
+    notes: 'الدور الخامس، الأسانسير صغير، التلاجة تطلع بالسلم.',
     outcome: 'completed', stars: 5, tags: ['careful', 'on_time'], comment: 'Fast and careful with the fridge.',
   },
   {
@@ -120,7 +120,7 @@ export const JOB_SPECS: JobSpec[] = [
     items: [{ category: 'stock', quantity: 40 }],
     hoursAgo: 48, payment: 'online', loadingHelp: true, stairs: 1,
     receiver: { name: 'Cairo Kitchen warehouse', phone: '+201000000012' },
-    notes: 'Shop stock for the new branch, stacked and shrink-wrapped.',
+    notes: 'بضاعة المحل للفرع الجديد، متكوّمة ومتغلفة.',
     outcome: 'completed', stars: 5, tags: ['careful', 'good_communication'], comment: 'Handled the stock well, nothing damaged.',
   },
   {
@@ -135,7 +135,7 @@ export const JOB_SPECS: JobSpec[] = [
     items: [{ category: 'stock', quantity: 120 }],
     hoursAgo: 104, payment: 'online', loadingHelp: true, stairs: 0,
     receiver: { name: 'Alexandria depot', phone: '+201000000012' },
-    notes: 'Inter-city run; backhaul available on the return.',
+    notes: 'نقلة بين المحافظات، وفي رجوع متاح.',
     outcome: 'completed', stars: 4, tags: ['on_time'],
   },
   {
@@ -210,5 +210,5 @@ export const WAITING: WaitingSpec = {
   items: [{ category: 'appliance', quantity: 1 }, { category: 'cartons', quantity: 4 }],
   minutesAgo: 40,
   receiver: { name: 'Mona Hassan', phone: '+201000000010' },
-  notes: 'Waiting for a driver. Third floor, no lift.',
+  notes: 'الدور الثالث، مفيش أسانسير. كلمني قبل ما توصل.',
 };

@@ -177,7 +177,9 @@ void main() {
     await tester.scrollUntilVisible(debit, 150, scrollable: find.byType(Scrollable).first);
     expect(debit, findsOneWidget);
     expect(find.text(l.entryPayoutSettled), findsOneWidget);
-    expect(find.textContaining('+0'), findsNothing);
+    // A settled payout still moved money, so the row prints the amount beside
+    // the tick instead of reading as a row with none.
+    expect(find.textContaining('+0'), findsOneWidget);
     await tester.ensureVisible(find.text(l.jobEarnings));
     await tester.pumpAndSettle();
     await tester.tap(find.text(l.jobEarnings));

@@ -21,6 +21,8 @@ import '../../data/state/sync_controller.dart';
 import '../../data/state/zones_controller.dart';
 import '../../l10n/app_localizations.dart';
 import '../shared/async_state_view.dart';
+import '../shared/wide_page.dart';
+import '../shared/desktop_patterns.dart';
 import '../shared/job_status_labels.dart';
 import '../shared/offline_banner.dart';
 import '../shared/photo_picker.dart';
@@ -388,14 +390,7 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
           final points = track.valueOrNull ?? const <JobLocation>[];
           final AsyncValue<List<Zone>> zones = ref.watch(zonesProvider);
           final LatLng? myPosition = _lastFix == null ? null : LatLng(_lastFix!.lat, _lastFix!.lng);
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.driverScreen,
-              AppSpacing.xs,
-              AppSpacing.driverScreen,
-              AppSpacing.xxl,
-            ),
-            children: <Widget>[
+          final List<Widget> blocks = <Widget>[
               const OfflineBanner(),
               _BigStatus(status: job.status, waitingSince: _waitingSince(job)),
               const SizedBox(height: AppSpacing.md),
@@ -581,6 +576,7 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
                         label: Text(l10n.trackFailed)),
                 ]),
               ),
+              const _JobSplit(),
               if (job.notes != null && job.notes!.isNotEmpty) ...<Widget>[
                 const SizedBox(height: AppSpacing.md),
                 SectionCard(
@@ -632,7 +628,36 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
                   dense: true,
                 ),
               ),
-            ],
+          ];
+          const EdgeInsets pad = EdgeInsets.fromLTRB(
+            AppSpacing.driverScreen,
+            AppSpacing.xs,
+            AppSpacing.driverScreen,
+            AppSpacing.xxl,
+          );
+          // Phone: one column, as before. Wide: the job itself - where it stands,
+          // the map, the action - takes the window, and the facts that inform it
+          // (who receives it, the note, the payout, the timeline) sit beside it.
+          if (MediaQuery.sizeOf(context).width < AppBreakpoints.wide) {
+            return ListView(
+              padding: pad,
+              children: blocks.where((Widget w) => w is! _JobSplit).toList(),
+            );
+          }
+          final int split = blocks.indexWhere((Widget w) => w is _JobSplit);
+          return WidePage(
+            padding: EdgeInsets.zero,
+            child: TwoPanePage(
+              list: ListView(
+                padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.driverScreen, AppSpacing.xs, 0, AppSpacing.xxl),
+                children: split < 0 ? const <Widget>[] : blocks.sublist(split + 1),
+              ),
+              detail: ListView(
+                padding: const EdgeInsets.fromLTRB(0, AppSpacing.xs, AppSpacing.md, AppSpacing.xxl),
+                children: split < 0 ? blocks : blocks.sublist(0, split),
+              ),
+            ),
           );
         },
       ),
@@ -649,6 +674,14 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
     }
     return null;
   }
+}
+
+/// Marks where the wide job screen splits into its two panes. Renders nothing.
+class _JobSplit extends StatelessWidget {
+  const _JobSplit();
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
 }
 
 class _BigStatus extends StatelessWidget {

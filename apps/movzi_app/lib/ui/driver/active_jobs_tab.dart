@@ -166,6 +166,12 @@ class _ActiveJobsTabState extends ConsumerState<ActiveJobsTab> {
                         ),
                       if (selected.notes != null && selected.notes!.trim().isNotEmpty)
                         DetailRow(label: l10n.notesLabel, value: selected.notes!.trim()),
+                      // The arithmetic has to be on the screen: the fare the
+                      // customer paid, what Movzi takes, what lands.
+                      DetailRow(
+                        label: l10n.totalLabel,
+                        value: MoneyFormat.egp(selected.total, arabic: l10n.isArabic),
+                      ),
                       if (selected.commission != null)
                         DetailRow(
                           label: l10n.commissionLabel,
