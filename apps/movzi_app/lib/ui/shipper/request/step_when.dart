@@ -69,7 +69,7 @@ class StepWhen extends ConsumerWidget {
               cancelText: l10n.cancel,
               confirmText: l10n.confirm,
             );
-            if (time == null) {
+            if (time == null || !context.mounted) {
               return;
             }
             final DateTime chosen = DateTime(
@@ -79,6 +79,10 @@ class StepWhen extends ConsumerWidget {
               time.hour,
               time.minute,
             );
+            if (!chosen.isAfter(DateTime.now())) {
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.futureTime)));
+              return;
+            }
             controller.setScheduledAt(chosen);
           },
         ),
@@ -102,14 +106,14 @@ class StepWhen extends ConsumerWidget {
                     final DateTime now = DateTime.now();
                     final DateTime? date = await showDatePicker(
                       context: context,
-                      initialDate: draft.scheduledAt!,
+                      initialDate: draft.scheduledAt!.isBefore(now) ? now : draft.scheduledAt!,
                       firstDate: DateTime(now.year, now.month, now.day),
                       lastDate: now.add(const Duration(days: 14)),
                       helpText: l10n.pickDate,
                       cancelText: l10n.cancel,
                       confirmText: l10n.confirm,
                     );
-                    if (date == null) {
+                    if (date == null || !context.mounted) {
                       return;
                     }
                     final TimeOfDay? time = await showTimePicker(
@@ -119,12 +123,17 @@ class StepWhen extends ConsumerWidget {
                       cancelText: l10n.cancel,
                       confirmText: l10n.confirm,
                     );
-                    if (time == null) {
+                    if (time == null || !context.mounted) {
                       return;
                     }
-                    controller.setScheduledAt(
-                      DateTime(date.year, date.month, date.day, time.hour, time.minute),
-                    );
+                    final chosen =
+                        DateTime(date.year, date.month, date.day, time.hour, time.minute);
+                    if (!chosen.isAfter(DateTime.now())) {
+                      ScaffoldMessenger.of(context)
+                          .showSnackBar(SnackBar(content: Text(l10n.futureTime)));
+                      return;
+                    }
+                    controller.setScheduledAt(chosen);
                   },
                   child: Text(l10n.edit),
                 ),
@@ -191,12 +200,12 @@ class _ChoiceCard extends StatelessWidget {
                   children: <Widget>[
                     Text(title, style: theme.textTheme.titleMedium),
                     const SizedBox(height: 2),
-                    Text(subtitle, style: theme.textTheme.bodySmall),
+                    Text(subtitle,
+                        style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.inkMuted)),
                   ],
                 ),
               ),
-              if (selected)
-                const Icon(Icons.check_circle_rounded, color: AppColors.deepGreen),
+              if (selected) const Icon(Icons.check_circle_rounded, color: AppColors.deepGreen),
             ],
           ),
         ),

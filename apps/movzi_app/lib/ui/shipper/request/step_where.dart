@@ -86,18 +86,10 @@ class _StepWhereState extends ConsumerState<StepWhere> {
       ),
       children: <Widget>[
         Text(l10n.whereSubtitle, style: theme.textTheme.bodyMedium),
-        if (pickupPoint != null || dropoffPoint != null) ...<Widget>[
-          const SizedBox(height: AppSpacing.md),
-          TrackingMap(
-            track: const <JobLocation>[],
-            pickup: pickupPoint,
-            dropoff: dropoffPoint,
-            height: 200,
-          ),
-        ],
         const SizedBox(height: AppSpacing.md),
         SectionCard(
           title: l10n.pickupLabel,
+          highlighted: draft.pickupZone == null,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
@@ -110,6 +102,8 @@ class _StepWhereState extends ConsumerState<StepWhere> {
               const SizedBox(height: AppSpacing.sm),
               TextField(
                 controller: _pickup,
+                maxLines: 3,
+                minLines: 1,
                 textInputAction: TextInputAction.next,
                 decoration: InputDecoration(
                   labelText: l10n.pickupAddressLabel,
@@ -124,6 +118,7 @@ class _StepWhereState extends ConsumerState<StepWhere> {
         const SizedBox(height: AppSpacing.md),
         SectionCard(
           title: l10n.dropoffLabel,
+          highlighted: draft.pickupZone != null && draft.dropoffZone == null,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
@@ -136,6 +131,8 @@ class _StepWhereState extends ConsumerState<StepWhere> {
               const SizedBox(height: AppSpacing.sm),
               TextField(
                 controller: _dropoff,
+                maxLines: 3,
+                minLines: 1,
                 textInputAction: TextInputAction.done,
                 decoration: InputDecoration(
                   labelText: l10n.dropoffAddressLabel,
@@ -160,6 +157,15 @@ class _StepWhereState extends ConsumerState<StepWhere> {
                 ),
               ),
             ],
+          ),
+        ],
+        if (pickupPoint != null || dropoffPoint != null) ...<Widget>[
+          const SizedBox(height: AppSpacing.md),
+          TrackingMap(
+            track: const <JobLocation>[],
+            pickup: pickupPoint,
+            dropoff: dropoffPoint,
+            height: 200,
           ),
         ],
       ],

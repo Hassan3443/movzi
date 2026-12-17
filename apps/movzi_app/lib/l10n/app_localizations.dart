@@ -424,6 +424,8 @@ class AppLocalizations {
   String get payUnknown => _s("payUnknown");
   String get moreMoves => _s("moreMoves");
   String get noFilterMoves => _s("noFilterMoves");
+  String get firstItem => _s("firstItem");
+  String get futureTime => _s("futureTime");
 
   static const Map<String, Map<String, String>> _catalog = <String, Map<String, String>>{
     'ar': <String, String>{
@@ -804,6 +806,8 @@ class AppLocalizations {
       "payUnknown": "صافي الأجر غير متاح",
       "moreMoves": "عرض نقلات أكتر",
       "noFilterMoves": "مفيش نقلات بالاختيار ده",
+      "firstItem": "ابدأ بأكبر حاجة هتنقلها، وبعدها زوّد باقي الحاجات.",
+      "futureTime": "اختار معاد بعد الوقت الحالي.",
     },
     'en': <String, String>{
       "appName": "MOVZI",
@@ -1183,6 +1187,8 @@ class AppLocalizations {
       "payUnknown": "Earnings unavailable",
       "moreMoves": "Load more moves",
       "noFilterMoves": "No moves match this filter",
+      "firstItem": "Start with your largest item. You can add more below.",
+      "futureTime": "Choose a time later than now.",
     },
   };
 }

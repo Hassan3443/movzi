@@ -66,7 +66,7 @@ class StepWhat extends ConsumerWidget {
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
                   child: Text(
-                    l10n.emptyBody,
+                    l10n.firstItem,
                     style: theme.textTheme.bodySmall,
                   ),
                 ),
@@ -79,11 +79,18 @@ class StepWhat extends ConsumerWidget {
                   onRemove: () => controller.removeItem(i),
                 ),
               const SizedBox(height: AppSpacing.sm),
-              OutlinedButton.icon(
-                onPressed: () => _openEditor(context, ref),
-                icon: const Icon(Icons.add_rounded, size: 20),
-                label: Text(l10n.addItem),
-              ),
+              if (draft.items.isEmpty)
+                ElevatedButton.icon(
+                  onPressed: () => _openEditor(context, ref),
+                  icon: const Icon(Icons.add_rounded),
+                  label: Text(l10n.addItem),
+                )
+              else
+                OutlinedButton.icon(
+                  onPressed: () => _openEditor(context, ref),
+                  icon: const Icon(Icons.add_rounded, size: 20),
+                  label: Text(l10n.addItem),
+                ),
             ],
           ),
         ),
@@ -97,7 +104,7 @@ class StepWhat extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              Text(l10n.photosSubtitle, style: theme.textTheme.bodySmall),
+              Text(l10n.photosSubtitle, style: theme.textTheme.bodyMedium),
               const SizedBox(height: AppSpacing.sm),
               Wrap(
                 spacing: AppSpacing.xs,
@@ -139,8 +146,7 @@ class StepWhat extends ConsumerWidget {
                   l10n.needsLoadingHelpHint,
                   style: theme.textTheme.bodySmall,
                 ),
-                onChanged: (bool value) =>
-                    controller.setExtras(needsLoadingHelp: value),
+                onChanged: (bool value) => controller.setExtras(needsLoadingHelp: value),
               ),
               const Divider(),
               // The label sits on the same line as its stepper, and the hint runs under

@@ -541,5 +541,7 @@
   "vehicleRequired": "Choose your vehicle class",
   "payUnknown": "Earnings unavailable",
   "moreMoves": "Load more moves",
-  "noFilterMoves": "No moves match this filter"
+  "noFilterMoves": "No moves match this filter",
+  "firstItem": "Start with your largest item. You can add more below.",
+  "futureTime": "Choose a time later than now."
 }
