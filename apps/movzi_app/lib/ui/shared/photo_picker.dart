@@ -3,6 +3,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
+import '../../l10n/app_localizations.dart';
 import 'local_image.dart';
 
 /// Camera and gallery capture, in one place.
@@ -95,27 +96,21 @@ class PhotoTile extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
                         color: AppColors.onDark,
-                        fontSize: 10,
+                        
                       ),
                 ),
               ),
             ),
           if (onRemove != null)
-            Positioned(
-              top: 2,
-              right: 2,
-              child: Material(
-                color: AppColors.danger,
-                shape: const CircleBorder(),
-                child: InkWell(
-                  customBorder: const CircleBorder(),
-                  onTap: onRemove,
-                  child: const Padding(
-                    padding: EdgeInsets.all(4),
-                    child: Icon(Icons.close, size: 14, color: Colors.white),
-                  ),
-                ),
-              ),
+            PositionedDirectional(
+              top: 0, end: 0,
+              child: SizedBox.square(dimension: AppSpacing.driverTouch,
+                child: IconButton(
+                  tooltip: AppLocalizations.of(context).remove,
+                  onPressed: onRemove,
+                  icon: const CircleAvatar(radius: 15, backgroundColor: AppColors.danger,
+                    child: Icon(Icons.close, size: 20, color: AppColors.onDark)),
+                )),
             ),
         ],
       ),
@@ -146,7 +141,7 @@ class AddPhotoTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       width: size,
-      height: size,
+      height: size + (MediaQuery.textScalerOf(context).scale(14) - 14).clamp(0, 60) * 3,
       child: Material(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
@@ -179,7 +174,7 @@ class AddPhotoTile extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.labelSmall?.copyWith(
                           color: AppColors.inkMuted,
-                          fontSize: 10,
+                          
                         ),
                   ),
                 ),

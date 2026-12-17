@@ -118,7 +118,7 @@ class ErrorView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            const Icon(Icons.cloud_off_rounded, size: 40, color: AppColors.inkMuted),
+            const CircleAvatar(radius: 28, backgroundColor: AppColors.dangerTint, child: Icon(Icons.sync_problem_rounded, size: 28, color: AppColors.danger)),
             const SizedBox(height: AppSpacing.md),
             Text(
               l10n.errorTitle,
@@ -144,11 +144,12 @@ class ErrorView extends StatelessWidget {
 }
 
 class EmptyView extends StatelessWidget {
-  const EmptyView({required this.title, required this.body, this.action, super.key});
+  const EmptyView({required this.title, required this.body, this.icon = Icons.inbox_rounded, this.action, super.key});
 
   final String title;
   final String body;
   final Widget? action;
+  final IconData icon;
 
   @override
   Widget build(BuildContext context) {
@@ -165,7 +166,7 @@ class EmptyView extends StatelessWidget {
                 color: AppColors.greenTint,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.inbox_rounded, color: AppColors.deepGreen, size: 30),
+              child: Icon(icon, color: AppColors.deepGreen, size: 30),
             ),
             const SizedBox(height: AppSpacing.md),
             Text(
@@ -219,8 +220,8 @@ class _SkeletonListState extends State<SkeletonList>
 
   @override
   Widget build(BuildContext context) {
-    return FadeTransition(
-      opacity: Tween<double>(begin: 0.45, end: 1).animate(_pulse),
+    return Semantics(label: AppLocalizations.of(context).loading, child: FadeTransition(
+      opacity: MediaQuery.disableAnimationsOf(context) ? const AlwaysStoppedAnimation<double>(1) : Tween<double>(begin: 0.45, end: 1).animate(_pulse),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
@@ -248,7 +249,7 @@ class _SkeletonListState extends State<SkeletonList>
             ),
         ],
       ),
-    );
+    ));
   }
 
   Widget _bar({required double widthFactor, required double height}) {
