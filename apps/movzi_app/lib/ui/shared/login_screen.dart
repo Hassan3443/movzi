@@ -26,6 +26,38 @@ class LoginScreen extends ConsumerStatefulWidget {
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
 }
 
+/// The login card's fields: one filled surface, no outline until focus, so the
+/// card reads as a form rather than a stack of boxes with four borders.
+InputDecoration _loginField({
+  required String? label,
+  required String? hint,
+  Widget? prefixIcon,
+}) {
+  return InputDecoration(
+    labelText: label,
+    hintText: hint,
+    prefixIcon: prefixIcon,
+    filled: true,
+    fillColor: AppColors.offWhite,
+    contentPadding: const EdgeInsets.symmetric(
+      horizontal: AppSpacing.md,
+      vertical: AppSpacing.md,
+    ),
+    border: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+      borderSide: BorderSide.none,
+    ),
+    enabledBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+      borderSide: BorderSide.none,
+    ),
+    focusedBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+      borderSide: const BorderSide(color: AppColors.deepGreen, width: 2),
+    ),
+  );
+}
+
 class _LoginScreenState extends ConsumerState<LoginScreen> {
   final TextEditingController _phone = TextEditingController();
   final TextEditingController _code = TextEditingController();
@@ -218,9 +250,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             FilteringTextInputFormatter.allow(RegExp(r'[0-9+]')),
                             LengthLimitingTextInputFormatter(AppLimits.phoneLength),
                           ],
-                          decoration: InputDecoration(
-                            labelText: l10n.phoneLabel,
-                            hintText: l10n.phoneHint,
+                          decoration: _loginField(
+                            label: l10n.phoneLabel,
+                            hint: l10n.phoneHint,
                             prefixIcon: const Icon(Icons.phone_iphone_rounded),
                           ),
                           validator: (String? value) {
@@ -238,9 +270,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         TextFormField(
                           controller: _name,
                           textInputAction: TextInputAction.done,
-                          decoration: InputDecoration(
-                            labelText: l10n.nameLabel,
-                            hintText: l10n.nameHint,
+                          decoration: _loginField(
+                            label: l10n.nameLabel,
+                            hint: l10n.nameHint,
+                          ).copyWith(
                             // A hint has to read as an example, not as a name already
                             // typed in, so it is lighter than the theme's muted text.
                             hintStyle: theme.textTheme.bodyMedium?.copyWith(
@@ -278,11 +311,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           FilteringTextInputFormatter.digitsOnly,
                           LengthLimitingTextInputFormatter(AppLimits.loginDigits),
                         ],
-                        decoration: InputDecoration(
-                          counterText: '',
-                          labelText: l10n.otpLabel,
-                          hintText: '••••••',
-                        ),
+                        decoration: _loginField(
+                          label: l10n.otpLabel,
+                          hint: '••••••',
+                        ).copyWith(counterText: ''),
                         onSubmitted: (_) => _verify(),
                       ),
                       if (Env.isDev && _devCode != null) ...<Widget>[
