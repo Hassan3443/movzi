@@ -139,7 +139,8 @@ class AccountScreen extends ConsumerWidget {
           ),
           DetailRow(label: l10n.kycPlate, value: driver?.plate ?? '—'),
           DetailRow(
-            label: l10n.kycTitle,
+            // A label and a value, not "your papers: approved".
+            label: l10n.kycStatusLabel,
             value: switch (driver?.kycStatus) {
               KycStatus.approved => l10n.kycApprovedTitle,
               KycStatus.submitted => l10n.kycPendingTitle,

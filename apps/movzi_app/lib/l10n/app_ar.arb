@@ -306,6 +306,7 @@
   "callShipper": "اتصل بالعميل",
   "shipperLabel": "العميل",
   "mapButton": "الخريطة",
+  "kycStatusLabel": "حالة الأوراق",
   "driverVehicleTitle": "المركبة والأوراق",
   "kycNotStarted": "لم تبدأ",
   "navigationHint": "افتح العنوان في الخرائط",

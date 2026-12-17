@@ -349,6 +349,7 @@ class AppLocalizations {
   String get callShipper => _s("callShipper");
   String get shipperLabel => _s("shipperLabel");
   String get mapButton => _s("mapButton");
+  String get kycStatusLabel => _s("kycStatusLabel");
   String get driverVehicleTitle => _s("driverVehicleTitle");
   String get kycNotStarted => _s("kycNotStarted");
   String get navigationHint => _s("navigationHint");
@@ -791,6 +792,7 @@ class AppLocalizations {
       "callShipper": "اتصل بالعميل",
       "shipperLabel": "العميل",
       "mapButton": "الخريطة",
+      "kycStatusLabel": "حالة الأوراق",
       "driverVehicleTitle": "المركبة والأوراق",
       "kycNotStarted": "لم تبدأ",
       "navigationHint": "افتح العنوان في الخرائط",
@@ -1232,6 +1234,7 @@ class AppLocalizations {
       "callShipper": "Call the customer",
       "shipperLabel": "Customer",
       "mapButton": "Map",
+      "kycStatusLabel": "Document status",
       "driverVehicleTitle": "Vehicle and documents",
       "kycNotStarted": "Not started",
       "navigationHint": "Open the address in your maps app",
