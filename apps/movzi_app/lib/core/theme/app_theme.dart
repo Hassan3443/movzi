@@ -31,7 +31,7 @@ abstract final class AppTheme {
     required double screenPadding,
     required Color mutedText,
   }) {
-    final ColorScheme scheme = const ColorScheme.light(
+    const ColorScheme scheme = ColorScheme.light(
       primary: AppColors.deepGreen,
       onPrimary: AppColors.onDark,
       primaryContainer: AppColors.greenTint,
@@ -66,9 +66,10 @@ abstract final class AppTheme {
         backgroundColor: AppColors.offWhite,
         foregroundColor: AppColors.ink,
         elevation: 0,
-        scrolledUnderElevation: 0.5,
+        titleSpacing: screenPadding,
+        scrolledUnderElevation: 0,
         centerTitle: false,
-        titleTextStyle: themed.titleLarge?.copyWith(color: AppColors.ink),
+        titleTextStyle: themed.titleLarge?.copyWith(color: AppColors.deepGreen),
       ),
       dividerTheme: const DividerThemeData(
         color: AppColors.divider,
@@ -103,11 +104,13 @@ abstract final class AppTheme {
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: AppColors.deepGreen,
-          minimumSize: const Size(AppSpacing.touchMin, AppSpacing.touchMin),
+          minimumSize: Size(minTouch, minTouch),
           textStyle: themed.labelLarge,
         ),
       ),
+      iconButtonTheme: IconButtonThemeData(style: IconButton.styleFrom(minimumSize: Size.square(minTouch))),
       inputDecorationTheme: InputDecorationTheme(
+        errorMaxLines: 3,
         filled: true,
         fillColor: AppColors.surface,
         contentPadding: const EdgeInsets.symmetric(
@@ -171,7 +174,7 @@ abstract final class AppTheme {
       // Kept as a theme extension so any screen can read the screen padding
       // without importing a constant twice.
       extensions: <ThemeExtension<dynamic>>[
-        MovziLayout(screenPadding: screenPadding),
+        MovziLayout(screenPadding: screenPadding, touch: minTouch),
       ],
     );
   }
@@ -181,13 +184,14 @@ abstract final class AppTheme {
 /// widgets read them from the theme instead of branching on role.
 @immutable
 class MovziLayout extends ThemeExtension<MovziLayout> {
-  const MovziLayout({required this.screenPadding});
+  const MovziLayout({required this.screenPadding, required this.touch});
 
   final double screenPadding;
+  final double touch;
 
   @override
   MovziLayout copyWith({double? screenPadding}) {
-    return MovziLayout(screenPadding: screenPadding ?? this.screenPadding);
+    return MovziLayout(screenPadding: screenPadding ?? this.screenPadding, touch: touch);
   }
 
   @override
@@ -196,6 +200,7 @@ class MovziLayout extends ThemeExtension<MovziLayout> {
       return this;
     }
     return MovziLayout(
+      touch: touch + (other.touch - touch) * t,
       screenPadding: screenPadding + (other.screenPadding - screenPadding) * t,
     );
   }

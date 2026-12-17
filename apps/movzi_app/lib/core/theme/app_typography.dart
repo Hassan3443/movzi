@@ -42,18 +42,18 @@ abstract final class AppTypography {
     }
 
     return TextTheme(
-      displaySmall: s(32, FontWeight.w700, height: 1.2),
-      headlineMedium: s(26, FontWeight.w700, height: 1.2),
-      headlineSmall: s(22, FontWeight.w700, height: 1.25),
+      displaySmall: s(32, FontWeight.w700, height: 1.3),
+      headlineMedium: s(26, FontWeight.w700, height: 1.3),
+      headlineSmall: s(22, FontWeight.w700, height: 1.3),
       titleLarge: s(19, FontWeight.w600, height: 1.3),
       titleMedium: s(16, FontWeight.w600, height: 1.35),
       titleSmall: s(14, FontWeight.w600, height: 1.35),
       bodyLarge: s(16, FontWeight.w400, height: 1.5),
       bodyMedium: s(14, FontWeight.w400, height: 1.5),
-      bodySmall: s(12.5, FontWeight.w400, height: 1.45),
-      labelLarge: s(16, FontWeight.w600, height: 1.2),
-      labelMedium: s(13.5, FontWeight.w600, height: 1.2),
-      labelSmall: s(12, FontWeight.w600, height: 1.2, letterSpacing: 0.2),
+      bodySmall: s(13, FontWeight.w400, height: 1.45),
+      labelLarge: s(16, FontWeight.w600, height: 1.3),
+      labelMedium: s(13.5, FontWeight.w600, height: 1.3),
+      labelSmall: s(13, FontWeight.w600, height: 1.35),
     );
   }
 }

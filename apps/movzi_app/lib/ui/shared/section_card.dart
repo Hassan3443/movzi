@@ -32,14 +32,12 @@ class SectionCard extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           if (title != null) ...<Widget>[
-            Row(
-              children: <Widget>[
-                Expanded(
-                  child: Text(
-                    title!,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                ),
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: AppSpacing.xs, runSpacing: AppSpacing.xxs,
+              children: [
+                Text(title!,style: Theme.of(context).textTheme.titleMedium?.copyWith(color: AppColors.deepGreen)),
                 if (trailing != null) trailing!,
               ],
             ),
@@ -52,7 +50,7 @@ class SectionCard extends StatelessWidget {
 
     final BoxDecoration decoration = BoxDecoration(
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+      borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
       border: Border.all(
         color: highlighted ? AppColors.deepGreen : AppColors.divider,
         width: highlighted ? 1.6 : 1,
@@ -64,11 +62,11 @@ class SectionCard extends StatelessWidget {
     }
     return Material(
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+      borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-        child: DecoratedBox(decoration: decoration, child: content),
+        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+        child: Ink(decoration: decoration, child: content),
       ),
     );
   }
@@ -104,13 +102,13 @@ class DetailRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: AppSpacing.sm),
-          Text(
-            value,
+          Flexible(flex: 2, child: Text(
+            value, textAlign: TextAlign.end,
             style: (emphasized ? text.titleMedium : text.bodyMedium)?.copyWith(
               color: valueColor ?? (emphasized ? AppColors.deepGreen : null),
-              fontWeight: emphasized ? FontWeight.w700 : null,
+              fontWeight: emphasized ? FontWeight.w700 : FontWeight.w500,
             ),
-          ),
+          )),
         ],
       ),
     );

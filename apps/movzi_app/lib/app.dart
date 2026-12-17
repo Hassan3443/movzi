@@ -81,7 +81,7 @@ class _SplashScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0B3D2E),
+      backgroundColor: AppColors.deepGreen,
       body: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -102,7 +102,7 @@ class _SplashScreen extends StatelessWidget {
               height: 22,
               child: CircularProgressIndicator(
                 strokeWidth: 2.4,
-                valueColor: const AlwaysStoppedAnimation<Color>(AppColors.lime),
+                valueColor: AlwaysStoppedAnimation<Color>(AppColors.lime),
               ),
             ),
           ],

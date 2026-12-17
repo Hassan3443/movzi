@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
+import '../../core/theme/app_theme.dart';
 
 enum ActionTone { primary, lime, danger, quiet }
 
@@ -31,7 +32,8 @@ class PrimaryActionButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool enabled = onPressed != null && !busy;
-    final double minHeight = height ?? AppSpacing.driverPrimaryTouch;
+    final double touch = Theme.of(context).extension<MovziLayout>()?.touch ?? AppSpacing.touchMin;
+    final double minHeight = (height ?? touch + 8).clamp(touch, double.infinity).toDouble();
 
     Color background;
     Color foreground;
@@ -84,18 +86,20 @@ class PrimaryActionButton extends StatelessWidget {
             ],
           );
 
-    return SizedBox(
-      width: expand ? double.infinity : null,
-      height: minHeight,
+    return Semantics(
+      button: true, enabled: enabled, liveRegion: busy,
+      label: busy ? label : null,
+      child: ConstrainedBox(
+      constraints: BoxConstraints(minWidth: expand ? double.infinity : 0, minHeight: minHeight),
       child: Material(
         color: background,
         borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
         child: InkWell(
           onTap: enabled ? onPressed : null,
           borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-          child: Center(child: content),
+          child: Padding(padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm, horizontal: AppSpacing.md), child: Center(widthFactor: 1, heightFactor: 1, child: content)), 
         ),
-      ),
+      )),
     );
   }
 }
