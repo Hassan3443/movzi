@@ -183,14 +183,15 @@ class _ChoiceCard extends StatelessWidget {
               Container(
                 width: AppSpacing.avatar,
                 height: AppSpacing.avatar,
+                // The tile stays the same tint in both states: the card already
+                // says it is chosen with its lime ground, its border and the
+                // check, and a deep-green tile on top of that read as a second,
+                // competing selection.
                 decoration: BoxDecoration(
-                  color: selected ? AppColors.deepGreen : AppColors.greenTint,
+                  color: AppColors.greenTint,
                   borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
                 ),
-                child: Icon(
-                  icon,
-                  color: selected ? AppColors.onDark : AppColors.deepGreen,
-                ),
+                child: Icon(icon, color: AppColors.deepGreen),
               ),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
