@@ -1,4 +1,6 @@
 import 'package:movzi_app/core/material.dart';
+
+import '../shared/wide_page.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/tokens.dart';
@@ -105,7 +107,11 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
               ),
             ),
           Expanded(
-            child: RefreshIndicator(
+            // On the same grid as the rest of the app: at 1440 the moves sit in
+            // the page's content width instead of running to both edges.
+            child: WidePage(
+              padding: EdgeInsets.zero,
+              child: RefreshIndicator(
               color: AppColors.deepGreen,
               onRefresh: () => ref.read(shipperJobsProvider.notifier).refresh(),
               child: state.loading && !state.loadedOnce
@@ -163,6 +169,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                             );
                           },
                         )),
+              ),
             ),
           ),
         ],
