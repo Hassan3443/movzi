@@ -577,7 +577,7 @@
   "startHint": "Describe the load and route to see your price before booking",
   "paymentHistory": "Trip payments",
   "paymentHistoryHint": "Completed moves and their payment methods",
-  "routeHint": "Approximate route between pickup and dropoff areas",
+  "routeHint": "Approximate route",
   "mapMissing": "Move location unavailable",
   "cashEarnings": "Net cash earnings",
   "pendingEarnings": "Pending earnings",
