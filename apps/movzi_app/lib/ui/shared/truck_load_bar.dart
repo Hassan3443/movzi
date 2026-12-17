@@ -70,9 +70,12 @@ class TruckLoadBar extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
+            // "60 / 750" in an Arabic sentence is reordered by bidi into
+            // "750 / 60", which reads as more than the payload. "of" has no slash
+            // to reorder.
             arabic
-                ? 'الوزن ${weightKg.round()} / ${payloadKg.round()} كجم'
-                : 'Weight ${weightKg.round()} / ${payloadKg.round()} kg',
+                ? 'الوزن ${weightKg.round()} من ${payloadKg.round()} كجم'
+                : 'Weight ${weightKg.round()} of ${payloadKg.round()} kg',
             style: theme.textTheme.bodySmall?.copyWith(color: AppColors.inkMuted),
             textAlign: TextAlign.start,
           ),
