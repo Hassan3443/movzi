@@ -318,12 +318,27 @@ class WalletScreen extends ConsumerWidget {
     }
   }
 
+  /// Every row is labelled from the catalogue, never from the ledger's own note:
+  /// the note is the server's English sentence ("Driver payout 85% to wallet") and
+  /// it was printed verbatim inside an Arabic wallet.
   String _entryLabel(AppLocalizations l10n, WalletEntry entry) {
     switch (entry.kind) {
       case WalletEntryKind.commission:
         return l10n.entryCommission;
+      case WalletEntryKind.cashCommissionOwed:
+        return l10n.entryCashCommissionOwed;
       case WalletEntryKind.payout:
-        return entry.label ?? l10n.entryPayout;
+        return l10n.entryPayout;
+      case WalletEntryKind.payoutSettled:
+        return l10n.entryPayoutSettled;
+      case WalletEntryKind.deduction:
+        return l10n.entryDeduction;
+      case WalletEntryKind.remittance:
+        return l10n.entryRemittance;
+      case WalletEntryKind.reversal:
+        return l10n.entryReversal;
+      case WalletEntryKind.cancellationFee:
+        return l10n.entryCancellationFee;
       case WalletEntryKind.bonus:
         return l10n.entryBonus;
       case WalletEntryKind.adjustment:

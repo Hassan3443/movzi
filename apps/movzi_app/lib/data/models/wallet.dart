@@ -1,13 +1,40 @@
 import 'json_utils.dart';
 
-enum WalletEntryKind { commission, payout, bonus, adjustment }
+/// The ledger kinds the API actually returns. It used to know four of them, so
+/// everything else - cash commission owed, a deduction out of a payout, a
+/// remittance, the settlement marker, a reversal, a cancellation fee - fell into
+/// `adjustment` and printed the server's English note instead of a label.
+enum WalletEntryKind {
+  commission,
+  cashCommissionOwed,
+  payout,
+  payoutSettled,
+  deduction,
+  remittance,
+  reversal,
+  adjustment,
+  cancellationFee,
+  bonus,
+}
 
 WalletEntryKind walletEntryKindFromWire(String? wire) {
   switch (wire) {
     case 'commission':
       return WalletEntryKind.commission;
+    case 'cash_commission_owed':
+      return WalletEntryKind.cashCommissionOwed;
     case 'payout':
       return WalletEntryKind.payout;
+    case 'payout_settled':
+      return WalletEntryKind.payoutSettled;
+    case 'deduction':
+      return WalletEntryKind.deduction;
+    case 'remittance':
+      return WalletEntryKind.remittance;
+    case 'reversal':
+      return WalletEntryKind.reversal;
+    case 'cancellation_fee':
+      return WalletEntryKind.cancellationFee;
     case 'bonus':
       return WalletEntryKind.bonus;
     default:

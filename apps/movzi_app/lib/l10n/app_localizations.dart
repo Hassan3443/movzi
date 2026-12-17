@@ -387,6 +387,12 @@ class AppLocalizations {
   String get entryPayout => _s("entryPayout");
   String get entryBonus => _s("entryBonus");
   String get entryAdjustment => _s("entryAdjustment");
+  String get entryCashCommissionOwed => _s("entryCashCommissionOwed");
+  String get entryPayoutSettled => _s("entryPayoutSettled");
+  String get entryDeduction => _s("entryDeduction");
+  String get entryRemittance => _s("entryRemittance");
+  String get entryReversal => _s("entryReversal");
+  String get entryCancellationFee => _s("entryCancellationFee");
   String get errNetwork => _s("errNetwork");
   String get errTimeout => _s("errTimeout");
   String get errUnauthorized => _s("errUnauthorized");
@@ -758,6 +764,12 @@ class AppLocalizations {
       "entryPayout": "تحويل",
       "entryBonus": "مكافأة",
       "entryAdjustment": "تسوية",
+      "entryCashCommissionOwed": "عمولة كاش مستحقة",
+      "entryPayoutSettled": "الأرباح وصلت المحفظة",
+      "entryDeduction": "عمولة مخصومة من الأرباح",
+      "entryRemittance": "سداد عمولة",
+      "entryReversal": "استرداد",
+      "entryCancellationFee": "تعويض إلغاء",
       "errNetwork": "مفيش اتصال. حفظنا اللي عملته.",
       "errTimeout": "السيرفر اتأخر. حاول تاني.",
       "errUnauthorized": "جلستك انتهت. سجّل الدخول تاني.",
@@ -1128,6 +1140,12 @@ class AppLocalizations {
       "entryPayout": "Payout",
       "entryBonus": "Bonus",
       "entryAdjustment": "Adjustment",
+      "entryCashCommissionOwed": "Cash commission owed",
+      "entryPayoutSettled": "Payout landed in the wallet",
+      "entryDeduction": "Commission deducted from payout",
+      "entryRemittance": "Commission paid back",
+      "entryReversal": "Reversal",
+      "entryCancellationFee": "Cancellation compensation",
       "errNetwork": "No connection. We saved what you did.",
       "errTimeout": "The server took too long. Try again.",
       "errUnauthorized": "Your session ended. Sign in again.",
