@@ -349,6 +349,25 @@ class _BookingSheetState extends ConsumerState<_BookingSheet> {
   /// shown against it instead of replacing it silently.
   int? _wasTotal;
 
+  Timer? _tick;
+
+  @override
+  void initState() {
+    super.initState();
+    // Expiry is a clock, not a state change: without a tick the sheet kept
+    // offering "احجز النقلة" over a price that had already run out, and only
+    // rebuilt when something else happened to move.
+    _tick = Timer.periodic(AppContent.clockTick, (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
