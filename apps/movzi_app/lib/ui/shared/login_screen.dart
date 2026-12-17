@@ -11,6 +11,7 @@ import '../../data/state/providers.dart';
 import '../../data/state/session_controller.dart';
 import '../../l10n/app_localizations.dart';
 import 'bidi.dart';
+import 'brand_mark.dart';
 import 'async_state_view.dart';
 import 'primary_action_button.dart';
 
@@ -96,7 +97,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       _busy = false;
       if (!ok) {
         final String? error = ref.read(sessionProvider).error;
-        _localError = error == null ? AppLocalizations.of(context).invalidCode : errorMessage(context, error);
+        _localError =
+            error == null ? AppLocalizations.of(context).invalidCode : errorMessage(context, error);
       }
     });
   }
@@ -110,8 +112,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       backgroundColor: AppColors.offWhite,
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.lg,
+          padding: EdgeInsets.symmetric(
+            horizontal: widget.isDriver ? AppSpacing.driverScreen : AppSpacing.screen,
             vertical: AppSpacing.lg,
           ),
           child: Column(
@@ -119,15 +121,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             children: <Widget>[
               Row(
                 children: <Widget>[
-                  Text(
+                  const MovziMark(size: 36, color: AppColors.deepGreen),
+                  const SizedBox(width: AppSpacing.xs),
+                  Expanded(
+                      child: Text(
                     'MOVZI',
                     style: theme.textTheme.headlineSmall?.copyWith(
                       color: AppColors.deepGreen,
                       letterSpacing: 2.5,
                       fontWeight: FontWeight.w800,
                     ),
-                  ),
-                  const Spacer(),
+                  )),
                   _LanguageChip(
                     label: l10n.isArabic ? 'EN' : 'ع',
                     onTap: () {
@@ -140,11 +144,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               const SizedBox(height: AppSpacing.xs),
               Text(
                 l10n.appTagline,
-                style: theme.textTheme.titleMedium?.copyWith(color: AppColors.inkMuted),
+                style: theme.textTheme.bodyLarge?.copyWith(color: AppColors.inkMuted),
               ),
               const SizedBox(height: AppSpacing.xl),
               Container(
-                padding: const EdgeInsets.all(AppSpacing.lg),
+                padding: const EdgeInsets.all(AppSpacing.md),
                 decoration: BoxDecoration(
                   color: AppColors.surface,
                   borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
@@ -371,7 +375,7 @@ class _LanguageChip extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          padding: const EdgeInsets.all(AppSpacing.md),
           child: Text(
             label,
             style: Theme.of(context).textTheme.labelMedium?.copyWith(

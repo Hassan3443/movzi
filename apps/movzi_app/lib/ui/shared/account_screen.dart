@@ -22,16 +22,16 @@ class AccountScreen extends ConsumerWidget {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final ThemeData theme = Theme.of(context);
     final User? user = ref.watch(currentUserProvider);
-    final Locale? locale = ref.watch(localeProvider);
-    final bool arabic = locale?.languageCode != 'en';
+    final bool arabic = l10n.isArabic;
+    final double gutter = isDriver ? AppSpacing.driverScreen : AppSpacing.screen;
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.accountTitle)),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.screen,
+        padding: EdgeInsets.fromLTRB(
+          gutter,
           AppSpacing.md,
-          AppSpacing.screen,
+          gutter,
           AppSpacing.xxl,
         ),
         children: <Widget>[
@@ -40,10 +40,10 @@ class AccountScreen extends ConsumerWidget {
               children: <Widget>[
                 CircleAvatar(
                   radius: 26,
-                  backgroundColor: AppColors.greenTint,
+                  backgroundColor: AppColors.deepGreen,
                   child: Icon(
                     isDriver ? Icons.local_shipping_rounded : Icons.person_rounded,
-                    color: AppColors.deepGreen,
+                    color: AppColors.lime,
                   ),
                 ),
                 const SizedBox(width: AppSpacing.md),
@@ -51,7 +51,7 @@ class AccountScreen extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Text(user?.displayName ?? '—', style: theme.textTheme.titleMedium),
+                      Text(user?.displayName ?? '—', style: theme.textTheme.titleLarge),
                       Text(
                         isolateLtr(user?.phone ?? ''),
                         style: theme.textTheme.bodySmall,
@@ -79,7 +79,7 @@ class AccountScreen extends ConsumerWidget {
                   groupValue: arabic ? 'ar' : 'en',
                   contentPadding: EdgeInsets.zero,
                   title: const Text('العربية'),
-                  subtitle: Text(l10n.appTagline),
+                  selected: arabic,
                   onChanged: (_) => ref.read(localeProvider.notifier).setLanguage('ar'),
                 ),
                 RadioListTile<String>(
@@ -87,7 +87,7 @@ class AccountScreen extends ConsumerWidget {
                   groupValue: arabic ? 'ar' : 'en',
                   contentPadding: EdgeInsets.zero,
                   title: const Text('English'),
-                  subtitle: const Text('You Book. We Move.'),
+                  selected: !arabic,
                   onChanged: (_) => ref.read(localeProvider.notifier).setLanguage('en'),
                 ),
               ],
