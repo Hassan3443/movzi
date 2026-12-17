@@ -17,6 +17,7 @@ import '../../data/state/sync_controller.dart';
 import '../../data/state/zones_controller.dart';
 import '../../l10n/app_localizations.dart';
 import '../shared/async_state_view.dart';
+import '../shared/wide_page.dart';
 import '../shared/photo_picker.dart';
 import '../shared/primary_action_button.dart';
 import '../shared/section_card.dart';
@@ -299,15 +300,22 @@ class _PodScreenState extends ConsumerState<PodScreen> {
                     AppSpacing.driverScreen,
                     AppSpacing.sm,
                   ),
-                  child: PrimaryActionButton(
-                    label: l10n.continueLabel,
-                    icon: Icons.arrow_forward_rounded,
-                    onPressed: _photos.isEmpty
-                        ? null
-                        : () => setState(() {
-                              _step = 2;
-                              _error = null;
-                            }),
+                  // The form column's width, so the action is the width of the
+                  // fields it commits instead of a bar across the window.
+                  child: WidePage(
+                    padding: EdgeInsets.zero,
+                    child: WideColumn(
+                      child: PrimaryActionButton(
+                        label: l10n.continueLabel,
+                        icon: Icons.arrow_forward_rounded,
+                        onPressed: _photos.isEmpty
+                            ? null
+                            : () => setState(() {
+                                  _step = 2;
+                                  _error = null;
+                                }),
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -316,7 +324,11 @@ class _PodScreenState extends ConsumerState<PodScreen> {
         value: jobAsync,
         onRetry: () => ref.read(jobDetailProvider(widget.jobId).notifier).refresh(),
         builder: (BuildContext context, Job job) {
-          return ListView(
+          // A form: one column of inputs on the grid, the action pinned under it.
+          return WidePage(
+            padding: EdgeInsets.zero,
+            child: WideColumn(
+            child: ListView(
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.driverScreen,
               AppSpacing.md,
@@ -485,6 +497,8 @@ class _PodScreenState extends ConsumerState<PodScreen> {
                 _Notice(text: _error!, tone: AppColors.danger),
               ],
             ],
+            ),
+            ),
           );
         },
       ),
