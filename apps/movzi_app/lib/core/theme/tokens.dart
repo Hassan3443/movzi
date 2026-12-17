@@ -138,22 +138,38 @@ abstract final class AppTypography {
       );
     }
 
+    // Six steps, and nothing between them. The old scale ran 13 to 44 in
+    // thirteen near-neighbours (16 and 16, 13 and 13.5), so nothing on a screen
+    // outranked anything else. Arabic sits taller per line, so height is 1.6
+    // everywhere and tracking is zero: Arabic joins its letters and spacing
+    // them apart breaks the word.
+    final TextStyle display = s(32, FontWeight.w700, height: 1.6);
+    final TextStyle title = s(24, FontWeight.w700, height: 1.6);
+    final TextStyle heading = s(19, FontWeight.w600, height: 1.6);
+    final TextStyle body = s(15, FontWeight.w400, height: 1.6);
+    final TextStyle label = s(13, FontWeight.w500, height: 1.6);
+    final TextStyle caption = s(12, FontWeight.w400, height: 1.6);
+
     return TextTheme(
-      displayLarge: s(44, FontWeight.w700),
-      displayMedium: s(38, FontWeight.w700),
-      headlineLarge: s(30, FontWeight.w700),
-      displaySmall: s(32, FontWeight.w700, height: 1.3),
-      headlineMedium: s(26, FontWeight.w700, height: 1.3),
-      headlineSmall: s(22, FontWeight.w700, height: 1.3),
-      titleLarge: s(19, FontWeight.w600, height: 1.3),
-      titleMedium: s(16, FontWeight.w600, height: 1.35),
-      titleSmall: s(14, FontWeight.w600, height: 1.35),
-      bodyLarge: s(16, FontWeight.w400, height: 1.5),
-      bodyMedium: s(14, FontWeight.w400, height: 1.5),
-      bodySmall: s(13, FontWeight.w400, height: 1.45),
-      labelLarge: s(16, FontWeight.w600, height: 1.3),
-      labelMedium: s(13.5, FontWeight.w600, height: 1.3),
-      labelSmall: s(13, FontWeight.w600, height: 1.35),
+      // Display: one per screen.
+      displayLarge: display,
+      displayMedium: display,
+      displaySmall: display,
+      headlineLarge: display,
+      // Title: the screen's own name.
+      headlineMedium: title,
+      headlineSmall: title,
+      // Heading: a section inside the screen.
+      titleLarge: heading,
+      titleMedium: heading,
+      titleSmall: heading,
+      // Body, label, caption.
+      bodyLarge: body,
+      bodyMedium: body,
+      bodySmall: caption,
+      labelLarge: label,
+      labelMedium: label,
+      labelSmall: caption,
     );
   }
 }
