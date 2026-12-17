@@ -166,6 +166,22 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ),
               ]),
               const SizedBox(height: AppSpacing.xl),
+              Row(children: <Widget>[
+                Icon(
+                  widget.isDriver ? Icons.local_shipping_rounded : Icons.inventory_2_outlined,
+                  size: AppSpacing.iconSm,
+                  color: AppColors.onDarkMuted,
+                ),
+                const SizedBox(width: AppSpacing.xs),
+                Flexible(
+                  child: Text(
+                    widget.isDriver ? l10n.signInAsDriver : l10n.signInAsShipper,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelLarge?.copyWith(color: AppColors.onDarkMuted),
+                  ),
+                ),
+              ]),
+              const SizedBox(height: AppSpacing.xs),
               Text(widget.isDriver ? l10n.navActive : l10n.moveNow,
                   style: theme.textTheme.headlineLarge?.copyWith(color: AppColors.onDark)),
               const SizedBox(height: AppSpacing.xs),
@@ -182,24 +198,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
-                    Row(
-                      children: <Widget>[
-                        Icon(
-                          widget.isDriver
-                              ? Icons.local_shipping_rounded
-                              : Icons.inventory_2_outlined,
-                          color: AppColors.deepGreen,
-                        ),
-                        const SizedBox(width: AppSpacing.xs),
-                        Expanded(
-                          child: Text(
-                            widget.isDriver ? l10n.signInAsDriver : l10n.signInAsShipper,
-                            style: theme.textTheme.titleMedium,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.md),
                     if (!_codePhase) ...<Widget>[
                       Text(l10n.signInTitle, style: theme.textTheme.headlineSmall),
                       const SizedBox(height: AppSpacing.xs),
@@ -306,26 +304,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         child: Text(l10n.resendCode),
                       ),
                     ],
-                    // Demo entry: a quiet text action, not a second primary. It
-                    // exists for the hosted demo, where there is no SMS gateway,
-                    // and it says what it does instead of looking like the way in.
-                    if (Env.isDev) ...<Widget>[
-                      const SizedBox(height: AppSpacing.xs),
-                      TextButton(
-                        onPressed: _demoBusy || _busy ? null : _demoSignIn,
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: <Widget>[
-                            Text(l10n.demoSignIn),
-                            Text(
-                              l10n.demoSignInHint,
-                              style: theme.textTheme.bodySmall
-                                  ?.copyWith(color: AppColors.inkMuted),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
                     if (_localError != null) ...<Widget>[
                       const SizedBox(height: AppSpacing.sm),
                       Container(
@@ -343,6 +321,27 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   ],
                 ),
               ),
+              // The demo entry lives outside the card, below the primary action it
+              // is not competing with, and it says what it does instead of
+              // looking like the way in. It is the hosted demo's door, not a
+              // second login path.
+              if (Env.isDev && !_codePhase) ...<Widget>[
+                const SizedBox(height: AppSpacing.md),
+                TextButton(
+                  onPressed: _demoBusy || _busy ? null : _demoSignIn,
+                  style: TextButton.styleFrom(foregroundColor: AppColors.onDark),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Text(l10n.demoSignIn),
+                      Text(
+                        l10n.demoSignInHint,
+                        style: theme.textTheme.bodySmall?.copyWith(color: AppColors.onDarkMuted),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
               const SizedBox(height: AppSpacing.xl),
               if (!widget.isDriver) ...[
                 Text(
