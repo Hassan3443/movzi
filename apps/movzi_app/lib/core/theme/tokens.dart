@@ -69,7 +69,11 @@ abstract final class AppSpacing {
       actionTall = 72,
       document = 84,
       photo = 96,
-      mapPreview = 200;
+      mapPreview = 200,
+      // The home hero's map: context for the trip, not the main event. Two thirds
+      // of the preview height keeps the route legible and brings the trip card and
+      // the action up the screen.
+      mapHero = 132;
   static const double codeTracking = 10, sheetStart = .75, sheetMax = .92;
   // Layout rhythm: every spacing is a multiple of 8, except [xxs] (4), which
   // is the only value allowed inside a control (a chip's inner padding, a

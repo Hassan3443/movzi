@@ -277,7 +277,7 @@ class _RoutePreview extends ConsumerWidget {
               track: points ?? const [],
               pickup: pickup,
               dropoff: dropoff,
-              height: AppSpacing.mapPreview)),
+              height: AppSpacing.mapHero)),
       const SizedBox(height: AppSpacing.xs),
       Row(children: <Widget>[
         const Icon(Icons.route_rounded, size: AppSpacing.iconSm, color: AppColors.onDarkMuted),

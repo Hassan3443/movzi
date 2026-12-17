@@ -71,7 +71,17 @@ class TrackingMap extends StatelessWidget {
       borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
       child: SizedBox(
         height: height,
-        child: Stack(
+        // Pins and route are drawn against the card, not the screen. A 34pt pin
+        // is a quarter of the home card and only a sixth of the tall tracking
+        // map, so the eye went to the pin instead of the trip. Both now scale
+        // with the map's own height.
+        child: LayoutBuilder(builder: (BuildContext context, BoxConstraints box) {
+          final double mapHeight = box.maxHeight.isFinite ? box.maxHeight : height;
+          final double pin = (mapHeight * 0.13).clamp(20.0, 34.0);
+          final double routeWidth = (pin * 0.16).clamp(2.5, 5.0);
+          final double routeBorder = (pin * 0.06).clamp(1.0, 2.0);
+          final double pinIcon = pin * 0.52;
+          return Stack(
           children: <Widget>[
             FlutterMap(
               // Keyed on the stops, not on the live bounds. The old key was
@@ -107,9 +117,9 @@ class TrackingMap extends StatelessWidget {
                   PolylineLayer(polylines: [
                     Polyline(
                         points: [pickup!, dropoff!],
-                        strokeWidth: 5,
+                        strokeWidth: routeWidth,
                         color: AppColors.greenMid,
-                        borderStrokeWidth: 2,
+                        borderStrokeWidth: routeBorder,
                         borderColor: AppColors.surface)
                   ]),
                 if (line.length > 1)
@@ -118,8 +128,8 @@ class TrackingMap extends StatelessWidget {
                       Polyline(
                         points: line,
                         borderColor: AppColors.deepGreen,
-                        borderStrokeWidth: 2,
-                        strokeWidth: 4,
+                        borderStrokeWidth: routeBorder,
+                        strokeWidth: routeWidth,
                         color: AppColors.ink,
                       ),
                     ],
@@ -130,23 +140,27 @@ class TrackingMap extends StatelessWidget {
                       Marker(
                         point: pickup!,
                         alignment: pickup == dropoff ? Alignment.centerLeft : Alignment.center,
-                        width: 34,
-                        height: 34,
-                        child: const _Pin(
+                        width: pin,
+                        height: pin,
+                        child: _Pin(
                           icon: Icons.trip_origin_rounded,
                           color: AppColors.deepGreen,
+                          iconSize: pinIcon,
+                          border: routeBorder,
                         ),
                       ),
                     if (dropoff != null)
                       Marker(
                         point: dropoff!,
                         alignment: pickup == dropoff ? Alignment.centerRight : Alignment.center,
-                        width: 34,
-                        height: 34,
-                        child: const _Pin(
+                        width: pin,
+                        height: pin,
+                        child: _Pin(
                           icon: Icons.place_rounded,
                           color: AppColors.deepGreen,
                           filled: true,
+                          iconSize: pinIcon,
+                          border: routeBorder,
                         ),
                       ),
                     if (driver != null)
@@ -155,12 +169,14 @@ class TrackingMap extends StatelessWidget {
                         alignment: driver == pickup || driver == dropoff
                             ? Alignment.topCenter
                             : Alignment.center,
-                        width: 38,
-                        height: 38,
-                        child: const _Pin(
+                        width: pin * 1.12,
+                        height: pin * 1.12,
+                        child: _Pin(
                           icon: Icons.local_shipping_rounded,
                           color: AppColors.deepGreen,
                           filled: true,
+                          iconSize: pinIcon,
+                          border: routeBorder,
                         ),
                       ),
                   ],
@@ -184,18 +200,30 @@ class TrackingMap extends StatelessWidget {
               ],
             ),
           ],
-        ),
+          );
+        }),
       ),
     );
   }
 }
 
 class _Pin extends StatelessWidget {
-  const _Pin({required this.icon, required this.color, this.filled = false});
+  const _Pin({
+    required this.icon,
+    required this.color,
+    required this.iconSize,
+    required this.border,
+    this.filled = false,
+  });
 
   final IconData icon;
   final Color color;
   final bool filled;
+
+  /// Both come from the map's height, so a pin keeps the same weight relative
+  /// to the card whatever the card's size.
+  final double iconSize;
+  final double border;
 
   @override
   Widget build(BuildContext context) {
@@ -203,12 +231,12 @@ class _Pin extends StatelessWidget {
       decoration: BoxDecoration(
         color: filled ? color : AppColors.surface,
         shape: BoxShape.circle,
-        border: Border.all(color: color, width: 2),
+        border: Border.all(color: color, width: border),
         boxShadow: const <BoxShadow>[
           BoxShadow(color: Color(0x220B3D2E), blurRadius: 6, offset: Offset(0, 2)),
         ],
       ),
-      child: Icon(icon, size: 18, color: filled ? AppColors.onDark : color),
+      child: Icon(icon, size: iconSize, color: filled ? AppColors.onDark : color),
     );
   }
 }
