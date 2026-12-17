@@ -79,10 +79,10 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
         children: <Widget>[
           SizedBox(
             height: 36 + MediaQuery.textScalerOf(context).scale(18),
-            child: ListView(
+            child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screen),
-              children: <Widget>[
+              child: Row(children: <Widget>[
                 for (final _HistoryFilter filter in _HistoryFilter.values)
                   Padding(
                     padding: const EdgeInsetsDirectional.only(end: AppSpacing.xs),
@@ -92,7 +92,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                       onSelected: (_) => setState(() => _filter = filter),
                     ),
                   ),
-              ],
+              ]),
             ),
           ),
           if (state.error != null && state.jobs.isNotEmpty)
