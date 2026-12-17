@@ -139,7 +139,11 @@ class TrackingMap extends StatelessWidget {
                     ],
                   ),
                 Align(
+                    // Inset from the corner: flush against the edge the credit's end ran
+                    // into a pickup pin that landed low in the frame.
                     alignment: Alignment.bottomLeft,
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 6, bottom: 6),
                     child: FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Material(
@@ -154,9 +158,11 @@ class TrackingMap extends StatelessWidget {
                                 child: Padding(
                                     padding: const EdgeInsets.symmetric(
                                         horizontal: AppSpacing.xs, vertical: AppSpacing.xxs),
-                                    child: Text('© OpenStreetMap contributors',
+                                    // Mark and a word, not the full sentence: the long
+                                    // form reached across the card into the pin.
+                                    child: Text('© OpenStreetMap',
                                         textDirection: TextDirection.ltr,
-                                        style: Theme.of(context).textTheme.bodySmall)))))),
+                                        style: Theme.of(context).textTheme.bodySmall))))))),
                 MarkerLayer(
                   markers: <Marker>[
                     if (pickup != null)
