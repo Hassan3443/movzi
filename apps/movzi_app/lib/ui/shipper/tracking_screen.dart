@@ -252,10 +252,17 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
                 const SizedBox(height: AppSpacing.md),
                 SectionCard(
                   title: l10n.summaryTitle,
-                  trailing: Text(
-                    MoneyFormat.egp(job.total, arabic: l10n.isArabic),
-                    style: theme.textTheme.titleMedium,
-                  ),
+                  // A job whose price has not been settled shows no amount at
+                  // all rather than a confident zero: "0 ج.م" beside a live move
+                  // reads as a free trip.
+                  trailing: job.total > 0
+                      ? Text(
+                          MoneyFormat.egp(job.total, arabic: l10n.isArabic),
+                          style: theme.textTheme.titleMedium,
+                        )
+                      : Text(l10n.pricePending,
+                          style: theme.textTheme.bodySmall
+                              ?.copyWith(color: AppColors.inkMuted)),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[

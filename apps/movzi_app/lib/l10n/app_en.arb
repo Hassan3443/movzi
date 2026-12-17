@@ -140,6 +140,8 @@
   "itemCategoryLabel": "Kind of item",
   "addItem": "Add another kind",
   "itemQuantity": "How many",
+  "itemCount": "Qty {count}",
+  "pricePending": "Price not ready yet",
   "itemDimensions": "Size in cm (optional)",
   "itemLength": "Length",
   "itemWidth": "Width",

@@ -77,11 +77,17 @@ class _StepConfirmState extends ConsumerState<StepConfirm> {
         const SizedBox(height: AppSpacing.md),
         SectionCard(
           title: l10n.summaryTitle,
-          trailing: MoneyText(
-            quote?.total ?? draft.total,
-            arabic: l10n.isArabic,
-            style: theme.textTheme.titleMedium,
-          ),
+          // No quote yet means no price yet. Showing draft.total here printed
+          // "0 ج.م" next to the summary of a move nobody had priced, which reads
+          // as a free trip rather than as a price still being worked out.
+          trailing: quote == null
+              ? Text(l10n.pricePending,
+                  style: theme.textTheme.bodySmall?.copyWith(color: AppColors.inkMuted))
+              : MoneyText(
+                  quote.total,
+                  arabic: l10n.isArabic,
+                  style: theme.textTheme.titleMedium,
+                ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
@@ -101,13 +107,15 @@ class _StepConfirmState extends ConsumerState<StepConfirm> {
               ),
               if (vehicle != null)
                 DetailRow(label: l10n.stepPrice, value: vehicle.name(arabic: l10n.isArabic)),
-              DetailRow(
-                label: l10n.itemCategoryLabel,
-                value: draft.items
-                    .map((item) => StepWhat.categoryLabel(l10n, item.category))
-                    .toSet()
-                    .join(l10n.isArabic ? '، ' : ', '),
-              ),
+              // One row per kind of item: the kind as the label and how many of
+              // it as the value. Joined into one line, two sofas and four
+              // cartons came out as "أثاث، كراتين" with no count at all, and the
+              // customer could not check the quantity before booking.
+              for (final QuoteItemDraft item in draft.items)
+                DetailRow(
+                  label: StepWhat.categoryLabel(l10n, item.category),
+                  value: l10n.itemCount('${item.quantity}'),
+                ),
               if (draft.needsLoadingHelp) DetailRow(label: l10n.loadingHelp, value: l10n.confirm),
               if (draft.stairsFloors > 0)
                 DetailRow(label: l10n.stairsLabel, value: '${draft.stairsFloors}'),
@@ -208,11 +216,17 @@ class _StepConfirmState extends ConsumerState<StepConfirm> {
 
   String _place(String? zone, String address) {
     final String cleanAddress = isolateValue(address.trim());
+    if (cleanAddress.isEmpty) {
+      return zone ?? '';
+    }
     if (zone == null) {
       return cleanAddress;
     }
-    if (address.trim().isEmpty) {
-      return zone;
+    // The address chosen on the map step usually ends with the district
+    // ("21 شارع عباس العقاد، مدينة نصر"), so prefixing the district printed the
+    // same place twice on one line. Only add it when it is not already there.
+    if (cleanAddress.contains(zone.trim())) {
+      return cleanAddress;
     }
     return '$zone · $cleanAddress';
   }

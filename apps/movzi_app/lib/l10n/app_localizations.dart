@@ -134,6 +134,8 @@ class AppLocalizations {
   String get itemCategoryLabel => _s("itemCategoryLabel");
   String get addItem => _s("addItem");
   String get itemQuantity => _s("itemQuantity");
+  String itemCount(String count) => _s("itemCount").replaceAll('{count}', count);
+  String get pricePending => _s("pricePending");
   String get itemDimensions => _s("itemDimensions");
   String get itemLength => _s("itemLength");
   String get itemWidth => _s("itemWidth");
@@ -577,6 +579,8 @@ class AppLocalizations {
       "itemCategoryLabel": "نوع البضاعة",
       "addItem": "ضيف نوع تاني",
       "itemQuantity": "العدد",
+      "itemCount": "العدد {count}",
+      "pricePending": "السعر لسه بيتحسب",
       "itemDimensions": "المقاس بالسنتيمتر (اختياري)",
       "itemLength": "الطول",
       "itemWidth": "العرض",
@@ -1019,6 +1023,8 @@ class AppLocalizations {
       "itemCategoryLabel": "Kind of item",
       "addItem": "Add another kind",
       "itemQuantity": "How many",
+      "itemCount": "Qty {count}",
+      "pricePending": "Price not ready yet",
       "itemDimensions": "Size in cm (optional)",
       "itemLength": "Length",
       "itemWidth": "Width",

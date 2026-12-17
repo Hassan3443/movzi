@@ -88,6 +88,8 @@
   "itemCategoryLabel": "نوع البضاعة",
   "addItem": "ضيف نوع تاني",
   "itemQuantity": "العدد",
+  "itemCount": "العدد {count}",
+  "pricePending": "السعر لسه بيتحسب",
   "itemDimensions": "المقاس بالسنتيمتر (اختياري)",
   "itemLength": "الطول",
   "itemWidth": "العرض",
