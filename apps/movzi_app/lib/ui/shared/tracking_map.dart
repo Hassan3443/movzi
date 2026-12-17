@@ -74,7 +74,14 @@ class TrackingMap extends StatelessWidget {
         child: Stack(
           children: <Widget>[
             FlutterMap(
-              key: ValueKey((bounds.southWest, bounds.northEast)),
+              // Keyed on the stops, not on the live bounds. The old key was
+              // (bounds.southWest, bounds.northEast), and the driver's track is part of
+              // those bounds, so every GPS poll changed the key: FlutterMap was torn down
+              // and rebuilt, its camera re-fitted and its tiles re-requested, several
+              // times a minute on a moving job. Keyed on the two stops, the map is built
+              // once per job and the camera fits once; the track and the driver marker
+              // are layers inside it, which is what makes them move smoothly.
+              key: ValueKey((pickup, dropoff)),
               options: MapOptions(
                 initialCenter: driver ?? points.first,
                 initialZoom: 12.5,
