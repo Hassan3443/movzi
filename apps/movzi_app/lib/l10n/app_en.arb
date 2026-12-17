@@ -545,5 +545,7 @@
   "firstItem": "Start with your largest item. You can add more below.",
   "futureTime": "Choose a time later than now.",
   "reviewMove": "Review move",
-  "selectedVehicle": "Selected vehicle"
+  "selectedVehicle": "Selected vehicle",
+  "lastPosition": "Last location update",
+  "trackFailed": "Could not update the driver’s location."
 }

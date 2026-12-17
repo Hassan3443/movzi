@@ -428,6 +428,8 @@ class AppLocalizations {
   String get futureTime => _s("futureTime");
   String get reviewMove => _s("reviewMove");
   String get selectedVehicle => _s("selectedVehicle");
+  String get lastPosition => _s("lastPosition");
+  String get trackFailed => _s("trackFailed");
 
   static const Map<String, Map<String, String>> _catalog = <String, Map<String, String>>{
     'ar': <String, String>{
@@ -812,6 +814,8 @@ class AppLocalizations {
       "futureTime": "اختار معاد بعد الوقت الحالي.",
       "reviewMove": "راجع النقلة",
       "selectedVehicle": "العربية المختارة",
+      "lastPosition": "آخر تحديث للموقع",
+      "trackFailed": "مقدرناش نحدّث موقع السواق.",
     },
     'en': <String, String>{
       "appName": "MOVZI",
@@ -1195,6 +1199,8 @@ class AppLocalizations {
       "futureTime": "Choose a time later than now.",
       "reviewMove": "Review move",
       "selectedVehicle": "Selected vehicle",
+      "lastPosition": "Last location update",
+      "trackFailed": "Could not update the driver’s location.",
     },
   };
 }

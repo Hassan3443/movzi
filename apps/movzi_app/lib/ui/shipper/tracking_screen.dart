@@ -139,8 +139,7 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
         value: jobAsync,
         onRetry: () => ref.read(jobDetailProvider(widget.jobId).notifier).refresh(),
         builder: (BuildContext context, Job job) {
-          final AsyncValue<List<JobLocation>> track =
-              ref.watch(jobTrackProvider(widget.jobId));
+          final AsyncValue<List<JobLocation>> track = ref.watch(jobTrackProvider(widget.jobId));
           final AsyncValue<List<Zone>> zones = ref.watch(zonesProvider);
           final List<JobLocation> points = track.valueOrNull ?? const <JobLocation>[];
 
@@ -195,16 +194,30 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
                 if (job.status.isActive || points.isNotEmpty) ...<Widget>[
                   SectionCard(
                     title: l10n.viewTracking,
-                    child: points.isEmpty
-                        ? Text(l10n.noTrackYet, style: theme.textTheme.bodySmall)
-                        : TrackingMap(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      if (track.hasError) ...[
+                        Text(l10n.trackFailed,
+                            style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.danger)),
+                        TextButton.icon(
+                            onPressed: () => ref.invalidate(jobTrackProvider(widget.jobId)),
+                            icon: const Icon(Icons.refresh),
+                            label: Text(l10n.retry)),
+                      ] else if (points.isEmpty && track.isLoading)
+                        const LoadingView()
+                      else if (points.isEmpty)
+                        Text(l10n.noTrackYet, style: theme.textTheme.bodyMedium),
+                      if (points.isNotEmpty) ...[
+                        TrackingMap(
                             track: points,
                             pickup: zoneLatLng(zones.valueOrNull, job.pickupZoneId),
                             dropoff: zoneLatLng(zones.valueOrNull, job.dropoffZoneId),
-                            driverPosition: points.isEmpty
-                                ? null
-                                : LatLng(points.last.lat, points.last.lng),
-                          ),
+                            driverPosition: LatLng(points.last.lat, points.last.lng)),
+                        const SizedBox(height: AppSpacing.xs),
+                        Text(
+                            '${l10n.lastPosition} · ${CairoDate.dateTime(points.last.at, arabic: l10n.isArabic)}',
+                            style: theme.textTheme.bodySmall),
+                      ],
+                    ]),
                   ),
                   const SizedBox(height: AppSpacing.md),
                 ],
@@ -233,19 +246,15 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
                         label: l10n.pickupLabelShort,
                         // The street the card above shows, not the zone name: the
                         // receiver is meeting a van at an address.
-                        value: isolateLtr(
-                          job.pickupAddress?.trim().isNotEmpty == true
-                              ? job.pickupAddress!
-                              : job.pickupLabel(l10n.isArabic, l10n.pickupLabelShort),
-                        ),
+                        value: job.pickupAddress?.trim().isNotEmpty == true
+                            ? job.pickupAddress!
+                            : job.pickupLabel(l10n.isArabic, l10n.pickupLabelShort),
                       ),
                       DetailRow(
                         label: l10n.dropoffLabelShort,
-                        value: isolateLtr(
-                          job.dropoffAddress?.trim().isNotEmpty == true
-                              ? job.dropoffAddress!
-                              : job.dropoffLabel(l10n.isArabic, l10n.dropoffLabelShort),
-                        ),
+                        value: job.dropoffAddress?.trim().isNotEmpty == true
+                            ? job.dropoffAddress!
+                            : job.dropoffLabel(l10n.isArabic, l10n.dropoffLabelShort),
                       ),
                       DetailRow(
                         label: l10n.stepWhen,
@@ -372,9 +381,7 @@ class _DriverCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
-                  job.driverName == null
-                      ? l10n.driverLabel
-                      : isolateLtr(job.driverName!),
+                  job.driverName == null ? l10n.driverLabel : job.driverName!,
                   style: theme.textTheme.titleSmall,
                 ),
                 Row(
