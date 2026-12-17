@@ -673,9 +673,11 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
     if (finished) {
       return null;
     }
-    if (job.status == JobStatus.atDropoff && !job.hasCondition && !queuedCondition) {
-      return null;
-    }
+    // The dropoff action used to be hidden when no pickup condition photos had
+    // been captured, which left a driver standing at the receiver's door with no
+    // button at all - the one action on this screen was bound to an event two
+    // stages back. Arrival is enough to start the proof of delivery; the proof
+    // screen takes the photos it needs.
     final AppLocalizations l10n = AppLocalizations.of(context);
     final JobStatus? next = job.status.nextDriverState;
     // The action belongs to the pane the job itself is in, so the bar pins to

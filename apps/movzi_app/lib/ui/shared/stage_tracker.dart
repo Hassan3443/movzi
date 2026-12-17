@@ -78,11 +78,17 @@ class JobStageTracker extends StatelessWidget {
     // The dot and the chip must say the same thing. at_dropoff is the delivery
     // stage in progress - the van is at the door, the code has not been given -
     // so the last dot is current there, not the middle one.
+    // at_dropoff used to jump the customer's tracker to the last dot, so a van
+    // standing at the door read "تم التسليم" to the customer while the driver's
+    // timeline still had the delivery ahead of them: the same move, two stages,
+    // one screen each. Arrival is not delivery, so the last dot stays pending
+    // until the job is actually delivered, and the exact state under the dots
+    // says "وصل لمكان التسليم" in the meantime.
     final int reached = side
         ? -1
         : (stage == JobStage.delivered
             ? JobStage.values.length
-            : (status == JobStatus.atDropoff ? JobStage.delivered.index : stage.index));
+            : stage.index);
     const List<JobStage> stages = JobStage.values;
 
     return Column(
