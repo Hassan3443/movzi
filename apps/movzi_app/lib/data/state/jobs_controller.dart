@@ -40,8 +40,7 @@ class JobListState {
   /// Accepted and not finished: what the driver is actually working on.
   List<Job> get active => jobs.where((Job job) => job.status.isActive).toList(growable: false);
 
-  List<Job> get history =>
-      jobs.where((Job job) => job.status.isTerminal).toList(growable: false);
+  List<Job> get history => jobs.where((Job job) => job.status.isTerminal).toList(growable: false);
 
   JobListState copyWith({
     List<Job>? jobs,
@@ -102,7 +101,7 @@ class JobListController extends StateNotifier<JobListState> {
     if (!state.hasMore || state.loadingMore || state.loading) {
       return;
     }
-    state = state.copyWith(loadingMore: true);
+    state = state.copyWith(loadingMore: true, clearError: true);
     try {
       final Paginated<Job> page = await _jobs.listJobs(
         status: state.statusFilter,
@@ -112,10 +111,10 @@ class JobListController extends StateNotifier<JobListState> {
       state = state.copyWith(
         jobs: <Job>[...state.jobs, ...page.items],
         nextCursor: page.nextCursor,
+        clearCursor: !page.hasMore,
         loadingMore: false,
-        clearCursor: page.nextCursor == null,
       );
-    } on ApiException catch (error) {
+    } on Object catch (error) {
       state = state.copyWith(loadingMore: false, error: error);
     }
   }
@@ -229,8 +228,7 @@ class JobDetailController extends StateNotifier<AsyncValue<Job>> {
     String? comment,
   }) async {
     try {
-      final JobRating rating =
-          await _jobs.rate(jobId, stars: stars, tags: tags, comment: comment);
+      final JobRating rating = await _jobs.rate(jobId, stars: stars, tags: tags, comment: comment);
       final Job? current = state.valueOrNull;
       if (current != null) {
         state = AsyncValue<Job>.data(current.copyWith(rating: rating));
@@ -270,7 +268,6 @@ final jobDetailProvider =
 
 /// The driver's track for a job, read by the shipper's map. Invalidated on a
 /// timer by the tracking screen while it is on screen.
-final jobTrackProvider =
-    FutureProvider.autoDispose.family<List<JobLocation>, String>(
+final jobTrackProvider = FutureProvider.autoDispose.family<List<JobLocation>, String>(
   (Ref ref, String jobId) => ref.watch(jobRepositoryProvider).track(jobId),
 );

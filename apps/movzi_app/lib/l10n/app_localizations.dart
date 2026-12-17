@@ -422,6 +422,8 @@ class AppLocalizations {
   String get plateRequired => _s("plateRequired");
   String get vehicleRequired => _s("vehicleRequired");
   String get payUnknown => _s("payUnknown");
+  String get moreMoves => _s("moreMoves");
+  String get noFilterMoves => _s("noFilterMoves");
 
   static const Map<String, Map<String, String>> _catalog = <String, Map<String, String>>{
     'ar': <String, String>{
@@ -800,6 +802,8 @@ class AppLocalizations {
       "plateRequired": "اكتب رقم اللوحة",
       "vehicleRequired": "اختار فئة عربيتك",
       "payUnknown": "صافي الأجر غير متاح",
+      "moreMoves": "عرض نقلات أكتر",
+      "noFilterMoves": "مفيش نقلات بالاختيار ده",
     },
     'en': <String, String>{
       "appName": "MOVZI",
@@ -1177,6 +1181,8 @@ class AppLocalizations {
       "plateRequired": "Enter the plate number",
       "vehicleRequired": "Choose your vehicle class",
       "payUnknown": "Earnings unavailable",
+      "moreMoves": "Load more moves",
+      "noFilterMoves": "No moves match this filter",
     },
   };
 }

@@ -374,5 +374,7 @@
   "availabilityOff": "الاستقبال مقفول",
   "plateRequired": "اكتب رقم اللوحة",
   "vehicleRequired": "اختار فئة عربيتك",
-  "payUnknown": "صافي الأجر غير متاح"
+  "payUnknown": "صافي الأجر غير متاح",
+  "moreMoves": "عرض نقلات أكتر",
+  "noFilterMoves": "مفيش نقلات بالاختيار ده"
 }

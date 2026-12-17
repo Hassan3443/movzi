@@ -539,5 +539,7 @@
   "availabilityOff": "Availability is off",
   "plateRequired": "Enter the plate number",
   "vehicleRequired": "Choose your vehicle class",
-  "payUnknown": "Earnings unavailable"
+  "payUnknown": "Earnings unavailable",
+  "moreMoves": "Load more moves",
+  "noFilterMoves": "No moves match this filter"
 }

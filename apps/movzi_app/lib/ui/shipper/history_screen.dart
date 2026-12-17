@@ -94,16 +94,16 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
               ],
             ),
           ),
-            if (state.error != null && state.jobs.isNotEmpty)
-              ListTile(
-                leading: const Icon(Icons.sync_problem_rounded),
-                title: Text(errorMessage(context, state.error!)),
-                trailing: IconButton(
-                  tooltip: l10n.retry,
-                  icon: const Icon(Icons.refresh_rounded),
-                  onPressed: () => ref.read(shipperJobsProvider.notifier).refresh(),
-                ),
+          if (state.error != null && state.jobs.isNotEmpty)
+            ListTile(
+              leading: const Icon(Icons.sync_problem_rounded),
+              title: Text(errorMessage(context, state.error!)),
+              trailing: IconButton(
+                tooltip: l10n.retry,
+                icon: const Icon(Icons.refresh_rounded),
+                onPressed: () => ref.read(shipperJobsProvider.notifier).refresh(),
               ),
+            ),
           Expanded(
             child: RefreshIndicator(
               color: AppColors.deepGreen,
@@ -115,39 +115,49 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                           message: errorMessage(context, state.error!),
                           onRetry: () => ref.read(shipperJobsProvider.notifier).refresh(),
                         )
-                      : (visible.isEmpty
-                          ? ListView(
-                              children: <Widget>[
-                                SizedBox(height: MediaQuery.of(context).size.height * 0.18),
-                                EmptyView(
-                                  title: l10n.historyEmpty,
-                                  body: l10n.historyEmptyBody,
-                                ),
-                              ],
-                            )
-                          : ListView.separated(
-                              padding: const EdgeInsets.fromLTRB(
-                                AppSpacing.screen,
-                                AppSpacing.xs,
-                                AppSpacing.screen,
-                                AppSpacing.xxl,
-                              ),
-                              itemCount: visible.length,
-                              separatorBuilder: (_, __) =>
-                                  const SizedBox(height: AppSpacing.sm),
-                              itemBuilder: (BuildContext context, int index) {
-                                final Job job = visible[index];
-                                return JobCard(
-                                  job: job,
-                                  arabic: l10n.isArabic,
-                                  onTap: () => Navigator.of(context).push<void>(
-                                    MaterialPageRoute<void>(
-                                      builder: (_) => TrackingScreen(jobId: job.id),
-                                    ),
-                                  ),
+                      : ListView.builder(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: const EdgeInsets.all(AppSpacing.screen),
+                          itemCount: visible.length + 1,
+                          itemBuilder: (context, index) {
+                            if (index == visible.length) {
+                              if (state.loadingMore) return const LoadingView();
+                              if (state.hasMore) {
+                                return OutlinedButton(
+                                  onPressed: state.loading
+                                      ? null
+                                      : () => ref.read(shipperJobsProvider.notifier).loadMore(),
+                                  child: Text(l10n.moreMoves),
                                 );
-                              },
-                            ))),
+                              }
+                              if (visible.isNotEmpty) return const SizedBox.shrink();
+                              if (state.jobs.isEmpty) {
+                                return EmptyView(
+                                    title: l10n.historyEmpty, body: l10n.historyEmptyBody);
+                              }
+                              return Column(children: [
+                                Text(l10n.noFilterMoves),
+                                TextButton(
+                                  onPressed: () => setState(() => _filter = _HistoryFilter.all),
+                                  child: Text(l10n.filterAll),
+                                ),
+                              ]);
+                            }
+                            final Job job = visible[index];
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                              child: JobCard(
+                                job: job,
+                                arabic: l10n.isArabic,
+                                onTap: () => Navigator.of(context).push<void>(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => TrackingScreen(jobId: job.id),
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        )),
             ),
           ),
         ],
