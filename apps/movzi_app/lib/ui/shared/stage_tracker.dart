@@ -72,7 +72,12 @@ class JobStageTracker extends StatelessWidget {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final ThemeData theme = Theme.of(context);
     final bool side = isSideState(status);
-    final int reached = side ? -1 : stageOfStatus(status).index;
+    final JobStage stage = stageOfStatus(status);
+    // A delivered trip has passed every stage, including the last one: leaving the last
+    // dot in the "current" ink reads as still in progress on a finished trip.
+    final int reached = side
+        ? -1
+        : (stage == JobStage.delivered ? JobStage.values.length : stage.index);
     const List<JobStage> stages = JobStage.values;
 
     return Column(
@@ -107,7 +112,13 @@ class JobStageTracker extends StatelessWidget {
                   label: jobStageLabel(l10n, stages[i]),
                   done: reached >= 0 && i < reached,
                   current: reached >= 0 && i == reached,
+                  first: i == 0,
                   last: i == stages.length - 1,
+                  // A connector belongs to the pair of stages it joins, so it is inked
+                  // only when both ends are reached. Drawn per pip it used to leave a
+                  // green stub hanging off the first and last dot.
+                  filledBefore: reached >= i,
+                  filledAfter: reached >= i + 1,
                 ),
               ),
           ],
@@ -127,13 +138,19 @@ class _StagePip extends StatelessWidget {
     required this.label,
     required this.done,
     required this.current,
+    required this.first,
     required this.last,
+    required this.filledBefore,
+    required this.filledAfter,
   });
 
   final String label;
   final bool done;
   final bool current;
+  final bool first;
   final bool last;
+  final bool filledBefore;
+  final bool filledAfter;
 
   @override
   Widget build(BuildContext context) {
@@ -147,7 +164,9 @@ class _StagePip extends StatelessWidget {
             Expanded(
               child: Container(
                 height: 2,
-                color: done ? AppColors.deepGreen : AppColors.divider,
+                color: first
+                    ? Colors.transparent
+                    : (filledBefore ? AppColors.deepGreen : AppColors.divider),
               ),
             ),
             Container(
@@ -162,7 +181,9 @@ class _StagePip extends StatelessWidget {
             Expanded(
               child: Container(
                 height: 2,
-                color: last ? Colors.transparent : AppColors.divider,
+                color: last
+                    ? Colors.transparent
+                    : (filledAfter ? AppColors.deepGreen : AppColors.divider),
               ),
             ),
           ],
