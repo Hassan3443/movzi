@@ -446,39 +446,81 @@ export function seed(db: DB): void {
     }
   }
 
-  // ---- one job waiting for a driver ----------------------------------------
-  const waitingCreatedAt = now - WAITING.minutesAgo * MIN;
-  const { job: waitingJob } = createJob({
-    shipper: WAITING.shipper,
-    driver: null,
-    pickup: WAITING.pickup,
-    dropoff: WAITING.dropoff,
-    items: WAITING.items,
-    createdAt: waitingCreatedAt,
-    payment: 'cod',
-    loadingHelp: false,
-    stairs: 2,
-    receiver: WAITING.receiver,
-    notes: WAITING.notes,
-  });
-  applyTransition(db, waitingJob, 'requested', 'shipper', {
-    actorId: WAITING.shipper,
-    type: 'booked',
-    payload: { paymentMethod: 'cod', biddable: Boolean(waitingJob.biddable) },
-    at: iso(waitingCreatedAt + MIN),
-  });
-  const eligible = db
-    .prepare(
-      `SELECT count(*) AS n FROM drivers WHERE kyc_status = 'approved' AND vehicle_code = ? AND available = 1`,
-    )
-    .get(waitingJob.vehicle_code) as { n: number };
-  recordEvent(db, {
-    jobId: waitingJob.id,
-    type: 'offered',
-    actorRole: 'system',
-    payload: { eligibleDrivers: eligible.n, vehicleCode: waitingJob.vehicle_code, biddable: Boolean(waitingJob.biddable) },
-    at: iso(waitingCreatedAt + MIN),
-  });
+  // ---- jobs waiting for a driver -------------------------------------------
+  // The demo is shared: friends open the driver app at the same time and the first
+  // one to accept a job takes it out of the feed for everyone after. Four waiting
+  // jobs instead of one, all priced into ربع نقل so the seeded driver can accept
+  // any of them, and varied by shipper, route and item mix so the feed reads like a
+  // real queue rather than four copies of one order.
+  const WAITING_JOBS: (typeof WAITING)[] = [
+    WAITING,
+    {
+      shipper: 'usr_shp_ahmed',
+      pickup: 'zn_heliopolis',
+      dropoff: 'zn_6october',
+      items: [{ category: 'appliance', quantity: 2 }, { category: 'cartons', quantity: 6 }],
+      minutesAgo: 26,
+      receiver: { name: 'Ahmed Sherif', phone: '+201000000011' },
+      notes: 'Two appliances, both boxed. Call on arrival, the gate is locked.',
+    },
+    {
+      shipper: 'usr_shp_cairokitchen',
+      pickup: 'zn_mohandessin',
+      dropoff: 'zn_new_cairo',
+      items: [{ category: 'cartons', quantity: 12 }],
+      minutesAgo: 14,
+      receiver: { name: 'Cairo Kitchen Supplies', phone: '+201000000012' },
+      notes: 'Stock for the branch. Loading dock at the back.',
+    },
+    {
+      shipper: 'usr_shp_mona',
+      pickup: 'zn_zamalek',
+      dropoff: 'zn_shubra',
+      items: [{ category: 'appliance', quantity: 1 }, { category: 'cartons', quantity: 2 }],
+      minutesAgo: 6,
+      receiver: { name: 'Mona Hassan', phone: '+201000000010' },
+      notes: 'One washing machine and two cartons. Ground floor.',
+    },
+  ];
+
+  for (const spec of WAITING_JOBS) {
+    const waitingCreatedAt = now - spec.minutesAgo * MIN;
+    const { job: waitingJob } = createJob({
+      shipper: spec.shipper,
+      driver: null,
+      pickup: spec.pickup,
+      dropoff: spec.dropoff,
+      items: spec.items,
+      createdAt: waitingCreatedAt,
+      payment: 'cod',
+      loadingHelp: false,
+      stairs: 2,
+      receiver: spec.receiver,
+      notes: spec.notes,
+    });
+    applyTransition(db, waitingJob, 'requested', 'shipper', {
+      actorId: spec.shipper,
+      type: 'booked',
+      payload: { paymentMethod: 'cod', biddable: Boolean(waitingJob.biddable) },
+      at: iso(waitingCreatedAt + MIN),
+    });
+    const eligible = db
+      .prepare(
+        `SELECT count(*) AS n FROM drivers WHERE kyc_status = 'approved' AND vehicle_code = ? AND available = 1`,
+      )
+      .get(waitingJob.vehicle_code) as { n: number };
+    recordEvent(db, {
+      jobId: waitingJob.id,
+      type: 'offered',
+      actorRole: 'system',
+      payload: {
+        eligibleDrivers: eligible.n,
+        vehicleCode: waitingJob.vehicle_code,
+        biddable: Boolean(waitingJob.biddable),
+      },
+      at: iso(waitingCreatedAt + MIN),
+    });
+  }
 
   // ---- driver rating aggregates from the ratings that exist -----------------
   db.prepare(
