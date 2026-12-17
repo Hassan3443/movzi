@@ -66,8 +66,11 @@ class PaymentsScreen extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
+                        // A number needs its subject spelled out above it: the
+                        // label names what was spent and on what, at a size that
+                        // survives the deep ground.
                         Text(l.shipperSpentLabel,
-                            style: text.labelMedium?.copyWith(color: AppColors.onDarkMuted)),
+                            style: text.titleSmall?.copyWith(color: AppColors.onDark)),
                         const SizedBox(height: AppSpacing.xxs),
                         FittedBox(
                             fit: BoxFit.scaleDown,

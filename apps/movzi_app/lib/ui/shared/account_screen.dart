@@ -24,96 +24,141 @@ class AccountScreen extends ConsumerWidget {
     final User? user = ref.watch(currentUserProvider);
     final bool arabic = l10n.isArabic;
 
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.accountTitle)),
-      // A settings screen is a reading column at any width; at 1440 it sits on
-      // the page grid instead of stretching across the window.
-      body: WidePage(
-        child: WideColumn(
-        child: ListView(
-        padding: const EdgeInsets.only(top: AppSpacing.md, bottom: AppSpacing.xxl),
+    final bool wide = MediaQuery.sizeOf(context).width >= AppBreakpoints.wide;
+
+    final Widget profile = SectionCard(
+      child: Row(
         children: <Widget>[
-          SectionCard(
-            child: Row(
-              children: <Widget>[
-                CircleAvatar(
-                  radius: AppSpacing.iconStep,
-                  backgroundColor: AppColors.deepGreen,
-                  // Deep green on deep green drew an empty disc: the icon has
-                  // to be the light ink, like every other mark on the brand ground.
-                  child: Icon(
-                    isDriver ? Icons.local_shipping_rounded : Icons.person_rounded,
-                    color: AppColors.onDark,
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(user?.displayName ?? '—', style: theme.textTheme.titleLarge),
-                      Text(
-                        isolateLtr(user?.phone ?? ''),
-                        style: theme.textTheme.bodySmall,
-                      ),
-                      const SizedBox(height: AppSpacing.micro),
-                      Text(
-                        isDriver ? l10n.roleDriver : l10n.roleShipper,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: AppColors.deepGreen,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+          CircleAvatar(
+            radius: AppSpacing.iconStep,
+            backgroundColor: AppColors.deepGreen,
+            // Deep green on deep green drew an empty disc: the icon has to be
+            // the light ink, like every other mark on the brand ground.
+            child: Icon(
+              isDriver ? Icons.local_shipping_rounded : Icons.person_rounded,
+              color: AppColors.onDark,
             ),
           ),
-          const SizedBox(height: AppSpacing.md),
-          SectionCard(
-            title: l10n.language,
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                // Two rows, not two list tiles: the default tile height plus its vertical
-                // padding turned a two-option card into a mostly empty one.
-                _LanguageRow(
-                  label: 'العربية',
-                  selected: arabic,
-                  onTap: () => ref.read(localeProvider.notifier).setLanguage('ar'),
+                // Name and role share a line: the role belongs to the name, not
+                // parked at the far edge of the card.
+                Wrap(
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.micro,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: <Widget>[
+                    Text(user?.displayName ?? '—', style: theme.textTheme.titleLarge),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.sm, vertical: AppSpacing.micro),
+                      decoration: BoxDecoration(
+                        color: AppColors.deepGreen.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                      ),
+                      child: Text(isDriver ? l10n.roleDriver : l10n.roleShipper,
+                          style: theme.textTheme.labelSmall
+                              ?.copyWith(color: AppColors.deepGreen)),
+                    ),
+                  ],
                 ),
-                _LanguageRow(
-                  label: 'English',
-                  selected: !arabic,
-                  onTap: () => ref.read(localeProvider.notifier).setLanguage('en'),
-                ),
+                Text(isolateLtr(user?.phone ?? ''), style: theme.textTheme.bodySmall),
               ],
-            ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          SectionCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                OutlinedButton.icon(
-                  onPressed: () async {
-                    await ref.read(sessionProvider.notifier).signOut();
-                  },
-                  icon: const Icon(Icons.logout_rounded, size: AppSpacing.iconMd),
-                  label: Text(l10n.logout),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          Center(
-            child: Text(
-              'MOVZI v1.0.0',
-              style: theme.textTheme.bodySmall,
             ),
           ),
         ],
       ),
+    );
+
+    final Widget language = SectionCard(
+      title: l10n.language,
+      child: Column(
+        children: <Widget>[
+          // Two rows, not two list tiles: the default tile height plus its vertical
+          // padding turned a two-option card into a mostly empty one.
+          _LanguageRow(
+            label: 'العربية',
+            selected: arabic,
+            onTap: () => ref.read(localeProvider.notifier).setLanguage('ar'),
+          ),
+          _LanguageRow(
+            label: 'English',
+            selected: !arabic,
+            onTap: () => ref.read(localeProvider.notifier).setLanguage('en'),
+          ),
+        ],
       ),
+    );
+
+    // One border: the card is the frame and the row is a row, not a button in a
+    // box inside a box.
+    final Widget session = SectionCard(
+      child: InkWell(
+        onTap: () async {
+          await ref.read(sessionProvider.notifier).signOut();
+        },
+        borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+          child: Row(
+            children: <Widget>[
+              const Icon(Icons.logout_rounded,
+                  size: AppSpacing.iconMd, color: AppColors.danger),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Text(l10n.logout,
+                    style: theme.textTheme.bodyLarge?.copyWith(color: AppColors.danger)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    final Widget version = Center(
+      child: Padding(
+        padding: const EdgeInsets.only(top: AppSpacing.lg),
+        child: Text('MOVZI v1.0.0', style: theme.textTheme.bodySmall),
+      ),
+    );
+
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.accountTitle)),
+      body: WidePage(
+        child: ListView(
+          padding: const EdgeInsets.only(top: AppSpacing.md, bottom: AppSpacing.xxl),
+          children: <Widget>[
+            // Phone: one reading column. Wide: two columns of groups, identity
+            // and the way out on the leading side, the language beside them, so
+            // the page is composed for the window instead of hugging an edge.
+            if (wide)
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Expanded(
+                    child: Column(children: <Widget>[
+                      profile,
+                      const SizedBox(height: AppSpacing.md),
+                      session,
+                    ]),
+                  ),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(child: language),
+                ],
+              )
+            else ...<Widget>[
+              profile,
+              const SizedBox(height: AppSpacing.md),
+              language,
+              const SizedBox(height: AppSpacing.md),
+              session,
+            ],
+            version,
+          ],
+        ),
       ),
     );
   }

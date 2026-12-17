@@ -19,6 +19,7 @@ import '../shared/async_state_view.dart';
 import '../shared/job_status_labels.dart';
 import '../shared/primary_action_button.dart';
 import '../shared/bidi.dart';
+import '../shared/desktop_patterns.dart';
 import '../shared/zone_label.dart';
 import '../shared/section_card.dart';
 import '../shared/stage_tracker.dart';
@@ -120,6 +121,7 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final ThemeData theme = Theme.of(context);
     final AsyncValue<Job> jobAsync = ref.watch(jobDetailProvider(widget.jobId));
+    final bool wide = MediaQuery.sizeOf(context).width >= AppBreakpoints.wide;
 
     return Scaffold(
       appBar: AppBar(
@@ -149,20 +151,7 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
           final AsyncValue<List<Zone>> zones = ref.watch(zonesProvider);
           final List<JobLocation> points = track.valueOrNull ?? const <JobLocation>[];
 
-          return RefreshIndicator(
-            color: AppColors.deepGreen,
-            onRefresh: () async {
-              await ref.read(jobDetailProvider(widget.jobId).notifier).refresh();
-              ref.invalidate(jobTrackProvider(widget.jobId));
-            },
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.screen,
-                AppSpacing.md,
-                AppSpacing.screen,
-                AppSpacing.xxl,
-              ),
-              children: <Widget>[
+          final List<Widget> blocks = <Widget>[
                 _StatusHeader(job: job),
                 const SizedBox(height: AppSpacing.sm),
                 // The card is the map; its heading said "تابع النقلة", which is
@@ -210,6 +199,9 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
                     ],
                   ]),
                 ),
+                // Wide layout split: everything above stays beside the map,
+                // everything below goes into the column next to it.
+                const _PaneSplit(),
                 const SizedBox(height: AppSpacing.md),
                 if (job.status == JobStatus.requested) ...<Widget>[
                   SectionCard(
@@ -314,13 +306,58 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
                     onPressed: () => _cancel(job),
                   ),
                 ],
-              ],
+          ];
+
+          // Phone: one scrolling column, as before. Wide: the map and the
+          // status banner take the window, and the driver, the door code, the
+          // timeline, the facts and the way out sit in a fixed column beside
+          // them, so the shipper can read state and map together.
+          if (!wide) {
+            return RefreshIndicator(
+              color: AppColors.deepGreen,
+              onRefresh: () async {
+                await ref.read(jobDetailProvider(widget.jobId).notifier).refresh();
+                ref.invalidate(jobTrackProvider(widget.jobId));
+              },
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.screen,
+                  AppSpacing.md,
+                  AppSpacing.screen,
+                  AppSpacing.xxl,
+                ),
+                children: blocks.where((Widget w) => w is! _PaneSplit).toList(),
+              ),
+            );
+          }
+          final int split = blocks.indexWhere((Widget w) => w is _PaneSplit);
+          final List<Widget> mainPane =
+              split < 0 ? blocks : blocks.sublist(0, split);
+          final List<Widget> sidePane = split < 0
+              ? const <Widget>[]
+              : blocks.sublist(split + 1).where((Widget w) => w is! _PaneSplit).toList();
+          return TwoPanePage(
+            list: ListView(
+              padding: const EdgeInsets.fromLTRB(AppSpacing.screen, AppSpacing.md, 0, AppSpacing.xxl),
+              children: sidePane,
+            ),
+            detail: ListView(
+              padding: const EdgeInsets.fromLTRB(0, AppSpacing.md, AppSpacing.screen, AppSpacing.xxl),
+              children: mainPane,
             ),
           );
         },
       ),
     );
   }
+}
+
+/// Marks where the wide layout splits into its two panes. It renders nothing.
+class _PaneSplit extends StatelessWidget {
+  const _PaneSplit();
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
 }
 
 class _StatusHeader extends StatelessWidget {

@@ -914,7 +914,7 @@ class AppLocalizations {
       "tripCount": "عدد النقلات",
       "reloadMap": "حمّل الخريطة تاني",
       "lowRatingHint": "اكتب تفاصيل المشكلة لمساعدة فريقنا في مراجعة النقلة",
-      "shipperSpentLabel": "أنفقت على النقلات",
+      "shipperSpentLabel": "إجمالي اللي دفعته على النقلات",
       "shipperSpentHint": "مجموع اللي دفعته على النقلات اللي خلصت. اللي لسه شغالة مش محسوب هنا.",
       "shipperExpected": "متوقع دفعه",
       "shipperCompletedMoves": "نقلات مكتملة",

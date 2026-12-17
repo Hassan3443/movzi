@@ -9,7 +9,11 @@ import '../../data/state/jobs_controller.dart';
 import '../../l10n/app_localizations.dart';
 import '../shared/async_state_view.dart';
 import '../shared/desktop_patterns.dart';
+import '../../core/formatting/cairo_date.dart';
 import '../shared/job_card.dart';
+import '../shared/money_text.dart';
+import '../shared/zone_label.dart';
+import '../shared/section_card.dart';
 import '../shared/job_status_labels.dart';
 import '../shared/stage_tracker.dart';
 import '../shared/primary_action_button.dart';
@@ -88,28 +92,33 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     final JobListState state = ref.watch(shipperJobsProvider);
     final List<Job> visible = state.jobs.where(_matches).toList(growable: false);
 
+    // The chips filter the list, so they belong to the list, on its own
+    // leading edge - not floating above both panes aligned to neither.
+    final Widget chips = SizedBox(
+      height: AppSpacing.mark + MediaQuery.textScalerOf(context).scale(AppSpacing.iconSm),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screen),
+        child: Row(children: <Widget>[
+          for (final _HistoryFilter filter in _HistoryFilter.values)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: AppSpacing.xs),
+              child: ChoiceChip(
+                label: Text(_label(l10n, filter)),
+                selected: _filter == filter,
+                onSelected: (_) => setState(() => _filter = filter),
+              ),
+            ),
+        ]),
+      ),
+    );
+    final bool wide = MediaQuery.sizeOf(context).width >= AppBreakpoints.wide;
+
     return Scaffold(
       appBar: AppBar(title: Text(l10n.historyTitle)),
       body: Column(
         children: <Widget>[
-          SizedBox(
-            height: AppSpacing.mark + MediaQuery.textScalerOf(context).scale(AppSpacing.iconSm),
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screen),
-              child: Row(children: <Widget>[
-                for (final _HistoryFilter filter in _HistoryFilter.values)
-                  Padding(
-                    padding: const EdgeInsetsDirectional.only(end: AppSpacing.xs),
-                    child: ChoiceChip(
-                      label: Text(_label(l10n, filter)),
-                      selected: _filter == filter,
-                      onSelected: (_) => setState(() => _filter = filter),
-                    ),
-                  ),
-              ]),
-            ),
-          ),
+          if (!wide) chips,
           if (state.error != null && state.jobs.isNotEmpty)
             ListTile(
               leading: const Icon(Icons.sync_problem_rounded),
@@ -192,7 +201,10 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
               );
               if (box.maxWidth < AppBreakpoints.wide) return pane;
               return TwoPanePage(
-                list: pane,
+                list: Column(children: <Widget>[
+                  chips,
+                  Expanded(child: pane),
+                ]),
                 detail: _MoveDetail(
                   job: _selected(visible),
                   onOpen: (Job job) => Navigator.of(context).push<void>(
@@ -209,6 +221,8 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
 }
 
 /// The detail half of the wide moves screen: the move picked in the list.
+/// It says what the row cannot - the stage it reached, both stops in full, when
+/// it runs, how it is paid - rather than repeating the card at a larger size.
 class _MoveDetail extends StatelessWidget {
   const _MoveDetail({required this.job, required this.onOpen});
 
@@ -219,30 +233,70 @@ class _MoveDetail extends StatelessWidget {
   Widget build(BuildContext context) {
     final Job? move = job;
     final AppLocalizations l10n = AppLocalizations.of(context);
+    final ThemeData theme = Theme.of(context);
     if (move == null) {
       return const SizedBox.shrink();
     }
     return SingleChildScrollView(
       padding: const EdgeInsets.all(AppSpacing.md),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
-        // The detail pane earns its width by saying more than the row: where the
-        // move has got to, then the card's own summary under it.
-        Text(jobStatusLabel(l10n, move.status),
-            style: Theme.of(context)
-                .textTheme
-                .titleLarge
-                ?.copyWith(color: jobStatusColor(move.status))),
-        const SizedBox(height: AppSpacing.md),
-        JobStageTracker(status: move.status, arabic: l10n.isArabic),
-        const SizedBox(height: AppSpacing.lg),
-        JobCard(job: move, arabic: l10n.isArabic, onTap: () => onOpen(move)),
-        const SizedBox(height: AppSpacing.md),
-        PrimaryActionButton(
-          label: l10n.viewTracking,
-          icon: Icons.near_me_rounded,
-          onPressed: () => onOpen(move),
+      child: Align(
+        alignment: AlignmentDirectional.topStart,
+        child: ConstrainedBox(
+          // The detail keeps a reading width instead of stretching to the
+          // window edge, which is what left the card's middle empty.
+          constraints: const BoxConstraints(maxWidth: AppBreakpoints.column),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
+            Row(children: <Widget>[
+              Expanded(
+                child: Text(jobStatusLabel(l10n, move.status),
+                    style: theme.textTheme.titleLarge
+                        ?.copyWith(color: jobStatusColor(move.status))),
+              ),
+              MoveRef(id: move.id),
+            ]),
+            const SizedBox(height: AppSpacing.md),
+            JobStageTracker(status: move.status, arabic: l10n.isArabic),
+            const SizedBox(height: AppSpacing.md),
+            SectionCard(
+              title: l10n.summaryTitle,
+              trailing: MoneyText(move.total, arabic: l10n.isArabic,
+                  style: theme.textTheme.titleMedium),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
+                DetailRow(
+                  label: l10n.pickupLabelShort,
+                  value: move.pickupAddress?.trim().isNotEmpty == true
+                      ? move.pickupAddress!
+                      : move.pickupLabel(l10n.isArabic, l10n.pickupLabelShort),
+                ),
+                DetailRow(
+                  label: l10n.dropoffLabelShort,
+                  value: move.dropoffAddress?.trim().isNotEmpty == true
+                      ? move.dropoffAddress!
+                      : move.dropoffLabel(l10n.isArabic, l10n.dropoffLabelShort),
+                ),
+                DetailRow(
+                  label: l10n.stepWhen,
+                  value: move.scheduledAt == null
+                      ? l10n.whenNow
+                      : CairoDate.dateTime(move.scheduledAt!, arabic: l10n.isArabic),
+                ),
+                DetailRow(
+                  label: l10n.paymentMethod,
+                  value: move.isCashOnDelivery ? l10n.payCash : l10n.payOnline,
+                ),
+                if (move.driverName != null)
+                  DetailRow(label: l10n.driverLabel, value: move.driverName!),
+              ]),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            PrimaryActionButton(
+              label: l10n.viewTracking,
+              icon: Icons.near_me_rounded,
+              onPressed: () => onOpen(move),
+            ),
+          ]),
         ),
-      ]),
+      ),
     );
   }
 }
