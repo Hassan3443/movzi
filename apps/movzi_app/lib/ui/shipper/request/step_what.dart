@@ -105,6 +105,21 @@ class StepWhat extends ConsumerWidget {
             children: <Widget>[
               Text(l10n.photosSubtitle, style: theme.textTheme.bodyMedium),
               const SizedBox(height: AppSpacing.sm),
+              // With no photos yet the card was one small tile at one end of a
+              // wide empty white band. The empty state is a full-width slot
+              // that says what it wants, and the tile grid appears once there is
+              // a photo to show.
+              if (draft.photoPaths.isEmpty)
+                _PhotoSlot(
+                  label: l10n.addPhoto,
+                  onTap: () async {
+                    final String? path = await const PhotoPicker().pickFromCamera();
+                    if (path != null) {
+                      controller.addPhoto(path);
+                    }
+                  },
+                )
+              else
               Wrap(
                 spacing: AppSpacing.xs,
                 runSpacing: AppSpacing.xs,
@@ -440,6 +455,52 @@ class _Stepper extends StatelessWidget {
           iconSize: AppSpacing.iconStep,
         ),
       ],
+    );
+  }
+}
+
+/// The empty photo state: one full-width slot that says what it wants, instead
+/// of a lone tile floating at the end of an empty card.
+class _PhotoSlot extends StatelessWidget {
+  const _PhotoSlot({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final TextTheme text = Theme.of(context).textTheme;
+    final BorderRadius radius = BorderRadius.circular(AppSpacing.radiusSm);
+    return Material(
+      color: AppColors.surface,
+      borderRadius: radius,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: radius,
+        child: Container(
+          height: AppSpacing.photo,
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            border: Border.all(color: AppColors.divider, width: 1.4),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              const Icon(Icons.photo_camera_rounded,
+                  size: AppSpacing.iconMd, color: AppColors.deepGreen),
+              const SizedBox(width: AppSpacing.xs),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.labelLarge?.copyWith(color: AppColors.deepGreen),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
