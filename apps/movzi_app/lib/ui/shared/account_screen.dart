@@ -40,9 +40,11 @@ class AccountScreen extends ConsumerWidget {
                 CircleAvatar(
                   radius: AppSpacing.iconStep,
                   backgroundColor: AppColors.deepGreen,
+                  // Deep green on deep green drew an empty disc: the icon has
+                  // to be the light ink, like every other mark on the brand ground.
                   child: Icon(
                     isDriver ? Icons.local_shipping_rounded : Icons.person_rounded,
-                    color: AppColors.deepGreen,
+                    color: AppColors.onDark,
                   ),
                 ),
                 const SizedBox(width: AppSpacing.md),
