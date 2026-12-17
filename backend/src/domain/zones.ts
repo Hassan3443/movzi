@@ -2,6 +2,9 @@ export interface Zone {
   id: string;
   name: string;
   nameAr: string;
+  /** A real street in the zone, so seeded addresses read like addresses and not like
+   *  the zone name twice. */
+  streetAr: string;
   city: string;
   lat: number;
   lng: number;
@@ -9,20 +12,20 @@ export interface Zone {
 
 /** 14 zones of Greater Cairo and Alexandria (SPEC §4: a small built-in table). */
 export const ZONES: Zone[] = [
-  { id: 'zn_cairo_center', name: 'Cairo Center', nameAr: 'وسط البلد', city: 'Cairo', lat: 30.0444, lng: 31.2357 },
-  { id: 'zn_zamalek', name: 'Zamalek', nameAr: 'الزمالك', city: 'Cairo', lat: 30.06, lng: 31.22 },
-  { id: 'zn_heliopolis', name: 'Heliopolis', nameAr: 'مصر الجديدة', city: 'Cairo', lat: 30.09, lng: 31.32 },
-  { id: 'zn_nasr_city', name: 'Nasr City', nameAr: 'مدينة نصر', city: 'Cairo', lat: 30.06, lng: 31.34 },
-  { id: 'zn_maadi', name: 'Maadi', nameAr: 'المعادي', city: 'Cairo', lat: 29.96, lng: 31.26 },
-  { id: 'zn_dokki', name: 'Dokki', nameAr: 'الدقي', city: 'Giza', lat: 30.04, lng: 31.21 },
-  { id: 'zn_mohandessin', name: 'Mohandessin', nameAr: 'المهندسين', city: 'Giza', lat: 30.056, lng: 31.2 },
-  { id: 'zn_shubra', name: 'Shubra', nameAr: 'شبرا', city: 'Cairo', lat: 30.11, lng: 31.24 },
-  { id: 'zn_new_cairo', name: 'New Cairo', nameAr: 'القاهرة الجديدة', city: 'Cairo', lat: 30.03, lng: 31.47 },
-  { id: 'zn_6october', name: '6th of October', nameAr: '٦ أكتوبر', city: 'Giza', lat: 29.93, lng: 30.92 },
-  { id: 'zn_sheikh_zayed', name: 'Sheikh Zayed', nameAr: 'الشيخ زايد', city: 'Giza', lat: 30.01, lng: 30.97 },
-  { id: 'zn_giza', name: 'Giza', nameAr: 'الجيزة', city: 'Giza', lat: 30.013, lng: 31.208 },
-  { id: 'zn_alexandria', name: 'Alexandria', nameAr: 'الإسكندرية', city: 'Alexandria', lat: 31.2, lng: 29.918 },
-  { id: 'zn_borg_el_arab', name: 'Borg El Arab', nameAr: 'برج العرب', city: 'Alexandria', lat: 30.92, lng: 29.55 },
+  { id: 'zn_cairo_center', name: 'Cairo Center', nameAr: 'وسط البلد', streetAr: 'شارع طلعت حرب', city: 'Cairo', lat: 30.0444, lng: 31.2357 },
+  { id: 'zn_zamalek', name: 'Zamalek', nameAr: 'الزمالك', streetAr: 'شارع 26 يوليو', city: 'Cairo', lat: 30.06, lng: 31.22 },
+  { id: 'zn_heliopolis', name: 'Heliopolis', nameAr: 'مصر الجديدة', streetAr: 'شارع الحجاز', city: 'Cairo', lat: 30.09, lng: 31.32 },
+  { id: 'zn_nasr_city', name: 'Nasr City', nameAr: 'مدينة نصر', streetAr: 'شارع عباس العقاد', city: 'Cairo', lat: 30.06, lng: 31.34 },
+  { id: 'zn_maadi', name: 'Maadi', nameAr: 'المعادي', streetAr: 'شارع 9', city: 'Cairo', lat: 29.96, lng: 31.26 },
+  { id: 'zn_dokki', name: 'Dokki', nameAr: 'الدقي', streetAr: 'شارع التحرير', city: 'Giza', lat: 30.04, lng: 31.21 },
+  { id: 'zn_mohandessin', name: 'Mohandessin', nameAr: 'المهندسين', streetAr: 'شارع جامعة الدول العربية', city: 'Giza', lat: 30.056, lng: 31.2 },
+  { id: 'zn_shubra', name: 'Shubra', nameAr: 'شبرا', streetAr: 'شارع شبرا', city: 'Cairo', lat: 30.11, lng: 31.24 },
+  { id: 'zn_new_cairo', name: 'New Cairo', nameAr: 'القاهرة الجديدة', streetAr: 'شارع التسعين الشمالي', city: 'Cairo', lat: 30.03, lng: 31.47 },
+  { id: 'zn_6october', name: '6th of October', nameAr: '٦ أكتوبر', streetAr: 'شارع الجيش', city: 'Giza', lat: 29.93, lng: 30.92 },
+  { id: 'zn_sheikh_zayed', name: 'Sheikh Zayed', nameAr: 'الشيخ زايد', streetAr: 'شارع النزهة', city: 'Giza', lat: 30.01, lng: 30.97 },
+  { id: 'zn_giza', name: 'Giza', nameAr: 'الجيزة', streetAr: 'شارع مراد', city: 'Giza', lat: 30.013, lng: 31.208 },
+  { id: 'zn_alexandria', name: 'Alexandria', nameAr: 'الإسكندرية', streetAr: 'شارع سعد زغلول', city: 'Alexandria', lat: 31.2, lng: 29.918 },
+  { id: 'zn_borg_el_arab', name: 'Borg El Arab', nameAr: 'برج العرب', streetAr: 'شارع الإسكندرية المطار', city: 'Alexandria', lat: 30.92, lng: 29.55 },
 ];
 
 /**

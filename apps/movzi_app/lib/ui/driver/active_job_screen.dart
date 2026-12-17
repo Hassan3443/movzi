@@ -530,7 +530,9 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
               ),
               const SizedBox(height: AppSpacing.md),
               SectionCard(
-                title: l10n.receiverName,
+                // The card carries a number and a call button as well as the name, so
+                // its title names the person, not one field.
+                title: l10n.receiverTitle,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[

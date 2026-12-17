@@ -219,6 +219,7 @@ class AppLocalizations {
   String get payOnlineHint => _s("payOnlineHint");
   String get payOnlineUnavailable => _s("payOnlineUnavailable");
   String get receiverName => _s("receiverName");
+  String get receiverTitle => _s("receiverTitle");
   String get receiverPhone => _s("receiverPhone");
   String get notesLabel => _s("notesLabel");
   String get notesHint => _s("notesHint");
@@ -656,6 +657,7 @@ class AppLocalizations {
       "payOnlineHint": "الدفع بالبطاقة غير متاح دلوقتي",
       "payOnlineUnavailable": "اختار الدفع نقدًا عند التسليم",
       "receiverName": "اسم المستلم",
+      "receiverTitle": "المستلم",
       "receiverPhone": "موبايل المستلم",
       "notesLabel": "ملاحظات للسائق",
       "notesHint": "رمز البوابة، أي مدخل، قابل للكسر، اتصل قبل ما توصل",
@@ -1092,6 +1094,7 @@ class AppLocalizations {
       "payOnlineHint": "Card payment is not live yet. Choose cash for now.",
       "payOnlineUnavailable": "Card payment opens in the next release. Book with cash today.",
       "receiverName": "Who receives it",
+      "receiverTitle": "Receiver",
       "receiverPhone": "Receiver's mobile",
       "notesLabel": "Anything the driver should know",
       "notesHint": "Gate code, which entrance, fragile, call before arriving",

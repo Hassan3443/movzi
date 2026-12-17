@@ -205,9 +205,9 @@ export function seed(db: DB): void {
     const cityAr = AR_CITY[pickupZone.city] ?? pickupZone.city;
     const dropCityAr = AR_CITY[dropoffZone.city] ?? dropoffZone.city;
     const pickupAddress =
-      `${8 + jobSeq} شارع ${pickupZone.nameAr}، ${pickupZone.nameAr}، ${cityAr}`;
+      `${8 + jobSeq} ${pickupZone.streetAr}، ${pickupZone.nameAr}، ${cityAr}`;
     const dropoffAddress =
-      `${30 + jobSeq} شارع ${dropoffZone.nameAr}، ${dropoffZone.nameAr}، ${dropCityAr}`;
+      `${30 + jobSeq} ${dropoffZone.streetAr}، ${dropoffZone.nameAr}، ${dropCityAr}`;
     const biddable = pickupZone.city !== dropoffZone.city || distance.km >= 120;
 
     quoteStmt.run({

@@ -173,6 +173,8 @@
   "payOnlineHint": "الدفع بالبطاقة غير متاح دلوقتي",
   "payOnlineUnavailable": "اختار الدفع نقدًا عند التسليم",
   "receiverName": "اسم المستلم",
+
+  "receiverTitle": "المستلم",
   "receiverPhone": "موبايل المستلم",
   "notesLabel": "ملاحظات للسائق",
   "notesHint": "رمز البوابة، أي مدخل، قابل للكسر، اتصل قبل ما توصل",
