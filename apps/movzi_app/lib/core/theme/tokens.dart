@@ -71,6 +71,11 @@ abstract final class AppSpacing {
       photo = 96,
       mapPreview = 200;
   static const double codeTracking = 10, sheetStart = .75, sheetMax = .92;
+  // Layout rhythm: every spacing is a multiple of 8, except [xxs] (4), which
+  // is the only value allowed inside a control (a chip's inner padding, a
+  // badge). [sm] (12) is the half-step for text sitting directly above a
+  // control; anything between two blocks of content is 8, 16, 24 or 32.
+  // Icon and radius sizes are optical, not rhythm, and keep their own values.
   static const double xxs = 4;
   static const double xs = 8;
   static const double sm = 12;
@@ -82,17 +87,17 @@ abstract final class AppSpacing {
   /// Screen padding. The driver app uses [driverScreen] because cheap phones
   /// in sunlight need the content pulled away from the bezel.
   static const double screen = 16;
-  static const double driverScreen = 20;
+  static const double driverScreen = 24;
 
   static const double radiusSm = 8;
   static const double radiusMd = 12;
-  static const double radiusLg = 20;
+  static const double radiusLg = 24;
 
   /// Minimum touch targets. Material's floor is 48; the driver app uses 56
   /// and 64 for primary actions so a thumb hits it on a moving vehicle.
   /// The driver shell's bottom bar. Lists inside the shell keep this much room
   /// at the end so their last row is never under it.
-  static const double navBarHeight = 76;
+  static const double navBarHeight = 80;
 
   static const double touchMin = 48;
   static const double driverTouch = 56;

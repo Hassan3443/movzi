@@ -86,7 +86,7 @@ class _SplashScreen extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             const MovziMark(size: 96),
-            const SizedBox(height: 14),
+            const SizedBox(height: AppSpacing.md),
             Text(
               'MOVZI',
               style: Theme.of(context).textTheme.displaySmall?.copyWith(
@@ -95,7 +95,7 @@ class _SplashScreen extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                   ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: AppSpacing.lg),
             const SizedBox(
                 width: AppSpacing.photo, child: LinearProgressIndicator(color: AppColors.lime)),
           ],

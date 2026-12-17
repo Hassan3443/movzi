@@ -88,7 +88,7 @@ class PhotoTile extends StatelessWidget {
               bottom: 0,
               child: Container(
                 color: const Color(0xD90B3D2E),
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxs, vertical: AppSpacing.micro),
                 child: Text(
                   label!,
                   maxLines: 1,
