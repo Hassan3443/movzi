@@ -543,5 +543,7 @@
   "moreMoves": "Load more moves",
   "noFilterMoves": "No moves match this filter",
   "firstItem": "Start with your largest item. You can add more below.",
-  "futureTime": "Choose a time later than now."
+  "futureTime": "Choose a time later than now.",
+  "reviewMove": "Review move",
+  "selectedVehicle": "Selected vehicle"
 }

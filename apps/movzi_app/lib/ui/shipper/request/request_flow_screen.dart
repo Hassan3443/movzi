@@ -58,7 +58,7 @@ class _RequestFlowScreenState extends ConsumerState<RequestFlowScreen> {
       case 2:
         return draft.hasSchedule;
       case 3:
-        return draft.quote != null && !draft.quoteBusy;
+        return !draft.quoteBusy;
       default:
         return draft.quote != null && !draft.quoteBusy;
     }
@@ -68,6 +68,10 @@ class _RequestFlowScreenState extends ConsumerState<RequestFlowScreen> {
     final RequestFlowController controller = ref.read(requestFlowProvider.notifier);
     if (draft.step < RequestDraft.stepCount - 1) {
       controller.next();
+      return;
+    }
+    if (draft.quote == null || draft.quote!.isExpired) {
+      await controller.requestQuote();
       return;
     }
     // The last step does not advance to a page: it opens the booking sheet, which carries
@@ -127,7 +131,7 @@ class _RequestFlowScreenState extends ConsumerState<RequestFlowScreen> {
         ),
         title: Text(_title(l10n, draft.step)),
         bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(30),
+          preferredSize: Size.fromHeight(24 + MediaQuery.textScalerOf(context).scale(20)),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.screen,
@@ -164,7 +168,9 @@ class _RequestFlowScreenState extends ConsumerState<RequestFlowScreen> {
           children: <Widget>[
             Expanded(
               child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 180),
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : const Duration(milliseconds: 180),
                 child: switch (draft.step) {
                   0 => const StepWhat(),
                   1 => const StepWhere(),
@@ -194,7 +200,8 @@ class _RequestFlowScreenState extends ConsumerState<RequestFlowScreen> {
                     ),
                     const SizedBox(height: AppSpacing.xs),
                   ],
-                  if (draft.bookingError != null && draft.step == RequestDraft.stepCount - 1) ...<Widget>[
+                  if (draft.bookingError != null &&
+                      draft.step == RequestDraft.stepCount - 1) ...<Widget>[
                     Text(
                       draft.bookingError!,
                       style: theme.textTheme.bodySmall?.copyWith(color: AppColors.danger),
@@ -203,10 +210,10 @@ class _RequestFlowScreenState extends ConsumerState<RequestFlowScreen> {
                   ],
                   PrimaryActionButton(
                     label: draft.step == RequestDraft.stepCount - 1
-                        ? l10n.confirmBooking
+                        ? (draft.quote == null ? l10n.getPrice : l10n.reviewMove)
                         : l10n.continueLabel,
                     icon: draft.step == RequestDraft.stepCount - 1
-                        ? Icons.check_rounded
+                        ? Icons.receipt_long_rounded
                         : Icons.arrow_forward_rounded,
                     busy: draft.quoteBusy || draft.bookingBusy,
                     height: 56,
@@ -241,7 +248,7 @@ class _BookingSheet extends ConsumerWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              Flexible(child: StepConfirm()),
+              const Flexible(child: StepConfirm()),
               // The button bar is a surface of its own, with a border above it: without
               // one, the last card in the list met the button with nothing between them and
               // read as though the button were cutting the card off.
@@ -256,13 +263,25 @@ class _BookingSheet extends ConsumerWidget {
                   AppSpacing.screen,
                   AppSpacing.md,
                 ),
-                child: PrimaryActionButton(
-                  label: l10n.confirmBooking,
-                  icon: Icons.check_rounded,
-                  busy: draft.bookingBusy,
-                  height: 56,
-                  onPressed: draft.hasReceiver && !draft.bookingBusy ? onBook : null,
-                ),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  if (draft.bookingError != null)
+                    Semantics(
+                        liveRegion: true,
+                        child: Padding(
+                            padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+                            child: Text(draft.bookingError!,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodyMedium
+                                    ?.copyWith(color: AppColors.danger)))),
+                  PrimaryActionButton(
+                    label: l10n.confirmBooking,
+                    icon: Icons.check_rounded,
+                    busy: draft.bookingBusy,
+                    height: 56,
+                    onPressed: draft.hasReceiver && !draft.bookingBusy ? onBook : null,
+                  )
+                ]),
               ),
             ],
           ),

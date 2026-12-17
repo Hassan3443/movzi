@@ -426,6 +426,8 @@ class AppLocalizations {
   String get noFilterMoves => _s("noFilterMoves");
   String get firstItem => _s("firstItem");
   String get futureTime => _s("futureTime");
+  String get reviewMove => _s("reviewMove");
+  String get selectedVehicle => _s("selectedVehicle");
 
   static const Map<String, Map<String, String>> _catalog = <String, Map<String, String>>{
     'ar': <String, String>{
@@ -808,6 +810,8 @@ class AppLocalizations {
       "noFilterMoves": "مفيش نقلات بالاختيار ده",
       "firstItem": "ابدأ بأكبر حاجة هتنقلها، وبعدها زوّد باقي الحاجات.",
       "futureTime": "اختار معاد بعد الوقت الحالي.",
+      "reviewMove": "راجع النقلة",
+      "selectedVehicle": "العربية المختارة",
     },
     'en': <String, String>{
       "appName": "MOVZI",
@@ -1189,6 +1193,8 @@ class AppLocalizations {
       "noFilterMoves": "No moves match this filter",
       "firstItem": "Start with your largest item. You can add more below.",
       "futureTime": "Choose a time later than now.",
+      "reviewMove": "Review move",
+      "selectedVehicle": "Selected vehicle",
     },
   };
 }

@@ -10,7 +10,7 @@ import '../../../data/models/quote.dart';
 import '../../../data/state/request_flow_controller.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../shared/money_text.dart';
-import '../../shared/bidi.dart';
+
 import '../../shared/section_card.dart';
 
 /// The last look before the money, shown as a sheet over the price step.
@@ -78,11 +78,11 @@ class _StepConfirmState extends ConsumerState<StepConfirm> {
             children: <Widget>[
               DetailRow(
                 label: l10n.pickupLabelShort,
-                value: isolateLtr(_place(draft.pickupZone?.name, draft.pickupAddress)),
+                value: _place(draft.pickupZone?.name, draft.pickupAddress),
               ),
               DetailRow(
                 label: l10n.dropoffLabelShort,
-                value: isolateLtr(_place(draft.dropoffZone?.name, draft.dropoffAddress)),
+                value: _place(draft.dropoffZone?.name, draft.dropoffAddress),
               ),
               DetailRow(
                 label: l10n.stepWhen,
@@ -96,8 +96,7 @@ class _StepConfirmState extends ConsumerState<StepConfirm> {
                 label: l10n.itemCategoryLabel,
                 value: '${draft.items.length}',
               ),
-              if (draft.needsLoadingHelp)
-                DetailRow(label: l10n.loadingHelp, value: l10n.confirm),
+              if (draft.needsLoadingHelp) DetailRow(label: l10n.loadingHelp, value: l10n.confirm),
               if (draft.stairsFloors > 0)
                 DetailRow(label: l10n.stairsLabel, value: '${draft.stairsFloors}'),
             ],
@@ -255,8 +254,7 @@ class _PaymentOption extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (selected)
-                  const Icon(Icons.check_circle_rounded, color: AppColors.deepGreen),
+                if (selected) const Icon(Icons.check_circle_rounded, color: AppColors.deepGreen),
               ],
             ),
           ),

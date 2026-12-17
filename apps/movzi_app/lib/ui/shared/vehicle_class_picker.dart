@@ -98,9 +98,8 @@ class _ClassCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final TextTheme text = Theme.of(context).textTheme;
-    final Color border = selected
-        ? AppColors.deepGreen
-        : (enabled ? AppColors.divider : AppColors.divider);
+    final Color border =
+        selected ? AppColors.deepGreen : (enabled ? AppColors.divider : AppColors.divider);
     return Opacity(
       opacity: enabled ? 1 : 0.55,
       child: Material(
@@ -123,16 +122,12 @@ class _ClassCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Row(
-                        children: <Widget>[
-                          Flexible(
-                            child: Text(
-                              info.name(arabic: arabic),
-                              style: text.titleMedium,
-                            ),
-                          ),
+                      Wrap(
+                        spacing: AppSpacing.xs,
+                        runSpacing: AppSpacing.xxs,
+                        children: [
+                          Text(info.name(arabic: arabic), style: text.titleMedium),
                           if (recommended) ...<Widget>[
-                            const SizedBox(width: AppSpacing.xs),
                             Container(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: AppSpacing.xs,
@@ -146,7 +141,6 @@ class _ClassCard extends StatelessWidget {
                                 recommendedLabel,
                                 style: text.labelSmall?.copyWith(
                                   color: AppColors.onDark,
-                                  fontSize: 10,
                                 ),
                               ),
                             ),
@@ -159,17 +153,15 @@ class _ClassCard extends StatelessWidget {
                         info.description(arabic: arabic),
                         style: text.bodySmall?.copyWith(color: AppColors.inkMuted),
                       ),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        price == null ? '—' : MoneyFormat.egp(price!, arabic: arabic),
+                        style: text.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: enabled ? AppColors.deepGreen : AppColors.inkMuted,
+                        ),
+                      ),
                     ],
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Text(
-                  price == null
-                      ? '—'
-                      : MoneyFormat.egp(price!, arabic: arabic),
-                  style: text.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: enabled ? AppColors.deepGreen : AppColors.inkMuted,
                   ),
                 ),
               ],

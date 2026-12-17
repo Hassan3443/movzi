@@ -11,7 +11,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../data/models/quote.dart';
 import '../../../data/state/request_flow_controller.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../shared/primary_action_button.dart';
+
 import '../../shared/price_breakdown_card.dart';
 import '../../shared/section_card.dart';
 import '../../shared/truck_load_bar.dart';
@@ -66,7 +66,6 @@ class _StepPriceState extends ConsumerState<StepPrice> {
           AppSpacing.lg,
         ),
         children: <Widget>[
-          Text(l10n.priceSubtitle, style: theme.textTheme.bodyMedium),
           const SizedBox(height: AppSpacing.lg),
           SectionCard(
             child: Column(
@@ -82,16 +81,11 @@ class _StepPriceState extends ConsumerState<StepPrice> {
                 // again made the empty state repeat the header.
                 Text(
                   l10n.priceSubtitle,
-                  style: theme.textTheme.bodySmall,
+                  style: theme.textTheme.bodyLarge,
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: AppSpacing.md),
-                PrimaryActionButton(
-                  label: l10n.getPrice,
-                  icon: Icons.bolt_rounded,
-                  busy: draft.quoteBusy,
-                  onPressed: draft.quoteBusy ? null : () => controller.requestQuote(),
-                ),
+                if (draft.quoteBusy) const LinearProgressIndicator(),
               ],
             ),
           ),
@@ -120,30 +114,20 @@ class _StepPriceState extends ConsumerState<StepPrice> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
+              Text(l10n.totalLabel,
+                  style: theme.textTheme.labelMedium?.copyWith(color: AppColors.onDarkMuted)),
+              Text(MoneyFormat.egp(selectedTotal, arabic: l10n.isArabic),
+                  style: theme.textTheme.displaySmall?.copyWith(color: AppColors.lime)),
+              const SizedBox(height: AppSpacing.sm),
+              const Divider(color: AppColors.greenMid),
+              const SizedBox(height: AppSpacing.sm),
               Text(
-                l10n.recommendedVehicle,
-                style: theme.textTheme.labelMedium?.copyWith(color: AppColors.onDarkMuted),
-              ),
-              const SizedBox(height: 4),
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: Text(
-                      chosen?.name(arabic: l10n.isArabic) ?? quote.vehicle.name,
-                      style: theme.textTheme.headlineMedium?.copyWith(
-                        color: AppColors.lime,
-                      ),
-                    ),
-                  ),
-                  Text(
-                    MoneyFormat.egp(selectedTotal, arabic: l10n.isArabic),
-                    style: theme.textTheme.headlineSmall?.copyWith(
-                      color: AppColors.onDark,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
+                  draft.effectiveVehicleCode == quote.vehicle.code
+                      ? l10n.recommendedVehicle
+                      : l10n.selectedVehicle,
+                  style: theme.textTheme.labelMedium?.copyWith(color: AppColors.onDarkMuted)),
+              Text(chosen?.name(arabic: l10n.isArabic) ?? quote.vehicle.name,
+                  style: theme.textTheme.titleLarge?.copyWith(color: AppColors.onDark)),
               if (chosen != null) ...<Widget>[
                 const SizedBox(height: 4),
                 Text(
@@ -156,13 +140,38 @@ class _StepPriceState extends ConsumerState<StepPrice> {
               ],
               const SizedBox(height: AppSpacing.sm),
               Text(
-                l10n.distanceLabel +
-                    ': ' +
-                    MoneyFormat.distanceKm(quote.distanceKm, arabic: l10n.isArabic),
+                '${l10n.distanceLabel}: ${MoneyFormat.distanceKm(quote.distanceKm, arabic: l10n.isArabic)}',
                 style: theme.textTheme.bodySmall?.copyWith(color: AppColors.onDarkMuted),
               ),
             ],
           ),
+        ),
+        Row(
+          children: <Widget>[
+            Icon(
+              expired ? Icons.timer_off_rounded : Icons.timer_outlined,
+              size: 16,
+              color: expired ? AppColors.danger : AppColors.inkMuted,
+            ),
+            const SizedBox(width: AppSpacing.xs),
+            Expanded(
+              child: Text(
+                expired
+                    ? l10n.quoteExpired
+                    : l10n.quoteExpiresIn(
+                        CairoDate.countdown(quote.expiresAt, arabic: l10n.isArabic),
+                      ),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: expired ? AppColors.danger : AppColors.inkMuted,
+                ),
+              ),
+            ),
+            if (expired)
+              TextButton(
+                onPressed: draft.quoteBusy ? null : () => controller.requestQuote(),
+                child: Text(l10n.refreshQuote),
+              ),
+          ],
         ),
         if (quote.volumeM3 > 0 || quote.weightKg > 0) ...<Widget>[
           const SizedBox(height: AppSpacing.md),
@@ -190,7 +199,7 @@ class _StepPriceState extends ConsumerState<StepPrice> {
         SectionCard(
           title: l10n.whyThisVehicle,
           trailing: IconButton(
-            onPressed: () => controller.requestQuote(),
+            onPressed: draft.quoteBusy ? null : () => controller.requestQuote(),
             icon: const Icon(Icons.refresh_rounded, size: 20),
             tooltip: l10n.refreshQuote,
           ),
@@ -268,33 +277,6 @@ class _StepPriceState extends ConsumerState<StepPrice> {
           ),
         ],
         const SizedBox(height: AppSpacing.md),
-        Row(
-          children: <Widget>[
-            Icon(
-              expired ? Icons.timer_off_rounded : Icons.timer_outlined,
-              size: 16,
-              color: expired ? AppColors.danger : AppColors.inkMuted,
-            ),
-            const SizedBox(width: AppSpacing.xs),
-            Expanded(
-              child: Text(
-                expired
-                    ? l10n.quoteExpired
-                    : l10n.quoteExpiresIn(
-                        CairoDate.countdown(quote.expiresAt, arabic: l10n.isArabic),
-                      ),
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: expired ? AppColors.danger : AppColors.inkMuted,
-                ),
-              ),
-            ),
-            if (expired)
-              TextButton(
-                onPressed: () => controller.requestQuote(),
-                child: Text(l10n.refreshQuote),
-              ),
-          ],
-        ),
       ],
     );
   }
@@ -302,5 +284,4 @@ class _StepPriceState extends ConsumerState<StepPrice> {
   /// A volume with one decimal only when it has one: 0.9 m³, 3 m³.
   String _volume(double value) =>
       MoneyFormat.number(value, decimals: value == value.roundToDouble() ? 0 : 1);
-
 }
