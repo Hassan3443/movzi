@@ -53,26 +53,23 @@ class SectionCard extends StatelessWidget {
       ),
     );
 
-    final BoxDecoration decoration = BoxDecoration(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-      border: Border.all(
-        color: highlighted ? AppColors.deepGreen : AppColors.divider,
-        width: highlighted ? 1.6 : 1,
-      ),
-    );
-
-    if (onTap == null) {
-      return DecoratedBox(decoration: decoration, child: content);
-    }
+    final radius = BorderRadius.circular(AppSpacing.radiusLg);
     return Material(
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-        child: Ink(decoration: decoration, child: content),
+      shape: RoundedRectangleBorder(
+        borderRadius: radius,
+        side: BorderSide(
+          color: highlighted ? AppColors.deepGreen : AppColors.divider,
+          width: highlighted ? 1.6 : 1,
+        ),
       ),
+      child: onTap == null
+          ? content
+          : InkWell(
+              onTap: onTap,
+              borderRadius: radius,
+              child: content,
+            ),
     );
   }
 }
