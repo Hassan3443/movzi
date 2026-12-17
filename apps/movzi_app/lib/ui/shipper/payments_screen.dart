@@ -94,20 +94,38 @@ class PaymentsScreen extends ConsumerWidget {
                     ErrorView(
                         message: errorMessage(context, state.error!), onRetry: controller.refresh),
                   if (!state.loadedOnce && state.error == null) const SkeletonList(),
+                  // One row per payment, read right to left: what it cost, how it
+                  // was paid, then which move it was and when. Stacked, the row
+                  // left half the screen empty and the date drifted into the middle.
                   for (final job in completed) ...[
                     InkWell(
                         onTap: () => Navigator.of(context).push<void>(
                             MaterialPageRoute<void>(builder: (_) => TrackingScreen(jobId: job.id))),
                         child: Padding(
                             padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              MoneyText(job.total, arabic: l.isArabic, style: text.headlineSmall),
-                              Text(job.paymentMethod == 'cod' ? l.payCash : l.payOnline),
-                              Wrap(spacing: AppSpacing.sm, children: [
-                                MoveRef(id: job.id),
-                                Text(CairoDate.dayOrDate(job.lastActivityAt, arabic: l.isArabic),
-                                    style: text.bodySmall)
-                              ])
+                            child: Row(children: <Widget>[
+                              Expanded(
+                                child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: <Widget>[
+                                      MoneyText(job.total,
+                                          arabic: l.isArabic, style: text.headlineSmall),
+                                      const SizedBox(height: AppSpacing.xxs),
+                                      // Method and date share the line under the
+                                      // amount, so a long Arabic date cannot push
+                                      // the row wider than the screen.
+                                      Text(
+                                        '${job.paymentMethod == 'cod' ? l.payCash : l.payOnline}'
+                                        ' · ${CairoDate.dayOrDate(job.lastActivityAt, arabic: l.isArabic)}',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: text.bodySmall
+                                            ?.copyWith(color: AppColors.inkMuted),
+                                      ),
+                                    ]),
+                              ),
+                              const SizedBox(width: AppSpacing.sm),
+                              MoveRef(id: job.id),
                             ]))),
                     const Divider(),
                   ],
