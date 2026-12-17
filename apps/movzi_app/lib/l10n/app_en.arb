@@ -281,6 +281,7 @@
   "notesLabel": "Anything the driver should know",
   "notesHint": "Gate code, which entrance, fragile, call before arriving",
   "summaryTitle": "Summary",
+  "summaryEmpty": "Nothing set yet",
   "confirmBooking": "Book the move",
   "bookingSuccess": "Booked",
   "bookingSuccessBody": "We are offering your move to drivers nearby. You will see the van on the map as soon as one accepts.",

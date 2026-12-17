@@ -179,6 +179,7 @@
   "notesLabel": "ملاحظات للسائق",
   "notesHint": "رمز البوابة، أي مدخل، قابل للكسر، اتصل قبل ما توصل",
   "summaryTitle": "الملخص",
+  "summaryEmpty": "لسه محددتش",
   "confirmBooking": "احجز النقلة",
   "bookingSuccess": "اتحجزت",
   "bookingSuccessBody": "نعرض نقلتك على السائقين القريبين، وتقدر تتابع موقع السائق بعد القبول",

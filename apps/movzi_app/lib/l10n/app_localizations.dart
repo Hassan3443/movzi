@@ -224,6 +224,7 @@ class AppLocalizations {
   String get notesLabel => _s("notesLabel");
   String get notesHint => _s("notesHint");
   String get summaryTitle => _s("summaryTitle");
+  String get summaryEmpty => _s("summaryEmpty");
   String get confirmBooking => _s("confirmBooking");
   String get bookingSuccess => _s("bookingSuccess");
   String get bookingSuccessBody => _s("bookingSuccessBody");
@@ -662,6 +663,7 @@ class AppLocalizations {
       "notesLabel": "ملاحظات للسائق",
       "notesHint": "رمز البوابة، أي مدخل، قابل للكسر، اتصل قبل ما توصل",
       "summaryTitle": "الملخص",
+      "summaryEmpty": "لسه محددتش",
       "confirmBooking": "احجز النقلة",
       "bookingSuccess": "اتحجزت",
       "bookingSuccessBody": "نعرض نقلتك على السائقين القريبين، وتقدر تتابع موقع السائق بعد القبول",
@@ -1099,6 +1101,7 @@ class AppLocalizations {
       "notesLabel": "Anything the driver should know",
       "notesHint": "Gate code, which entrance, fragile, call before arriving",
       "summaryTitle": "Summary",
+      "summaryEmpty": "Nothing set yet",
       "confirmBooking": "Book the move",
       "bookingSuccess": "Booked",
       "bookingSuccessBody": "We are offering your move to drivers nearby. You will see the van on the map as soon as one accepts.",

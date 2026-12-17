@@ -120,14 +120,29 @@ class FormPage extends StatelessWidget {
               ? column
               : WidePage(
                   padding: EdgeInsets.zero,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Expanded(child: column),
-                      const SizedBox(width: AppSpacing.lg),
-                      SizedBox(width: asideWidth, child: aside),
-                    ],
-                  ),
+                  child: LayoutBuilder(builder: (BuildContext context, BoxConstraints box) {
+                    // The column and its aside are one page: the aside sits
+                    // immediately beside the column at the app's own gutter, and
+                    // the pair is centred on the grid as a unit rather than each
+                    // pinned to an opposite edge.
+                    const double gutter = AppSpacing.lg;
+                    final double colWidth =
+                        (box.maxWidth - asideWidth - gutter).clamp(0.0, maxWidth);
+                    return Center(
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          SizedBox(
+                            width: colWidth,
+                            child: WideColumn(maxWidth: maxWidth, child: body),
+                          ),
+                          const SizedBox(width: gutter),
+                          SizedBox(width: asideWidth, child: aside),
+                        ],
+                      ),
+                    );
+                  }),
                 ),
         ),
         Material(

@@ -264,7 +264,18 @@ class _RequestAside extends StatelessWidget {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final ThemeData theme = Theme.of(context);
     final VehicleClassInfo? vehicle = VehicleCatalog.byCode(draft.effectiveVehicleCode);
-    String or(String value, String fallback) => value.trim().isEmpty ? fallback : value.trim();
+    String? or(String value, String? zoneName) {
+      if (value.trim().isNotEmpty) return value.trim();
+      return (zoneName == null || zoneName.trim().isEmpty) ? null : zoneName;
+    }
+
+    final String? pickup = or(draft.pickupAddress, draft.pickupZone?.displayName(l10n.isArabic));
+    final String? dropoff = or(draft.dropoffAddress, draft.dropoffZone?.displayName(l10n.isArabic));
+    final String? when = draft.scheduledNow
+        ? l10n.whenNow
+        : (draft.scheduledAt == null
+            ? null
+            : CairoDate.dateTime(draft.scheduledAt!, arabic: l10n.isArabic));
     return SingleChildScrollView(
       padding: const EdgeInsets.only(top: AppSpacing.md, bottom: AppSpacing.md),
       child: SectionCard(
@@ -276,27 +287,26 @@ class _RequestAside extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            DetailRow(
-                label: l10n.pickupLabelShort,
-                value: or(draft.pickupAddress,
-                    draft.pickupZone?.displayName(l10n.isArabic) ?? '—')),
-            DetailRow(
-                label: l10n.dropoffLabelShort,
-                value: or(draft.dropoffAddress,
-                    draft.dropoffZone?.displayName(l10n.isArabic) ?? '—')),
-            DetailRow(
-                label: l10n.stepWhen,
-                value: draft.scheduledNow || draft.scheduledAt == null
-                    ? l10n.whenNow
-                    : CairoDate.dateTime(draft.scheduledAt!, arabic: l10n.isArabic)),
+            // A row appears when it has something to say. A summary of four
+            // dashes reads as broken, not as empty.
+            if (pickup != null)
+              DetailRow(label: l10n.pickupLabelShort, value: pickup),
+            if (dropoff != null)
+              DetailRow(label: l10n.dropoffLabelShort, value: dropoff),
+            if (when != null) DetailRow(label: l10n.stepWhen, value: when),
             if (vehicle != null)
               DetailRow(label: l10n.vehicleRequired, value: vehicle.name(arabic: l10n.isArabic)),
-            DetailRow(
-                label: l10n.totalLabel,
-                value: draft.quote == null
-                    ? '—'
-                    : MoneyFormat.egp(draft.quote!.total, arabic: l10n.isArabic),
-                emphasized: true),
+            if (draft.quote != null)
+              DetailRow(
+                  label: l10n.totalLabel,
+                  value: MoneyFormat.egp(draft.quote!.total, arabic: l10n.isArabic),
+                  emphasized: true),
+            if (pickup == null && dropoff == null && when == null && draft.quote == null)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+                child: Text(l10n.summaryEmpty,
+                    style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.inkMuted)),
+              ),
           ],
         ),
       ),
