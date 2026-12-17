@@ -319,7 +319,10 @@ class _ZonePickerSheetState extends ConsumerState<_ZonePickerSheet> {
                         return ListTile(
                           contentPadding: EdgeInsets.zero,
                           title: Text(zone.displayName(l10n.isArabic)),
-                          subtitle: Text(zone.city),
+                          // The city is stored in Latin. An Arabic screen that prints
+                          // "Cairo" under "المعادي" is mixing scripts in one row, and the
+                          // zone name already carries the city, so Arabic drops it.
+                          subtitle: l10n.isArabic ? null : Text(zone.city),
                           // chevron_right mirrors itself in a right-to-left layout, so
                           // one icon points the right way in both: forward is right in
                           // English and left in Arabic. A fixed chevron_left pointed
