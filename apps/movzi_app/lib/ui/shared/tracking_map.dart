@@ -56,6 +56,16 @@ class TrackingMap extends StatelessWidget {
         .map((JobLocation point) => LatLng(point.lat, point.lng))
         .toList(growable: false);
 
+    // Every point the map is meant to show. With two or more of them the camera fits all
+    // of them: at a fixed zoom the second pin sat off the edge and only appeared after a
+    // pan, which on the wizard's two-zone map looked like a missing destination.
+    final List<LatLng> points = <LatLng>[
+      ...line,
+      if (pickup != null) pickup!,
+      if (dropoff != null) dropoff!,
+      if (driverPosition != null) driverPosition!,
+    ];
+
     return ClipRRect(
       borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
       child: SizedBox(
@@ -66,6 +76,14 @@ class TrackingMap extends StatelessWidget {
               options: MapOptions(
                 initialCenter: center,
                 initialZoom: 12.5,
+                // Ignored when there is nothing to fit, which is when initialCenter and
+                // initialZoom above are used instead.
+                initialCameraFit: points.length > 1
+                    ? CameraFit.bounds(
+                        bounds: LatLngBounds.fromPoints(points),
+                        padding: const EdgeInsets.all(28),
+                      )
+                    : null,
                 interactionOptions: const InteractionOptions(
                   flags: InteractiveFlag.drag |
                       InteractiveFlag.pinchZoom |
