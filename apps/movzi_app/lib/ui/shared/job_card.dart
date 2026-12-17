@@ -1,0 +1,192 @@
+import 'package:movzi_app/core/material.dart';
+
+import '../../core/config/vehicle_classes.dart';
+import '../../core/formatting/cairo_date.dart';
+import '../../core/formatting/money_format.dart';
+import '../../core/theme/tokens.dart';
+import '../../data/models/job.dart';
+import '../../l10n/app_localizations.dart';
+import 'bidi.dart';
+import 'zone_label.dart';
+import 'job_status_labels.dart';
+import 'money_text.dart';
+import 'section_card.dart';
+
+/// One job in a list: route, price, state. Used by the shipper's history, the
+/// shipper's home and the driver's feed, so the same move reads the same way
+/// on both sides of it.
+class JobCard extends StatelessWidget {
+  const JobCard({
+    required this.job,
+    required this.arabic,
+    this.onTap,
+    this.trailing,
+    this.showPayout = false,
+    this.dense = false,
+    super.key,
+  });
+
+  final Job job;
+  final bool arabic;
+  final VoidCallback? onTap;
+  final Widget? trailing;
+
+  /// Drivers care about what they keep, not what the customer pays.
+  final bool showPayout;
+  final bool dense;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final TextTheme text = Theme.of(context).textTheme;
+    final VehicleClassInfo? vehicle = VehicleCatalog.byCode(job.vehicleCode);
+
+    return SectionCard(
+      onTap: onTap,
+      padding: EdgeInsets.all(dense ? AppSpacing.sm : AppSpacing.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          if (showPayout) ...[
+            Text(l10n.driverPayoutLabel,
+                style: text.labelMedium?.copyWith(color: AppColors.inkMuted)),
+            if (job.driverPayout == null)
+              Text(l10n.payUnknown, style: text.titleMedium)
+            else
+              MoneyText(job.driverPayout!,
+                  arabic: arabic, style: text.headlineMedium, color: AppColors.deepGreen),
+            const SizedBox(height: AppSpacing.sm),
+          ],
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: AppSpacing.xs,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            runSpacing: AppSpacing.xxs,
+            children: [
+              _StatusChip(status: job.status, label: jobStatusLabel(l10n, job.status)),
+              HeroMode(enabled: onTap != null, child: MoveRef(id: job.id)),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          JobRoute(job: job),
+          const SizedBox(height: AppSpacing.sm),
+          const Divider(),
+          const SizedBox(height: AppSpacing.xs),
+          Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.xxs,
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                if (vehicle != null) Text(vehicle.name(arabic: arabic), style: text.labelMedium),
+                if (job.distanceKm != null)
+                  Text(MoneyFormat.distanceKm(job.distanceKm!, arabic: arabic),
+                      style: text.bodySmall),
+                Text(
+                    job.scheduledAt == null
+                        ? CairoDate.relative(job.createdAt, arabic: arabic)
+                        : CairoDate.dayOrDate(job.scheduledAt!, arabic: arabic),
+                    style: text.bodySmall?.copyWith(color: AppColors.inkMuted)),
+                if (!showPayout) MoneyText(job.total, arabic: arabic),
+              ]),
+          if (trailing != null) ...<Widget>[
+            const SizedBox(height: AppSpacing.sm),
+            trailing!,
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class JobRoute extends StatelessWidget {
+  const JobRoute({required this.job, super.key});
+  final Job job;
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Column(children: [
+      _RouteRow(
+          icon: Icons.trip_origin_rounded,
+          color: AppColors.greenMid,
+          text: job.pickupLabel(l10n.isArabic, l10n.pickupLabelShort)),
+      const SizedBox(height: AppSpacing.xs),
+      _RouteRow(
+          icon: Icons.place_rounded,
+          color: AppColors.deepGreen,
+          text: job.dropoffLabel(l10n.isArabic, l10n.dropoffLabelShort)),
+    ]);
+  }
+}
+
+class _RouteRow extends StatelessWidget {
+  const _RouteRow({required this.icon, required this.color, required this.text});
+
+  final IconData icon;
+  final Color color;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: <Widget>[
+        Icon(icon, size: 16, color: color),
+        const SizedBox(width: AppSpacing.xs),
+        Expanded(
+          child: Text(
+            text,
+            style: Theme.of(context).textTheme.bodyLarge,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _StatusChip extends StatelessWidget {
+  const _StatusChip({required this.status, required this.label});
+
+  final JobStatus status;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs, vertical: 3),
+      decoration: BoxDecoration(
+        color: jobStatusFill(status),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: jobStatusColor(status),
+              fontWeight: FontWeight.w700,
+            ),
+      ),
+    );
+  }
+}
+
+/// Available before the detail fetch completes, so the reference can fly
+/// even when the destination is still loading.
+class MoveRef extends StatelessWidget {
+  const MoveRef({required this.id, super.key});
+  final String id;
+  @override
+  Widget build(BuildContext context) {
+    final short = id.length <= 6 ? id : id.substring(id.length - 6);
+    return Hero(
+        tag: 'move-$id',
+        child: Material(
+            color: AppColors.greenTint,
+            borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+            child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: AppSpacing.xs, vertical: AppSpacing.xxs),
+                child: Text(AppLocalizations.of(context).jobNumber(isolateLtr('#$short')),
+                    style: Theme.of(context).textTheme.labelSmall))));
+  }
+}

@@ -1,0 +1,69 @@
+name: movzi_app
+description: "MOVZI - light freight marketplace for Egypt. One codebase, two apps: shipper and driver."
+publish_to: "none"
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+  flutter: ">=3.22.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+  # State. Riverpod 2.x: compile-safe providers, no BuildContext lookups,
+  # overridable in widget tests.
+  flutter_riverpod: ^2.5.1
+
+  # HTTP. The API is JSON plus multipart only, so package:http is enough and
+  # brings no interceptor stack to keep current.
+  http: ^1.2.0
+  # MediaType for multipart uploads. package:http depends on it but does not
+  # re-export it, so a direct dependency is the only way to set a content
+  # type on a multipart part.
+  http_parser: ^4.0.2
+
+  # Pinned by flutter_localizations. "any" lets the SDK pick the matching
+  # version rather than forcing a solve conflict.
+  intl: any
+
+  # Token and offline-queue persistence. String maps only.
+  shared_preferences: ^2.2.3
+
+  # Camera and gallery capture: load photos, KYC documents, POD evidence.
+  image_picker: ^1.1.2
+
+  # Location for tracking pings and the POD geofence check.
+  geolocator: ^12.0.0
+
+  # Opening the dialer and the maps app from a tel: or geo: link. A driver
+  # calls the customer from the active job; the shipper calls the driver.
+  url_launcher: ^6.2.6
+
+  # Maps. flutter_map with OpenStreetMap tiles: no API key and no
+  # per-platform setup, which fits v1 where real map keys are out of scope.
+  flutter_map: ^7.0.2
+  latlong2: ^0.9.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
+  generate: true
+
+  fonts:
+    - family: Tajawal
+      fonts:
+        - asset: assets/fonts/Tajawal-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Tajawal-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Tajawal-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Tajawal-ExtraBold.ttf
+          weight: 800

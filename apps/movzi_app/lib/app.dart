@@ -1,0 +1,160 @@
+import 'package:movzi_app/core/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'core/theme/tokens.dart';
+import 'core/theme/app_theme.dart';
+import 'data/state/providers.dart';
+import 'data/state/session_controller.dart';
+import 'l10n/app_localizations.dart';
+import 'ui/driver/driver_shell.dart';
+import 'ui/shared/brand_mark.dart';
+import 'ui/shared/login_screen.dart';
+import 'ui/shipper/shipper_shell.dart';
+
+/// The root of both apps. One widget, one flag: the two entry points differ
+/// only in [isDriver], which selects the theme and the home surface. Sharing
+/// the root means localisation, locale resolution and the auth gate cannot
+/// drift between the two.
+class MovziApp extends ConsumerWidget {
+  const MovziApp({required this.isDriver, super.key});
+
+  final bool isDriver;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final Locale? chosen = ref.watch(localeProvider);
+    return MaterialApp(
+      title: 'MOVZI',
+      builder: (context, child) => _ConnectionFrame(child: child!),
+      debugShowCheckedModeBanner: false,
+      theme: isDriver ? AppTheme.driver() : AppTheme.shipper(),
+      locale: chosen,
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+        AppLocalizations.delegate,
+        // ignore: deprecated_member_use
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        // ignore: deprecated_member_use
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      // Arabic is the default, not the fallback. A phone set to French, or to
+      // Arabic, gets Arabic; only an explicitly English phone gets English.
+      localeResolutionCallback: (Locale? device, Iterable<Locale> supported) {
+        if (chosen != null) {
+          return chosen;
+        }
+        if (device != null && device.languageCode == 'en') {
+          return const Locale('en');
+        }
+        return const Locale('ar');
+      },
+      home: AuthGate(isDriver: isDriver),
+    );
+  }
+}
+
+/// Decides what the app shows before any screen: a splash while the stored
+/// session is read, the sign-in screen when there is none, the role's shell
+/// when there is.
+class AuthGate extends ConsumerWidget {
+  const AuthGate({required this.isDriver, super.key});
+
+  final bool isDriver;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final SessionState session = ref.watch(sessionProvider);
+
+    switch (session.status) {
+      case SessionStatus.booting:
+        return const _SplashScreen();
+      case SessionStatus.signedOut:
+        return LoginScreen(isDriver: isDriver);
+      case SessionStatus.signedIn:
+        return isDriver ? const DriverShell() : const ShipperShell();
+    }
+  }
+}
+
+class _SplashScreen extends StatelessWidget {
+  const _SplashScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.deepGreen,
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            const MovziMark(size: 96),
+            const SizedBox(height: 14),
+            Text(
+              'MOVZI',
+              style: Theme.of(context).textTheme.displaySmall?.copyWith(
+                    color: AppColors.lime,
+                    letterSpacing: 4,
+                    fontWeight: FontWeight.w700,
+                  ),
+            ),
+            const SizedBox(height: 24),
+            const SizedBox(
+                width: AppSpacing.photo, child: LinearProgressIndicator(color: AppColors.lime)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Keeps the Navigator mounted so that failed requests never erase form data.
+class _ConnectionFrame extends ConsumerStatefulWidget {
+  const _ConnectionFrame({required this.child});
+  final Widget child;
+  @override
+  ConsumerState<_ConnectionFrame> createState() => _ConnectionFrameState();
+}
+
+class _ConnectionFrameState extends ConsumerState<_ConnectionFrame> {
+  bool checking = false;
+  Future<void> _check() async {
+    setState(() => checking = true);
+    try {
+      await ref.read(quoteRepositoryProvider).zones();
+    } on Object {
+      // The connection indicator stays visible until a response arrives.
+    } finally {
+      if (mounted) setState(() => checking = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final offline = ref.watch(unreachableProvider);
+    return Column(children: [
+      if (offline)
+        Material(
+            color: AppColors.warningTint,
+            child: SafeArea(
+                bottom: false,
+                child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                    child: Row(children: [
+                      const Icon(Icons.cloud_off, color: AppColors.warning),
+                      const SizedBox(width: AppSpacing.xs),
+                      Expanded(
+                          child: Text(l.unreachable, style: Theme.of(context).textTheme.bodySmall)),
+                      IconButton(
+                          onPressed: checking ? null : _check,
+                          tooltip: l.retry,
+                          icon: Icon(checking ? Icons.schedule : Icons.refresh)),
+                    ])))),
+      Expanded(
+          child:
+              MediaQuery.removePadding(context: context, removeTop: offline, child: widget.child))
+    ]);
+  }
+}

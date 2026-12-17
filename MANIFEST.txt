@@ -1,0 +1,40 @@
+MOVZI source tree, ref=main (GitHub Hassan3443/movzi), assembled through the GitHub contents API.
+
+Why not ceecd5b: that ref does not resolve in this repository - the contents API answers
+"No commit found for the ref ceecd5b" for every path, and only main resolves. This tree is main.
+
+No .git. No build/, .dart_tool/, node_modules/, android/.gradle, ios/Pods.
+
+BINARY FILES NOT INCLUDED (24). The contents API returns file bodies as text and mangles
+non-UTF-8 bytes, so these would arrive corrupted; they are listed, not shipped:
+  apps/movzi_app/assets/fonts/Tajawal-Bold.ttf
+  apps/movzi_app/assets/fonts/Tajawal-ExtraBold.ttf
+  apps/movzi_app/assets/fonts/Tajawal-Medium.ttf
+  apps/movzi_app/assets/fonts/Tajawal-Regular.ttf
+  apps/movzi_app/web/favicon.png
+  apps/movzi_app/web/icons/Icon-192.png
+  apps/movzi_app/web/icons/Icon-512.png
+  apps/movzi_app/web/icons/Icon-maskable-192.png
+  apps/movzi_app/web/icons/Icon-maskable-512.png
+  backend/public/icons/apple-touch-icon.png
+  backend/public/icons/favicon-16x16.png
+  backend/public/icons/favicon-32x32.png
+  backend/public/icons/favicon-48x48.png
+  backend/public/icons/favicon.ico
+  backend/public/icons/icon-192.png
+  backend/public/icons/icon-512.png
+  backend/public/icons/icon-64.png
+  backend/public/icons/movzi-mark.png
+  backend/public/vendor/leaflet/images/layers-2x.png
+  backend/public/vendor/leaflet/images/layers.png
+  backend/public/vendor/leaflet/images/marker-icon-2x.png
+  backend/public/vendor/leaflet/images/marker-icon.png
+  backend/public/vendor/leaflet/images/marker-shadow.png
+  movzi-frontend.bundle
+
+INCOMPLETE DIRECTORIES: the API truncates a directory listing at 20 entries.
+  apps/movzi_app/lib/ui/shared  - 5 files were recovered by hand and ARE included
+  backend/tests                 - 13 files could not be enumerated and are MISSING
+
+The Tajawal fonts (apps/movzi_app/assets/fonts/*.ttf) are the OFL family from the official
+google/fonts repo (ofl/tajawal), which is where they can be re-fetched.

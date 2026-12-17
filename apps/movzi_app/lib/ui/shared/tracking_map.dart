@@ -1,0 +1,246 @@
+import '../../l10n/app_localizations.dart';
+import 'package:movzi_app/core/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../core/theme/tokens.dart';
+import '../../data/models/job.dart';
+import '../../data/models/zone.dart';
+
+/// The coordinate for a zone id, or null when the zones have not loaded or the
+/// id is not in the table. Both screens call this and omit the marker rather
+/// than inventing a point.
+LatLng? zoneLatLng(List<Zone>? zones, String? zoneId) {
+  if (zones == null || zoneId == null) {
+    return null;
+  }
+  for (final Zone zone in zones) {
+    if (zone.id == zoneId) {
+      return LatLng(zone.lat, zone.lng);
+    }
+  }
+  return null;
+}
+
+extension JobMap on Job {
+  LatLng? pickupPoint(List<Zone>? zones) => pickupLat != null && pickupLng != null
+      ? LatLng(pickupLat!, pickupLng!)
+      : zoneLatLng(zones, pickupZoneId);
+  LatLng? dropoffPoint(List<Zone>? zones) => dropoffLat != null && dropoffLng != null
+      ? LatLng(dropoffLat!, dropoffLng!)
+      : zoneLatLng(zones, dropoffZoneId);
+}
+
+class TrackingMap extends StatelessWidget {
+  const TrackingMap({
+    required this.track,
+    this.pickup,
+    this.dropoff,
+    this.height = 240,
+    this.driverPosition,
+    super.key,
+  });
+
+  final List<JobLocation> track;
+  final LatLng? pickup;
+  final LatLng? dropoff;
+  final LatLng? driverPosition;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final driver =
+        driverPosition ?? (track.isNotEmpty ? LatLng(track.last.lat, track.last.lng) : null);
+    final List<LatLng> line =
+        track.map((JobLocation point) => LatLng(point.lat, point.lng)).toList(growable: false);
+
+    // Every point the map is meant to show. With two or more of them the camera fits all
+    // of them: at a fixed zoom the second pin sat off the edge and only appeared after a
+    // pan, which on the wizard's two-zone map looked like a missing destination.
+    final List<LatLng> points = <LatLng>[
+      ...line,
+      if (pickup != null) pickup!,
+      if (dropoff != null) dropoff!,
+      if (driverPosition != null) driverPosition!,
+    ];
+
+    if (points.isEmpty) return Text(AppLocalizations.of(context).mapMissing);
+    final bounds = LatLngBounds.fromPoints(points);
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+      child: SizedBox(
+        height: height,
+        child: Stack(
+          children: <Widget>[
+            FlutterMap(
+              key: ValueKey((bounds.southWest, bounds.northEast)),
+              options: MapOptions(
+                initialCenter: driver ?? points.first,
+                initialZoom: 12.5,
+                // Ignored when there is nothing to fit, which is when initialCenter and
+                // initialZoom above are used instead.
+                initialCameraFit: points.toSet().length > 1
+                    ? CameraFit.bounds(
+                        bounds: bounds,
+                        maxZoom: 15,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.iconHero, vertical: AppSpacing.driverTouch),
+                      )
+                    : null,
+                interactionOptions: const InteractionOptions(
+                  flags: InteractiveFlag.drag |
+                      InteractiveFlag.pinchZoom |
+                      InteractiveFlag.doubleTapZoom,
+                ),
+              ),
+              children: <Widget>[
+                const _StreetTiles(),
+                if (pickup != null && dropoff != null && pickup != dropoff)
+                  PolylineLayer(polylines: [
+                    Polyline(
+                        points: [pickup!, dropoff!],
+                        strokeWidth: 5,
+                        color: AppColors.greenMid,
+                        borderStrokeWidth: 2,
+                        borderColor: AppColors.surface)
+                  ]),
+                if (line.length > 1)
+                  PolylineLayer(
+                    polylines: <Polyline>[
+                      Polyline(
+                        points: line,
+                        borderColor: AppColors.deepGreen,
+                        borderStrokeWidth: 2,
+                        strokeWidth: 4,
+                        color: AppColors.lime,
+                      ),
+                    ],
+                  ),
+                MarkerLayer(
+                  markers: <Marker>[
+                    if (pickup != null)
+                      Marker(
+                        point: pickup!,
+                        alignment: pickup == dropoff ? Alignment.centerLeft : Alignment.center,
+                        width: 34,
+                        height: 34,
+                        child: const _Pin(
+                          icon: Icons.trip_origin_rounded,
+                          color: AppColors.deepGreen,
+                        ),
+                      ),
+                    if (dropoff != null)
+                      Marker(
+                        point: dropoff!,
+                        alignment: pickup == dropoff ? Alignment.centerRight : Alignment.center,
+                        width: 34,
+                        height: 34,
+                        child: const _Pin(
+                          icon: Icons.place_rounded,
+                          color: AppColors.deepGreen,
+                          filled: true,
+                        ),
+                      ),
+                    if (driver != null)
+                      Marker(
+                        point: driver,
+                        alignment: driver == pickup || driver == dropoff
+                            ? Alignment.topCenter
+                            : Alignment.center,
+                        width: 38,
+                        height: 38,
+                        child: const _Pin(
+                          icon: Icons.local_shipping_rounded,
+                          color: AppColors.deepGreen,
+                          filled: true,
+                        ),
+                      ),
+                  ],
+                ),
+                Align(
+                    alignment: Alignment.bottomLeft,
+                    child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Material(
+                            color: AppColors.surface,
+                            child: InkWell(
+                                onTap: () => launchUrl(
+                                    Uri.parse('https://www.openstreetmap.org/copyright'),
+                                    mode: LaunchMode.externalApplication),
+                                child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: AppSpacing.xs, vertical: AppSpacing.xxs),
+                                    child: Text('© OpenStreetMap contributors',
+                                        textDirection: TextDirection.ltr,
+                                        style: Theme.of(context).textTheme.bodySmall)))))),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Pin extends StatelessWidget {
+  const _Pin({required this.icon, required this.color, this.filled = false});
+
+  final IconData icon;
+  final Color color;
+  final bool filled;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: filled ? color : AppColors.surface,
+        shape: BoxShape.circle,
+        border: Border.all(color: color, width: 2),
+        boxShadow: const <BoxShadow>[
+          BoxShadow(color: Color(0x220B3D2E), blurRadius: 6, offset: Offset(0, 2)),
+        ],
+      ),
+      child: Icon(icon, size: 18, color: filled ? AppColors.lime : color),
+    );
+  }
+}
+
+/// Keep stops and GPS visible even when the background tiles fail.
+class _StreetTiles extends StatefulWidget {
+  const _StreetTiles();
+  @override
+  State<_StreetTiles> createState() => _StreetTilesState();
+}
+
+class _StreetTilesState extends State<_StreetTiles> {
+  bool failed = false;
+  Key generation = UniqueKey();
+  @override
+  Widget build(BuildContext context) {
+    final key = generation;
+    return Stack(children: [
+      TileLayer(
+          key: key,
+          urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+          userAgentPackageName: 'com.movzi.app',
+          maxZoom: 19,
+          errorTileCallback: (_, error, stack) {
+            if (mounted && generation == key && !failed) setState(() => failed = true);
+          }),
+      if (failed)
+        Align(
+            alignment: AlignmentDirectional.topStart,
+            child: Material(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                child: IconButton(
+                    onPressed: () => setState(() {
+                          generation = UniqueKey();
+                          failed = false;
+                        }),
+                    icon: const Icon(Icons.cloud_off),
+                    tooltip: AppLocalizations.of(context).reloadMap)))
+    ]);
+  }
+}

@@ -1,0 +1,287 @@
+import 'dart:async';
+
+import 'package:movzi_app/core/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/config/vehicle_classes.dart';
+import '../../../core/formatting/cairo_date.dart';
+import '../../../core/formatting/money_format.dart';
+import '../../../core/theme/tokens.dart';
+import '../../../data/models/quote.dart';
+import '../../../data/state/request_flow_controller.dart';
+import '../../../l10n/app_localizations.dart';
+
+import '../../shared/price_breakdown_card.dart';
+import '../../shared/section_card.dart';
+import '../../shared/truck_load_bar.dart';
+import '../../shared/vehicle_class_picker.dart';
+
+/// Step 4: the estimator's answer.
+///
+/// The customer is shown one recommended class with the reason, the price
+/// itemised, and the classes above it at their own totals. Nothing here asks
+/// them to pick a vehicle first: the recommendation is the default, and
+/// changing it is a deliberate act.
+class StepPrice extends ConsumerStatefulWidget {
+  const StepPrice({super.key});
+
+  @override
+  ConsumerState<StepPrice> createState() => _StepPriceState();
+}
+
+class _StepPriceState extends ConsumerState<StepPrice> {
+  Timer? _ticker;
+
+  @override
+  void initState() {
+    super.initState();
+    _ticker = Timer.periodic(AppContent.clockTick, (_) {
+      if (mounted) {
+        setState(() {});
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final ThemeData theme = Theme.of(context);
+    final RequestDraft draft = ref.watch(requestFlowProvider);
+    final RequestFlowController controller = ref.read(requestFlowProvider.notifier);
+    final Quote? quote = draft.quote;
+
+    if (quote == null) {
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.screen,
+          AppSpacing.md,
+          AppSpacing.screen,
+          AppSpacing.lg,
+        ),
+        children: <Widget>[
+          const SizedBox(height: AppSpacing.lg),
+          SectionCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                const Icon(
+                  Icons.calculate_rounded,
+                  size: AppSpacing.iconHero,
+                  color: AppColors.deepGreen,
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                // No step title here: the app bar already names this step, and printing it
+                // again made the empty state repeat the header.
+                Text(
+                  l10n.priceSubtitle,
+                  style: theme.textTheme.bodyLarge,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: AppSpacing.md),
+                if (draft.quoteBusy) const LinearProgressIndicator(),
+              ],
+            ),
+          ),
+        ],
+      );
+    }
+
+    final VehicleClassInfo? chosen = VehicleCatalog.byCode(draft.effectiveVehicleCode);
+    final bool expired = quote.isExpired;
+    final int selectedTotal = draft.total;
+    final bool comparing = draft.effectiveVehicleCode != quote.vehicle.code;
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.screen,
+        AppSpacing.md,
+        AppSpacing.screen,
+        AppSpacing.lg,
+      ),
+      children: <Widget>[
+        Container(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          decoration: BoxDecoration(
+            color: AppColors.deepGreen,
+            borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Text(comparing ? l10n.comparisonPrice : l10n.totalLabel,
+                  style: theme.textTheme.labelMedium?.copyWith(color: AppColors.onDarkMuted)),
+              Text(MoneyFormat.egp(selectedTotal, arabic: l10n.isArabic),
+                  style: theme.textTheme.displaySmall?.copyWith(color: AppColors.lime)),
+              const SizedBox(height: AppSpacing.sm),
+              const Divider(color: AppColors.greenMid),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                  draft.effectiveVehicleCode == quote.vehicle.code
+                      ? l10n.recommendedVehicle
+                      : l10n.selectedVehicle,
+                  style: theme.textTheme.labelMedium?.copyWith(color: AppColors.onDarkMuted)),
+              Text(chosen?.name(arabic: l10n.isArabic) ?? l10n.recommendedVehicle,
+                  style: theme.textTheme.titleLarge?.copyWith(color: AppColors.onDark)),
+              if (chosen != null) ...<Widget>[
+                const SizedBox(height: AppSpacing.xxs),
+                Text(
+                  l10n.vehicleCapacity(
+                    MoneyFormat.number(chosen.payloadKg),
+                    MoneyFormat.number(chosen.volumeM3),
+                  ),
+                  style: theme.textTheme.bodySmall?.copyWith(color: AppColors.onDarkMuted),
+                ),
+              ],
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                '${l10n.distanceLabel} ${MoneyFormat.distanceKm(quote.distanceKm, arabic: l10n.isArabic)}',
+                style: theme.textTheme.bodySmall?.copyWith(color: AppColors.onDarkMuted),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        if (comparing) Text(l10n.comparisonOnly, style: theme.textTheme.bodyLarge),
+        Row(
+          children: <Widget>[
+            Icon(
+              expired ? Icons.timer_off_rounded : Icons.timer_outlined,
+              size: AppSpacing.md,
+              color: expired ? AppColors.danger : AppColors.inkMuted,
+            ),
+            const SizedBox(width: AppSpacing.xs),
+            Expanded(
+              child: Text(
+                expired
+                    ? l10n.quoteExpired
+                    : l10n.quoteExpiresIn(
+                        CairoDate.countdown(quote.expiresAt, arabic: l10n.isArabic),
+                      ),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: expired ? AppColors.danger : AppColors.inkMuted,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        if (quote.volumeM3 > 0 || quote.weightKg > 0) ...<Widget>[
+          const SizedBox(height: AppSpacing.md),
+          TruckLoadBar(
+            volumePct: chosen != null && chosen.volumeM3 > 0
+                ? (quote.volumeM3 / chosen.volumeM3) * 100
+                : 0,
+            weightPct: chosen != null && chosen.payloadKg > 0
+                ? (quote.weightKg / chosen.payloadKg) * 100
+                : 0,
+            volumeM3: quote.volumeM3,
+            weightKg: quote.weightKg,
+            payloadKg: chosen?.payloadKg.toDouble() ?? 0,
+            over: chosen != null && quote.volumeM3 > chosen.volumeM3,
+            arabic: l10n.isArabic,
+            caption: l10n.loadLabel,
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            l10n.sizeDecidesClass,
+            style: theme.textTheme.bodySmall?.copyWith(color: AppColors.inkMuted),
+          ),
+        ],
+        const SizedBox(height: AppSpacing.md),
+        if (!comparing)
+          SectionCard(
+            title: l10n.whyThisVehicle,
+            trailing: IconButton(
+              onPressed: draft.quoteBusy ? null : () => controller.requestQuote(),
+              icon: const Icon(Icons.refresh_rounded, size: AppSpacing.iconMd),
+              tooltip: l10n.refreshQuote,
+            ),
+            // Built here from the numbers, not printed from the server's English reason:
+            // the quote carries the volume, the weight and the class, so the sentence can be
+            // in the reader's language and in the app's voice.
+            child: Text(
+              chosen == null
+                  ? l10n.recommendedVehicle
+                  // The generated signature is alphabetical (capacity, payload, vehicle,
+                  // volume, weight), not the order the placeholders appear in the sentence.
+                  : l10n.whyThisVehicleBody(
+                      _volume(chosen.volumeM3),
+                      MoneyFormat.number(chosen.payloadKg),
+                      chosen.name(arabic: l10n.isArabic),
+                      _volume(quote.volumeM3),
+                      MoneyFormat.number(quote.weightKg),
+                    ),
+              style: theme.textTheme.bodyMedium,
+            ),
+          ),
+        const SizedBox(height: AppSpacing.md),
+        SectionCard(
+          title: l10n.compareVehicles,
+          child: VehicleClassPicker(
+            quote: quote,
+            selectedCode: draft.effectiveVehicleCode,
+            arabic: l10n.isArabic,
+            onSelected: controller.selectVehicle,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        if (!comparing)
+          SectionCard(
+            padding: EdgeInsets.zero,
+            child: ExpansionTile(
+              shape: const Border(),
+              collapsedShape: const Border(),
+              title: Text(l10n.priceBreakdownTitle, style: theme.textTheme.titleMedium),
+              childrenPadding: const EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                AppSpacing.none,
+                AppSpacing.md,
+                AppSpacing.md,
+              ),
+              children: <Widget>[
+                PriceBreakdownCard(
+                  quote: quote,
+                  arabic: l10n.isArabic,
+                  totalOverride: quote.total,
+                ),
+              ],
+            ),
+          ),
+        if (quote.returnLeg.available) ...<Widget>[
+          const SizedBox(height: AppSpacing.md),
+          SectionCard(
+            title: l10n.returnLegAvailable,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Text(
+                  l10n.returnLegNote,
+                  style: theme.textTheme.bodyMedium,
+                ),
+                if (quote.returnLeg.priceFrom != null) ...<Widget>[
+                  const SizedBox(height: AppSpacing.xs),
+                  DetailRow(
+                    label: l10n.returnLeg,
+                    value: MoneyFormat.egp(quote.returnLeg.priceFrom!, arabic: l10n.isArabic),
+                    valueColor: AppColors.success,
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+        const SizedBox(height: AppSpacing.md),
+      ],
+    );
+  }
+
+  /// A volume with one decimal only when it has one: 0.9 m³, 3 m³.
+  String _volume(double value) =>
+      MoneyFormat.number(value, decimals: value == value.roundToDouble() ? 0 : 1);
+}

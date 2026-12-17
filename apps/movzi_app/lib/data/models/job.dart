@@ -1,0 +1,476 @@
+import 'json_utils.dart';
+import 'proof.dart';
+import 'rating.dart';
+
+/// The job state machine, exactly as SPEC.md section 6 defines it.
+enum JobStatus {
+  draft,
+  quoted,
+  requested,
+  assigned,
+  enRoutePickup,
+  atPickup,
+  loaded,
+  inTransit,
+  atDropoff,
+  delivered,
+  completed,
+  cancelled,
+  expired,
+  disputed,
+}
+
+JobStatus jobStatusFromWire(String? wire) {
+  switch (wire) {
+    case 'draft':
+      return JobStatus.draft;
+    case 'quoted':
+      return JobStatus.quoted;
+    case 'requested':
+      return JobStatus.requested;
+    case 'assigned':
+      return JobStatus.assigned;
+    case 'en_route_pickup':
+      return JobStatus.enRoutePickup;
+    case 'at_pickup':
+      return JobStatus.atPickup;
+    case 'loaded':
+      return JobStatus.loaded;
+    case 'in_transit':
+      return JobStatus.inTransit;
+    case 'at_dropoff':
+      return JobStatus.atDropoff;
+    case 'delivered':
+      return JobStatus.delivered;
+    case 'completed':
+      return JobStatus.completed;
+    case 'cancelled':
+      return JobStatus.cancelled;
+    case 'expired':
+      return JobStatus.expired;
+    case 'disputed':
+      return JobStatus.disputed;
+    case 'requested_for_driver':
+      return JobStatus.requested;
+    default:
+      return JobStatus.draft;
+  }
+}
+
+String jobStatusToWire(JobStatus status) {
+  switch (status) {
+    case JobStatus.draft:
+      return 'draft';
+    case JobStatus.quoted:
+      return 'quoted';
+    case JobStatus.requested:
+      return 'requested';
+    case JobStatus.assigned:
+      return 'assigned';
+    case JobStatus.enRoutePickup:
+      return 'en_route_pickup';
+    case JobStatus.atPickup:
+      return 'at_pickup';
+    case JobStatus.loaded:
+      return 'loaded';
+    case JobStatus.inTransit:
+      return 'in_transit';
+    case JobStatus.atDropoff:
+      return 'at_dropoff';
+    case JobStatus.delivered:
+      return 'delivered';
+    case JobStatus.completed:
+      return 'completed';
+    case JobStatus.cancelled:
+      return 'cancelled';
+    case JobStatus.expired:
+      return 'expired';
+    case JobStatus.disputed:
+      return 'disputed';
+  }
+}
+
+extension JobStatusX on JobStatus {
+  /// States from which nothing more happens to the job.
+  bool get isTerminal =>
+      this == JobStatus.completed || this == JobStatus.cancelled || this == JobStatus.expired;
+
+  /// States where the job is live and worth a map, a banner or a driver's
+  /// attention.
+  bool get isActive =>
+      this == JobStatus.assigned ||
+      this == JobStatus.enRoutePickup ||
+      this == JobStatus.atPickup ||
+      this == JobStatus.loaded ||
+      this == JobStatus.inTransit ||
+      this == JobStatus.atDropoff ||
+      this == JobStatus.delivered;
+
+  /// True when the shipper may still cancel: anything before `loaded`.
+  bool get isCancellableByShipper =>
+      this == JobStatus.requested ||
+      this == JobStatus.assigned ||
+      this == JobStatus.enRoutePickup ||
+      this == JobStatus.atPickup;
+
+  /// The single next transport state the assigned driver may move to, or null
+  /// when the next move is not a button (accept, proof of delivery).
+  ///
+  /// Mirrors `POST /jobs/:id/advance` in API.md: the five `to` values.
+  JobStatus? get nextDriverState {
+    switch (this) {
+      case JobStatus.assigned:
+        return JobStatus.enRoutePickup;
+      case JobStatus.enRoutePickup:
+        return JobStatus.atPickup;
+      case JobStatus.atPickup:
+        return JobStatus.loaded;
+      case JobStatus.loaded:
+        return JobStatus.inTransit;
+      case JobStatus.inTransit:
+        return JobStatus.atDropoff;
+      case JobStatus.atDropoff:
+        return JobStatus.delivered;
+      default:
+        return null;
+    }
+  }
+}
+
+/// The ordered happy path, for the timeline. Side states (cancelled, expired,
+/// disputed) are not on it. A top-level constant rather than a static on the
+/// extension: Dart extensions cannot declare static members.
+const List<JobStatus> kJobHappyPath = <JobStatus>[
+  JobStatus.requested,
+  JobStatus.assigned,
+  JobStatus.enRoutePickup,
+  JobStatus.atPickup,
+  JobStatus.loaded,
+  JobStatus.inTransit,
+  JobStatus.atDropoff,
+  JobStatus.delivered,
+  JobStatus.completed,
+];
+
+class JobEvent {
+  const JobEvent({
+    required this.status,
+    required this.at,
+    this.actorRole,
+    this.note,
+  });
+
+  final JobStatus status;
+  final DateTime at;
+  final String? actorRole;
+  final String? note;
+
+  factory JobEvent.fromJson(Map<String, Object?> json) {
+    return JobEvent(
+      status: jobStatusFromWire(readStringOrNull(json['status'] ?? json['to'])),
+      at: readDateOr(json['at'] ?? json['createdAt'], DateTime.now().toUtc()),
+      actorRole: readStringOrNull(json['actorRole'] ?? json['actor']),
+      note: readStringOrNull(json['note']),
+    );
+  }
+
+  Map<String, Object?> toJson() => <String, Object?>{
+        'status': jobStatusToWire(status),
+        'at': at.toUtc().toIso8601String(),
+        'actorRole': actorRole,
+        'note': note,
+      };
+}
+
+/// One point on the driver's track. `at` is the device time of the ping, not
+/// the time the server received it, so an offline burst keeps its order.
+class JobLocation {
+  const JobLocation({required this.lat, required this.lng, required this.at});
+
+  final double lat;
+  final double lng;
+  final DateTime at;
+
+  factory JobLocation.fromJson(Map<String, Object?> json) {
+    return JobLocation(
+      lat: readDouble(json['lat']),
+      lng: readDouble(json['lng']),
+      at: readDateOr(json['at'], DateTime.now().toUtc()),
+    );
+  }
+
+  Map<String, Object?> toJson() => <String, Object?>{
+        'lat': lat,
+        'lng': lng,
+        'at': at.toUtc().toIso8601String(),
+      };
+}
+
+class Job {
+  const Job({
+    required this.id,
+    required this.status,
+    required this.createdAt,
+    required this.total,
+    required this.paymentMethod,
+    this.quoteId,
+    this.hasCondition = false,
+    this.pickupLat,
+    this.pickupLng,
+    this.dropoffLat,
+    this.dropoffLng,
+    this.pickupZoneId,
+    this.dropoffZoneId,
+    this.pickupZoneName,
+    this.dropoffZoneName,
+    this.pickupZoneNameAr,
+    this.dropoffZoneNameAr,
+    this.pickupAddress,
+    this.dropoffAddress,
+    this.scheduledAt,
+    this.distanceKm,
+    this.vehicleCode,
+    this.driverId,
+    this.driverName,
+    this.driverPhone,
+    this.driverRating,
+    this.receiverName,
+    this.receiverPhone,
+    this.notes,
+    this.commission,
+    this.driverPayout,
+    this.biddable = false,
+    this.bidAmount,
+    this.otpCode,
+    this.events = const <JobEvent>[],
+    this.proof,
+    this.rating,
+  });
+
+  final String id;
+  final JobStatus status;
+  final DateTime createdAt;
+  final String? quoteId;
+
+  final bool hasCondition;
+  final double? pickupLat;
+  final double? pickupLng;
+  final double? dropoffLat;
+  final double? dropoffLng;
+  final String? pickupZoneId;
+  final String? dropoffZoneId;
+
+  /// Zone display names, when the server inlines them. The UI falls back to
+  /// the zone catalogue when they are absent.
+  final String? pickupZoneName;
+  final String? dropoffZoneName;
+
+  /// The same zones in Arabic. The API sends both, and an Arabic UI should use
+  /// these rather than the Latin zone names.
+  final String? pickupZoneNameAr;
+  final String? dropoffZoneNameAr;
+
+  /// Free text. The API withholds these from the driver until assignment,
+  /// so they are nullable on an offered job.
+  final String? pickupAddress;
+  final String? dropoffAddress;
+
+  final DateTime? scheduledAt;
+  final double? distanceKm;
+  final String? vehicleCode;
+
+  final String? driverId;
+  final String? driverName;
+  final String? driverPhone;
+  final double? driverRating;
+
+  final String? receiverName;
+  final String? receiverPhone;
+  final String? notes;
+
+  final int total;
+  final int? commission;
+  final int? driverPayout;
+  final String paymentMethod;
+  final bool biddable;
+  final int? bidAmount;
+
+  /// The receiver's 4-digit code. The API exposes it to the owning shipper
+  /// and to ops; it is null everywhere else, including the driver app.
+  final String? otpCode;
+
+  final List<JobEvent> events;
+  final JobProof? proof;
+  final JobRating? rating;
+
+  bool get isCashOnDelivery => paymentMethod == 'cod';
+  bool get hasDriver => driverId != null && driverId!.isNotEmpty;
+
+  /// Short reference a human reads: the last six characters of the id.
+  String get shortRef => id.length <= 6 ? id : id.substring(id.length - 6);
+
+  /// Latest event time, used for "updated 2 minutes ago".
+  DateTime get lastActivityAt {
+    if (events.isEmpty) {
+      return createdAt;
+    }
+    DateTime latest = events.first.at;
+    for (final JobEvent event in events) {
+      if (event.at.isAfter(latest)) {
+        latest = event.at;
+      }
+    }
+    return latest;
+  }
+
+  /// Reads the job as the API actually returns it: the zones, the price, the
+  /// vehicle and the receiver are nested objects, not flat fields. The flat
+  /// names are still accepted, because [toJson] writes them for the offline
+  /// queue and older payloads used them - but reading only the flat names was
+  /// why the app showed 0 for every price and blank zone names.
+  factory Job.fromJson(Map<String, Object?> json) {
+    final Map<String, Object?> quote = readMap(json['quote']);
+    final Map<String, Object?> driver = readMap(json['driver']);
+    final Map<String, Object?> pickup = readMap(json['pickup'] ?? json['pickupZone']);
+    final Map<String, Object?> dropoff = readMap(json['dropoff'] ?? json['dropoffZone']);
+    final Map<String, Object?> pricing = readMap(json['pricing']);
+    final Map<String, Object?> vehicle = readMap(json['vehicle']);
+    final Map<String, Object?> receiver = readMap(json['receiver']);
+
+    return Job(
+      id: readString(json['id']),
+      status: jobStatusFromWire(readStringOrNull(json['status'])),
+      createdAt: readDateOr(json['createdAt'], DateTime.now().toUtc()),
+      quoteId: readStringOrNull(json['quoteId'] ?? quote['quoteId']),
+      hasCondition: json['condition'] != null || json['hasCondition'] == true,
+      pickupLat: readDoubleOrNull(pickup['lat'] ?? json['pickupLat']),
+      pickupLng: readDoubleOrNull(pickup['lng'] ?? json['pickupLng']),
+      dropoffLat: readDoubleOrNull(dropoff['lat'] ?? json['dropoffLat']),
+      dropoffLng: readDoubleOrNull(dropoff['lng'] ?? json['dropoffLng']),
+      pickupZoneId: readStringOrNull(json['pickupZoneId'] ?? pickup['zoneId'] ?? pickup['id']),
+      dropoffZoneId: readStringOrNull(json['dropoffZoneId'] ?? dropoff['zoneId'] ?? dropoff['id']),
+      pickupZoneName:
+          readStringOrNull(json['pickupZoneName'] ?? pickup['zoneName'] ?? pickup['name']),
+      dropoffZoneName:
+          readStringOrNull(json['dropoffZoneName'] ?? dropoff['zoneName'] ?? dropoff['name']),
+      pickupZoneNameAr:
+          readStringOrNull(json['pickupZoneNameAr'] ?? pickup['zoneNameAr'] ?? pickup['nameAr']),
+      dropoffZoneNameAr:
+          readStringOrNull(json['dropoffZoneNameAr'] ?? dropoff['zoneNameAr'] ?? dropoff['nameAr']),
+      pickupAddress: readStringOrNull(json['pickupAddress'] ?? pickup['address']),
+      dropoffAddress: readStringOrNull(json['dropoffAddress'] ?? dropoff['address']),
+      scheduledAt: readDate(json['scheduledAt'] ?? quote['scheduledAt']),
+      distanceKm: readDoubleOrNull(json['distanceKm'] ?? quote['distanceKm']),
+      vehicleCode: readStringOrNull(json['vehicleCode'] ?? vehicle['code'] ?? quote['vehicleCode']),
+      driverId: readStringOrNull(json['driverId'] ?? driver['id']),
+      driverName: readStringOrNull(json['driverName'] ?? driver['name']),
+      driverPhone: readStringOrNull(json['driverPhone'] ?? driver['phone']),
+      driverRating: readDoubleOrNull(json['driverRating'] ?? driver['rating']),
+      receiverName: readStringOrNull(json['receiverName'] ?? receiver['name']),
+      receiverPhone: readStringOrNull(json['receiverPhone'] ?? receiver['phone']),
+      notes: readStringOrNull(json['notes']),
+      total: readInt(json['total'] ?? pricing['total'] ?? quote['total']),
+      commission: readIntOrNull(json['commission'] ?? pricing['commission'] ?? quote['commission']),
+      driverPayout:
+          readIntOrNull(json['driverPayout'] ?? pricing['driverPayout'] ?? quote['driverPayout']),
+      paymentMethod: readString(json['paymentMethod'], fallback: 'cod'),
+      biddable: readBool(json['biddable']),
+      bidAmount: readIntOrNull(json['bidAmount']),
+      otpCode: readStringOrNull(json['podOtp'] ?? json['otpCode'] ?? json['podCode']),
+      events: readMapList(json['events']).map(JobEvent.fromJson).toList(growable: false),
+      proof: json['proof'] == null ? null : JobProof.fromJson(readMap(json['proof'])),
+      rating: json['rating'] == null ? null : JobRating.fromJson(readMap(json['rating'])),
+    );
+  }
+
+  Map<String, Object?> toJson() => <String, Object?>{
+        'id': id,
+        'status': jobStatusToWire(status),
+        'createdAt': createdAt.toUtc().toIso8601String(),
+        'quoteId': quoteId,
+        'hasCondition': hasCondition,
+        'pickupLat': pickupLat,
+        'pickupLng': pickupLng,
+        'dropoffLat': dropoffLat,
+        'dropoffLng': dropoffLng,
+        'pickupZoneId': pickupZoneId,
+        'dropoffZoneId': dropoffZoneId,
+        'pickupZoneName': pickupZoneName,
+        'dropoffZoneName': dropoffZoneName,
+        'pickupZoneNameAr': pickupZoneNameAr,
+        'dropoffZoneNameAr': dropoffZoneNameAr,
+        'pickupAddress': pickupAddress,
+        'dropoffAddress': dropoffAddress,
+        'scheduledAt': scheduledAt?.toUtc().toIso8601String(),
+        'distanceKm': distanceKm,
+        'vehicleCode': vehicleCode,
+        'driverId': driverId,
+        'driverName': driverName,
+        'driverPhone': driverPhone,
+        'driverRating': driverRating,
+        'receiverName': receiverName,
+        'receiverPhone': receiverPhone,
+        'notes': notes,
+        'total': total,
+        'commission': commission,
+        'driverPayout': driverPayout,
+        'paymentMethod': paymentMethod,
+        'biddable': biddable,
+        'bidAmount': bidAmount,
+        'otpCode': otpCode,
+        'events': events.map((JobEvent e) => e.toJson()).toList(),
+        if (proof != null) 'proof': proof!.toJson(),
+        if (rating != null) 'rating': rating!.toJson(),
+      };
+
+  Job copyWith({
+    JobStatus? status,
+    String? driverId,
+    String? driverName,
+    String? driverPhone,
+    double? driverRating,
+    String? otpCode,
+    List<JobEvent>? events,
+    JobProof? proof,
+    JobRating? rating,
+    int? bidAmount,
+  }) {
+    return Job(
+      id: id,
+      status: status ?? this.status,
+      createdAt: createdAt,
+      quoteId: quoteId,
+      hasCondition: hasCondition,
+      pickupLat: pickupLat,
+      pickupLng: pickupLng,
+      dropoffLat: dropoffLat,
+      dropoffLng: dropoffLng,
+      pickupZoneId: pickupZoneId,
+      dropoffZoneId: dropoffZoneId,
+      pickupZoneName: pickupZoneName,
+      dropoffZoneName: dropoffZoneName,
+      pickupAddress: pickupAddress,
+      dropoffAddress: dropoffAddress,
+      scheduledAt: scheduledAt,
+      distanceKm: distanceKm,
+      vehicleCode: vehicleCode,
+      driverId: driverId ?? this.driverId,
+      driverName: driverName ?? this.driverName,
+      driverPhone: driverPhone ?? this.driverPhone,
+      driverRating: driverRating ?? this.driverRating,
+      receiverName: receiverName,
+      receiverPhone: receiverPhone,
+      notes: notes,
+      total: total,
+      commission: commission,
+      driverPayout: driverPayout,
+      paymentMethod: paymentMethod,
+      biddable: biddable,
+      bidAmount: bidAmount ?? this.bidAmount,
+      otpCode: otpCode ?? this.otpCode,
+      events: events ?? this.events,
+      proof: proof ?? this.proof,
+      rating: rating ?? this.rating,
+    );
+  }
+}

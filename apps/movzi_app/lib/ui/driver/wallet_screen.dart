@@ -1,0 +1,373 @@
+import '../shared/bidi.dart';
+import 'package:movzi_app/core/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/formatting/cairo_date.dart';
+import '../../core/formatting/money_format.dart';
+import '../../core/theme/tokens.dart';
+import '../../data/models/wallet.dart';
+import '../../data/state/driver_controller.dart';
+import '../../l10n/app_localizations.dart';
+import '../shared/async_state_view.dart';
+import '../shared/money_text.dart';
+import '../shared/offline_banner.dart';
+import '../shared/section_card.dart';
+
+/// The wallet: what is available, what is on the way, what the driver owes in
+/// commission, and the movements that produced those three numbers.
+///
+/// Fast payout is the point of this screen. A driver checks it after every
+/// load, so the balance is the largest number on it.
+class WalletScreen extends ConsumerStatefulWidget {
+  const WalletScreen({super.key});
+
+  @override
+  ConsumerState<WalletScreen> createState() => _WalletScreenState();
+}
+
+class _WalletScreenState extends ConsumerState<WalletScreen> {
+  bool trips = false;
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final ThemeData theme = Theme.of(context);
+    final AsyncValue<Wallet> walletAsync = ref.watch(walletProvider);
+    final EarningsPeriod period = ref.watch(earningsPeriodProvider);
+    final AsyncValue<Earnings> earningsAsync = ref.watch(earningsProvider);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(l10n.walletTitle),
+        actions: <Widget>[
+          IconButton(
+            onPressed: () {
+              ref.invalidate(walletProvider);
+              ref.invalidate(earningsProvider);
+            },
+            icon: const Icon(Icons.refresh_rounded),
+            tooltip: l10n.retry,
+          ),
+        ],
+      ),
+      body: RefreshIndicator(
+        color: AppColors.deepGreen,
+        onRefresh: () async {
+          ref.invalidate(walletProvider);
+          ref.invalidate(earningsProvider);
+          await ref.read(walletProvider.future).then<void>((_) {}, onError: (Object _) {});
+        },
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.driverScreen,
+            AppSpacing.xs,
+            AppSpacing.driverScreen,
+            AppSpacing.xxl,
+          ),
+          children: <Widget>[
+            const OfflineBanner(),
+            AsyncStateView<Wallet>(
+              value: walletAsync,
+              onRetry: () => ref.invalidate(walletProvider),
+              builder: (BuildContext context, Wallet wallet) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    Container(
+                      padding: const EdgeInsets.all(AppSpacing.md),
+                      decoration: BoxDecoration(
+                        color: AppColors.deepGreen,
+                        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            l10n.walletBalance,
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: AppColors.onDarkMuted,
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.xxs),
+                          FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                MoneyFormat.egp(wallet.balance, arabic: l10n.isArabic),
+                                style: theme.textTheme.displayMedium?.copyWith(
+                                  color: AppColors.lime,
+                                ),
+                              )),
+                          const SizedBox(height: AppSpacing.md),
+                          IntrinsicHeight(
+                              child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: <Widget>[
+                              Expanded(
+                                child: _MiniStat(
+                                  label: l10n.walletPending,
+                                  value: MoneyFormat.egp(
+                                    wallet.pendingPayout,
+                                    arabic: l10n.isArabic,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: AppSpacing.sm),
+                              Expanded(
+                                child: _MiniStat(
+                                  label: l10n.walletCommissionOwed,
+                                  value: MoneyFormat.egp(
+                                    wallet.commissionOwed,
+                                    arabic: l10n.isArabic,
+                                  ),
+                                  warn: wallet.nearCommissionCap,
+                                ),
+                              ),
+                            ],
+                          )),
+                        ],
+                      ),
+                    ),
+                    if (wallet.nearCommissionCap) ...<Widget>[
+                      const SizedBox(height: AppSpacing.sm),
+                      Container(
+                        padding: const EdgeInsets.all(AppSpacing.md),
+                        decoration: BoxDecoration(
+                          color: AppColors.warningTint,
+                          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+                        ),
+                        child: Row(
+                          children: <Widget>[
+                            const Icon(Icons.warning_amber_rounded, color: AppColors.warning),
+                            const SizedBox(width: AppSpacing.xs),
+                            Expanded(
+                              child: Text(
+                                l10n.commissionCapWarning,
+                                style: theme.textTheme.bodySmall,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: AppSpacing.md),
+                    Wrap(spacing: AppSpacing.xs, children: [
+                      ChoiceChip(
+                          label: Text(l10n.walletEntries),
+                          selected: !trips,
+                          onSelected: (_) => setState(() => trips = false)),
+                      ChoiceChip(
+                          label: Text(l10n.jobEarnings),
+                          selected: trips,
+                          onSelected: (_) => setState(() => trips = true)),
+                    ]),
+                    const SizedBox(height: AppSpacing.sm),
+                    if (trips)
+                      SectionCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: <Widget>[
+                            Wrap(
+                              runSpacing: AppSpacing.xxs,
+                              children: <Widget>[
+                                for (final EarningsPeriod option in EarningsPeriod.values)
+                                  Padding(
+                                    padding: const EdgeInsetsDirectional.only(end: AppSpacing.xs),
+                                    child: ChoiceChip(
+                                      label: Text(_periodLabel(l10n, option)),
+                                      selected: period == option,
+                                      onSelected: (_) =>
+                                          ref.read(earningsPeriodProvider.notifier).state = option,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: AppSpacing.sm),
+                            AsyncStateView<Earnings>(
+                              value: earningsAsync,
+                              onRetry: () => ref.invalidate(earningsProvider),
+                              isEmpty: (Earnings data) => data.rows.isEmpty,
+                              emptyTitle: l10n.earningsEmpty,
+                              emptyBody: l10n.earningsEmptyBody,
+                              builder: (BuildContext context, Earnings data) {
+                                return Column(
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  children: <Widget>[
+                                    DetailRow(
+                                      label: l10n.driverPayoutLabel,
+                                      value: MoneyFormat.egp(data.total, arabic: l10n.isArabic),
+                                      emphasized: true,
+                                    ),
+                                    DetailRow(
+                                      label: l10n.commissionLabel,
+                                      valueColor: AppColors.danger,
+                                      value: MoneyFormat.signedEgp(
+                                        -data.commission.abs(),
+                                        arabic: l10n.isArabic,
+                                      ),
+                                    ),
+                                    DetailRow(
+                                      label: l10n.tripCount,
+                                      value: '${data.jobs}',
+                                    ),
+                                    const SizedBox(height: AppSpacing.xs),
+                                    for (final EarningsRow row in data.rows) ...[
+                                      const Divider(),
+                                      DetailRow(
+                                          label:
+                                              l10n.jobNumber(isolateLtr(row.jobId.split('_').last)),
+                                          value: CairoDate.dateTime(row.at, arabic: l10n.isArabic)),
+                                      DetailRow(
+                                          label: l10n.commissionLabel,
+                                          value: MoneyFormat.signedEgp(-row.commission.abs(),
+                                              arabic: l10n.isArabic),
+                                          valueColor: AppColors.danger),
+                                      DetailRow(
+                                          label: l10n.driverPayoutLabel,
+                                          value: MoneyFormat.egp(row.payout, arabic: l10n.isArabic),
+                                          emphasized: true),
+                                    ],
+                                  ],
+                                );
+                              },
+                            ),
+                          ],
+                        ),
+                      )
+                    else
+                      SectionCard(
+                        child: wallet.entries.isEmpty
+                            ? EmptyView(
+                                icon: Icons.account_balance_wallet_outlined,
+                                title: l10n.walletEmpty,
+                                body: l10n.walletEmptyBody)
+                            : Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: <Widget>[
+                                  for (final WalletEntry entry in wallet.entries)
+                                    _movement(context, l10n, entry),
+                                ],
+                              ),
+                      ),
+                  ],
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _movement(BuildContext context, AppLocalizations l, WalletEntry entry) {
+    final text = Theme.of(context).textTheme;
+    final marker = entry.kind == WalletEntryKind.payoutSettled;
+    final amount = entry.driverAmount;
+    final color = marker
+        ? AppColors.greenMid
+        : amount < 0
+            ? AppColors.danger
+            : AppColors.success;
+    return Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Wrap(
+              spacing: AppSpacing.xs,
+              runSpacing: AppSpacing.xxs,
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(_entryLabel(l, entry), style: text.titleSmall),
+                if (marker)
+                  Icon(Icons.task_alt_rounded, color: color)
+                else
+                  MoneyText(amount, arabic: l.isArabic, signed: true, color: color),
+              ]),
+          Text(
+              [
+                CairoDate.dateTime(entry.at, arabic: l.isArabic),
+                if (entry.jobId != null) isolateLtr('#${entry.jobId!.split('_').last}')
+              ].join('  '),
+              style: text.bodySmall),
+          const SizedBox(height: AppSpacing.xs),
+          const Divider(),
+        ]));
+  }
+
+  String _periodLabel(AppLocalizations l10n, EarningsPeriod period) {
+    switch (period) {
+      case EarningsPeriod.today:
+        return l10n.earningsToday;
+      case EarningsPeriod.week:
+        return l10n.earningsWeek;
+      case EarningsPeriod.month:
+        return l10n.earningsMonth;
+    }
+  }
+
+  /// Every row is labelled from the catalogue, never from the ledger's own note:
+  /// the note is the server's English sentence ("Driver payout 85% to wallet") and
+  /// it was printed verbatim inside an Arabic wallet.
+  String _entryLabel(AppLocalizations l10n, WalletEntry entry) {
+    switch (entry.kind) {
+      case WalletEntryKind.commission:
+        return l10n.entryCommission;
+      case WalletEntryKind.cashCommissionOwed:
+        return l10n.entryCashCommissionOwed;
+      case WalletEntryKind.payout:
+        if (entry.channel == 'cash') return l10n.cashEarnings;
+        if (entry.status == 'pending') return l10n.pendingEarnings;
+        return l10n.entryPayout;
+      case WalletEntryKind.payoutSettled:
+        return l10n.entryPayoutSettled;
+      case WalletEntryKind.deduction:
+        return l10n.entryDeduction;
+      case WalletEntryKind.remittance:
+        return l10n.entryRemittance;
+      case WalletEntryKind.reversal:
+        return l10n.entryReversal;
+      case WalletEntryKind.cancellationFee:
+        return l10n.entryCancellationFee;
+      case WalletEntryKind.bonus:
+        return l10n.entryBonus;
+      case WalletEntryKind.adjustment:
+        return l10n.entryAdjustment;
+    }
+  }
+}
+
+class _MiniStat extends StatelessWidget {
+  const _MiniStat({required this.label, required this.value, this.warn = false});
+
+  final String label;
+  final String value;
+  final bool warn;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.sm),
+      decoration: BoxDecoration(
+        color: AppColors.glass,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            label,
+            style: theme.textTheme.labelSmall?.copyWith(color: AppColors.onDarkMuted),
+          ),
+          const Spacer(),
+          const SizedBox(height: AppSpacing.micro),
+          Text(
+            value,
+            style: theme.textTheme.titleMedium?.copyWith(
+              color: warn ? AppColors.lime : AppColors.onDark,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

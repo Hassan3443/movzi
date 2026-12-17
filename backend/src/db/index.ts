@@ -1,0 +1,67 @@
+import Database from 'better-sqlite3';
+import fs from 'node:fs';
+import path from 'node:path';
+import { config } from '../config.js';
+import { newTrackingToken } from '../lib/ids.js';
+
+export type DB = Database.Database;
+
+export function openDb(dbPath: string = config.dbPath): DB {
+  if (dbPath !== ':memory:') fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+  const db = new Database(dbPath);
+  db.pragma('journal_mode = WAL');
+  db.pragma('foreign_keys = ON');
+  return db;
+}
+
+/** Applies the checked-in schema. Idempotent: every statement is IF NOT EXISTS. */
+export function migrate(db: DB): void {
+  const schema = fs.readFileSync(new URL('./schema.sql', import.meta.url), 'utf8');
+  db.exec(schema);
+  // schema.sql is IF NOT EXISTS only, so it cannot add a column to a database that
+  // already exists. Additive column changes go here, guarded by PRAGMA table_info.
+  addColumnIfMissing(db, 'otp_requests', 'attempts', 'INTEGER NOT NULL DEFAULT 0');
+  // The public tracking link used to be the job id. Existing rows get a token of their own
+  // so no link that is already in someone's WhatsApp stops working.
+  const addedToken = addColumnIfMissing(db, 'jobs', 'tracking_token', 'TEXT');
+  const missing = db
+    .prepare('SELECT id FROM jobs WHERE tracking_token IS NULL')
+    .all() as { id: string }[];
+  if (missing.length) {
+    const set = db.prepare('UPDATE jobs SET tracking_token = ? WHERE id = ?');
+    db.transaction((list: { id: string }[]) => {
+      for (const r of list) set.run(newTrackingToken(), r.id);
+    })(missing);
+  }
+  // The index lives here, not in schema.sql: schema.sql is applied to old databases too, and
+  // it cannot reference a column that the ALTER above has not added yet. Creating it after
+  // the column (and its backfill) is what makes this upgrade work on a live database.
+  if (addedToken || missing.length) {
+    db.exec('CREATE UNIQUE INDEX IF NOT EXISTS jobs_tracking_token ON jobs(tracking_token)');
+  }
+  const applied = db.prepare('SELECT id FROM migrations WHERE id = 1').get();
+  if (!applied) {
+    db.prepare('INSERT INTO migrations (id, name, applied_at) VALUES (1, ?, ?)').run(
+      '001_initial',
+      new Date().toISOString(),
+    );
+  }
+}
+
+function addColumnIfMissing(db: DB, table: string, column: string, definition: string): boolean {
+  const rows = db.prepare(`PRAGMA table_info('${table}')`).all() as { name: string }[];
+  if (!rows.length) return false; // table not there yet: schema.sql will create it
+  if (rows.some((r) => r.name === column)) return false;
+  db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+  return true;
+}
+
+/** Drops every table. Used by the seed and by tests. */
+export function resetDb(db: DB): void {
+  const tables = db
+    .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")
+    .all() as { name: string }[];
+  db.pragma('foreign_keys = OFF');
+  for (const t of tables) db.exec(`DROP TABLE IF EXISTS "${t.name}"`);
+  db.pragma('foreign_keys = ON');
+}

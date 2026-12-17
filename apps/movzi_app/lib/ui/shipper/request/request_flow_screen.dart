@@ -1,0 +1,317 @@
+import 'dart:async';
+
+import 'package:movzi_app/core/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/theme/tokens.dart';
+import '../../../data/models/job.dart';
+import '../../../data/state/jobs_controller.dart';
+import '../../../data/state/request_flow_controller.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../shared/primary_action_button.dart';
+import '../../shared/async_state_view.dart';
+import '../tracking_screen.dart';
+import 'step_confirm.dart';
+import 'step_price.dart';
+import 'step_what.dart';
+import 'step_where.dart';
+import 'step_when.dart';
+
+/// The four-step request flow: what, from where, to where, when, then the
+/// price and the booking in one place. The customer answers in that order because that is the order they
+/// think in; the vehicle is chosen by the estimator, never asked for.
+class RequestFlowScreen extends ConsumerStatefulWidget {
+  const RequestFlowScreen({super.key});
+
+  @override
+  ConsumerState<RequestFlowScreen> createState() => _RequestFlowScreenState();
+}
+
+class _RequestFlowScreenState extends ConsumerState<RequestFlowScreen> {
+  Timer? _expiry;
+
+  @override
+  void dispose() {
+    _expiry?.cancel();
+    super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(requestFlowProvider.notifier).reset();
+    });
+  }
+
+  String _title(AppLocalizations l10n, int step) {
+    switch (step) {
+      case 0:
+        return l10n.stepWhat;
+      case 1:
+        return l10n.stepWhere;
+      case 2:
+        return l10n.stepWhen;
+      case 3:
+        return l10n.stepPrice;
+      default:
+        return l10n.stepPrice;
+    }
+  }
+
+  bool _canAdvance(RequestDraft draft) {
+    switch (draft.step) {
+      case 0:
+        return draft.hasItems;
+      case 1:
+        return draft.hasZones && draft.hasAddresses;
+      case 2:
+        return draft.hasSchedule;
+      case 3:
+        return !draft.quoteBusy;
+      default:
+        return draft.quote != null && !draft.quoteBusy;
+    }
+  }
+
+  Future<void> _advance(RequestDraft draft) async {
+    final RequestFlowController controller = ref.read(requestFlowProvider.notifier);
+    if (draft.step < RequestDraft.stepCount - 1) {
+      controller.next();
+      return;
+    }
+    if (draft.quote == null || draft.quote!.isExpired) {
+      await controller.requestQuote();
+      return;
+    }
+    if (draft.effectiveVehicleCode != draft.quote!.vehicle.code) {
+      controller.selectVehicle(draft.quote!.vehicle.code);
+      return;
+    }
+    // The last step does not advance to a page: it opens the booking sheet, which carries
+    // the receiver, the payment method and the one button that spends the money.
+    await _openBookingSheet();
+  }
+
+  Future<void> _openBookingSheet() async {
+    final RequestFlowController controller = ref.read(requestFlowProvider.notifier);
+    final Job? job = await showModalBottomSheet<Job>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.offWhite,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppSpacing.radiusLg)),
+      ),
+      builder: (BuildContext sheetContext) => _BookingSheet(
+        onBook: () async {
+          if (ref.read(requestFlowProvider).quote?.isExpired == true) {
+            Navigator.of(sheetContext).pop();
+            if (mounted) setState(() {});
+            return;
+          }
+          final Job? booked = await controller.book();
+          if (booked != null && sheetContext.mounted) {
+            Navigator.of(sheetContext).pop(booked);
+          }
+        },
+      ),
+    );
+    if (!mounted || job == null) {
+      return;
+    }
+    controller.reset();
+    ref.read(shipperJobsProvider.notifier).refresh();
+    await Navigator.of(context).pushReplacement<void, void>(
+      MaterialPageRoute<void>(
+        builder: (_) => TrackingScreen(jobId: job.id),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final RequestDraft draft = ref.watch(requestFlowProvider);
+    final RequestFlowController controller = ref.read(requestFlowProvider.notifier);
+    ref.listen(requestFlowProvider.select((draft) => draft.quote?.expiresAt), (_, expiry) {
+      _expiry?.cancel();
+      if (expiry == null || !expiry.isAfter(DateTime.now())) return;
+      _expiry = Timer(expiry.difference(DateTime.now()) + AppContent.expiryMargin, () {
+        if (mounted) setState(() {});
+      });
+    });
+    final ThemeData theme = Theme.of(context);
+
+    return Scaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_rounded),
+          tooltip: l10n.back,
+          onPressed: () {
+            if (draft.step == 0) {
+              Navigator.of(context).pop();
+            } else {
+              controller.back();
+            }
+          },
+        ),
+        title: Text(_title(l10n, draft.step)),
+        bottom: PreferredSize(
+          preferredSize: Size.fromHeight(
+              AppSpacing.lg + MediaQuery.textScalerOf(context).scale(AppSpacing.iconMd)),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.screen,
+              AppSpacing.none,
+              AppSpacing.screen,
+              AppSpacing.sm,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                // Only the counter here: the step's name is already the app bar title, and
+                // repeating it in this row printed the same words twice on one screen.
+                Text(
+                  l10n.stepOf('${draft.step + 1}', '${RequestDraft.stepCount}'),
+                  style: theme.textTheme.bodySmall,
+                ),
+                const SizedBox(height: AppSpacing.progress),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(AppSpacing.xxs),
+                  child: LinearProgressIndicator(
+                    value: (draft.step + 1) / RequestDraft.stepCount,
+                    minHeight: AppSpacing.progressThin,
+                    backgroundColor: AppColors.divider,
+                    valueColor: const AlwaysStoppedAnimation<Color>(AppColors.deepGreen),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+      body: SafeArea(
+        child: Column(
+          children: <Widget>[
+            Expanded(
+              child: AnimatedSwitcher(
+                duration:
+                    MediaQuery.disableAnimationsOf(context) ? Duration.zero : AppMotion.change,
+                switchInCurve: AppMotion.curve,
+                child: switch (draft.step) {
+                  0 => const StepWhat(),
+                  1 => const StepWhere(),
+                  2 => const StepWhen(),
+                  _ => const StepPrice(),
+                },
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.screen,
+                AppSpacing.sm,
+                AppSpacing.screen,
+                AppSpacing.md,
+              ),
+              decoration: const BoxDecoration(
+                color: AppColors.offWhite,
+                border: Border(top: BorderSide(color: AppColors.divider)),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  if (draft.quoteError != null && draft.step == 3) ...<Widget>[
+                    Text(
+                      errorMessage(context, draft.quoteError!),
+                      style: theme.textTheme.bodySmall?.copyWith(color: AppColors.danger),
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                  ],
+                  PrimaryActionButton(
+                    label: draft.step == RequestDraft.stepCount - 1
+                        ? (draft.quote == null
+                            ? l10n.getPrice
+                            : draft.quote!.isExpired
+                                ? l10n.refreshQuote
+                                : draft.effectiveVehicleCode != draft.quote!.vehicle.code
+                                    ? l10n.backToQuote
+                                    : l10n.reviewMove)
+                        : l10n.continueLabel,
+                    icon: draft.step == RequestDraft.stepCount - 1
+                        ? Icons.receipt_long_rounded
+                        : Icons.arrow_forward_rounded,
+                    busy: draft.quoteBusy || draft.bookingBusy,
+                    height: AppSpacing.driverTouch,
+                    onPressed: _canAdvance(draft) ? () => _advance(draft) : null,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The last look, as a sheet over the price: the route, the time, the vehicle, the total,
+/// who receives it and how it is paid, with one button under it.
+class _BookingSheet extends ConsumerWidget {
+  const _BookingSheet({required this.onBook});
+
+  final Future<void> Function() onBook;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final RequestDraft draft = ref.watch(requestFlowProvider);
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.86),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              const Flexible(child: StepConfirm()),
+              // The button bar is a surface of its own, with a border above it: without
+              // one, the last card in the list met the button with nothing between them and
+              // read as though the button were cutting the card off.
+              Container(
+                decoration: const BoxDecoration(
+                  color: AppColors.offWhite,
+                  border: Border(top: BorderSide(color: AppColors.divider)),
+                ),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.screen,
+                  AppSpacing.sm,
+                  AppSpacing.screen,
+                  AppSpacing.md,
+                ),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  if (draft.bookingError != null)
+                    Semantics(
+                        liveRegion: true,
+                        child: Padding(
+                            padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+                            child: Text(errorMessage(context, draft.bookingError!),
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodyMedium
+                                    ?.copyWith(color: AppColors.danger)))),
+                  PrimaryActionButton(
+                    label: l10n.confirmBooking,
+                    icon: Icons.check_rounded,
+                    busy: draft.bookingBusy,
+                    height: AppSpacing.driverTouch,
+                    onPressed: draft.hasReceiver && !draft.bookingBusy ? onBook : null,
+                  )
+                ]),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

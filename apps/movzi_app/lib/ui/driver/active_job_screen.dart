@@ -1,0 +1,755 @@
+import '../shared/job_card.dart';
+import 'dart:async';
+
+import 'package:movzi_app/core/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../core/formatting/money_format.dart';
+import '../../core/theme/tokens.dart';
+import '../../data/api/api_exception.dart';
+import '../../data/local/location_service.dart';
+import '../../data/local/offline_queue.dart';
+import '../../data/models/job.dart';
+import '../../data/models/requests.dart';
+import '../../data/models/zone.dart';
+import '../../data/state/driver_controller.dart';
+import '../../data/state/jobs_controller.dart';
+import '../../data/state/providers.dart';
+import '../../data/state/sync_controller.dart';
+import '../../data/state/zones_controller.dart';
+import '../../l10n/app_localizations.dart';
+import '../shared/async_state_view.dart';
+import '../shared/job_status_labels.dart';
+import '../shared/offline_banner.dart';
+import '../shared/photo_picker.dart';
+import '../shared/primary_action_button.dart';
+import '../shared/bidi.dart';
+import '../shared/zone_label.dart';
+import '../shared/section_card.dart';
+import '../shared/status_timeline.dart';
+import '../shared/tracking_map.dart';
+import 'pod_screen.dart';
+
+/// The load in hand. One screen, one next step, and the two phone numbers
+/// that matter.
+///
+/// While this screen is open the driver's position is sent every thirty
+/// seconds. If there is no network the ping goes into the offline queue and
+/// is replayed later, so the shipper's map has a line even through a dead
+/// patch.
+class ActiveJobScreen extends ConsumerStatefulWidget {
+  const ActiveJobScreen({required this.jobId, super.key});
+
+  final String jobId;
+
+  @override
+  ConsumerState<ActiveJobScreen> createState() => _ActiveJobScreenState();
+}
+
+class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
+  Timer? _pingTimer;
+  Timer? _clockTimer;
+  bool _busy = false;
+  bool _trackingStarted = false;
+
+  /// The last fix this device took, which is also the ping it sent: the marker
+  /// and the server's track cannot disagree.
+  LocationFix? _lastFix;
+
+  /// True while a manual ping is in flight, so the button cannot be tapped twice.
+  bool _pinging = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _startTracking());
+    _clockTimer = Timer.periodic(AppContent.clockTick, (_) {
+      if (mounted) {
+        setState(() {});
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _pingTimer?.cancel();
+    _clockTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _startTracking() async {
+    if (_trackingStarted) {
+      return;
+    }
+    _trackingStarted = true;
+    // The timer goes up first. When the first ping threw, the line that starts the timer
+    // was never reached, so one bad permission answer meant no ping for the rest of the
+    // trip - which is what a driver on the web saw: an empty track and no error.
+    _pingTimer = Timer.periodic(AppContent.ping, (_) => _sendPing());
+    await _sendPing();
+  }
+
+  /// Sends one position. Returns false when no fix could be taken, so a caller can say so.
+  Future<bool> _sendPing() async {
+    final LocationService location = ref.read(locationServiceProvider);
+    LocationFix? fix;
+    try {
+      fix = await location.current();
+    } on Object {
+      fix = null;
+    }
+    if (fix == null || !mounted) {
+      return false;
+    }
+    setState(() => _lastFix = fix);
+    final String key = 'ping-${widget.jobId}-${fix.at.microsecondsSinceEpoch}';
+    try {
+      await ref.read(jobRepositoryProvider).postLocation(
+            widget.jobId,
+            LocationPingBody(lat: fix.lat, lng: fix.lng, at: fix.at),
+            idempotencyKey: key,
+          );
+      // That ping is a new point on the same track the shipper's map reads, so
+      // refresh it from the same provider instead of keeping a second copy.
+      ref.invalidate(jobTrackProvider(widget.jobId));
+      // A successful ping is proof the network is back: drain anything queued.
+      final SyncState sync = ref.read(syncProvider);
+      if (sync.hasPending) {
+        await ref.read(syncProvider.notifier).flush();
+      }
+    } on ApiException catch (error) {
+      if (error.failure == ApiFailure.network || error.failure == ApiFailure.timeout) {
+        await ref.read(offlineQueueProvider).enqueue(
+              QueuedOp.locationPing(
+                jobId: widget.jobId,
+                lat: fix.lat,
+                lng: fix.lng,
+                at: fix.at,
+              ),
+            );
+        await ref.read(syncProvider.notifier).refreshCount();
+        ref.read(syncProvider.notifier).startLoop();
+      }
+    }
+    return true;
+  }
+
+  Future<void> _call(String? phone) async {
+    if (phone == null || phone.isEmpty) {
+      return;
+    }
+    await launchUrl(Uri(scheme: 'tel', path: phone));
+  }
+
+  Future<void> _openMaps(String? address) async {
+    if (address == null || address.isEmpty) {
+      return;
+    }
+    final Uri uri = Uri.parse(
+        'https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(address)}');
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+
+  String _nextLabel(AppLocalizations l10n, JobStatus status) {
+    switch (status) {
+      case JobStatus.assigned:
+        return l10n.advanceToEnRoute;
+      case JobStatus.enRoutePickup:
+        return l10n.advanceToAtPickup;
+      case JobStatus.atPickup:
+        return l10n.advanceToLoaded;
+      case JobStatus.loaded:
+        return l10n.advanceToInTransit;
+      case JobStatus.inTransit:
+        return l10n.advanceToAtDropoff;
+      case JobStatus.atDropoff:
+        return l10n.podStart;
+      default:
+        return l10n.statusLocked;
+    }
+  }
+
+  IconData _nextIcon(JobStatus status) {
+    switch (status) {
+      case JobStatus.assigned:
+        return Icons.navigation_rounded;
+      case JobStatus.enRoutePickup:
+        return Icons.place_rounded;
+      case JobStatus.atPickup:
+        return Icons.inventory_2_rounded;
+      case JobStatus.loaded:
+        return Icons.local_shipping_rounded;
+      case JobStatus.inTransit:
+        return Icons.flag_rounded;
+      case JobStatus.atDropoff:
+        return Icons.verified_rounded;
+      default:
+        return Icons.lock_rounded;
+    }
+  }
+
+  /// The goods at pickup, before loading. Kept on this screen rather than in a
+  /// wizard: the driver is standing at the load and should not have to find it.
+  final List<String> _conditionPhotos = <String>[];
+
+  bool _conditionBusy = false;
+
+  Future<void> _addConditionPhoto() async {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    if (_conditionPhotos.length >= AppLimits.photos) {
+      _notify(l10n.conditionMaxReached);
+      return;
+    }
+    final String? path = await const PhotoPicker().pickFromCamera();
+    if (!mounted || path == null) {
+      return;
+    }
+    setState(() => _conditionPhotos.add(path));
+  }
+
+  void _notify(String message) {
+    if (!mounted) {
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _saveCondition() async {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    if (_conditionPhotos.isEmpty) {
+      _notify(l10n.conditionRequired);
+      return;
+    }
+    setState(() => _conditionBusy = true);
+    final LocationFix? fix = await ref.read(locationServiceProvider).current();
+    if (!mounted) {
+      return;
+    }
+    if (fix == null) {
+      setState(() => _conditionBusy = false);
+      _notify(l10n.errLocationDenied);
+      return;
+    }
+    final DateTime capturedAt = DateTime.now().toUtc();
+    final List<String> photos = List<String>.from(_conditionPhotos);
+    try {
+      await ref.read(jobRepositoryProvider).submitConditionPhotos(
+            jobId: widget.jobId,
+            photoPaths: photos,
+            lat: fix.lat,
+            lng: fix.lng,
+            capturedAt: capturedAt,
+          );
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _conditionPhotos.clear();
+        _conditionBusy = false;
+      });
+      ref.invalidate(jobDetailProvider(widget.jobId));
+      _notify(l10n.conditionSaved);
+    } on ApiException catch (error) {
+      if (!mounted) {
+        return;
+      }
+      if (error.failure == ApiFailure.network || error.failure == ApiFailure.timeout) {
+        // Still standing at the pickup with no signal: keep the photos on the
+        // phone and let the queue send them.
+        await ref.read(offlineQueueProvider).enqueue(
+              QueuedOp.condition(
+                jobId: widget.jobId,
+                photoPaths: photos,
+                lat: fix.lat,
+                lng: fix.lng,
+                capturedAt: capturedAt,
+              ),
+            );
+        await ref.read(syncProvider.notifier).refreshCount();
+        ref.read(syncProvider.notifier).startLoop();
+        if (!mounted) {
+          return;
+        }
+        setState(() {
+          _conditionPhotos.clear();
+          _conditionBusy = false;
+        });
+
+        _notify(l10n.conditionQueued);
+        return;
+      }
+      setState(() => _conditionBusy = false);
+      _notify(errorMessage(context, error));
+    }
+  }
+
+  Future<void> _advance(Job job) async {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    if (job.status == JobStatus.atDropoff) {
+      final bool? done = await Navigator.of(context).push<bool>(
+        MaterialPageRoute<bool>(
+          builder: (_) => PodScreen(jobId: job.id),
+        ),
+      );
+      if (!mounted) return;
+      ref.read(jobDetailProvider(job.id).notifier).refresh();
+      if (done == true) {
+        ref.read(activeJobsProvider.notifier).refresh();
+        ref.read(driverJobsProvider.notifier).refresh(status: 'requested');
+        ref.invalidate(walletProvider);
+      }
+      return;
+    }
+    final JobStatus? target = job.status.nextDriverState;
+    if (target == null) {
+      return;
+    }
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext context) => AlertDialog(
+        title: Text(l10n.confirmAdvanceTitle),
+        content: Text('${l10n.confirmAdvanceBody}\n\n${jobStatusLabel(l10n, target)}'),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.confirm),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) {
+      return;
+    }
+    setState(() => _busy = true);
+    final Job? updated = await ref.read(jobDetailProvider(job.id).notifier).advance(target);
+    if (!mounted) {
+      return;
+    }
+    setState(() => _busy = false);
+    if (updated == null) {
+      final reason = ref.read(jobDetailProvider(job.id).notifier).lastError;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(reason == null ? l10n.errConflict : errorMessage(context, reason))),
+      );
+      return;
+    }
+    // The job is in both lists: the active tab shows it, the feed stops offering it.
+    ref.read(activeJobsProvider.notifier).replace(updated);
+    ref.read(driverJobsProvider.notifier).replace(updated);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final ThemeData theme = Theme.of(context);
+    ref.listen(syncProvider, (previous, next) {
+      if (previous?.syncing == true && !next.syncing && next.lastOutcome != null) {
+        ref.read(jobDetailProvider(widget.jobId).notifier).refresh();
+      }
+    });
+    ref.watch(syncProvider);
+    final queuedCondition = ref
+        .read(offlineQueueProvider)
+        .pending
+        .any((op) => op.kind == QueuedOpKind.condition && op.jobId == widget.jobId);
+    final AsyncValue<Job> jobAsync = ref.watch(jobDetailProvider(widget.jobId));
+
+    return Scaffold(
+      appBar: AppBar(
+        title: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Text(l10n.activeJobTitle),
+              const SizedBox(width: AppSpacing.sm),
+              MoveRef(id: widget.jobId)
+            ])),
+        actions: <Widget>[
+          IconButton(
+            onPressed: () => ref.read(jobDetailProvider(widget.jobId).notifier).refresh(),
+            icon: const Icon(Icons.refresh_rounded),
+            tooltip: l10n.retry,
+          ),
+        ],
+      ),
+      body: AsyncStateView<Job>(
+        value: jobAsync,
+        onRetry: () => ref.read(jobDetailProvider(widget.jobId).notifier).refresh(),
+        builder: (BuildContext context, Job job) {
+          final JobStatus? next = job.status.nextDriverState;
+          final bool finished =
+              job.status == JobStatus.delivered || job.status == JobStatus.completed;
+          final track = ref.watch(jobTrackProvider(widget.jobId));
+          final points = track.valueOrNull ?? const <JobLocation>[];
+          final AsyncValue<List<Zone>> zones = ref.watch(zonesProvider);
+          final LatLng? myPosition = _lastFix == null ? null : LatLng(_lastFix!.lat, _lastFix!.lng);
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.driverScreen,
+              AppSpacing.xs,
+              AppSpacing.driverScreen,
+              AppSpacing.xxl,
+            ),
+            children: <Widget>[
+              const OfflineBanner(),
+              _BigStatus(status: job.status, waitingSince: _waitingSince(job)),
+              const SizedBox(height: AppSpacing.md),
+              if (!queuedCondition &&
+                  !job.hasCondition &&
+                  (job.status == JobStatus.atPickup ||
+                      job.status == JobStatus.loaded ||
+                      job.status == JobStatus.inTransit ||
+                      job.status == JobStatus.atDropoff)) ...<Widget>[
+                const SizedBox(height: AppSpacing.md),
+                SectionCard(
+                  title: l10n.conditionTitle,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      Text(
+                          job.status == JobStatus.atPickup
+                              ? l10n.conditionBody
+                              : l10n.conditionRecovery,
+                          style: theme.textTheme.bodyMedium),
+                      const SizedBox(height: AppSpacing.sm),
+                      if (_conditionPhotos.isNotEmpty)
+                        Wrap(spacing: AppSpacing.xs, runSpacing: AppSpacing.xs, children: [
+                          for (final photo in _conditionPhotos)
+                            PhotoTile(
+                                path: photo,
+                                onRemove: _conditionBusy
+                                    ? null
+                                    : () => setState(() => _conditionPhotos.remove(photo)))
+                        ]),
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: <Widget>[
+                          Text(
+                            l10n.photosCount('${_conditionPhotos.length}'),
+                            style: theme.textTheme.titleMedium,
+                          ),
+                          TextButton.icon(
+                            onPressed: _conditionBusy ? null : _addConditionPhoto,
+                            icon: const Icon(Icons.photo_camera_rounded),
+                            label: Text(l10n.conditionAddPhoto),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      PrimaryActionButton(
+                        label: l10n.conditionSave,
+                        busy: _conditionBusy,
+                        onPressed:
+                            _conditionPhotos.isEmpty || _conditionBusy ? null : _saveCondition,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              if (finished)
+                SectionCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(l10n.jobCompletedTitle, style: theme.textTheme.titleLarge),
+                      const SizedBox(height: AppSpacing.xxs),
+                      Text(l10n.jobCompletedBody, style: theme.textTheme.bodyMedium),
+                      const SizedBox(height: AppSpacing.sm),
+                      DetailRow(
+                        label: l10n.driverPayoutLabel,
+                        value: job.driverPayout == null
+                            ? l10n.payUnknown
+                            : MoneyFormat.egp(job.driverPayout!, arabic: l10n.isArabic),
+                        emphasized: true,
+                      ),
+                    ],
+                  ),
+                )
+              else if (job.status != JobStatus.atDropoff || job.hasCondition || queuedCondition)
+                PrimaryActionButton(
+                  label: _nextLabel(l10n, job.status),
+                  icon: _nextIcon(job.status),
+                  busy: _busy,
+                  height: AppSpacing.actionTall,
+                  onPressed: (next == null && job.status != JobStatus.atDropoff) || _busy
+                      ? null
+                      : () => _advance(job),
+                ),
+              const SizedBox(height: AppSpacing.md),
+              SectionCard(
+                title: l10n.navigationHint,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    _AddressRow(
+                      icon: Icons.trip_origin_rounded,
+                      color: AppColors.deepGreen,
+                      label: l10n.pickupLabelShort,
+                      address: job.pickupAddress ??
+                          job.pickupLabel(l10n.isArabic, job.pickupZoneName ?? ''),
+                      onNavigate: () => _openMaps(job.pickupAddress ?? job.pickupZoneName),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    _AddressRow(
+                      icon: Icons.place_rounded,
+                      color: AppColors.danger,
+                      label: l10n.dropoffLabelShort,
+                      address: job.dropoffAddress ??
+                          job.dropoffLabel(l10n.isArabic, job.dropoffZoneName ?? ''),
+                      onNavigate: () => _openMaps(job.dropoffAddress ?? job.dropoffZoneName),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    // The position also goes out on its own every 30 seconds. This button
+                    // is for the browser, which only grants location from a tap, and for a
+                    // driver who wants the shipper to see where they are right now.
+                    OutlinedButton.icon(
+                      onPressed: _pinging
+                          ? null
+                          : () async {
+                              setState(() => _pinging = true);
+                              final bool sent = await _sendPing();
+                              if (!mounted) {
+                                return;
+                              }
+                              setState(() => _pinging = false);
+                              if (!sent) {
+                                _notify(l10n.errLocationDenied);
+                              }
+                            },
+                      icon: const Icon(Icons.my_location_rounded, size: AppSpacing.iconSm),
+                      label: Text(l10n.sendLocationNow),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              SectionCard(
+                title: l10n.receiverName,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: Text(
+                            job.receiverName == null ? l10n.shipperLabel : job.receiverName!,
+                            style: theme.textTheme.titleMedium,
+                          ),
+                        ),
+                        IconButton.filled(
+                          onPressed: job.receiverPhone?.trim().isNotEmpty == true
+                              ? () => _call(job.receiverPhone)
+                              : null,
+                          style: IconButton.styleFrom(
+                            backgroundColor: AppColors.lime,
+                            minimumSize: const Size.square(AppSpacing.driverTouch),
+                          ),
+                          icon: const Icon(Icons.call_rounded, color: AppColors.deepGreen),
+                          tooltip: l10n.callReceiver,
+                        ),
+                      ],
+                    ),
+                    if (job.receiverPhone != null)
+                      Text(isolateLtr(job.receiverPhone!), style: theme.textTheme.bodyMedium),
+                  ],
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              SectionCard(
+                title: l10n.viewTracking,
+                // Same widget, same track provider, same zone table as the
+                // shipper's tracking screen: one map and one source of truth.
+                child: Column(children: [
+                  TrackingMap(
+                      track: points,
+                      pickup: job.pickupPoint(zones.valueOrNull),
+                      dropoff: job.dropoffPoint(zones.valueOrNull),
+                      driverPosition: myPosition),
+                  Text(l10n.routeHint, style: theme.textTheme.bodySmall),
+                  if (track.hasError)
+                    TextButton.icon(
+                        onPressed: () => ref.invalidate(jobTrackProvider(widget.jobId)),
+                        icon: const Icon(Icons.refresh),
+                        label: Text(l10n.trackFailed)),
+                ]),
+              ),
+              if (job.notes != null && job.notes!.isNotEmpty) ...<Widget>[
+                const SizedBox(height: AppSpacing.md),
+                SectionCard(
+                  title: l10n.notesLabel,
+                  child: Text(job.notes!, style: theme.textTheme.bodyMedium),
+                ),
+              ],
+              const SizedBox(height: AppSpacing.md),
+              SectionCard(
+                title: l10n.driverPayoutLabel,
+                trailing: Text(
+                  job.driverPayout == null
+                      ? l10n.payUnknown
+                      : MoneyFormat.egp(job.driverPayout!, arabic: l10n.isArabic),
+                  style: theme.textTheme.titleMedium,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    DetailRow(
+                      label: l10n.totalLabel,
+                      value: MoneyFormat.egp(job.total, arabic: l10n.isArabic),
+                    ),
+                    DetailRow(
+                      label: l10n.commissionLabel,
+                      value: job.commission == null
+                          ? '—'
+                          : MoneyFormat.egp(job.commission!, arabic: l10n.isArabic),
+                    ),
+                    DetailRow(
+                      label: l10n.paymentMethod,
+                      value: job.isCashOnDelivery ? l10n.payCash : l10n.payOnline,
+                    ),
+                    if (job.distanceKm != null)
+                      DetailRow(
+                        label: l10n.distanceLabel,
+                        value: MoneyFormat.distanceKm(job.distanceKm!, arabic: l10n.isArabic),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              SectionCard(
+                title: l10n.statusTimeline,
+                child: JobStatusTimeline(
+                  status: job.status,
+                  events: job.events,
+                  arabic: l10n.isArabic,
+                  dense: true,
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  /// How long the driver has been standing at the pickup, once they marked
+  /// arrival. Used for the waiting charge the customer pays for.
+  DateTime? _waitingSince(Job job) {
+    for (final JobEvent event in job.events) {
+      if (event.status == JobStatus.atPickup) {
+        return event.at;
+      }
+    }
+    return null;
+  }
+}
+
+class _BigStatus extends StatelessWidget {
+  const _BigStatus({required this.status, this.waitingSince});
+
+  final JobStatus status;
+  final DateTime? waitingSince;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final ThemeData theme = Theme.of(context);
+    final bool waiting = status == JobStatus.atPickup && waitingSince != null;
+    final Duration waited =
+        waiting ? DateTime.now().toUtc().difference(waitingSince!) : Duration.zero;
+
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: AppColors.deepGreen,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Container(
+                width: AppSpacing.statusBadge,
+                height: AppSpacing.statusBadge,
+                decoration: const BoxDecoration(
+                  color: AppColors.lime,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(jobStatusIcon(status),
+                    color: AppColors.deepGreen, size: AppSpacing.iconLg),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Text(
+                  jobStatusLabel(l10n, status),
+                  style: theme.textTheme.headlineSmall?.copyWith(color: AppColors.onDark),
+                ),
+              ),
+            ],
+          ),
+          if (waiting) ...<Widget>[
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              l10n.waitingTimer(
+                '${waited.inMinutes.toString().padLeft(2, '0')}:'
+                '${(waited.inSeconds % 60).toString().padLeft(2, '0')}',
+              ),
+              style: theme.textTheme.titleMedium?.copyWith(color: AppColors.lime),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _AddressRow extends StatelessWidget {
+  const _AddressRow({
+    required this.icon,
+    required this.color,
+    required this.label,
+    required this.address,
+    required this.onNavigate,
+  });
+
+  final IconData icon;
+  final Color color;
+  final String label;
+  final String address;
+  final VoidCallback onNavigate;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return Row(
+      children: <Widget>[
+        Icon(icon, color: color, size: AppSpacing.iconMd),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(label, style: theme.textTheme.labelSmall),
+              Text(
+                address.isEmpty ? '—' : isolateValue(address),
+                style: theme.textTheme.bodyLarge,
+              ),
+            ],
+          ),
+        ),
+        IconButton(
+          onPressed: onNavigate,
+          icon: const Icon(Icons.map_rounded),
+          iconSize: AppSpacing.iconStep,
+          tooltip: AppLocalizations.of(context).navigationHint,
+        ),
+      ],
+    );
+  }
+}

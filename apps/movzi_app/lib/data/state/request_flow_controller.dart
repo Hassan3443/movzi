@@ -1,0 +1,491 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../api/api_exception.dart';
+import '../models/job.dart';
+import '../models/quote.dart';
+import '../models/requests.dart';
+import '../models/zone.dart';
+import '../repositories/job_repository.dart';
+import '../repositories/quote_repository.dart';
+import 'providers.dart';
+
+/// One "kind of item" row in the request flow. Sizes are optional because a
+/// customer photographing a fridge should not be asked for its dimensions.
+class QuoteItemDraft {
+  const QuoteItemDraft({
+    required this.category,
+    this.quantity = 1,
+    this.lengthCm,
+    this.widthCm,
+    this.heightCm,
+    this.weightKg,
+  });
+
+  /// `furniture`, `appliance`, `cartons`, `stock`, `other`.
+  final String category;
+  final int quantity;
+  final double? lengthCm;
+  final double? widthCm;
+  final double? heightCm;
+  final double? weightKg;
+
+  QuoteItemBody toBody() {
+    return QuoteItemBody(
+      category: category,
+      quantity: quantity,
+      lengthCm: lengthCm,
+      widthCm: widthCm,
+      heightCm: heightCm,
+      weightKg: weightKg,
+    );
+  }
+
+  QuoteItemDraft copyWith({
+    String? category,
+    int? quantity,
+    double? lengthCm,
+    double? widthCm,
+    double? heightCm,
+    double? weightKg,
+  }) {
+    return QuoteItemDraft(
+      category: category ?? this.category,
+      quantity: quantity ?? this.quantity,
+      lengthCm: lengthCm ?? this.lengthCm,
+      widthCm: widthCm ?? this.widthCm,
+      heightCm: heightCm ?? this.heightCm,
+      weightKg: weightKg ?? this.weightKg,
+    );
+  }
+}
+
+/// Everything the customer has entered so far, plus the quote and the chosen
+/// class. Held above the step pages so Back never loses an answer.
+class RequestDraft {
+  const RequestDraft({
+    this.step = 0,
+    this.items = const <QuoteItemDraft>[],
+    this.photoPaths = const <String>[],
+    this.photoIds = const <String>[],
+    this.pickupZone,
+    this.dropoffZone,
+    this.pickupAddress = '',
+    this.dropoffAddress = '',
+    this.scheduledNow = true,
+    this.scheduledAt,
+    this.needsLoadingHelp = false,
+    this.stairsFloors = 0,
+    this.quote,
+    this.selectedVehicleCode,
+    this.receiverName = '',
+    this.receiverPhone = '',
+    this.notes = '',
+    this.paymentMethod = 'cod',
+    this.quoteBusy = false,
+    this.bookingBusy = false,
+    this.quoteError,
+    this.bookingError,
+    this.job,
+  });
+
+  final int step;
+  final List<QuoteItemDraft> items;
+
+  /// Local file paths, kept so a failed upload can be retried and so the
+  /// review step can show the customer their own photo.
+  final List<String> photoPaths;
+  final List<String> photoIds;
+
+  final Zone? pickupZone;
+  final Zone? dropoffZone;
+  final String pickupAddress;
+  final String dropoffAddress;
+
+  final bool scheduledNow;
+  final DateTime? scheduledAt;
+
+  final bool needsLoadingHelp;
+  final int stairsFloors;
+
+  final Quote? quote;
+
+  /// The class the customer settled on. Starts as the estimator's pick.
+  final String? selectedVehicleCode;
+
+  final String receiverName;
+  final String receiverPhone;
+  final String notes;
+  final String paymentMethod;
+
+  final bool quoteBusy;
+  final bool bookingBusy;
+  final Object? quoteError;
+  final Object? bookingError;
+
+  /// Set once the booking succeeds, so the confirm page can move to tracking.
+  final Job? job;
+
+  /// Four steps, not five: the last look moved into a sheet on the price screen, so the
+  /// customer is not sent to a second page to confirm what they just saw.
+  static const int stepCount = 4;
+
+  String get effectiveVehicleCode => selectedVehicleCode ?? quote?.vehicle.code ?? '';
+
+  int get total {
+    final Quote? current = quote;
+    if (current == null) {
+      return 0;
+    }
+    return current.totalFor(effectiveVehicleCode);
+  }
+
+  bool get hasItems => items.isNotEmpty;
+  bool get hasZones => pickupZone != null && dropoffZone != null;
+  bool get hasAddresses => pickupAddress.trim().isNotEmpty && dropoffAddress.trim().isNotEmpty;
+  bool get hasSchedule => scheduledNow || scheduledAt != null;
+  bool get hasReceiver => receiverName.trim().length >= 2 && receiverPhone.trim().length >= 10;
+
+  /// The first step that is not answered, or [stepCount] when all are.
+  int get firstIncompleteStep {
+    if (!hasItems) {
+      return 0;
+    }
+    if (!hasZones || !hasAddresses) {
+      return 1;
+    }
+    if (!hasSchedule) {
+      return 2;
+    }
+    if (quote == null) {
+      return 3;
+    }
+    return 4;
+  }
+
+  RequestDraft copyWith({
+    int? step,
+    List<QuoteItemDraft>? items,
+    List<String>? photoPaths,
+    List<String>? photoIds,
+    Zone? pickupZone,
+    Zone? dropoffZone,
+    String? pickupAddress,
+    String? dropoffAddress,
+    bool? scheduledNow,
+    DateTime? scheduledAt,
+    bool? needsLoadingHelp,
+    int? stairsFloors,
+    Quote? quote,
+    String? selectedVehicleCode,
+    String? receiverName,
+    String? receiverPhone,
+    String? notes,
+    String? paymentMethod,
+    bool? quoteBusy,
+    bool? bookingBusy,
+    Object? quoteError,
+    Object? bookingError,
+    bool clearQuoteError = false,
+    bool clearBookingError = false,
+    bool clearQuote = false,
+    bool clearVehicle = false,
+    Job? job,
+  }) {
+    return RequestDraft(
+      step: step ?? this.step,
+      items: items ?? this.items,
+      photoPaths: photoPaths ?? this.photoPaths,
+      photoIds: photoIds ?? this.photoIds,
+      pickupZone: pickupZone ?? this.pickupZone,
+      dropoffZone: dropoffZone ?? this.dropoffZone,
+      pickupAddress: pickupAddress ?? this.pickupAddress,
+      dropoffAddress: dropoffAddress ?? this.dropoffAddress,
+      scheduledNow: scheduledNow ?? this.scheduledNow,
+      scheduledAt: scheduledAt ?? this.scheduledAt,
+      needsLoadingHelp: needsLoadingHelp ?? this.needsLoadingHelp,
+      stairsFloors: stairsFloors ?? this.stairsFloors,
+      quote: clearQuote ? null : (quote ?? this.quote),
+      selectedVehicleCode: clearVehicle ? null : (selectedVehicleCode ?? this.selectedVehicleCode),
+      receiverName: receiverName ?? this.receiverName,
+      receiverPhone: receiverPhone ?? this.receiverPhone,
+      notes: notes ?? this.notes,
+      paymentMethod: paymentMethod ?? this.paymentMethod,
+      quoteBusy: quoteBusy ?? this.quoteBusy,
+      bookingBusy: bookingBusy ?? this.bookingBusy,
+      quoteError: clearQuoteError ? null : (quoteError ?? this.quoteError),
+      bookingError: clearBookingError ? null : (bookingError ?? this.bookingError),
+      job: job ?? this.job,
+    );
+  }
+}
+
+/// Drives the five-step request flow. All the network calls for it live here,
+/// so the step widgets stay presentational.
+class RequestFlowController extends StateNotifier<RequestDraft> {
+  RequestFlowController({
+    required QuoteRepository quotes,
+    required JobRepository jobs,
+  })  : _quotes = quotes,
+        _jobs = jobs,
+        super(const RequestDraft());
+
+  final QuoteRepository _quotes;
+  final JobRepository _jobs;
+
+  void reset() => state = const RequestDraft();
+
+  void goToStep(int step) {
+    final int clamped =
+        step < 0 ? 0 : (step > RequestDraft.stepCount - 1 ? RequestDraft.stepCount - 1 : step);
+    state = state.copyWith(step: clamped);
+  }
+
+  void next() => goToStep(state.step + 1);
+  void back() => goToStep(state.step - 1);
+
+  // --- step 1: what -------------------------------------------------------
+
+  void addItem(QuoteItemDraft item) {
+    state = state.copyWith(
+      items: <QuoteItemDraft>[...state.items, item],
+      clearQuote: true,
+      clearVehicle: true,
+    );
+  }
+
+  void updateItem(int index, QuoteItemDraft item) {
+    if (index < 0 || index >= state.items.length) {
+      return;
+    }
+    final List<QuoteItemDraft> next = <QuoteItemDraft>[...state.items];
+    next[index] = item;
+    state = state.copyWith(items: next, clearQuote: true, clearVehicle: true);
+  }
+
+  void removeItem(int index) {
+    if (index < 0 || index >= state.items.length) {
+      return;
+    }
+    final List<QuoteItemDraft> next = <QuoteItemDraft>[...state.items]..removeAt(index);
+    state = state.copyWith(items: next, clearQuote: true, clearVehicle: true);
+  }
+
+  void addPhoto(String path) {
+    if (state.photoPaths.length >= 4 || state.photoPaths.contains(path)) {
+      return;
+    }
+    state = state.copyWith(photoPaths: <String>[...state.photoPaths, path]);
+  }
+
+  void removePhoto(String path) {
+    state = state.copyWith(
+      photoPaths: state.photoPaths.where((String p) => p != path).toList(growable: false),
+      photoIds: const <String>[],
+      clearQuote: true,
+      clearVehicle: true,
+    );
+  }
+
+  // --- step 2: where ------------------------------------------------------
+
+  void setPickup(Zone zone, String address) {
+    state = state.copyWith(
+      pickupZone: zone,
+      pickupAddress: address,
+      clearQuote: true,
+      clearVehicle: true,
+    );
+  }
+
+  /// The address text changes on every keystroke, before a zone is chosen.
+  /// It is kept separate from the zone so a customer can type first and pick
+  /// the area after.
+  void setPickupAddress(String address) {
+    state = state.copyWith(
+      pickupAddress: address,
+      clearQuote: true,
+      clearVehicle: true,
+    );
+  }
+
+  void setDropoffAddress(String address) {
+    state = state.copyWith(
+      dropoffAddress: address,
+      clearQuote: true,
+      clearVehicle: true,
+    );
+  }
+
+  void setDropoff(Zone zone, String address) {
+    state = state.copyWith(
+      dropoffZone: zone,
+      dropoffAddress: address,
+      clearQuote: true,
+      clearVehicle: true,
+    );
+  }
+
+  // --- step 3: when -------------------------------------------------------
+
+  void setScheduleNow() {
+    state = state.copyWith(
+      scheduledNow: true,
+      clearQuote: true,
+      clearVehicle: true,
+    );
+  }
+
+  void setScheduledAt(DateTime when) {
+    state = state.copyWith(
+      scheduledNow: false,
+      scheduledAt: when,
+      clearQuote: true,
+      clearVehicle: true,
+    );
+  }
+
+  // --- step 4: vehicle and price -----------------------------------------
+
+  void setExtras({bool? needsLoadingHelp, int? stairsFloors}) {
+    state = state.copyWith(
+      needsLoadingHelp: needsLoadingHelp ?? state.needsLoadingHelp,
+      stairsFloors: stairsFloors ?? state.stairsFloors,
+      clearQuote: true,
+      clearVehicle: true,
+    );
+  }
+
+  QuoteRequestBody? _buildBody({List<String> photoIds = const <String>[]}) {
+    final Zone? pickup = state.pickupZone;
+    final Zone? dropoff = state.dropoffZone;
+    if (pickup == null || dropoff == null) {
+      return null;
+    }
+    final DateTime when = state.scheduledNow
+        ? DateTime.now().toUtc().add(const Duration(minutes: 20))
+        : (state.scheduledAt ?? DateTime.now().toUtc().add(const Duration(hours: 2)));
+    return QuoteRequestBody(
+      pickupZoneId: pickup.id,
+      dropoffZoneId: dropoff.id,
+      pickupAddress: state.pickupAddress.trim(),
+      dropoffAddress: state.dropoffAddress.trim(),
+      scheduledAt: when,
+      items: state.items.map((QuoteItemDraft item) => item.toBody()).toList(growable: false),
+      needsLoadingHelp: state.needsLoadingHelp,
+      stairsFloors: state.stairsFloors,
+      photoIds: photoIds,
+    );
+  }
+
+  /// Prices the job.
+  ///
+  /// Two calls when the customer added photos: the first quote exists only to
+  /// obtain a `quoteId` for `POST /quotes/:id/photos`, then the photos are
+  /// uploaded and a second quote is priced with their ids attached, so the
+  /// estimate the customer sees is the one that accounts for the evidence.
+  Future<bool> requestQuote() async {
+    final QuoteRequestBody? body = _buildBody();
+    if (body == null) {
+      return false;
+    }
+    state = state.copyWith(quoteBusy: true, clearQuoteError: true, clearBookingError: true);
+    try {
+      Quote quote = await _quotes.createQuote(body);
+      if (state.photoPaths.isNotEmpty) {
+        final List<String> uploaded = <String>[];
+        for (final String path in state.photoPaths) {
+          try {
+            final UploadedPhoto photo =
+                await _quotes.uploadPhoto(quoteId: quote.quoteId, filePath: path);
+            if (photo.photoId.isNotEmpty) {
+              uploaded.add(photo.photoId);
+            }
+          } on ApiException {
+            // A photo that fails to upload must not block the price: the
+            // quote still stands, the customer still gets a van.
+            continue;
+          }
+        }
+        if (uploaded.isNotEmpty) {
+          final QuoteRequestBody? repriced = _buildBody(photoIds: uploaded);
+          if (repriced != null) {
+            quote = await _quotes.createQuote(repriced);
+          }
+        }
+        state = state.copyWith(photoIds: uploaded);
+      }
+      state = state.copyWith(
+        quote: quote,
+        selectedVehicleCode: quote.vehicle.code,
+        quoteBusy: false,
+        step: 3,
+      );
+      return true;
+    } on ApiException catch (error) {
+      state = state.copyWith(quoteBusy: false, quoteError: error);
+      return false;
+    } on Object catch (error) {
+      state = state.copyWith(quoteBusy: false, quoteError: error);
+      return false;
+    }
+  }
+
+  void selectVehicle(String code) {
+    state = state.copyWith(selectedVehicleCode: code);
+  }
+
+  // --- step 5: confirm ----------------------------------------------------
+
+  void setReceiver({String? name, String? phone}) {
+    state = state.copyWith(
+      receiverName: name ?? state.receiverName,
+      receiverPhone: phone ?? state.receiverPhone,
+    );
+  }
+
+  void setNotes(String notes) => state = state.copyWith(notes: notes);
+
+  void setPaymentMethod(String method) {
+    // Card payment is not live in v1; the UI disables it, and this guard
+    // keeps a stale tap from sending a method the backend will reject.
+    if (method != 'cod') {
+      return;
+    }
+    state = state.copyWith(paymentMethod: method);
+  }
+
+  Future<Job?> book() async {
+    final Quote? quote = state.quote;
+    if (quote == null || !state.hasReceiver) {
+      return null;
+    }
+    state = state.copyWith(bookingBusy: true, clearBookingError: true);
+    try {
+      final Job job = await _jobs.createJob(
+        CreateJobBody(
+          quoteId: quote.quoteId,
+          paymentMethod: state.paymentMethod,
+          receiverName: state.receiverName.trim(),
+          receiverPhone: state.receiverPhone.trim(),
+          notes: state.notes,
+        ),
+      );
+      state = state.copyWith(bookingBusy: false, job: job);
+      return job;
+    } on ApiException catch (error) {
+      state = state.copyWith(bookingBusy: false, bookingError: error);
+      return null;
+    } on Object catch (error) {
+      state = state.copyWith(bookingBusy: false, bookingError: error);
+      return null;
+    }
+  }
+}
+
+final StateNotifierProvider<RequestFlowController, RequestDraft> requestFlowProvider =
+    StateNotifierProvider<RequestFlowController, RequestDraft>((Ref ref) {
+  return RequestFlowController(
+    quotes: ref.watch(quoteRepositoryProvider),
+    jobs: ref.watch(jobRepositoryProvider),
+  );
+});

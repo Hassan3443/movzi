@@ -1,0 +1,705 @@
+import type { FastifyInstance } from 'fastify';
+import { z } from 'zod';
+import type { DB } from '../db/index.js';
+import { ApiError, badRequest, conflict, forbidden, notFound } from '../lib/errors.js';
+import { newId, newPodOtp, newTrackingToken } from '../lib/ids.js';
+import { isPast, nowIso } from '../lib/time.js';
+import { IsoDate, parse, zNum } from '../lib/validate.js';
+import { encodeCursor, keyset, nextCursorFor, parsePaging } from '../lib/http.js';
+import { makeAuth } from '../lib/auth.js';
+import {
+  applyTransition,
+  driverIneligibility,
+  isEligibleDriver,
+  loadJob,
+  recordEvent,
+  serializeJob,
+  type JobRow,
+  type Viewer,
+} from '../domain/jobs.js';
+import { TRANSPORT_STATES, isJobState, isLegal, type JobState } from '../domain/stateMachine.js';
+import { walletFor } from '../domain/ledger.js';
+import { config } from '../config.js';
+import { findZone } from '../domain/zones.js';
+import { distanceBetween } from '../domain/distance.js';
+import { RETURN_LEG_MULTIPLIER, priceReturnLeg } from '../domain/pricing.js';
+import type { VehicleCode } from '../domain/vehicles.js';
+
+const JobBody = z.object({
+  quoteId: z.string().min(1),
+  paymentMethod: z.enum(['cod', 'online']),
+  receiverName: z.string().min(2).max(120),
+  receiverPhone: z.string().min(6).max(30),
+  notes: z.string().max(500).optional(),
+});
+
+const AdvanceBody = z.object({
+  to: z.enum(['en_route_pickup', 'at_pickup', 'loaded', 'in_transit', 'at_dropoff']),
+});
+
+const CancelBody = z.object({ reason: z.string().min(2).max(300) });
+const LocationBody = z.object({
+  lat: zNum(z.number().min(-90).max(90)),
+  lng: zNum(z.number().min(-180).max(180)),
+  at: IsoDate.optional(),
+});
+const BidBody = z.object({ amount: zNum(z.number().int().min(50).max(100000)) });
+const AdjustmentBody = z.object({
+  kind: z.enum(['stairs', 'loading', 'waiting', 'other']),
+  amount: zNum(z.number().int().positive().max(50000)),
+  note: z.string().min(3).max(300),
+});
+const DecideBody = z.object({ approve: z.boolean(), note: z.string().max(300).optional() });
+
+const ReturnLegBody = z.object({
+  pickupZoneId: z.string().min(1),
+  dropoffZoneId: z.string().min(1),
+  scheduledAt: IsoDate,
+  pickupAddress: z.string().min(3).max(300).optional(),
+  dropoffAddress: z.string().min(3).max(300).optional(),
+});
+
+export function jobListJson(db: DB, job: JobRow, viewer: Viewer) {
+  return serializeJob(db, job, viewer);
+}
+
+function canViewJob(db: DB, job: JobRow, viewer: Viewer): boolean {
+  if (viewer.role === 'ops' || viewer.role === 'admin') return true;
+  if (viewer.role === 'shipper') return job.shipper_id === viewer.id;
+  if (job.driver_id === viewer.id) return true;
+  // A driver may look at an unassigned offer if it is in their class.
+  if (job.driver_id === null && job.status === 'requested') {
+    const d = db.prepare('SELECT vehicle_code FROM drivers WHERE user_id = ?').get(viewer.id) as
+      | { vehicle_code: string | null }
+      | undefined;
+    return Boolean(d && d.vehicle_code === job.vehicle_code);
+  }
+  return false;
+}
+
+function assertDriverEligible(db: DB, driverId: string, job: JobRow) {
+  const blocked = driverIneligibility(db, driverId, job.vehicle_code);
+  if (!blocked) return;
+  if (blocked.code === 'no_profile') throw forbidden('No driver profile for this account');
+  if (blocked.code === 'kyc_required') {
+    throw conflict(
+      `Your KYC is ${(blocked.kycStatus ?? '').replace('_', ' ')}. Only approved drivers can take jobs.`,
+      'kyc_required',
+    );
+  }
+  if (blocked.code === 'vehicle_mismatch') {
+    throw conflict(
+      `This job needs a ${job.vehicle_code} vehicle and your registered class is ${blocked.driverVehicle ?? 'none'}.`,
+    );
+  }
+  throw conflict(
+    `Cash commission owed (${blocked.owed} EGP) is over the ${blocked.cap} EGP cap. ` +
+      'Settle the balance to receive new jobs.',
+    'commission_cap_reached',
+  );
+}
+
+export function registerJobRoutes(
+  app: FastifyInstance,
+  db: DB,
+  auth: ReturnType<typeof makeAuth>,
+) {
+  app.post('/jobs', { preHandler: [auth.requireRole('shipper', 'ops', 'admin')] }, async (req) => {
+    const body = parse(JobBody, req.body);
+    const quote = db.prepare('SELECT * FROM quotes WHERE id = ?').get(body.quoteId) as
+      | (Record<string, any> & { id: string; shipper_id: string; status: string; expires_at: string })
+      | undefined;
+    if (!quote) throw notFound('Quote not found');
+    if (req.user!.role === 'shipper' && quote.shipper_id !== req.user!.id) {
+      throw forbidden('This quote belongs to another shipper');
+    }
+    if (quote.status === 'booked') {
+      throw conflict('This quote has already been booked into a job', 'quote_already_used');
+    }
+    if (quote.status !== 'quoted') {
+      throw conflict(`This quote is ${quote.status} and cannot be booked`);
+    }
+    if (isPast(quote.expires_at)) {
+      throw conflict('This quote has expired. Request a fresh quote.', 'quote_expired');
+    }
+
+    const pickupZone = db.prepare('SELECT city FROM zones WHERE id = ?').get(quote.pickup_zone_id) as
+      | { city: string }
+      | undefined;
+    const dropoffZone = db.prepare('SELECT city FROM zones WHERE id = ?').get(quote.dropoff_zone_id) as
+      | { city: string }
+      | undefined;
+    // Long inter-city corridors are also open to bids (SPEC §2).
+    const biddable =
+      Boolean(pickupZone && dropoffZone && pickupZone.city !== dropoffZone.city) || quote.distance_km >= 120;
+
+    const id = newId('job');
+    const at = nowIso();
+    const podOtp = newPodOtp();
+    const book = db.transaction(() => {
+      // Claim the quote with one conditional write: a second booking of the same quote,
+      // however it is raced, changes no rows and gets a 409 instead of a second job. If
+      // anything below this line fails, the claim rolls back with it and the quote is
+      // bookable again, so a half-made booking can no longer eat the quote or leave a job
+      // stuck in 'quoted'.
+      const claim = db
+        .prepare("UPDATE quotes SET status = 'booked' WHERE id = ? AND status = 'quoted'")
+        .run(quote.id);
+      if (claim.changes !== 1) {
+        throw conflict('This quote has already been booked into a job', 'quote_already_used');
+      }
+      db.prepare(
+        `INSERT INTO jobs (id, quote_id, shipper_id, driver_id, status, payment_method, receiver_name, receiver_phone,
+          notes, pickup_zone_id, dropoff_zone_id, pickup_address, dropoff_address, scheduled_at, distance_km,
+          vehicle_code, items, line_items, price_subtotal, price_total, commission, driver_payout, return_leg,
+          pod_otp, tracking_token, biddable, created_at, updated_at)
+         VALUES (@id, @quote_id, @shipper_id, NULL, 'quoted', @payment_method, @receiver_name, @receiver_phone,
+          @notes, @pickup_zone_id, @dropoff_zone_id, @pickup_address, @dropoff_address, @scheduled_at, @distance_km,
+          @vehicle_code, @items, @line_items, @price_subtotal, @price_total, @commission, @driver_payout, @return_leg,
+          @pod_otp, @tracking_token, @biddable, @created_at, @updated_at)`,
+      ).run({
+        id,
+        quote_id: quote.id,
+        shipper_id: quote.shipper_id,
+        payment_method: body.paymentMethod,
+        receiver_name: body.receiverName,
+        receiver_phone: body.receiverPhone,
+        notes: body.notes ?? null,
+        pickup_zone_id: quote.pickup_zone_id,
+        dropoff_zone_id: quote.dropoff_zone_id,
+        pickup_address: quote.pickup_address,
+        dropoff_address: quote.dropoff_address,
+        scheduled_at: quote.scheduled_at,
+        distance_km: quote.distance_km,
+        vehicle_code: quote.vehicle_code,
+        items: quote.items,
+        line_items: quote.line_items,
+        price_subtotal: quote.subtotal,
+        price_total: quote.total,
+        commission: quote.commission,
+        driver_payout: quote.driver_payout,
+        return_leg: quote.return_leg,
+        pod_otp: podOtp,
+        tracking_token: newTrackingToken(),
+        biddable: biddable ? 1 : 0,
+        created_at: at,
+        updated_at: at,
+      });
+
+      recordEvent(db, {
+        jobId: id,
+        type: 'created',
+        actorId: req.user!.id,
+        actorRole: req.user!.role,
+        to: 'quoted',
+        payload: { quoteId: quote.id, total: quote.total },
+      });
+
+      let job = loadJob(db, id)!;
+      job = applyTransition(db, job, 'requested', 'shipper', {
+        actorId: req.user!.id,
+        type: 'booked',
+        payload: { paymentMethod: body.paymentMethod, biddable },
+      });
+
+      const eligible = db
+        .prepare(
+          `SELECT count(*) AS n FROM drivers d JOIN users u ON u.id = d.user_id
+           WHERE d.kyc_status = 'approved' AND d.vehicle_code = ? AND d.available = 1`,
+        )
+        .get(quote.vehicle_code) as { n: number };
+      recordEvent(db, {
+        jobId: id,
+        type: 'offered',
+        actorRole: 'system',
+        payload: { eligibleDrivers: eligible.n, vehicleCode: quote.vehicle_code, biddable },
+      });
+      return job;
+    });
+    let booked: JobRow;
+    try {
+      booked = book();
+    } catch (err) {
+      // The unique index on quote_id is the last line of defence behind the conditional
+      // claim. If it fires, the quote already has a job and the answer is the same 409.
+      const e = err as { code?: string; message?: string };
+      if (e.code === 'SQLITE_CONSTRAINT_UNIQUE' && String(e.message).includes('jobs.quote_id')) {
+        throw conflict('This quote has already been booked into a job', 'quote_already_used');
+      }
+      throw err;
+    }
+    return serializeJob(db, booked, req.user!, { events: true, otp: true });
+  });
+
+  app.get('/jobs', async (req) => {
+    const viewer = req.user!;
+    const q = req.query as Record<string, unknown>;
+    const { limit, cursor } = parsePaging(q);
+    const where: string[] = [];
+    const params: unknown[] = [];
+
+    if (viewer.role === 'shipper') {
+      where.push('shipper_id = ?');
+      params.push(viewer.id);
+    } else if (viewer.role === 'driver') {
+      const d = db.prepare('SELECT vehicle_code FROM drivers WHERE user_id = ?').get(viewer.id) as
+        | { vehicle_code: string | null }
+        | undefined;
+      where.push('(driver_id = ? OR (driver_id IS NULL AND status = ? AND vehicle_code = ?))');
+      params.push(viewer.id, 'requested', d?.vehicle_code ?? '∅');
+    }
+
+    if (typeof q.status === 'string' && q.status) {
+      const statuses = q.status.split(',').map((s) => s.trim()).filter(Boolean);
+      for (const s of statuses) if (!isJobState(s)) throw badRequest(`status: unknown state "${s}"`);
+      where.push(`status IN (${statuses.map(() => '?').join(',')})`);
+      params.push(...statuses);
+    }
+
+    const page = keyset(cursor);
+    const sql =
+      `SELECT * FROM jobs WHERE ${where.length ? where.join(' AND ') : '1 = 1'}${page.sql}
+       ORDER BY created_at DESC, id DESC LIMIT ?`;
+    const rows = db.prepare(sql).all(...params, ...page.params, limit + 1) as JobRow[];
+    const pageRows = rows.slice(0, limit);
+
+    return {
+      jobs: pageRows.map((j) => serializeJob(db, j, viewer)),
+      nextCursor: rows.length > limit ? encodeCursor(pageRows[pageRows.length - 1].created_at, pageRows[pageRows.length - 1].id) : null,
+    };
+  });
+
+  app.get('/jobs/:id', async (req) => {
+    const { id } = req.params as { id: string };
+    const job = loadJob(db, id);
+    if (!job) throw notFound('Job not found');
+    if (!canViewJob(db, job, req.user!)) {
+      throw forbidden(
+        req.user!.role === 'driver'
+          ? 'This job is assigned to another driver'
+          : 'This job belongs to another shipper',
+      );
+    }
+    return serializeJob(db, job, req.user!, { events: true, otp: true });
+  });
+
+  /**
+   * Return leg: a second job on the same corridor at the 0.6 multiplier, linked to the
+   * parent. One per parent, and only while the parent is still live.
+   */
+  app.post('/jobs/:id/return-leg', async (req) => {
+    const { id } = req.params as { id: string };
+    const body = parse(ReturnLegBody, req.body);
+    const parent = loadJob(db, id);
+    if (!parent) throw notFound('Job not found');
+    const isOps = req.user!.role === 'ops' || req.user!.role === 'admin';
+    if (!isOps && !(req.user!.role === 'shipper' && parent.shipper_id === req.user!.id)) {
+      throw forbidden('Only the shipper who booked the job or MOVZI ops can add a return leg');
+    }
+    const parentQuote = parent.quote_id
+      ? (db.prepare('SELECT return_leg FROM quotes WHERE id = ?').get(parent.quote_id) as
+          | { return_leg: string }
+          | undefined)
+      : undefined;
+    // A return leg is the discounted second half of one trip. If it could carry a return
+    // leg of its own, the 0.6 multiplier would chain: each leg would be booked against the
+    // same original quote, on any corridor, for ever. One parent, one discounted leg.
+    if (parent.is_return_leg) {
+      throw conflict(
+        `Job ${parent.id} is itself a return leg of ${parent.parent_job_id}: a return leg cannot have a return leg.`,
+        'return_leg_chain',
+      );
+    }
+    const offered = parentQuote ? JSON.parse(parentQuote.return_leg) : JSON.parse(parent.return_leg);
+    if (!offered?.available) {
+      throw conflict('This job was not quoted with a return leg: it is a same-city trip.', 'return_leg_unavailable');
+    }
+    if (['completed', 'cancelled', 'expired'].includes(parent.status)) {
+      throw conflict(
+        `A return leg cannot be added once the parent job is ${parent.status}`,
+        'illegal_transition',
+      );
+    }
+    const existing = db.prepare('SELECT id FROM jobs WHERE parent_job_id = ?').get(parent.id) as
+      | { id: string }
+      | undefined;
+    if (existing) {
+      throw conflict(
+        `This job already has a return leg (${existing.id}). Only one return leg is allowed per job.`,
+        'return_leg_exists',
+      );
+    }
+    const pickup = findZone(body.pickupZoneId);
+    const dropoff = findZone(body.dropoffZoneId);
+    if (!pickup) throw badRequest(`pickupZoneId: unknown zone "${body.pickupZoneId}"`);
+    if (!dropoff) throw badRequest(`dropoffZoneId: unknown zone "${body.dropoffZoneId}"`);
+    if (pickup.id === dropoff.id) throw badRequest('pickupZoneId and dropoffZoneId are the same zone');
+    // The discount belongs to bringing the same vehicle back, so the leg has to be the
+    // parent's corridor in reverse. Without this the 0.6 price was available on any route.
+    if (pickup.id !== parent.dropoff_zone_id || dropoff.id !== parent.pickup_zone_id) {
+      throw new ApiError(
+        400,
+        'return_leg_corridor',
+        `A return leg runs the parent's corridor in reverse: ${parent.dropoff_zone_id} to ${parent.pickup_zone_id}.`,
+      );
+    }
+
+    const distance = distanceBetween(pickup.id, dropoff.id, db);
+    const price = priceReturnLeg({ vehicleCode: parent.vehicle_code as VehicleCode, distanceKm: distance.km });
+    const scheduledAt = new Date(body.scheduledAt).toISOString();
+    const newIdValue = newId('job');
+    const at = nowIso();
+    const podOtp = newPodOtp();
+    const parentItems = JSON.parse(parent.items);
+    const returnLegMeta = {
+      available: false,
+      note: `Return leg of ${parent.id}: ${distance.km} km at ${RETURN_LEG_MULTIPLIER}× the per-km rate.`,
+    };
+
+    const create = db.transaction(() => {
+      db.prepare(
+        `INSERT INTO jobs (id, quote_id, shipper_id, driver_id, status, payment_method, receiver_name, receiver_phone,
+          notes, pickup_zone_id, dropoff_zone_id, pickup_address, dropoff_address, scheduled_at, distance_km,
+          vehicle_code, items, line_items, price_subtotal, price_total, commission, driver_payout, return_leg,
+          parent_job_id, is_return_leg, pod_otp, tracking_token, biddable, created_at, updated_at)
+         VALUES (@id, @quote_id, @shipper_id, NULL, 'quoted', @payment_method, @receiver_name, @receiver_phone,
+          @notes, @pickup_zone_id, @dropoff_zone_id, @pickup_address, @dropoff_address, @scheduled_at, @distance_km,
+          @vehicle_code, @items, @line_items, @price_subtotal, @price_total, @commission, @driver_payout, @return_leg,
+          @parent_job_id, 1, @pod_otp, @tracking_token, 0, @created_at, @updated_at)`,
+      ).run({
+        id: newIdValue,
+        quote_id: parent.quote_id,
+        shipper_id: parent.shipper_id,
+        payment_method: parent.payment_method,
+        receiver_name: parent.receiver_name,
+        receiver_phone: parent.receiver_phone,
+        notes: parent.notes,
+        pickup_zone_id: pickup.id,
+        dropoff_zone_id: dropoff.id,
+        pickup_address: body.pickupAddress ?? parent.dropoff_address,
+        dropoff_address: body.dropoffAddress ?? parent.pickup_address,
+        scheduled_at: scheduledAt,
+        distance_km: distance.km,
+        vehicle_code: parent.vehicle_code,
+        items: JSON.stringify(parentItems),
+        line_items: JSON.stringify(price.lineItems),
+        price_subtotal: price.subtotal,
+        price_total: price.total,
+        commission: price.commission,
+        driver_payout: price.driverPayout,
+        return_leg: JSON.stringify(returnLegMeta),
+        parent_job_id: parent.id,
+        pod_otp: podOtp,
+        tracking_token: newTrackingToken(),
+        created_at: at,
+        updated_at: at,
+      });
+      recordEvent(db, {
+        jobId: newIdValue,
+        type: 'created',
+        actorId: req.user!.id,
+        actorRole: req.user!.role,
+        to: 'quoted',
+        payload: { returnLegOf: parent.id, total: price.total },
+        at,
+      });
+    });
+    create();
+
+    let job = loadJob(db, newIdValue)!;
+    job = applyTransition(db, job, 'requested', 'shipper', {
+      actorId: req.user!.id,
+      type: 'booked',
+      payload: { paymentMethod: parent.payment_method, returnLegOf: parent.id },
+      at: nowIso(),
+    });
+    recordEvent(db, {
+      jobId: job.id,
+      type: 'return_leg_created',
+      actorId: req.user!.id,
+      actorRole: req.user!.role,
+      payload: { parentJobId: parent.id, distanceKm: distance.km, total: price.total },
+    });
+
+    return serializeJob(db, loadJob(db, job.id)!, req.user!, { events: true, otp: true });
+  });
+
+  /**
+   * Post-trip charges discovered at the door. Nothing is re-priced silently: the driver
+   * (or ops) raises a pending adjustment, the shipper approves or declines, and only an
+   * approval moves the job total and writes a ledger row.
+   */
+  app.post('/jobs/:id/adjustment', async (req) => {
+    const { id } = req.params as { id: string };
+    const body = parse(AdjustmentBody, req.body);
+    const job = loadJob(db, id);
+    if (!job) throw notFound('Job not found');
+    const isOps = req.user!.role === 'ops' || req.user!.role === 'admin';
+    const isDriver = req.user!.role === 'driver' && job.driver_id === req.user!.id;
+    if (!isOps && !isDriver) throw forbidden('Only the assigned driver or MOVZI ops can raise an adjustment');
+    if (['cancelled', 'expired', 'requested', 'quoted'].includes(job.status)) {
+      throw conflict(`An adjustment cannot be raised while the job is ${job.status}`, 'illegal_transition');
+    }
+    const id2 = newId('adj');
+    db.prepare(
+      `INSERT INTO job_adjustments (id, job_id, kind, amount, note, status, created_by, created_at)
+       VALUES (?, ?, ?, ?, ?, 'pending', ?, ?)`,
+    ).run(id2, job.id, body.kind, body.amount, body.note, req.user!.id, nowIso());
+    recordEvent(db, {
+      jobId: job.id,
+      type: 'adjustment_requested',
+      actorId: req.user!.id,
+      actorRole: req.user!.role,
+      payload: { adjustmentId: id2, kind: body.kind, amount: body.amount, note: body.note },
+    });
+    return serializeJob(db, loadJob(db, job.id)!, req.user!, { events: true, otp: isOps });
+  });
+
+  app.post('/jobs/:id/adjustment/:adjustmentId/decide', async (req) => {
+    const { id, adjustmentId } = req.params as { id: string; adjustmentId: string };
+    const body = parse(DecideBody, req.body);
+    const job = loadJob(db, id);
+    if (!job) throw notFound('Job not found');
+    const isOps = req.user!.role === 'ops' || req.user!.role === 'admin';
+    if (!isOps && !(req.user!.role === 'shipper' && job.shipper_id === req.user!.id)) {
+      throw forbidden('Only the shipper who booked the job or MOVZI ops can decide an adjustment');
+    }
+    const adjustment = db.prepare('SELECT * FROM job_adjustments WHERE id = ? AND job_id = ?').get(adjustmentId, job.id) as
+      | { id: string; amount: number; status: string; kind: string; note: string }
+      | undefined;
+    if (!adjustment) throw notFound('Adjustment not found');
+    if (adjustment.status !== 'pending') throw conflict(`This adjustment is already ${adjustment.status}`);
+
+    const at = nowIso();
+    if (!body.approve) {
+      db.prepare("UPDATE job_adjustments SET status = 'declined', decided_by = ?, decided_at = ? WHERE id = ?").run(
+        req.user!.id,
+        at,
+        adjustment.id,
+      );
+      recordEvent(db, {
+        jobId: job.id,
+        type: 'adjustment_declined',
+        actorId: req.user!.id,
+        actorRole: req.user!.role,
+        payload: { adjustmentId: adjustment.id, amount: adjustment.amount, note: body.note },
+        at,
+      });
+      return serializeJob(db, loadJob(db, job.id)!, req.user!, { events: true, otp: isOps });
+    }
+
+    // The charge grows; the driver's base payout does not. The adjustment is its own ledger
+    // row and the driver is paid it once, from that row. Folding it into driver_payout as
+    // well (which is what this used to do) counted the same money twice at completion and
+    // never reached the wallet at all if the job had already completed.
+    const walletAdjustment = job.payment_method === 'online';
+    const jobCompleted = ['completed', 'disputed'].includes(job.status);
+    // A wallet adjustment waits with the job's payout for the same window; one approved
+    // after completion is settled on the spot, because that payout has already landed.
+    const settledNow = !walletAdjustment || jobCompleted;
+    const approve = db.transaction(() => {
+      db.prepare(
+        "UPDATE job_adjustments SET status = 'approved', decided_by = ?, decided_at = ? WHERE id = ?",
+      ).run(req.user!.id, at, adjustment.id);
+      db.prepare('UPDATE jobs SET price_total = price_total + ?, updated_at = ? WHERE id = ?').run(
+        adjustment.amount,
+        at,
+        job.id,
+      );
+      db.prepare(
+        `INSERT INTO ledger_entries (id, job_id, driver_id, kind, amount, channel, status, note, created_at, settled_at)
+         VALUES (?, ?, ?, 'adjustment', ?, ?, ?, ?, ?, ?)`,
+      ).run(
+        newId('led'),
+        job.id,
+        job.driver_id,
+        adjustment.amount,
+        walletAdjustment ? 'wallet' : 'cash',
+        settledNow ? 'settled' : 'pending',
+        `Approved ${adjustment.kind} adjustment: ${adjustment.note}`,
+        at,
+        settledNow ? at : null,
+      );
+      recordEvent(db, {
+        jobId: job.id,
+        type: 'adjustment_approved',
+        actorId: req.user!.id,
+        actorRole: req.user!.role,
+        payload: { adjustmentId: adjustment.id, amount: adjustment.amount },
+        at,
+      });
+    });
+    approve();
+    return serializeJob(db, loadJob(db, job.id)!, req.user!, { events: true, otp: isOps });
+  });
+
+  app.post('/jobs/:id/accept', { preHandler: [auth.requireRole('driver')] }, async (req) => {
+    const { id } = req.params as { id: string };
+    const job = loadJob(db, id);
+    if (!job) throw notFound('Job not found');
+    if (job.driver_id && job.driver_id !== req.user!.id) {
+      throw forbidden('This job is assigned to another driver');
+    }
+    assertDriverEligible(db, req.user!.id, job);
+    applyTransition(db, job, 'assigned', 'driver', {
+      actorId: req.user!.id,
+      type: 'accepted',
+      payload: { driverId: req.user!.id },
+    });
+    db.prepare('UPDATE jobs SET driver_id = ? WHERE id = ?').run(req.user!.id, job.id);
+    return serializeJob(db, loadJob(db, job.id)!, req.user!, { events: true, otp: false });
+  });
+
+  app.post('/jobs/:id/bid', { preHandler: [auth.requireRole('driver')] }, async (req) => {
+    const { id } = req.params as { id: string };
+    const body = parse(BidBody, req.body);
+    const job = loadJob(db, id);
+    if (!job) throw notFound('Job not found');
+    if (!job.biddable) throw conflict('This job is not open to bids');
+    if (job.status !== 'requested') {
+      throw conflict(`Bids close once the job is ${job.status}`, 'illegal_transition');
+    }
+    assertDriverEligible(db, req.user!.id, job);
+    const bidId = newId('bid');
+    db.prepare(
+      'INSERT INTO bids (id, job_id, driver_id, amount, status, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+    ).run(bidId, job.id, req.user!.id, body.amount, 'pending', nowIso());
+    recordEvent(db, {
+      jobId: job.id,
+      type: 'bid',
+      actorId: req.user!.id,
+      actorRole: 'driver',
+      payload: { amount: body.amount, bidId },
+    });
+    return { bidId, jobId: job.id, driverId: req.user!.id, amount: body.amount, status: 'pending' };
+  });
+
+  app.post('/jobs/:id/advance', { preHandler: [auth.requireRole('driver')] }, async (req) => {
+    const { id } = req.params as { id: string };
+    const body = parse(AdvanceBody, req.body);
+    const job = loadJob(db, id);
+    if (!job) throw notFound('Job not found');
+    if (job.driver_id !== req.user!.id) {
+      throw forbidden('Only the assigned driver can advance this job');
+    }
+    // The goods have to be photographed at pickup before the van leaves: the proof of
+    // delivery checks that baseline, so a job that reaches the dropoff without one cannot
+    // be delivered at all. Refuse the move instead of stranding the job at the door.
+    if (body.to === 'at_dropoff') {
+      const baseline = db
+        .prepare('SELECT photos FROM job_conditions WHERE job_id = ?')
+        .get(job.id) as { photos: string } | undefined;
+      if (!baseline || (JSON.parse(baseline.photos) as string[]).length === 0) {
+        throw conflict(
+          'The goods at pickup have not been photographed. Capture them with POST /jobs/{id}/condition before arriving at the dropoff.',
+          'condition_required',
+        );
+      }
+    }
+    const updated = applyTransition(db, job, body.to as JobState, 'driver', {
+      actorId: req.user!.id,
+      payload: { to: body.to },
+    });
+    return serializeJob(db, updated, req.user!, { events: true, otp: false });
+  });
+
+  app.post('/jobs/:id/cancel', async (req) => {
+    const { id } = req.params as { id: string };
+    const body = parse(CancelBody, req.body);
+    const job = loadJob(db, id);
+    if (!job) throw notFound('Job not found');
+    const isOps = req.user!.role === 'ops' || req.user!.role === 'admin';
+    const isOwner = req.user!.role === 'shipper' && job.shipper_id === req.user!.id;
+    if (!isOps && !isOwner) throw forbidden('Only the shipper who booked the job or MOVZI ops can cancel it');
+    const actor = isOps ? (req.user!.role as 'ops' | 'admin') : 'shipper';
+    // A discounted return leg is one booking with its parent: cancelling the parent must
+    // not leave the cheap second half live. The two move together or neither does.
+    const child = db.prepare('SELECT * FROM jobs WHERE parent_job_id = ?').get(job.id) as
+      | JobRow
+      | undefined;
+    const childLive = Boolean(
+      child && !['completed', 'cancelled', 'expired', 'disputed'].includes(child.status),
+    );
+    if (child && childLive && !isLegal(child.status, 'cancelled', actor)) {
+      throw conflict(
+        `This job's return leg (${child.id}) is ${child.status} and only MOVZI ops can cancel it from there. ` +
+          'Cancel the return leg first, or ask ops to cancel the pair.',
+        'return_leg_in_flight',
+      );
+    }
+
+    const cancelPair = db.transaction(() => {
+      const done = applyTransition(db, job, 'cancelled', actor, {
+        actorId: req.user!.id,
+        type: 'cancelled',
+        payload: { reason: body.reason },
+      });
+      db.prepare('UPDATE jobs SET cancel_reason = ? WHERE id = ?').run(body.reason, job.id);
+      if (child && childLive) {
+        applyTransition(db, child, 'cancelled', actor, {
+          actorId: req.user!.id,
+          type: 'cancelled_with_parent',
+          payload: { reason: `Parent job ${job.id} was cancelled`, parentJobId: job.id },
+        });
+        db.prepare('UPDATE jobs SET cancel_reason = ? WHERE id = ?').run(
+          `Parent job ${job.id} was cancelled`,
+          child.id,
+        );
+      }
+      return done;
+    });
+    const updated = cancelPair();
+    return serializeJob(db, loadJob(db, updated.id)!, req.user!, { events: true, otp: true });
+  });
+
+  app.post('/jobs/:id/location', { preHandler: [auth.requireRole('driver')] }, async (req) => {
+    const { id } = req.params as { id: string };
+    const body = parse(LocationBody, req.body);
+    const job = loadJob(db, id);
+    if (!job) throw notFound('Job not found');
+    if (job.driver_id !== req.user!.id) throw forbidden('Only the assigned driver can post a location');
+    const active = ['assigned', ...TRANSPORT_STATES].includes(job.status);
+    if (!active) throw conflict(`Location pings are only accepted while the job is active, not ${job.status}`);
+    const count = db.prepare('SELECT count(*) AS n FROM job_track WHERE job_id = ?').get(job.id) as { n: number };
+    const at = body.at ? new Date(body.at).toISOString() : nowIso();
+    db.prepare('INSERT INTO job_track (id, job_id, lat, lng, at, seq) VALUES (?, ?, ?, ?, ?, ?)').run(
+      newId('trk'),
+      job.id,
+      body.lat,
+      body.lng,
+      at,
+      count.n + 1,
+    );
+    return { ok: true, point: { lat: body.lat, lng: body.lng, at } };
+  });
+
+  app.get('/jobs/:id/track', async (req) => {
+    const { id } = req.params as { id: string };
+    const job = loadJob(db, id);
+    if (!job) throw notFound('Job not found');
+    if (!canViewJob(db, job, req.user!)) throw forbidden('You cannot see this job');
+    const points = db
+      .prepare('SELECT lat, lng, at, seq FROM job_track WHERE job_id = ? ORDER BY seq ASC')
+      .all(job.id) as { lat: number; lng: number; at: string; seq: number }[];
+    return {
+      jobId: job.id,
+      status: job.status,
+      points: points.map((p) => ({ lat: p.lat, lng: p.lng, at: p.at, seq: p.seq })),
+      last: points.length ? { lat: points[points.length - 1].lat, lng: points[points.length - 1].lng, at: points[points.length - 1].at } : null,
+    };
+  });
+
+  // Exposed so ops can see live dispatch state on one screen without N calls.
+  app.get('/ops/dispatch', { preHandler: [auth.requireRole('ops', 'admin')] }, async (req) => {
+    const rows = db
+      .prepare("SELECT * FROM jobs WHERE status IN ('requested','assigned','en_route_pickup','at_pickup','loaded','in_transit','at_dropoff') ORDER BY scheduled_at ASC")
+      .all() as JobRow[];
+    const drivers = db
+      .prepare(
+        `SELECT u.id, u.name, d.vehicle_code, d.available, d.zone_id, d.kyc_status
+         FROM drivers d JOIN users u ON u.id = d.user_id WHERE d.kyc_status = 'approved'`,
+      )
+      .all();
+    return { jobs: rows.map((j) => serializeJob(db, j, req.user!)), drivers, commissionCap: config.commissionCapEgp };
+  });
+}

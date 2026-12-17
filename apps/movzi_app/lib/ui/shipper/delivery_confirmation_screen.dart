@@ -1,0 +1,165 @@
+import 'package:movzi_app/core/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/formatting/cairo_date.dart';
+import '../../core/theme/tokens.dart';
+import '../../data/api/api_client.dart';
+import '../../data/models/job.dart';
+import '../../data/models/proof.dart';
+import '../../data/state/jobs_controller.dart';
+import '../../data/state/providers.dart';
+import '../../l10n/app_localizations.dart';
+import '../shared/async_state_view.dart';
+import '../shared/primary_action_button.dart';
+import '../shared/section_card.dart';
+import 'rating_screen.dart';
+
+/// The shipper's side of the proof of delivery: the photos the driver took,
+/// when it happened, and the two buttons that matter, "it arrived" and
+/// "something went wrong".
+class DeliveryConfirmationScreen extends ConsumerWidget {
+  const DeliveryConfirmationScreen({required this.jobId, super.key});
+
+  final String jobId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final ThemeData theme = Theme.of(context);
+    final AsyncValue<Job> jobAsync = ref.watch(jobDetailProvider(jobId));
+    // Proof photos live behind the API's auth: absolute URL plus the bearer token.
+    final ApiClient api = ref.watch(apiClientProvider);
+
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.deliveryConfirmTitle)),
+      body: AsyncStateView<Job>(
+        value: jobAsync,
+        onRetry: () => ref.read(jobDetailProvider(jobId).notifier).refresh(),
+        builder: (BuildContext context, Job job) {
+          final JobProof? proof = job.proof;
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.screen,
+              AppSpacing.md,
+              AppSpacing.screen,
+              AppSpacing.xxl,
+            ),
+            children: <Widget>[
+              Container(
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                decoration: BoxDecoration(
+                  color: AppColors.deepGreen,
+                  borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+                ),
+                child: Column(
+                  children: <Widget>[
+                    const Icon(Icons.check_circle_rounded,
+                        color: AppColors.lime, size: AppSpacing.statusBadge),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      l10n.deliveryConfirmTitle,
+                      style: theme.textTheme.headlineSmall?.copyWith(color: AppColors.onDark),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: AppSpacing.xxs),
+                    Text(
+                      l10n.deliveryConfirmBody,
+                      style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.onDarkMuted),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              if (proof != null)
+                SectionCard(
+                  title: l10n.proofPhotos,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      if (proof.photoUrls.isNotEmpty)
+                        Wrap(
+                          spacing: AppSpacing.xs,
+                          runSpacing: AppSpacing.xs,
+                          children: <Widget>[
+                            for (final String url in proof.photoUrls)
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                                child: Image.network(
+                                  api.resolveMediaUrl(url),
+                                  headers: api.authHeaders,
+                                  width: AppSpacing.photo,
+                                  height: AppSpacing.photo,
+                                  fit: BoxFit.cover,
+                                  semanticLabel: l10n.proofPhotos,
+                                  frameBuilder: (_, child, frame, sync) => sync || frame != null
+                                      ? child
+                                      : const SizedBox.square(
+                                          dimension: AppSpacing.photo,
+                                          child: ColoredBox(color: AppColors.greenTint)),
+                                  errorBuilder:
+                                      (BuildContext context, Object error, StackTrace? stack) {
+                                    return Container(
+                                      width: AppSpacing.photo,
+                                      height: AppSpacing.photo,
+                                      color: AppColors.greenTint,
+                                      child: Icon(
+                                        Icons.image_not_supported_outlined,
+                                        semanticLabel: l10n.photoMissing,
+                                        color: AppColors.inkMuted,
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ),
+                          ],
+                        ),
+                      const SizedBox(height: AppSpacing.sm),
+                      DetailRow(
+                        label: l10n.statusDelivered,
+                        value: CairoDate.dateTime(proof.capturedAt, arabic: l10n.isArabic),
+                      ),
+                      DetailRow(
+                        label: l10n.verificationStatus,
+                        value: proof.otpVerified ? l10n.podOtpOk : l10n.notVerified,
+                      ),
+                    ],
+                  ),
+                ),
+              const SizedBox(height: AppSpacing.lg),
+              PrimaryActionButton(
+                label: l10n.confirmReceipt,
+                icon: Icons.check_rounded,
+                height: AppSpacing.touchLarge,
+                onPressed: () => Navigator.of(context).pushReplacement<void, void>(
+                  MaterialPageRoute<void>(
+                    builder: (_) => RatingScreen(jobId: job.id),
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              PrimaryActionButton(
+                label: l10n.reportProblem,
+                tone: ActionTone.danger,
+                height: AppSpacing.driverTouch,
+                onPressed: () => showDialog<void>(
+                  context: context,
+                  builder: (BuildContext context) => AlertDialog(
+                    title: Text(l10n.reportProblem),
+                    content: Text(l10n.reportProblemBody),
+                    actions: <Widget>[
+                      TextButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        child: Text(l10n.close),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}

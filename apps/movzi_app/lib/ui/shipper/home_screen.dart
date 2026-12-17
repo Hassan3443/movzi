@@ -1,0 +1,263 @@
+import '../shared/bidi.dart';
+import 'dart:async';
+import 'package:movzi_app/core/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/theme/tokens.dart';
+import '../../data/models/job.dart';
+import '../../data/state/jobs_controller.dart';
+import '../../data/state/zones_controller.dart';
+import '../../core/formatting/cairo_date.dart';
+import '../shared/tracking_map.dart';
+import '../shared/zone_label.dart';
+import '../shared/vehicle_class_icon.dart';
+import '../shared/money_text.dart';
+
+import '../../l10n/app_localizations.dart';
+import '../shared/async_state_view.dart';
+
+import '../shared/job_status_labels.dart';
+import '../shared/primary_action_button.dart';
+
+import '../shared/brand_mark.dart';
+import 'request/request_flow_screen.dart';
+import 'tracking_screen.dart';
+
+class ShipperHomeScreen extends ConsumerStatefulWidget {
+  const ShipperHomeScreen({this.visible = true, this.onOpenHistory, super.key});
+
+  final bool visible;
+  final VoidCallback? onOpenHistory;
+
+  @override
+  ConsumerState<ShipperHomeScreen> createState() => _ShipperHomeScreenState();
+}
+
+class _ShipperHomeScreenState extends ConsumerState<ShipperHomeScreen> {
+  Timer? _updates;
+  @override
+  void dispose() {
+    _updates?.cancel();
+    super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _updates = Timer.periodic(AppContent.tracking, (_) {
+      if (!mounted || ModalRoute.of(context)?.isCurrent != true || !widget.visible) return;
+      final state = ref.read(shipperJobsProvider);
+      if (state.loading || state.loadingMore || state.jobs.length > AppContent.pageSize) return;
+      final job = state.active.firstOrNull ?? state.offered.firstOrNull;
+      if (job == null) return;
+      ref.read(shipperJobsProvider.notifier).refresh();
+      if (job.hasDriver) ref.invalidate(jobTrackProvider(job.id));
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.read(shipperJobsProvider.notifier).refresh();
+    });
+  }
+
+  Future<void> _openRequestFlow() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (BuildContext context) => const RequestFlowScreen(),
+      ),
+    );
+    if (mounted) {
+      await ref.read(shipperJobsProvider.notifier).refresh();
+    }
+  }
+
+  Future<void> _track(Job job) async {
+    await Navigator.of(context)
+        .push<void>(MaterialPageRoute<void>(builder: (_) => TrackingScreen(jobId: job.id)));
+    if (mounted) await ref.read(shipperJobsProvider.notifier).refresh();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final jobs = ref.watch(shipperJobsProvider);
+    final current = jobs.active.firstOrNull ?? jobs.offered.firstOrNull;
+    final recent = jobs.jobs.where((job) => job != current).take(AppContent.recentMoves);
+    final text = Theme.of(context).textTheme;
+    final refresh = ref.read(shipperJobsProvider.notifier).refresh;
+    return Scaffold(
+        body: RefreshIndicator(
+            onRefresh: refresh,
+            child: ListView(
+                padding: EdgeInsets.zero,
+                physics: const AlwaysScrollableScrollPhysics(),
+                children: [
+                  Container(
+                      decoration: const BoxDecoration(
+                          color: AppColors.deepGreen,
+                          borderRadius:
+                              BorderRadius.vertical(bottom: Radius.circular(AppSpacing.radiusLg))),
+                      child: SafeArea(
+                          bottom: false,
+                          child: Padding(
+                              padding: const EdgeInsets.fromLTRB(
+                                  AppSpacing.md, AppSpacing.sm, AppSpacing.md, AppSpacing.lg),
+                              child:
+                                  Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                                Row(children: [
+                                  const MovziMark(size: AppSpacing.mark),
+                                  const SizedBox(width: AppSpacing.xs),
+                                  Expanded(
+                                      child: Text('MOVZI',
+                                          style:
+                                              text.titleLarge?.copyWith(color: AppColors.onDark))),
+                                  if (current != null)
+                                    Flexible(
+                                        child: TextButton(
+                                            onPressed: _openRequestFlow,
+                                            child: Text(l.newMove,
+                                                style: text.labelMedium
+                                                    ?.copyWith(color: AppColors.onDark))))
+                                ]),
+                                const SizedBox(height: AppSpacing.md),
+                                if (!jobs.loadedOnce && jobs.error == null)
+                                  const SkeletonList(rows: 1)
+                                else if (current != null) ...[
+                                  Text(l.activeMove,
+                                      style:
+                                          text.labelMedium?.copyWith(color: AppColors.onDarkMuted)),
+                                  Text(jobStatusLabel(l, current.status),
+                                      style: text.headlineMedium?.copyWith(color: AppColors.lime)),
+                                  const SizedBox(height: AppSpacing.sm),
+                                  _RoutePreview(job: current),
+                                  const SizedBox(height: AppSpacing.sm),
+                                  Text(_route(current, l),
+                                      style: text.titleMedium?.copyWith(color: AppColors.onDark)),
+                                  const SizedBox(height: AppSpacing.xs),
+                                  Row(children: [
+                                    const Icon(Icons.person_outline_rounded,
+                                        color: AppColors.onDarkMuted),
+                                    const SizedBox(width: AppSpacing.xs),
+                                    Expanded(
+                                        child: Text(
+                                            current.driverName ??
+                                                (current.hasDriver
+                                                    ? l.driverLabel
+                                                    : l.awaitingDriver),
+                                            style:
+                                                text.bodyLarge?.copyWith(color: AppColors.onDark)))
+                                  ]),
+                                  const SizedBox(height: AppSpacing.md),
+                                  PrimaryActionButton(
+                                      label: l.viewTracking,
+                                      icon: Icons.near_me_rounded,
+                                      tone: ActionTone.lime,
+                                      onPressed: () => _track(current)),
+                                ] else if (jobs.loadedOnce) ...[
+                                  const Row(children: [
+                                    Icon(Icons.trip_origin, color: AppColors.lime),
+                                    Expanded(child: Divider(color: AppColors.onDarkMuted)),
+                                    VehicleClassIcon(
+                                        code: 'V2',
+                                        size: AppSpacing.document,
+                                        color: AppColors.lime),
+                                    Expanded(child: Divider(color: AppColors.onDarkMuted)),
+                                    Icon(Icons.location_on, color: AppColors.lime)
+                                  ]),
+                                  Text(l.moveNow,
+                                      style: text.displaySmall?.copyWith(color: AppColors.onDark)),
+                                  const SizedBox(height: AppSpacing.xs),
+                                  Text(l.startHint,
+                                      style:
+                                          text.bodyLarge?.copyWith(color: AppColors.onDarkMuted)),
+                                  const SizedBox(height: AppSpacing.lg),
+                                  PrimaryActionButton(
+                                      label: l.newMove,
+                                      icon: Icons.add,
+                                      tone: ActionTone.lime,
+                                      onPressed: _openRequestFlow),
+                                ],
+                              ])))),
+                  Padding(
+                      padding: const EdgeInsets.all(AppSpacing.md),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        if (jobs.error != null)
+                          ErrorView(message: errorMessage(context, jobs.error!), onRetry: refresh),
+                        if (recent.isNotEmpty) ...[
+                          Wrap(
+                              alignment: WrapAlignment.spaceBetween,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                Text(l.recentMoves, style: text.titleLarge),
+                                TextButton(onPressed: widget.onOpenHistory, child: Text(l.seeAll))
+                              ]),
+                          for (final job in recent) ...[
+                            InkWell(
+                                onTap: () => _track(job),
+                                child: Padding(
+                                    padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+                                    child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                                        children: [
+                                          Text(_route(job, l), style: text.titleMedium),
+                                          const SizedBox(height: AppSpacing.xs),
+                                          Wrap(
+                                              alignment: WrapAlignment.spaceBetween,
+                                              spacing: AppSpacing.xs,
+                                              children: [
+                                                Text(jobStatusLabel(l, job.status),
+                                                    style: text.labelMedium?.copyWith(
+                                                        color: jobStatusColor(job.status))),
+                                                Text(
+                                                    CairoDate.dayOrDate(job.createdAt,
+                                                        arabic: l.isArabic),
+                                                    style: text.bodySmall),
+                                                MoneyText(job.total, arabic: l.isArabic)
+                                              ]),
+                                        ]))),
+                            const Divider(),
+                          ]
+                        ] else if (jobs.isEmpty) ...[
+                          Text(l.howItWorksTitle, style: text.titleLarge),
+                          for (final step in [l.howItWorks1, l.howItWorks2, l.howItWorks3].indexed)
+                            ListTile(
+                                contentPadding: EdgeInsets.zero,
+                                leading: CircleAvatar(
+                                    backgroundColor: AppColors.greenTint,
+                                    child: Text('${step.$1 + 1}')),
+                                title: Text(step.$2)),
+                        ],
+                      ])),
+                ])));
+  }
+
+  String _route(Job job, AppLocalizations l) => [
+        job.pickupLabel(l.isArabic, l.pickupLabelShort),
+        job.dropoffLabel(l.isArabic, l.dropoffLabelShort)
+      ].map(isolateValue).join(l.isArabic ? ' إلى ' : ' to ');
+}
+
+class _RoutePreview extends ConsumerWidget {
+  const _RoutePreview({required this.job});
+  final Job job;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final zones = job.pickupLat == null || job.dropoffLat == null
+        ? ref.watch(zonesProvider).valueOrNull
+        : null;
+    final pickup = job.pickupPoint(zones), dropoff = job.dropoffPoint(zones);
+    final points = job.hasDriver ? ref.watch(jobTrackProvider(job.id)).valueOrNull : null;
+    final l = AppLocalizations.of(context);
+    if (pickup == null && dropoff == null) {
+      return Text(l.mapMissing,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.onDarkMuted));
+    }
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      TrackingMap(
+          track: points ?? const [],
+          pickup: pickup,
+          dropoff: dropoff,
+          height: AppSpacing.mapPreview),
+      Text(l.routeHint,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.onDarkMuted))
+    ]);
+  }
+}

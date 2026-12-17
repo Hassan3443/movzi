@@ -1,0 +1,23 @@
+# Render blueprint: a free Node web service that serves the API and the demo app.
+services:
+  - type: web
+    name: movzi
+    runtime: node
+    plan: free
+    region: frankfurt
+    rootDir: backend
+    buildCommand: npm ci && npm run build
+    startCommand: npm run seed:prod && npm start
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # The public demo mints a short session for a seeded phone. It never returns
+      # an OTP code, and it never signs in the ops account.
+      - key: MOVZI_DEMO
+        value: "1"
+      # Inbound traffic reaches the app through Cloudflare and then Render's load
+      # balancer, so the client address is behind our own hops. Trusting the platform and
+      # Cloudflare ranges (rather than a hop count) keeps a forged X-Forwarded-For from
+      # buying a fresh rate-limit bucket.
+      - key: MOVZI_TRUST_PROXY
+        value: "cloudflare"

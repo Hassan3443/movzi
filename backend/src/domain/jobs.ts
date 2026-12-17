@@ -1,0 +1,476 @@
+import type { DB } from '../db/index.js';
+import { newId } from '../lib/ids.js';
+import { nowIso } from '../lib/time.js';
+import { findZone } from './zones.js';
+import { walletFor } from './ledger.js';
+import {
+  assertTransition,
+  nextStates,
+  type ActorRole,
+  type JobState,
+} from './stateMachine.js';
+
+export interface JobRow {
+  id: string;
+  quote_id: string | null;
+  shipper_id: string;
+  driver_id: string | null;
+  status: JobState;
+  payment_method: 'cod' | 'online';
+  receiver_name: string;
+  receiver_phone: string;
+  notes: string | null;
+  pickup_zone_id: string;
+  dropoff_zone_id: string;
+  pickup_address: string;
+  dropoff_address: string;
+  scheduled_at: string;
+  distance_km: number;
+  vehicle_code: string;
+  items: string;
+  line_items: string;
+  price_subtotal: number;
+  price_total: number;
+  commission: number;
+  driver_payout: number;
+  return_leg: string;
+  parent_job_id: string | null;
+  is_return_leg: number;
+  pod_otp: string;
+  pod_otp_verified_at: string | null;
+  tracking_token: string | null;
+  biddable: number;
+  created_at: string;
+  updated_at: string;
+  assigned_at: string | null;
+  picked_up_at: string | null;
+  delivered_at: string | null;
+  completed_at: string | null;
+  cancelled_at: string | null;
+  cancel_reason: string | null;
+  on_time: number | null;
+  dispute_flagged: number;
+  dispute_reason: string | null;
+  dispute_outcome: string | null;
+  dispute_note: string | null;
+  resolved_at: string | null;
+  resolved_by: string | null;
+}
+
+export interface Viewer {
+  id: string;
+  role: 'shipper' | 'driver' | 'ops' | 'admin';
+}
+
+export function loadJob(db: DB, id: string): JobRow | undefined {
+  return db.prepare('SELECT * FROM jobs WHERE id = ?').get(id) as JobRow | undefined;
+}
+
+export function recordEvent(
+  db: DB,
+  e: {
+    jobId: string;
+    type: string;
+    actorId?: string | null;
+    actorRole?: ActorRole | null;
+    from?: JobState | null;
+    to?: JobState | null;
+    payload?: Record<string, unknown>;
+    at?: string;
+  },
+): void {
+  db.prepare(
+    `INSERT INTO job_events (id, job_id, type, actor_id, actor_role, from_state, to_state, payload, at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).run(
+    newId('evt'),
+    e.jobId,
+    e.type,
+    e.actorId ?? null,
+    e.actorRole ?? null,
+    e.from ?? null,
+    e.to ?? null,
+    JSON.stringify(e.payload ?? {}),
+    e.at ?? nowIso(),
+  );
+}
+
+const STATE_TIMESTAMP: Partial<Record<JobState, string>> = {
+  assigned: 'assigned_at',
+  loaded: 'picked_up_at',
+  delivered: 'delivered_at',
+  completed: 'completed_at',
+  cancelled: 'cancelled_at',
+};
+
+/**
+ * The only writer of jobs.status. Asserts the edge, stamps the state timestamp and
+ * records the audit event, all in one transaction.
+ */
+export function applyTransition(
+  db: DB,
+  job: JobRow,
+  to: JobState,
+  actor: ActorRole,
+  opts: { actorId?: string | null; type?: string; payload?: Record<string, unknown>; at?: string } = {},
+): JobRow {
+  assertTransition(job.status, to, actor);
+  const at = opts.at ?? nowIso();
+  const stampColumn = STATE_TIMESTAMP[to];
+  const sets = ['status = ?', 'updated_at = ?'];
+  const values: unknown[] = [to, at];
+  if (stampColumn) {
+    sets.push(`${stampColumn} = ?`);
+    values.push(at);
+  }
+  values.push(job.id);
+  db.prepare(`UPDATE jobs SET ${sets.join(', ')} WHERE id = ?`).run(...values);
+  recordEvent(db, {
+    jobId: job.id,
+    type: opts.type ?? `status:${to}`,
+    actorId: opts.actorId ?? null,
+    actorRole: actor,
+    from: job.status,
+    to,
+    payload: opts.payload,
+    at,
+  });
+  return loadJob(db, job.id)!;
+}
+
+export interface RatingJson {
+  stars: number;
+  tags: string[];
+  comment: string | null;
+  createdAt: string;
+}
+
+export interface ProofJson {
+  id: string;
+  photos: string[];
+  signatureUrl: string;
+  lat: number;
+  lng: number;
+  distanceM: number;
+  otpVerified: boolean;
+  createdAt: string;
+  acceptedAt: string | null;
+}
+
+export function driverSummary(db: DB, driverId: string | null) {
+  if (!driverId) return null;
+  const row = db
+    .prepare(
+      `SELECT u.id, u.name, u.phone, d.vehicle_code, d.plate, d.kyc_status, d.rating_sum, d.rating_count,
+              d.fleet_id, f.name AS fleet_name
+       FROM users u LEFT JOIN drivers d ON d.user_id = u.id LEFT JOIN fleets f ON f.id = d.fleet_id
+       WHERE u.id = ?`,
+    )
+    .get(driverId) as
+    | {
+        id: string;
+        name: string;
+        phone: string;
+        vehicle_code: string | null;
+        plate: string | null;
+        kyc_status: string | null;
+        rating_sum: number | null;
+        rating_count: number | null;
+        fleet_id: string | null;
+        fleet_name: string | null;
+      }
+    | undefined;
+  if (!row) return null;
+  return {
+    id: row.id,
+    name: row.name,
+    phone: row.phone,
+    vehicleCode: row.vehicle_code,
+    plate: row.plate,
+    kycStatus: row.kyc_status,
+    rating: row.rating_count ? Math.round((row.rating_sum! / row.rating_count) * 10) / 10 : null,
+    ratingCount: row.rating_count ?? 0,
+    fleetId: row.fleet_id,
+    fleetName: row.fleet_name,
+  };
+}
+
+function zoneJson(id: string) {
+  const z = findZone(id);
+  return z
+    ? { zoneId: z.id, zoneName: z.name, zoneNameAr: z.nameAr, city: z.city, lat: z.lat, lng: z.lng }
+    : { zoneId: id, zoneName: id, zoneNameAr: id, city: 'Unknown', lat: 0, lng: 0 };
+}
+
+/**
+ * The job as the API returns it. Addresses are hidden from a driver until the job is
+ * assigned to them (SPEC §5), and the receiver OTP is shown to the shipper and ops
+ * only — the driver gets it from the receiver.
+ */
+export function serializeJob(
+  db: DB,
+  job: JobRow,
+  viewer: Viewer,
+  opts: { events?: boolean; otp?: boolean } = {},
+) {
+  const isOwnerShipper = viewer.role === 'shipper' && job.shipper_id === viewer.id;
+  const isAssignedDriver = viewer.role === 'driver' && job.driver_id === viewer.id;
+  const isOps = viewer.role === 'ops' || viewer.role === 'admin';
+  // Everything that describes the goods' door: the two addresses, who is receiving them and
+  // what the shipper wrote for the driver. A driver browsing an unassigned offer in their
+  // class is not that driver yet, so none of it is theirs to see (SPEC §5).
+  const canSeeAddress = isOwnerShipper || isAssignedDriver || isOps;
+  const canSeeOtp = (isOwnerShipper || isOps) && opts.otp !== false;
+
+  const pickup = zoneJson(job.pickup_zone_id);
+  const dropoff = zoneJson(job.dropoff_zone_id);
+  const rating = db.prepare('SELECT * FROM ratings WHERE job_id = ?').get(job.id) as
+    | { id: string; stars: number; tags: string; comment: string | null; created_at: string }
+    | undefined;
+  const condition = db.prepare('SELECT * FROM job_conditions WHERE job_id = ?').get(job.id) as
+    | {
+        photos: string;
+        lat: number;
+        lng: number;
+        distance_m: number;
+        captured_at: string;
+      }
+    | undefined;
+  const adjustments = db
+    .prepare('SELECT * FROM job_adjustments WHERE job_id = ? ORDER BY created_at ASC')
+    .all(job.id) as {
+    id: string;
+    kind: string;
+    amount: number;
+    note: string;
+    status: string;
+    created_at: string;
+    decided_at: string | null;
+  }[];
+  // What the driver is paid on top of the job's own payout: approved adjustments only,
+  // each of them settled from its own ledger row.
+  const approvedAdjustments = adjustments
+    .filter((a) => a.status === 'approved')
+    .reduce((sum, a) => sum + a.amount, 0);
+  const proof = db.prepare('SELECT * FROM proofs WHERE job_id = ?').get(job.id) as
+    | {
+        id: string;
+        photos: string;
+        signature_path: string;
+        lat: number;
+        lng: number;
+        distance_m: number;
+        otp_verified: number;
+        created_at: string;
+        accepted_at: string | null;
+      }
+    | undefined;
+
+  const actor: ActorRole =
+    viewer.role === 'driver' && isAssignedDriver ? 'driver' : (viewer.role as ActorRole);
+
+  const actions = {
+    canAccept:
+      viewer.role === 'driver' && job.status === 'requested' && job.driver_id === null,
+    canAdvance: viewer.role === 'driver' && isAssignedDriver
+      ? nextStates(job.status, 'driver').filter((s) =>
+          ['en_route_pickup', 'at_pickup', 'loaded', 'in_transit', 'at_dropoff'].includes(s),
+        )
+      : [],
+    canCancel:
+      (isOwnerShipper || isOps) &&
+      nextStates(job.status, isOwnerShipper ? 'shipper' : 'ops').includes('cancelled'),
+    canRate: isOwnerShipper && job.status === 'completed' && !rating,
+    canSubmitProof: viewer.role === 'driver' && isAssignedDriver && job.status === 'at_dropoff',
+    // The condition photos are a pickup task, not a delivery one.
+    canCaptureCondition:
+      viewer.role === 'driver' &&
+      isAssignedDriver &&
+      // At the dropoff only as the recovery path, for a job that arrived without a baseline.
+      (['at_pickup', 'loaded', 'in_transit'].includes(job.status) ||
+        (job.status === 'at_dropoff' && !condition)),
+  };
+
+  /**
+   * The driver's call button has to reach the customer as well as the receiver: the customer
+   * has the goods and the key, the receiver has the delivery code. So the shipper's phone
+   * rides along with an active job to the driver it was assigned to, and only there - it is
+   * gone once the move is delivered, and it never reaches the public tracking link.
+   */
+  const CALLABLE = new Set(['assigned', 'en_route_pickup', 'at_pickup', 'loaded', 'in_transit', 'at_dropoff']);
+  const shipperContact =
+    viewer.role === 'driver' && isAssignedDriver && CALLABLE.has(job.status)
+      ? (db.prepare('SELECT name, phone FROM users WHERE id = ?').get(job.shipper_id) as
+          | { name: string; phone: string }
+          | undefined)
+      : undefined;
+
+  return {
+    id: job.id,
+    status: job.status,
+    quoteId: job.quote_id,
+    shipperId: job.shipper_id,
+    shipper: shipperContact ? { name: shipperContact.name, phone: shipperContact.phone } : null,
+    driverId: job.driver_id,
+    driver: driverSummary(db, job.driver_id),
+    paymentMethod: job.payment_method,
+    receiver: canSeeAddress
+      ? { name: job.receiver_name, phone: job.receiver_phone }
+      : { name: null, phone: null },
+    notes: canSeeAddress ? job.notes : null,
+    pickup: { ...pickup, address: canSeeAddress ? job.pickup_address : null },
+    dropoff: { ...dropoff, address: canSeeAddress ? job.dropoff_address : null },
+    scheduledAt: job.scheduled_at,
+    distanceKm: job.distance_km,
+    vehicle: { code: job.vehicle_code },
+    items: JSON.parse(job.items),
+    pricing: {
+      lineItems: JSON.parse(job.line_items),
+      subtotal: job.price_subtotal,
+      total: job.price_total,
+      commission: job.commission,
+      driverPayout: job.driver_payout,
+      // Approved post-trip charges: the charge grew by this and so did the driver's money,
+      // but not through driverPayout.
+      adjustments: approvedAdjustments,
+    },
+    returnLeg: JSON.parse(job.return_leg),
+    parentJobId: job.parent_job_id,
+    isReturnLeg: Boolean(job.is_return_leg),
+    returnLegJobId:
+      (
+        db
+          .prepare('SELECT id FROM jobs WHERE parent_job_id = ? ORDER BY created_at ASC LIMIT 1')
+          .get(job.id) as { id: string } | undefined
+      )?.id ?? null,
+    biddable: Boolean(job.biddable),
+    condition: condition
+      ? {
+          photos: JSON.parse(condition.photos),
+          lat: condition.lat,
+          lng: condition.lng,
+          distanceM: condition.distance_m,
+          capturedAt: condition.captured_at,
+        }
+      : null,
+    podOtp: canSeeOtp ? job.pod_otp : undefined,
+    // The public link's credential. The shipper shares it with the receiver; ops can read
+    // it out. It never reaches a driver, and it is not the job id.
+    trackingToken: isOwnerShipper || isOps ? job.tracking_token : undefined,
+    podOtpVerified: Boolean(job.pod_otp_verified_at),
+    createdAt: job.created_at,
+    updatedAt: job.updated_at,
+    assignedAt: job.assigned_at,
+    pickedUpAt: job.picked_up_at,
+    deliveredAt: job.delivered_at,
+    completedAt: job.completed_at,
+    cancelledAt: job.cancelled_at,
+    cancelReason: job.cancel_reason,
+    onTime: job.on_time === null ? null : Boolean(job.on_time),
+    dispute: job.dispute_flagged
+      ? {
+          flagged: true,
+          reason: job.dispute_reason,
+          outcome: job.dispute_outcome,
+          note: job.dispute_note,
+          resolvedAt: job.resolved_at,
+        }
+      : null,
+    adjustments: adjustments.map((a) => ({
+      id: a.id,
+      kind: a.kind,
+      amount: a.amount,
+      note: a.note,
+      status: a.status,
+      createdAt: a.created_at,
+      decidedAt: a.decided_at,
+    })),
+    rating: rating
+      ? {
+          stars: rating.stars,
+          tags: JSON.parse(rating.tags),
+          comment: rating.comment,
+          createdAt: rating.created_at,
+        }
+      : null,
+    proof: proof
+      ? {
+          id: proof.id,
+          photos: JSON.parse(proof.photos),
+          signatureUrl: proof.signature_path,
+          lat: proof.lat,
+          lng: proof.lng,
+          distanceM: proof.distance_m,
+          otpVerified: Boolean(proof.otp_verified),
+          createdAt: proof.created_at,
+          acceptedAt: proof.accepted_at,
+        }
+      : null,
+    actions,
+    events: opts.events
+      ? (
+          db
+            .prepare('SELECT * FROM job_events WHERE job_id = ? ORDER BY at ASC, rowid ASC')
+            .all(job.id) as {
+            id: string;
+            type: string;
+            actor_id: string | null;
+            actor_role: string | null;
+            from_state: string | null;
+            to_state: string | null;
+            payload: string;
+            at: string;
+          }[]
+        ).map((e) => ({
+          id: e.id,
+          type: e.type,
+          actorId: e.actor_id,
+          actorRole: e.actor_role,
+          from: e.from_state,
+          to: e.to_state,
+          payload: JSON.parse(e.payload),
+          at: e.at,
+        }))
+      : undefined,
+  };
+}
+
+export type Ineligibility = 'no_profile' | 'kyc_required' | 'vehicle_mismatch' | 'commission_cap_reached';
+
+export interface IneligibilityDetail {
+  code: Ineligibility;
+  kycStatus?: string;
+  driverVehicle?: string | null;
+  owed?: number;
+  cap?: number;
+}
+
+/**
+ * Why this driver cannot take this job class, or null when they can. One function, because
+ * the same three rules have to hold wherever a job is handed out: a driver accepting an
+ * offer, and ops dispatching by hand. Manual dispatch used to check two of the three.
+ */
+export function driverIneligibility(
+  db: DB,
+  driverId: string,
+  vehicleCode: string,
+): IneligibilityDetail | null {
+  const d = db
+    .prepare('SELECT kyc_status, vehicle_code FROM drivers WHERE user_id = ?')
+    .get(driverId) as { kyc_status: string; vehicle_code: string | null } | undefined;
+  if (!d) return { code: 'no_profile' };
+  if (d.kyc_status !== 'approved') return { code: 'kyc_required', kycStatus: d.kyc_status };
+  if (d.vehicle_code !== vehicleCode) {
+    return { code: 'vehicle_mismatch', driverVehicle: d.vehicle_code };
+  }
+  const wallet = walletFor(db, driverId);
+  if (wallet.commissionOwed > wallet.commissionCap) {
+    return { code: 'commission_cap_reached', owed: wallet.commissionOwed, cap: wallet.commissionCap };
+  }
+  return null;
+}
+
+/** Eligibility to be offered a job: approved KYC, matching class, no commission cap breach. */
+export function isEligibleDriver(db: DB, driverId: string, vehicleCode: string): boolean {
+  return driverIneligibility(db, driverId, vehicleCode) === null;
+}
