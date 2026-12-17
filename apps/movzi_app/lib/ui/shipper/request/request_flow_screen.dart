@@ -7,6 +7,9 @@ import '../../../core/theme/tokens.dart';
 import '../../../data/models/job.dart';
 import '../../../data/state/jobs_controller.dart';
 import '../../../data/state/request_flow_controller.dart';
+import '../../../core/config/env.dart';
+import '../../../data/models/zone.dart';
+import '../../../data/state/zones_controller.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../shared/primary_action_button.dart';
 import '../../shared/wide_page.dart';
@@ -47,6 +50,16 @@ class _RequestFlowScreenState extends ConsumerState<RequestFlowScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      // Dev builds can open the flow on a chosen step with a filled draft, so
+      // the steps can be photographed without typing into the form.
+      final String? seed = Env.isDev ? Uri.base.queryParameters['step'] : null;
+      if (seed != null) {
+        final int step = int.tryParse(seed) ?? 0;
+        ref.read(zonesProvider.future).then((List<Zone> zones) {
+          ref.read(requestFlowProvider.notifier).seedForScreenshots(step, zones);
+        });
+        return;
+      }
       ref.read(requestFlowProvider.notifier).reset();
     });
   }

@@ -234,6 +234,39 @@ class RequestFlowController extends StateNotifier<RequestDraft> {
 
   void reset() => state = const RequestDraft();
 
+  /// Dev-only: opens the flow on [step] with a draft already filled, so the
+  /// screenshot harness can photograph steps 2-4. The steps are form-gated, so
+  /// a browser cannot type its way there; this is the seam that lets the flow
+  /// be photographed rather than fought. Compiled into dev builds only.
+  Future<void> seedForScreenshots(int step, List<Zone> zones) async {
+    if (zones.length < 2) {
+      return;
+    }
+    // Cairo zones, so the addresses in the shot match the zones above them.
+    final List<Zone> cairo = zones
+        .where((Zone z) => z.city.contains('القاهرة') || z.city.toLowerCase().contains('cairo'))
+        .toList(growable: false);
+    final List<Zone> pool = cairo.length >= 2 ? cairo : zones;
+    final Zone pickup = pool.firstWhere((Zone z) => z.displayName(true).contains('نصر'),
+        orElse: () => pool.first);
+    final Zone dropoff = pool.firstWhere((Zone z) => z.displayName(true).contains('المعادي'),
+        orElse: () => pool.last);
+    state = state.copyWith(
+      items: const <QuoteItemDraft>[
+        QuoteItemDraft(category: 'furniture', quantity: 2, weightKg: 40),
+      ],
+      pickupZone: pickup,
+      pickupAddress: '21 شارع عباس العقاد، مدينة نصر',
+      dropoffZone: dropoff,
+      dropoffAddress: '43 شارع 9، المعادي',
+      receiverName: 'Mona Hassan',
+      receiverPhone: '+201000000010',
+      notes: 'الدور الثالث، مفيش أسانسير',
+    );
+    await requestQuote();
+    goToStep(step);
+  }
+
   void goToStep(int step) {
     final int clamped =
         step < 0 ? 0 : (step > RequestDraft.stepCount - 1 ? RequestDraft.stepCount - 1 : step);
