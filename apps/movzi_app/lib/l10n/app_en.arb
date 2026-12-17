@@ -593,6 +593,7 @@
   "shipperSpentLabel": "Spent on moves",
   "shipperSpentHint": "The total for moves that finished. Moves still running are not counted here.",
   "shipperExpected": "Expected to pay",
-  "payCashShort": "Cash",
+
+  "shipperCompletedMoves": "Completed moves",  "payCashShort": "Cash",
   "payOnlineShort": "Online"
 }

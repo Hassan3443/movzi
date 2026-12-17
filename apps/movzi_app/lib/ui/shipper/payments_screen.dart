@@ -73,14 +73,25 @@ class PaymentsScreen extends ConsumerWidget {
                         Text(l.shipperSpentHint,
                             style: text.bodySmall?.copyWith(color: AppColors.onDarkMuted)),
                         const SizedBox(height: AppSpacing.md),
-                        Row(children: <Widget>[
-                          Expanded(child: _Stat(label: l.statusCompleted, value: '${completed.length}')),
-                          const SizedBox(width: AppSpacing.sm),
-                          Expanded(
-                              child: _Stat(
-                                  label: l.shipperExpected,
-                                  value: MoneyFormat.egp(expected, arabic: l.isArabic))),
-                        ]),
+                        // A count and an amount are not a pair: each column
+                        // names its own unit, and a hairline keeps the eye from
+                        // reading the two numbers as one statement.
+                        IntrinsicHeight(
+                          child: Row(children: <Widget>[
+                            Expanded(
+                                child: _Stat(
+                                    label: l.shipperCompletedMoves,
+                                    value: '${completed.length}')),
+                            const VerticalDivider(
+                                color: AppColors.onDarkMuted,
+                                width: AppSpacing.lg,
+                                thickness: AppSpacing.hairline),
+                            Expanded(
+                                child: _Stat(
+                                    label: l.shipperExpected,
+                                    value: MoneyFormat.egp(expected, arabic: l.isArabic))),
+                          ]),
+                        ),
                       ],
                     ),
                   ),
