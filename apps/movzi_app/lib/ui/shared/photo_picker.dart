@@ -1,8 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:movzi_app/core/material.dart';
 import 'package:image_picker/image_picker.dart';
 
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_spacing.dart';
+import '../../core/theme/tokens.dart';
 import '../../l10n/app_localizations.dart';
 import 'local_image.dart';
 

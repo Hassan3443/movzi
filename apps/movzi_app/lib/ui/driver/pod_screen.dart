@@ -1,11 +1,10 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:movzi_app/core/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_spacing.dart';
+import '../../core/theme/tokens.dart';
 import '../../data/api/api_exception.dart';
 import '../../data/local/location_service.dart';
 import '../../data/local/offline_queue.dart';
@@ -40,7 +39,7 @@ class PodScreen extends ConsumerStatefulWidget {
 }
 
 class _PodScreenState extends ConsumerState<PodScreen> {
-  static const double _geofenceMeters = 500;
+  static const double _geofenceMeters = AppLimits.deliveryRadiusMeters;
 
   final TextEditingController _code = TextEditingController();
   final SignatureController _signature = SignatureController();
@@ -65,7 +64,7 @@ class _PodScreenState extends ConsumerState<PodScreen> {
   Future<void> _verifyCode() async {
     if (_busy) return;
     final AppLocalizations l10n = AppLocalizations.of(context);
-    if (_code.text.trim().length < 4) {
+    if (_code.text.trim().length < AppLimits.deliveryDigits) {
       setState(() => _error = l10n.invalidCode);
       return;
     }
@@ -81,7 +80,12 @@ class _PodScreenState extends ConsumerState<PodScreen> {
     setState(() {
       _busy = false;
       _otpOk = ok;
-      _error = ok ? null : l10n.podOtpWrong;
+      final failure = ref.read(jobDetailProvider(widget.jobId).notifier).lastError;
+      _error = ok
+          ? null
+          : failure != null && failure.failure != ApiFailure.validation
+              ? errorMessage(context, failure)
+              : l10n.podOtpWrong;
       if (ok) {
         _step = 1;
       }
@@ -89,7 +93,7 @@ class _PodScreenState extends ConsumerState<PodScreen> {
   }
 
   Future<void> _addPhoto() async {
-    if (_photos.length >= 4) {
+    if (_photos.length >= AppLimits.photos) {
       return;
     }
     final String? path = await const PhotoPicker().pickFromCamera();
@@ -176,7 +180,7 @@ class _PodScreenState extends ConsumerState<PodScreen> {
     }
 
     final RenderBox? box = _padKey.currentContext?.findRenderObject() as RenderBox?;
-    final Size padSize = box?.size ?? const Size(320, 180);
+    final Size padSize = box?.size ?? AppSpacing.signature;
     final List<int>? png = await _signature.toPng(size: padSize);
     if (png == null) {
       setState(() {
@@ -243,7 +247,7 @@ class _PodScreenState extends ConsumerState<PodScreen> {
       }
       setState(() {
         _busy = false;
-        _error = error.message;
+        _error = errorMessage(context, error);
       });
     }
   }
@@ -258,11 +262,12 @@ class _PodScreenState extends ConsumerState<PodScreen> {
       appBar: AppBar(
         title: Text(l10n.podTitle),
         bottom: PreferredSize(
-          preferredSize: Size.fromHeight(28 + MediaQuery.textScalerOf(context).scale(22)),
+          preferredSize: Size.fromHeight(
+              AppSpacing.iconLg + MediaQuery.textScalerOf(context).scale(AppSpacing.iconAction)),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.driverScreen,
-              0,
+              AppSpacing.none,
               AppSpacing.driverScreen,
               AppSpacing.sm,
             ),
@@ -270,7 +275,9 @@ class _PodScreenState extends ConsumerState<PodScreen> {
               Text(l10n.stepOf('${_step + 1}', '3'), style: theme.textTheme.labelMedium),
               const SizedBox(height: AppSpacing.xs),
               LinearProgressIndicator(
-                  value: (_step + 1) / 3, minHeight: 6, backgroundColor: AppColors.greenTint),
+                  value: (_step + 1) / 3,
+                  minHeight: AppSpacing.progress,
+                  backgroundColor: AppColors.greenTint),
             ]),
           ),
         ),
@@ -303,13 +310,14 @@ class _PodScreenState extends ConsumerState<PodScreen> {
                         controller: _code,
                         keyboardType: TextInputType.number,
                         textAlign: TextAlign.center,
-                        maxLength: 4,
+                        maxLength: AppLimits.deliveryDigits,
                         textDirection: TextDirection.ltr,
                         inputFormatters: <TextInputFormatter>[
                           FilteringTextInputFormatter.digitsOnly,
-                          LengthLimitingTextInputFormatter(4),
+                          LengthLimitingTextInputFormatter(AppLimits.deliveryDigits),
                         ],
-                        style: theme.textTheme.headlineMedium?.copyWith(letterSpacing: 8),
+                        style:
+                            theme.textTheme.headlineMedium?.copyWith(letterSpacing: AppSpacing.xs),
                         decoration: InputDecoration(
                           counterText: '',
                           labelText: l10n.podOtpHint,
@@ -337,7 +345,7 @@ class _PodScreenState extends ConsumerState<PodScreen> {
                 SectionCard(
                   title: l10n.podPhotosTitle,
                   trailing: Text(
-                    '${_photos.length}/4',
+                    l10n.photosCount('${_photos.length}'),
                     style: theme.textTheme.bodySmall,
                   ),
                   child: Column(
@@ -354,10 +362,10 @@ class _PodScreenState extends ConsumerState<PodScreen> {
                               path: path,
                               onRemove: () => setState(() => _photos.remove(path)),
                             ),
-                          if (_photos.length < 4)
+                          if (_photos.length < AppLimits.photos)
                             AddPhotoTile(
                               label: l10n.addPhoto,
-                              size: 96,
+                              size: AppSpacing.photo,
                               onTap: _addPhoto,
                             ),
                         ],
@@ -406,15 +414,15 @@ class _PodScreenState extends ConsumerState<PodScreen> {
                       SignaturePad(
                         key: _padKey,
                         controller: _signature,
-                        height: 200,
+                        height: AppSpacing.mapPreview,
                       ),
                       const SizedBox(height: AppSpacing.md),
                       PrimaryActionButton(
                         label: l10n.podSubmit,
                         icon: Icons.verified_rounded,
                         busy: _busy,
-                        height: 72,
-                        onPressed: _busy ? null : _submit,
+                        height: AppSpacing.actionTall,
+                        onPressed: _busy || _queued ? null : _submit,
                       ),
                       if (_distanceMeters != null && _distanceMeters! <= _geofenceMeters)
                         Padding(

@@ -1,8 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:movzi_app/core/material.dart';
 
-import 'app_colors.dart';
-import 'app_spacing.dart';
-import 'app_typography.dart';
+import 'tokens.dart';
 
 /// Builds the one MOVZI theme, with two density/contrast variants.
 ///
@@ -56,6 +54,10 @@ abstract final class AppTheme {
     );
 
     return ThemeData(
+      pageTransitionsTheme: PageTransitionsTheme(builders: {
+        for (final platform in TargetPlatform.values) platform: const _MoveTransition(),
+      }),
+      highlightColor: AppColors.lime.withAlpha(55),
       useMaterial3: true,
       colorScheme: scheme,
       scaffoldBackgroundColor: AppColors.offWhite,
@@ -65,9 +67,9 @@ abstract final class AppTheme {
       appBarTheme: AppBarTheme(
         backgroundColor: AppColors.offWhite,
         foregroundColor: AppColors.ink,
-        elevation: 0,
+        elevation: AppElevation.flat,
         titleSpacing: screenPadding,
-        scrolledUnderElevation: 0,
+        scrolledUnderElevation: AppElevation.flat,
         centerTitle: false,
         titleTextStyle: themed.titleLarge?.copyWith(color: AppColors.deepGreen),
       ),
@@ -166,6 +168,7 @@ abstract final class AppTheme {
         linearMinHeight: 3,
       ),
       bottomSheetTheme: const BottomSheetThemeData(
+        elevation: AppElevation.overlay,
         backgroundColor: AppColors.offWhite,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
@@ -204,5 +207,20 @@ class MovziLayout extends ThemeExtension<MovziLayout> {
       touch: touch + (other.touch - touch) * t,
       screenPadding: screenPadding + (other.screenPadding - screenPadding) * t,
     );
+  }
+}
+
+class _MoveTransition extends PageTransitionsBuilder {
+  const _MoveTransition();
+  @override
+  Widget buildTransitions<T>(PageRoute<T> route, BuildContext context, Animation<double> animation,
+      Animation<double> secondaryAnimation, Widget child) {
+    if (MediaQuery.disableAnimationsOf(context)) return child;
+    final progress = animation.drive(CurveTween(curve: AppMotion.curve));
+    return FadeTransition(
+        opacity: progress,
+        child: SlideTransition(
+            position: Tween(begin: const Offset(0, .045), end: Offset.zero).animate(progress),
+            child: child));
   }
 }

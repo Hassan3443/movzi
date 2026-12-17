@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:movzi_app/core/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'core/theme/app_colors.dart';
+import 'core/theme/tokens.dart';
 import 'core/theme/app_theme.dart';
 import 'data/state/providers.dart';
 import 'data/state/session_controller.dart';
@@ -26,14 +26,17 @@ class MovziApp extends ConsumerWidget {
     final Locale? chosen = ref.watch(localeProvider);
     return MaterialApp(
       title: 'MOVZI',
+      builder: (context, child) => _ConnectionFrame(child: child!),
       debugShowCheckedModeBanner: false,
       theme: isDriver ? AppTheme.driver() : AppTheme.shipper(),
       locale: chosen,
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
         AppLocalizations.delegate,
+        // ignore: deprecated_member_use
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
+        // ignore: deprecated_member_use
         GlobalCupertinoLocalizations.delegate,
       ],
       // Arabic is the default, not the fallback. A phone set to French, or to
@@ -98,16 +101,60 @@ class _SplashScreen extends StatelessWidget {
             ),
             const SizedBox(height: 24),
             const SizedBox(
-              width: 22,
-              height: 22,
-              child: CircularProgressIndicator(
-                strokeWidth: 2.4,
-                valueColor: AlwaysStoppedAnimation<Color>(AppColors.lime),
-              ),
-            ),
+                width: AppSpacing.photo, child: LinearProgressIndicator(color: AppColors.lime)),
           ],
         ),
       ),
     );
+  }
+}
+
+/// Keeps the Navigator mounted so that failed requests never erase form data.
+class _ConnectionFrame extends ConsumerStatefulWidget {
+  const _ConnectionFrame({required this.child});
+  final Widget child;
+  @override
+  ConsumerState<_ConnectionFrame> createState() => _ConnectionFrameState();
+}
+
+class _ConnectionFrameState extends ConsumerState<_ConnectionFrame> {
+  bool checking = false;
+  Future<void> _check() async {
+    setState(() => checking = true);
+    try {
+      await ref.read(quoteRepositoryProvider).zones();
+    } on Object {
+      // The connection indicator stays visible until a response arrives.
+    } finally {
+      if (mounted) setState(() => checking = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final offline = ref.watch(unreachableProvider);
+    return Column(children: [
+      if (offline)
+        Material(
+            color: AppColors.warningTint,
+            child: SafeArea(
+                bottom: false,
+                child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                    child: Row(children: [
+                      const Icon(Icons.cloud_off, color: AppColors.warning),
+                      const SizedBox(width: AppSpacing.xs),
+                      Expanded(
+                          child: Text(l.unreachable, style: Theme.of(context).textTheme.bodySmall)),
+                      IconButton(
+                          onPressed: checking ? null : _check,
+                          tooltip: l.retry,
+                          icon: Icon(checking ? Icons.schedule : Icons.refresh)),
+                    ])))),
+      Expanded(
+          child:
+              MediaQuery.removePadding(context: context, removeTop: offline, child: widget.child))
+    ]);
   }
 }

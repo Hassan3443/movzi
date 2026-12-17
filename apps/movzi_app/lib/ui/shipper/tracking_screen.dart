@@ -1,6 +1,7 @@
+import '../shared/job_card.dart';
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:movzi_app/core/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
@@ -8,8 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/formatting/cairo_date.dart';
 import '../../core/formatting/money_format.dart';
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_spacing.dart';
+import '../../core/theme/tokens.dart';
 import '../../data/models/job.dart';
 import '../../data/models/zone.dart';
 import '../../data/state/jobs_controller.dart';
@@ -46,7 +46,7 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
     // One refresh every twenty seconds while this screen is open. The driver
     // pings more often than that; the shipper does not need every point, and
     // a tighter poll would drain the customer's battery for no gain.
-    _poll = Timer.periodic(const Duration(seconds: 20), (_) {
+    _poll = Timer.periodic(AppContent.tracking, (_) {
       if (!mounted) {
         return;
       }
@@ -123,7 +123,13 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(l10n.trackingTitle),
+        title: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Text(l10n.trackingTitle),
+              const SizedBox(width: AppSpacing.sm),
+              MoveRef(id: widget.jobId)
+            ])),
         actions: <Widget>[
           IconButton(
             onPressed: () {
@@ -158,15 +164,45 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
               ),
               children: <Widget>[
                 _StatusHeader(job: job),
+                const SizedBox(height: AppSpacing.sm),
+                SectionCard(
+                  title: l10n.viewTracking,
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    TrackingMap(
+                        track: points,
+                        pickup: job.pickupPoint(zones.valueOrNull),
+                        dropoff: job.dropoffPoint(zones.valueOrNull),
+                        driverPosition:
+                            points.isEmpty ? null : LatLng(points.last.lat, points.last.lng)),
+                    Text(l10n.routeHint, style: theme.textTheme.bodySmall),
+                    if (track.hasError) ...[
+                      Text(l10n.trackFailed,
+                          style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.danger)),
+                      TextButton.icon(
+                          onPressed: () => ref.invalidate(jobTrackProvider(widget.jobId)),
+                          icon: const Icon(Icons.refresh),
+                          label: Text(l10n.retry)),
+                    ] else if (points.isEmpty && track.isLoading)
+                      const LoadingView()
+                    else if (points.isEmpty)
+                      Text(l10n.noTrackYet, style: theme.textTheme.bodyMedium),
+                    if (points.isNotEmpty) ...[
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                          '${l10n.lastPosition} · ${CairoDate.dateTime(points.last.at, arabic: l10n.isArabic)}',
+                          style: theme.textTheme.bodySmall),
+                    ],
+                  ]),
+                ),
                 const SizedBox(height: AppSpacing.md),
                 if (job.status == JobStatus.requested) ...<Widget>[
                   SectionCard(
                     child: Row(
                       children: <Widget>[
                         const SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(strokeWidth: 2.4),
+                          width: AppSpacing.iconAction,
+                          height: AppSpacing.iconAction,
+                          child: Icon(Icons.schedule_rounded),
                         ),
                         const SizedBox(width: AppSpacing.sm),
                         Expanded(
@@ -191,36 +227,6 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
                   _OtpCard(code: job.otpCode!),
                   const SizedBox(height: AppSpacing.md),
                 ],
-                if (job.status.isActive || points.isNotEmpty) ...<Widget>[
-                  SectionCard(
-                    title: l10n.viewTracking,
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      if (track.hasError) ...[
-                        Text(l10n.trackFailed,
-                            style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.danger)),
-                        TextButton.icon(
-                            onPressed: () => ref.invalidate(jobTrackProvider(widget.jobId)),
-                            icon: const Icon(Icons.refresh),
-                            label: Text(l10n.retry)),
-                      ] else if (points.isEmpty && track.isLoading)
-                        const LoadingView()
-                      else if (points.isEmpty)
-                        Text(l10n.noTrackYet, style: theme.textTheme.bodyMedium),
-                      if (points.isNotEmpty) ...[
-                        TrackingMap(
-                            track: points,
-                            pickup: zoneLatLng(zones.valueOrNull, job.pickupZoneId),
-                            dropoff: zoneLatLng(zones.valueOrNull, job.dropoffZoneId),
-                            driverPosition: LatLng(points.last.lat, points.last.lng)),
-                        const SizedBox(height: AppSpacing.xs),
-                        Text(
-                            '${l10n.lastPosition} · ${CairoDate.dateTime(points.last.at, arabic: l10n.isArabic)}',
-                            style: theme.textTheme.bodySmall),
-                      ],
-                    ]),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                ],
                 SectionCard(
                   title: l10n.statusTimeline,
                   // Four stages, with the exact state under them: the customer does not
@@ -235,9 +241,7 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
                   title: l10n.summaryTitle,
                   trailing: Text(
                     MoneyFormat.egp(job.total, arabic: l10n.isArabic),
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: theme.textTheme.titleMedium,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -247,13 +251,13 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
                         // The street the card above shows, not the zone name: the
                         // receiver is meeting a van at an address.
                         value: job.pickupAddress?.trim().isNotEmpty == true
-                            ? job.pickupAddress!
+                            ? isolateValue(job.pickupAddress!)
                             : job.pickupLabel(l10n.isArabic, l10n.pickupLabelShort),
                       ),
                       DetailRow(
                         label: l10n.dropoffLabelShort,
                         value: job.dropoffAddress?.trim().isNotEmpty == true
-                            ? job.dropoffAddress!
+                            ? isolateValue(job.dropoffAddress!)
                             : job.dropoffLabel(l10n.isArabic, l10n.dropoffLabelShort),
                       ),
                       DetailRow(
@@ -277,7 +281,7 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
                   PrimaryActionButton(
                     label: job.rating == null ? l10n.rateDriver : l10n.deliveryConfirmTitle,
                     icon: Icons.star_rounded,
-                    height: 56,
+                    height: AppSpacing.driverTouch,
                     onPressed: () => Navigator.of(context).push<void>(
                       MaterialPageRoute<void>(
                         builder: (_) => DeliveryConfirmationScreen(jobId: job.id),
@@ -290,7 +294,7 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
                   PrimaryActionButton(
                     label: l10n.cancelJob,
                     tone: ActionTone.danger,
-                    height: 52,
+                    height: AppSpacing.statusBadge,
                     onPressed: () => _cancel(job),
                   ),
                 ],
@@ -320,7 +324,8 @@ class _StatusHeader extends StatelessWidget {
       ),
       child: Row(
         children: <Widget>[
-          Icon(jobStatusIcon(job.status), size: 30, color: jobStatusColor(job.status)),
+          Icon(jobStatusIcon(job.status),
+              size: AppSpacing.iconStatus, color: jobStatusColor(job.status)),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Column(
@@ -340,10 +345,6 @@ class _StatusHeader extends StatelessWidget {
                 ),
               ],
             ),
-          ),
-          Text(
-            isolateLtr('#${job.shortRef}'),
-            style: theme.textTheme.labelMedium?.copyWith(color: AppColors.inkMuted),
           ),
         ],
       ),
@@ -366,7 +367,7 @@ class _DriverCard extends StatelessWidget {
       child: Row(
         children: <Widget>[
           CircleAvatar(
-            radius: 24,
+            radius: AppSpacing.lg,
             backgroundColor: AppColors.greenTint,
             child: Text(
               job.driverName == null || job.driverName!.trim().isEmpty
@@ -386,8 +387,9 @@ class _DriverCard extends StatelessWidget {
                 ),
                 Row(
                   children: <Widget>[
-                    const Icon(Icons.star_rounded, size: 14, color: AppColors.warning),
-                    const SizedBox(width: 2),
+                    const Icon(Icons.star_rounded,
+                        size: AppSpacing.iconTiny, color: AppColors.warning),
+                    const SizedBox(width: AppSpacing.micro),
                     Text(
                       job.driverRating == null
                           ? '—'
@@ -431,7 +433,8 @@ class _OtpCard extends StatelessWidget {
         children: <Widget>[
           Row(
             children: <Widget>[
-              const Icon(Icons.lock_outline_rounded, color: AppColors.lime, size: 20),
+              const Icon(Icons.lock_outline_rounded,
+                  color: AppColors.lime, size: AppSpacing.iconMd),
               const SizedBox(width: AppSpacing.xs),
               Expanded(
                 child: Text(
@@ -443,7 +446,8 @@ class _OtpCard extends StatelessWidget {
                 onPressed: () async {
                   await Clipboard.setData(ClipboardData(text: code));
                 },
-                icon: const Icon(Icons.copy_rounded, size: 18, color: AppColors.onDarkMuted),
+                icon: const Icon(Icons.copy_rounded,
+                    size: AppSpacing.iconSm, color: AppColors.onDarkMuted),
                 tooltip: l10n.save,
               ),
             ],
@@ -455,8 +459,7 @@ class _OtpCard extends StatelessWidget {
             textDirection: TextDirection.ltr,
             style: theme.textTheme.displaySmall?.copyWith(
               color: AppColors.lime,
-              letterSpacing: 6,
-              fontWeight: FontWeight.w700,
+              letterSpacing: AppSpacing.progress,
             ),
           ),
           const SizedBox(height: AppSpacing.xs),

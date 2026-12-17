@@ -1,8 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:movzi_app/core/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_spacing.dart';
+import '../../core/theme/tokens.dart';
 import '../../data/models/driver_profile.dart';
 import '../../data/models/job.dart';
 import '../../data/models/zone.dart';
@@ -79,9 +78,12 @@ class _JobFeedScreenState extends ConsumerState<JobFeedScreen> {
     }
     setState(() => _accepting = null);
     if (accepted == null) {
-      final String? reason = ref.read(jobDetailProvider(job.id).notifier).lastError;
+      final reason = ref.read(jobDetailProvider(job.id).notifier).lastError;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(reason ?? AppLocalizations.of(context).errConflict)),
+        SnackBar(
+            content: Text(reason == null
+                ? AppLocalizations.of(context).errConflict
+                : errorMessage(context, reason))),
       );
       await ref.read(driverJobsProvider.notifier).refresh(status: 'requested');
       return;
@@ -218,7 +220,7 @@ class _JobFeedScreenState extends ConsumerState<JobFeedScreen> {
                       Icon(
                         available ? Icons.wifi_tethering_rounded : Icons.wifi_tethering_off_rounded,
                         color: available ? AppColors.lime : AppColors.inkMuted,
-                        size: 28,
+                        size: AppSpacing.iconLg,
                       ),
                       const SizedBox(width: AppSpacing.sm),
                       Expanded(
@@ -258,9 +260,9 @@ class _JobFeedScreenState extends ConsumerState<JobFeedScreen> {
                 ),
                 if (jobs.loading)
                   const SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+                    width: AppSpacing.md,
+                    height: AppSpacing.md,
+                    child: Center(child: LinearProgressIndicator()),
                   ),
               ],
             ),
@@ -318,7 +320,7 @@ class _JobFeedScreenState extends ConsumerState<JobFeedScreen> {
                           const SizedBox(height: AppSpacing.xs),
                           OutlinedButton.icon(
                             onPressed: _accepting != null ? null : () => _bid(job),
-                            icon: const Icon(Icons.gavel_rounded, size: 20),
+                            icon: const Icon(Icons.gavel_rounded, size: AppSpacing.iconMd),
                             label: Text(l10n.bidJob),
                             style: OutlinedButton.styleFrom(
                               minimumSize: const Size.fromHeight(AppSpacing.driverTouch),

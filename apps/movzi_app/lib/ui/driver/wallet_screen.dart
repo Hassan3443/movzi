@@ -1,10 +1,10 @@
-import 'package:flutter/material.dart';
+import '../shared/bidi.dart';
+import 'package:movzi_app/core/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/formatting/cairo_date.dart';
 import '../../core/formatting/money_format.dart';
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_spacing.dart';
+import '../../core/theme/tokens.dart';
 import '../../data/models/wallet.dart';
 import '../../data/state/driver_controller.dart';
 import '../../l10n/app_localizations.dart';
@@ -18,11 +18,17 @@ import '../shared/section_card.dart';
 ///
 /// Fast payout is the point of this screen. A driver checks it after every
 /// load, so the balance is the largest number on it.
-class WalletScreen extends ConsumerWidget {
+class WalletScreen extends ConsumerStatefulWidget {
   const WalletScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<WalletScreen> createState() => _WalletScreenState();
+}
+
+class _WalletScreenState extends ConsumerState<WalletScreen> {
+  bool trips = false;
+  @override
+  Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final ThemeData theme = Theme.of(context);
     final AsyncValue<Wallet> walletAsync = ref.watch(walletProvider);
@@ -48,7 +54,7 @@ class WalletScreen extends ConsumerWidget {
         onRefresh: () async {
           ref.invalidate(walletProvider);
           ref.invalidate(earningsProvider);
-          await ref.read(walletProvider.future);
+          await ref.read(walletProvider.future).then<void>((_) {}, onError: (Object _) {});
         },
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -82,16 +88,19 @@ class WalletScreen extends ConsumerWidget {
                               color: AppColors.onDarkMuted,
                             ),
                           ),
-                          const SizedBox(height: 4),
-                          Text(
-                            MoneyFormat.egp(wallet.balance, arabic: l10n.isArabic),
-                            style: theme.textTheme.displaySmall?.copyWith(
-                              color: AppColors.lime,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
+                          const SizedBox(height: AppSpacing.xxs),
+                          FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                MoneyFormat.egp(wallet.balance, arabic: l10n.isArabic),
+                                style: theme.textTheme.displayMedium?.copyWith(
+                                  color: AppColors.lime,
+                                ),
+                              )),
                           const SizedBox(height: AppSpacing.md),
-                          Row(
+                          IntrinsicHeight(
+                              child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: <Widget>[
                               Expanded(
                                 child: _MiniStat(
@@ -114,7 +123,7 @@ class WalletScreen extends ConsumerWidget {
                                 ),
                               ),
                             ],
-                          ),
+                          )),
                         ],
                       ),
                     ),
@@ -141,159 +150,104 @@ class WalletScreen extends ConsumerWidget {
                       ),
                     ],
                     const SizedBox(height: AppSpacing.md),
-                    Text(l10n.withdrawalInfo, style: theme.textTheme.bodySmall),
-                    const SizedBox(height: AppSpacing.md),
-                    SectionCard(
-                      title: l10n.jobEarnings,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: <Widget>[
-                          Wrap(
-                            runSpacing: AppSpacing.xxs,
-                            children: <Widget>[
-                              for (final EarningsPeriod option in EarningsPeriod.values)
-                                Padding(
-                                  padding: const EdgeInsetsDirectional.only(end: AppSpacing.xs),
-                                  child: ChoiceChip(
-                                    label: Text(_periodLabel(l10n, option)),
-                                    selected: period == option,
-                                    onSelected: (_) =>
-                                        ref.read(earningsPeriodProvider.notifier).state = option,
-                                  ),
-                                ),
-                            ],
-                          ),
-                          const SizedBox(height: AppSpacing.sm),
-                          AsyncStateView<Earnings>(
-                            value: earningsAsync,
-                            onRetry: () => ref.invalidate(earningsProvider),
-                            isEmpty: (Earnings data) => data.rows.isEmpty,
-                            emptyTitle: l10n.earningsEmpty,
-                            emptyBody: l10n.earningsEmptyBody,
-                            builder: (BuildContext context, Earnings data) {
-                              return Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: <Widget>[
-                                  DetailRow(
-                                    label: l10n.driverPayoutLabel,
-                                    value: MoneyFormat.egp(data.total, arabic: l10n.isArabic),
-                                    emphasized: true,
-                                  ),
-                                  DetailRow(
-                                    label: l10n.commissionLabel,
-                                    value: MoneyFormat.egp(
-                                      data.commission,
-                                      arabic: l10n.isArabic,
-                                    ),
-                                  ),
-                                  DetailRow(
-                                    label: l10n.jobEarnings,
-                                    value: '${data.jobs}',
-                                  ),
-                                  const SizedBox(height: AppSpacing.xs),
-                                  for (final EarningsRow row in data.rows)
-                                    Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        vertical: AppSpacing.xxs,
-                                      ),
-                                      child: Row(
-                                        children: <Widget>[
-                                          Expanded(
-                                            child: Text(
-                                              CairoDate.dayOrDate(
-                                                row.at,
-                                                arabic: l10n.isArabic,
-                                              ),
-                                              style: theme.textTheme.bodySmall,
-                                            ),
-                                          ),
-                                          Text(
-                                            MoneyFormat.egp(row.payout, arabic: l10n.isArabic),
-                                            style: theme.textTheme.titleSmall,
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                ],
-                              );
-                            },
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    SectionCard(
-                      title: l10n.walletEntries,
-                      child: wallet.entries.isEmpty
-                          ? EmptyView(
-                              icon: Icons.account_balance_wallet_outlined,
-                              title: l10n.walletEmpty,
-                              body: l10n.walletEmptyBody)
-                          : Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                    Wrap(spacing: AppSpacing.xs, children: [
+                      ChoiceChip(
+                          label: Text(l10n.walletEntries),
+                          selected: !trips,
+                          onSelected: (_) => setState(() => trips = false)),
+                      ChoiceChip(
+                          label: Text(l10n.jobEarnings),
+                          selected: trips,
+                          onSelected: (_) => setState(() => trips = true)),
+                    ]),
+                    const SizedBox(height: AppSpacing.sm),
+                    if (trips)
+                      SectionCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: <Widget>[
+                            Wrap(
+                              runSpacing: AppSpacing.xxs,
                               children: <Widget>[
-                                for (final WalletEntry entry in wallet.entries)
+                                for (final EarningsPeriod option in EarningsPeriod.values)
                                   Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: AppSpacing.xs,
-                                    ),
-                                    child: Row(
-                                      children: <Widget>[
-                                        Container(
-                                          width: 36,
-                                          height: 36,
-                                          decoration: BoxDecoration(
-                                            color: entry.amount < 0
-                                                ? AppColors.dangerTint
-                                                : AppColors.successTint,
-                                            borderRadius: BorderRadius.circular(8),
-                                          ),
-                                          child: Icon(
-                                            entry.amount < 0
-                                                ? Icons.remove_rounded
-                                                : Icons.add_rounded,
-                                            size: 18,
-                                            color: entry.amount < 0
-                                                ? AppColors.danger
-                                                : AppColors.success,
-                                          ),
-                                        ),
-                                        const SizedBox(width: AppSpacing.sm),
-                                        Expanded(
-                                          child: Column(
-                                            crossAxisAlignment: CrossAxisAlignment.start,
-                                            children: <Widget>[
-                                              Text(
-                                                _entryLabel(l10n, entry),
-                                                style: theme.textTheme.bodyMedium,
-                                              ),
-                                              Text(
-                                                CairoDate.dayOrDate(
-                                                  entry.at,
-                                                  arabic: l10n.isArabic,
-                                                ),
-                                                style: theme.textTheme.bodySmall,
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                        Flexible(
-                                            child: MoneyText(
-                                          entry.amount,
-                                          arabic: l10n.isArabic,
-                                          signed: true,
-                                          style: theme.textTheme.titleSmall?.copyWith(
-                                            color: entry.amount < 0
-                                                ? AppColors.danger
-                                                : AppColors.success,
-                                          ),
-                                        )),
-                                      ],
+                                    padding: const EdgeInsetsDirectional.only(end: AppSpacing.xs),
+                                    child: ChoiceChip(
+                                      label: Text(_periodLabel(l10n, option)),
+                                      selected: period == option,
+                                      onSelected: (_) =>
+                                          ref.read(earningsPeriodProvider.notifier).state = option,
                                     ),
                                   ),
                               ],
                             ),
-                    ),
+                            const SizedBox(height: AppSpacing.sm),
+                            AsyncStateView<Earnings>(
+                              value: earningsAsync,
+                              onRetry: () => ref.invalidate(earningsProvider),
+                              isEmpty: (Earnings data) => data.rows.isEmpty,
+                              emptyTitle: l10n.earningsEmpty,
+                              emptyBody: l10n.earningsEmptyBody,
+                              builder: (BuildContext context, Earnings data) {
+                                return Column(
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  children: <Widget>[
+                                    DetailRow(
+                                      label: l10n.driverPayoutLabel,
+                                      value: MoneyFormat.egp(data.total, arabic: l10n.isArabic),
+                                      emphasized: true,
+                                    ),
+                                    DetailRow(
+                                      label: l10n.commissionLabel,
+                                      valueColor: AppColors.danger,
+                                      value: MoneyFormat.signedEgp(
+                                        -data.commission.abs(),
+                                        arabic: l10n.isArabic,
+                                      ),
+                                    ),
+                                    DetailRow(
+                                      label: l10n.tripCount,
+                                      value: '${data.jobs}',
+                                    ),
+                                    const SizedBox(height: AppSpacing.xs),
+                                    for (final EarningsRow row in data.rows) ...[
+                                      const Divider(),
+                                      DetailRow(
+                                          label:
+                                              l10n.jobNumber(isolateLtr(row.jobId.split('_').last)),
+                                          value: CairoDate.dateTime(row.at, arabic: l10n.isArabic)),
+                                      DetailRow(
+                                          label: l10n.commissionLabel,
+                                          value: MoneyFormat.signedEgp(-row.commission.abs(),
+                                              arabic: l10n.isArabic),
+                                          valueColor: AppColors.danger),
+                                      DetailRow(
+                                          label: l10n.driverPayoutLabel,
+                                          value: MoneyFormat.egp(row.payout, arabic: l10n.isArabic),
+                                          emphasized: true),
+                                    ],
+                                  ],
+                                );
+                              },
+                            ),
+                          ],
+                        ),
+                      )
+                    else
+                      SectionCard(
+                        child: wallet.entries.isEmpty
+                            ? EmptyView(
+                                icon: Icons.account_balance_wallet_outlined,
+                                title: l10n.walletEmpty,
+                                body: l10n.walletEmptyBody)
+                            : Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: <Widget>[
+                                  for (final WalletEntry entry in wallet.entries)
+                                    _movement(context, l10n, entry),
+                                ],
+                              ),
+                      ),
                   ],
                 );
               },
@@ -302,6 +256,41 @@ class WalletScreen extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  Widget _movement(BuildContext context, AppLocalizations l, WalletEntry entry) {
+    final text = Theme.of(context).textTheme;
+    final marker = entry.kind == WalletEntryKind.payoutSettled;
+    final amount = entry.driverAmount;
+    final color = marker
+        ? AppColors.greenMid
+        : amount < 0
+            ? AppColors.danger
+            : AppColors.success;
+    return Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Wrap(
+              spacing: AppSpacing.xs,
+              runSpacing: AppSpacing.xxs,
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(_entryLabel(l, entry), style: text.titleSmall),
+                if (marker)
+                  Icon(Icons.task_alt_rounded, color: color)
+                else
+                  MoneyText(amount, arabic: l.isArabic, signed: true, color: color),
+              ]),
+          Text(
+              [
+                CairoDate.dateTime(entry.at, arabic: l.isArabic),
+                if (entry.jobId != null) isolateLtr('#${entry.jobId!.split('_').last}')
+              ].join('  '),
+              style: text.bodySmall),
+          const SizedBox(height: AppSpacing.xs),
+          const Divider(),
+        ]));
   }
 
   String _periodLabel(AppLocalizations l10n, EarningsPeriod period) {
@@ -325,6 +314,8 @@ class WalletScreen extends ConsumerWidget {
       case WalletEntryKind.cashCommissionOwed:
         return l10n.entryCashCommissionOwed;
       case WalletEntryKind.payout:
+        if (entry.channel == 'cash') return l10n.cashEarnings;
+        if (entry.status == 'pending') return l10n.pendingEarnings;
         return l10n.entryPayout;
       case WalletEntryKind.payoutSettled:
         return l10n.entryPayoutSettled;
@@ -357,7 +348,7 @@ class _MiniStat extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.sm),
       decoration: BoxDecoration(
-        color: const Color(0x1FFFFFFF),
+        color: AppColors.glass,
         borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
       ),
       child: Column(
@@ -367,12 +358,12 @@ class _MiniStat extends StatelessWidget {
             label,
             style: theme.textTheme.labelSmall?.copyWith(color: AppColors.onDarkMuted),
           ),
-          const SizedBox(height: 2),
+          const Spacer(),
+          const SizedBox(height: AppSpacing.micro),
           Text(
             value,
             style: theme.textTheme.titleMedium?.copyWith(
               color: warn ? AppColors.lime : AppColors.onDark,
-              fontWeight: FontWeight.w700,
             ),
           ),
         ],

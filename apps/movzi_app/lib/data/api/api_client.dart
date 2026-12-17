@@ -21,6 +21,7 @@ class ApiClient {
   ApiClient({
     required String baseUrl,
     required TokenReader token,
+    this.onConnection,
     http.Client? httpClient,
     Duration timeout = const Duration(seconds: 20),
   })  : _baseUrl = baseUrl.endsWith('/')
@@ -30,6 +31,8 @@ class ApiClient {
         _http = httpClient ?? http.Client(),
         _timeout = timeout;
 
+  /// Reports reachability only. HTTP refusals still mean we reached MOVZI.
+  final void Function(bool reachable)? onConnection;
   final String _baseUrl;
   final TokenReader _token;
   final http.Client _http;
@@ -106,11 +109,13 @@ class ApiClient {
           await _http.get(uri, headers: _headers()).timeout(_timeout);
       return _decode(response);
     } on TimeoutException {
+      onConnection?.call(false);
       throw const ApiException(
         failure: ApiFailure.timeout,
         message: 'The request timed out.',
       );
     } on http.ClientException catch (error) {
+      onConnection?.call(false);
       throw ApiException(
         failure: ApiFailure.network,
         message: error.message,
@@ -135,11 +140,13 @@ class ApiClient {
           .timeout(_timeout);
       return readMap(_decode(response));
     } on TimeoutException {
+      onConnection?.call(false);
       throw const ApiException(
         failure: ApiFailure.timeout,
         message: 'The request timed out.',
       );
     } on http.ClientException catch (error) {
+      onConnection?.call(false);
       throw ApiException(failure: ApiFailure.network, message: error.message);
     }
   }
@@ -159,11 +166,13 @@ class ApiClient {
           .timeout(_timeout);
       return readMap(_decode(response));
     } on TimeoutException {
+      onConnection?.call(false);
       throw const ApiException(
         failure: ApiFailure.timeout,
         message: 'The request timed out.',
       );
     } on http.ClientException catch (error) {
+      onConnection?.call(false);
       throw ApiException(failure: ApiFailure.network, message: error.message);
     }
   }
@@ -191,11 +200,13 @@ class ApiClient {
       final http.Response response = await http.Response.fromStream(streamed);
       return readMap(_decode(response));
     } on TimeoutException {
+      onConnection?.call(false);
       throw const ApiException(
         failure: ApiFailure.timeout,
         message: 'The upload timed out.',
       );
     } on http.ClientException catch (error) {
+      onConnection?.call(false);
       throw ApiException(failure: ApiFailure.network, message: error.message);
     }
   }
@@ -250,6 +261,7 @@ class ApiClient {
   }
 
   Object? _decode(http.Response response) {
+    onConnection?.call(true);
     final int status = response.statusCode;
     final String raw = utf8.decode(response.bodyBytes, allowMalformed: true);
     Object? decoded;

@@ -33,7 +33,7 @@ class SessionState {
   final SessionStatus status;
   final User? user;
   final String? token;
-  final String? error;
+  final Object? error;
   final bool busy;
 
   bool get isSignedIn => status == SessionStatus.signedIn && user != null;
@@ -42,7 +42,7 @@ class SessionState {
     SessionStatus? status,
     User? user,
     String? token,
-    String? error,
+    Object? error,
     bool? busy,
     bool clearError = false,
   }) {
@@ -110,7 +110,7 @@ class SessionController extends StateNotifier<SessionState> {
       state = state.copyWith(busy: false);
       return result;
     } on Object catch (error) {
-      state = state.copyWith(busy: false, error: '$error');
+      state = state.copyWith(busy: false, error: error);
       return null;
     }
   }
@@ -139,7 +139,7 @@ class SessionController extends StateNotifier<SessionState> {
       );
       return true;
     } on Object catch (error) {
-      state = state.copyWith(busy: false, error: '$error');
+      state = state.copyWith(busy: false, error: error);
       return false;
     }
   }

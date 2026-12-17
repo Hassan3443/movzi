@@ -1,9 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:movzi_app/core/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/vehicle_classes.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/tokens.dart';
 import '../../../data/models/driver_profile.dart';
 import '../../../data/state/driver_controller.dart';
 import '../../../l10n/app_localizations.dart';
@@ -134,7 +133,7 @@ class _KycScreenState extends ConsumerState<KycScreen> {
         ),
         children: <Widget>[
           Text(l10n.onboardingTitle, style: theme.textTheme.headlineSmall),
-          const SizedBox(height: 4),
+          const SizedBox(height: AppSpacing.xxs),
           Text(l10n.onboardingSubtitle, style: theme.textTheme.bodyMedium),
           const SizedBox(height: AppSpacing.lg),
           if (profile.kycStatus == KycStatus.rejected) ...<Widget>[
@@ -152,9 +151,9 @@ class _KycScreenState extends ConsumerState<KycScreen> {
                     l10n.kycRejectedTitle,
                     style: theme.textTheme.titleSmall?.copyWith(color: AppColors.danger),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: AppSpacing.micro),
                   Text(
-                    profile.rejectionReason ?? l10n.kycRejectedBody,
+                    l10n.kycRejectedBody,
                     style: theme.textTheme.bodySmall,
                   ),
                 ],
@@ -163,10 +162,13 @@ class _KycScreenState extends ConsumerState<KycScreen> {
           ],
           Text(l10n.kycSubtitle, style: theme.textTheme.bodyMedium),
           const SizedBox(height: AppSpacing.md),
-          Text('${l10n.documentsReady} · $count / 5', style: theme.textTheme.titleMedium),
+          Text('${l10n.documentsReady} · $count / ${AppLimits.documents}',
+              style: theme.textTheme.titleMedium),
           const SizedBox(height: AppSpacing.xs),
           LinearProgressIndicator(
-              value: count / 5, minHeight: 6, backgroundColor: AppColors.greenTint),
+              value: count / AppLimits.documents,
+              minHeight: AppSpacing.progress,
+              backgroundColor: AppColors.greenTint),
           const SizedBox(height: AppSpacing.md),
           SectionCard(
             title: l10n.kycIdFront,
@@ -228,23 +230,21 @@ class _KycScreenState extends ConsumerState<KycScreen> {
             child: Column(
               children: <Widget>[
                 for (final VehicleClassInfo info in VehicleCatalog.all)
-                  RadioListTile<String>(
-                    value: info.code,
-                    groupValue: _vehicleCode,
+                  ListTile(
+                    selected: _vehicleCode == info.code,
+                    leading: Icon(_vehicleCode == info.code
+                        ? Icons.radio_button_checked
+                        : Icons.radio_button_off),
                     contentPadding: EdgeInsets.zero,
                     title: Text(
                       info.name(arabic: l10n.isArabic),
                       style: theme.textTheme.titleMedium,
                     ),
                     subtitle: Text(
-                      '${info.payloadKg} kg · ${info.volumeM3} m³',
+                      l10n.vehicleCapacity('${info.payloadKg}', '${info.volumeM3}'),
                       style: theme.textTheme.bodySmall,
                     ),
-                    onChanged: (String? value) {
-                      if (value != null) {
-                        setState(() => _vehicleCode = value);
-                      }
-                    },
+                    onTap: () => setState(() => _vehicleCode = info.code),
                   ),
               ],
             ),
@@ -347,10 +347,10 @@ class _StatusScaffold extends ConsumerWidget {
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
                 Container(
-                  width: 84,
-                  height: 84,
+                  width: AppSpacing.document,
+                  height: AppSpacing.document,
                   decoration: BoxDecoration(color: tint, shape: BoxShape.circle),
-                  child: Icon(icon, size: 42, color: color),
+                  child: Icon(icon, size: AppSpacing.documentIcon, color: color),
                 ),
                 const SizedBox(height: AppSpacing.md),
                 Text(title, style: theme.textTheme.headlineSmall, textAlign: TextAlign.center),

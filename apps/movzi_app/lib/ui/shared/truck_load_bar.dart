@@ -1,7 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:movzi_app/core/material.dart';
 
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_spacing.dart';
+import '../../core/theme/tokens.dart';
 
 /// The load, drawn inside the truck.
 ///
@@ -60,6 +59,23 @@ class TruckLoadBar extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpacing.xs),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(99),
+            child: LinearProgressIndicator(
+              value: (weightPct.clamp(0, 100).toDouble()) / 100,
+              minHeight: 6,
+              backgroundColor: AppColors.divider,
+              valueColor: const AlwaysStoppedAnimation<Color>(AppColors.deepGreen),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            arabic
+                ? 'الوزن ${weightKg.round()} / ${payloadKg.round()} كجم'
+                : 'Weight ${weightKg.round()} / ${payloadKg.round()} kg',
+            style: theme.textTheme.bodySmall?.copyWith(color: AppColors.inkMuted),
+            textAlign: TextAlign.start,
+          ),
           AspectRatio(
             aspectRatio: 320 / 152,
             // The load is a widget laid out inside the cargo box's own rect, not a fill
@@ -117,23 +133,6 @@ class TruckLoadBar extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(99),
-            child: LinearProgressIndicator(
-              value: (weightPct.clamp(0, 100).toDouble()) / 100,
-              minHeight: 6,
-              backgroundColor: AppColors.divider,
-              valueColor: const AlwaysStoppedAnimation<Color>(AppColors.deepGreen),
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            arabic
-                ? 'الوزن ${weightKg.round()} / ${payloadKg.round()} كجم'
-                : 'Weight ${weightKg.round()} / ${payloadKg.round()} kg',
-            style: theme.textTheme.bodySmall?.copyWith(color: AppColors.inkMuted),
-            textAlign: TextAlign.start,
-          ),
         ],
       ),
     );

@@ -1,13 +1,14 @@
+import 'step_what.dart';
+import '../../shared/bidi.dart';
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:movzi_app/core/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/vehicle_classes.dart';
 import '../../../core/formatting/cairo_date.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/tokens.dart';
 import '../../../data/models/quote.dart';
 import '../../../data/state/request_flow_controller.dart';
 import '../../../l10n/app_localizations.dart';
@@ -36,7 +37,7 @@ class _StepConfirmState extends ConsumerState<StepConfirm> {
   void initState() {
     super.initState();
     final RequestDraft draft = ref.read(requestFlowProvider);
-    _countdown = Timer.periodic(const Duration(seconds: 1), (timer) {
+    _countdown = Timer.periodic(AppContent.clockTick, (timer) {
       if (draft.quote?.isExpired != false) timer.cancel();
       if (mounted) setState(() {});
     });
@@ -79,7 +80,7 @@ class _StepConfirmState extends ConsumerState<StepConfirm> {
           trailing: MoneyText(
             quote?.total ?? draft.total,
             arabic: l10n.isArabic,
-            style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+            style: theme.textTheme.titleMedium,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -102,7 +103,10 @@ class _StepConfirmState extends ConsumerState<StepConfirm> {
                 DetailRow(label: l10n.stepPrice, value: vehicle.name(arabic: l10n.isArabic)),
               DetailRow(
                 label: l10n.itemCategoryLabel,
-                value: '${draft.items.length}',
+                value: draft.items
+                    .map((item) => StepWhat.categoryLabel(l10n, item.category))
+                    .toSet()
+                    .join(l10n.isArabic ? '، ' : ', '),
               ),
               if (draft.needsLoadingHelp) DetailRow(label: l10n.loadingHelp, value: l10n.confirm),
               if (draft.stairsFloors > 0)
@@ -132,7 +136,7 @@ class _StepConfirmState extends ConsumerState<StepConfirm> {
                 textDirection: TextDirection.ltr,
                 inputFormatters: <TextInputFormatter>[
                   FilteringTextInputFormatter.allow(RegExp(r'[0-9+]')),
-                  LengthLimitingTextInputFormatter(14),
+                  LengthLimitingTextInputFormatter(AppLimits.phoneLength),
                 ],
                 decoration: InputDecoration(
                   labelText: l10n.receiverPhone,
@@ -174,8 +178,8 @@ class _StepConfirmState extends ConsumerState<StepConfirm> {
           title: l10n.notesLabel,
           child: TextField(
             controller: _notes,
-            minLines: 2,
-            maxLines: 4,
+            minLines: AppContent.notesMin,
+            maxLines: AppContent.notesLines,
             decoration: InputDecoration(hintText: l10n.notesHint),
             onChanged: controller.setNotes,
           ),
@@ -184,7 +188,7 @@ class _StepConfirmState extends ConsumerState<StepConfirm> {
           const SizedBox(height: AppSpacing.md),
           Row(
             children: <Widget>[
-              const Icon(Icons.timer_outlined, size: 16, color: AppColors.inkMuted),
+              const Icon(Icons.timer_outlined, size: AppSpacing.md, color: AppColors.inkMuted),
               const SizedBox(width: AppSpacing.xs),
               Expanded(
                   child: Text(
@@ -203,11 +207,11 @@ class _StepConfirmState extends ConsumerState<StepConfirm> {
   }
 
   String _place(String? zone, String address) {
-    final String cleanAddress = address.trim();
+    final String cleanAddress = isolateValue(address.trim());
     if (zone == null) {
       return cleanAddress;
     }
-    if (cleanAddress.isEmpty) {
+    if (address.trim().isEmpty) {
       return zone;
     }
     return '$zone · $cleanAddress';
@@ -235,7 +239,7 @@ class _PaymentOption extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     return Opacity(
-      opacity: enabled ? 1 : 0.6,
+      opacity: enabled ? AppSpacing.visible : AppSpacing.disabled,
       child: Material(
         color: selected ? AppColors.limeTint : AppColors.surface,
         borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
@@ -248,7 +252,7 @@ class _PaymentOption extends StatelessWidget {
               borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
               border: Border.all(
                 color: selected ? AppColors.deepGreen : AppColors.divider,
-                width: selected ? 2 : 1,
+                width: selected ? AppSpacing.micro : AppSpacing.hairline,
               ),
             ),
             child: Row(
@@ -260,7 +264,7 @@ class _PaymentOption extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       Text(title, style: theme.textTheme.titleSmall),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: AppSpacing.micro),
                       Text(subtitle, style: theme.textTheme.bodySmall),
                     ],
                   ),

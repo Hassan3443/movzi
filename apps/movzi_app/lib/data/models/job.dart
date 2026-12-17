@@ -93,9 +93,7 @@ String jobStatusToWire(JobStatus status) {
 extension JobStatusX on JobStatus {
   /// States from which nothing more happens to the job.
   bool get isTerminal =>
-      this == JobStatus.completed ||
-      this == JobStatus.cancelled ||
-      this == JobStatus.expired;
+      this == JobStatus.completed || this == JobStatus.cancelled || this == JobStatus.expired;
 
   /// States where the job is live and worth a map, a banner or a driver's
   /// attention.
@@ -137,7 +135,6 @@ extension JobStatusX on JobStatus {
         return null;
     }
   }
-
 }
 
 /// The ordered happy path, for the timeline. Side states (cancelled, expired,
@@ -217,6 +214,11 @@ class Job {
     required this.total,
     required this.paymentMethod,
     this.quoteId,
+    this.hasCondition = false,
+    this.pickupLat,
+    this.pickupLng,
+    this.dropoffLat,
+    this.dropoffLng,
     this.pickupZoneId,
     this.dropoffZoneId,
     this.pickupZoneName,
@@ -250,6 +252,11 @@ class Job {
   final DateTime createdAt;
   final String? quoteId;
 
+  final bool hasCondition;
+  final double? pickupLat;
+  final double? pickupLng;
+  final double? dropoffLat;
+  final double? dropoffLng;
   final String? pickupZoneId;
   final String? dropoffZoneId;
 
@@ -335,6 +342,11 @@ class Job {
       status: jobStatusFromWire(readStringOrNull(json['status'])),
       createdAt: readDateOr(json['createdAt'], DateTime.now().toUtc()),
       quoteId: readStringOrNull(json['quoteId'] ?? quote['quoteId']),
+      hasCondition: json['condition'] != null || json['hasCondition'] == true,
+      pickupLat: readDoubleOrNull(pickup['lat'] ?? json['pickupLat']),
+      pickupLng: readDoubleOrNull(pickup['lng'] ?? json['pickupLng']),
+      dropoffLat: readDoubleOrNull(dropoff['lat'] ?? json['dropoffLat']),
+      dropoffLng: readDoubleOrNull(dropoff['lng'] ?? json['dropoffLng']),
       pickupZoneId: readStringOrNull(json['pickupZoneId'] ?? pickup['zoneId'] ?? pickup['id']),
       dropoffZoneId: readStringOrNull(json['dropoffZoneId'] ?? dropoff['zoneId'] ?? dropoff['id']),
       pickupZoneName:
@@ -376,6 +388,11 @@ class Job {
         'status': jobStatusToWire(status),
         'createdAt': createdAt.toUtc().toIso8601String(),
         'quoteId': quoteId,
+        'hasCondition': hasCondition,
+        'pickupLat': pickupLat,
+        'pickupLng': pickupLng,
+        'dropoffLat': dropoffLat,
+        'dropoffLng': dropoffLng,
         'pickupZoneId': pickupZoneId,
         'dropoffZoneId': dropoffZoneId,
         'pickupZoneName': pickupZoneName,
@@ -423,6 +440,11 @@ class Job {
       status: status ?? this.status,
       createdAt: createdAt,
       quoteId: quoteId,
+      hasCondition: hasCondition,
+      pickupLat: pickupLat,
+      pickupLng: pickupLng,
+      dropoffLat: dropoffLat,
+      dropoffLng: dropoffLng,
       pickupZoneId: pickupZoneId,
       dropoffZoneId: dropoffZoneId,
       pickupZoneName: pickupZoneName,

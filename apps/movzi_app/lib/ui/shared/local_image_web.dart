@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:movzi_app/core/material.dart';
 
 /// Renders a captured photo from the `blob:` URL image_picker returns in the
 /// browser, which the browser resolves like any other image source.

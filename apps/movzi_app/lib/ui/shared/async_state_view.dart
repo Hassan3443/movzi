@@ -1,8 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:movzi_app/core/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_spacing.dart';
+import '../../core/theme/tokens.dart';
 import '../../data/api/api_exception.dart';
 import '../../l10n/app_localizations.dart';
 
@@ -57,6 +56,9 @@ class AsyncStateView<T> extends StatelessWidget {
 String errorMessage(BuildContext context, Object error) {
   final AppLocalizations l10n = AppLocalizations.of(context);
   if (error is! ApiException) return l10n.errUnknown;
+  if (error.code == 'pod_condition' || error.code == 'condition_required') {
+    return l10n.conditionRetry;
+  }
   return switch (error.failure) {
     ApiFailure.network => l10n.errNetwork,
     ApiFailure.timeout => l10n.errTimeout,
@@ -84,12 +86,7 @@ class LoadingView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            const SizedBox(
-              width: 28,
-              height: 28,
-              child: CircularProgressIndicator(strokeWidth: 3),
-            ),
-            const SizedBox(height: AppSpacing.md),
+            const SkeletonList(rows: 1),
             Text(
               label ?? l10n.loading,
               style: Theme.of(context).textTheme.bodyMedium,
@@ -215,7 +212,7 @@ class SkeletonList extends StatefulWidget {
 class _SkeletonListState extends State<SkeletonList> with SingleTickerProviderStateMixin {
   late final AnimationController _pulse = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1100),
+    duration: AppMotion.pulse,
   );
 
   @override

@@ -21,15 +21,18 @@ class TokenHolder {
   void clear() => token = null;
 }
 
-final Provider<TokenHolder> tokenHolderProvider =
-    Provider<TokenHolder>((Ref ref) => TokenHolder());
+final Provider<TokenHolder> tokenHolderProvider = Provider<TokenHolder>((Ref ref) => TokenHolder());
 
 final Provider<SessionStore> sessionStoreProvider =
     Provider<SessionStore>((Ref ref) => SessionStore());
 
+final unreachableProvider = StateProvider<bool>((ref) => false);
+
 final Provider<ApiClient> apiClientProvider = Provider<ApiClient>((Ref ref) {
   final TokenHolder holder = ref.watch(tokenHolderProvider);
+  final offline = ref.read(unreachableProvider.notifier);
   final ApiClient client = ApiClient(
+    onConnection: (reachable) => offline.state = !reachable,
     baseUrl: Env.apiBaseUrl,
     token: () => holder.token,
   );

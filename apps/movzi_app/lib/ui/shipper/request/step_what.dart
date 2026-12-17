@@ -1,9 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:movzi_app/core/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/tokens.dart';
 import '../../../data/state/request_flow_controller.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../shared/photo_picker.dart';
@@ -88,7 +87,7 @@ class StepWhat extends ConsumerWidget {
               else
                 OutlinedButton.icon(
                   onPressed: () => _openEditor(context, ref),
-                  icon: const Icon(Icons.add_rounded, size: 20),
+                  icon: const Icon(Icons.add_rounded, size: AppSpacing.iconMd),
                   label: Text(l10n.addItem),
                 ),
             ],
@@ -115,7 +114,7 @@ class StepWhat extends ConsumerWidget {
                       path: path,
                       onRemove: () => controller.removePhoto(path),
                     ),
-                  if (draft.photoPaths.length < 4)
+                  if (draft.photoPaths.length < AppLimits.photos)
                     AddPhotoTile(
                       label: l10n.addPhoto,
                       onTap: () async {
@@ -140,7 +139,6 @@ class StepWhat extends ConsumerWidget {
               SwitchListTile.adaptive(
                 contentPadding: EdgeInsets.zero,
                 value: draft.needsLoadingHelp,
-                activeColor: AppColors.deepGreen,
                 title: Text(l10n.needsLoadingHelp),
                 subtitle: Text(
                   l10n.needsLoadingHelpHint,
@@ -165,7 +163,7 @@ class StepWhat extends ConsumerWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 2),
+              const SizedBox(height: AppSpacing.micro),
               Text(l10n.stairsHint, style: theme.textTheme.bodySmall),
             ],
           ),
@@ -229,12 +227,13 @@ class _ItemRow extends StatelessWidget {
           ),
           IconButton(
             onPressed: onEdit,
-            icon: const Icon(Icons.edit_outlined, size: 20),
+            icon: const Icon(Icons.edit_outlined, size: AppSpacing.iconMd),
             tooltip: AppLocalizations.of(context).edit,
           ),
           IconButton(
             onPressed: onRemove,
-            icon: const Icon(Icons.delete_outline_rounded, size: 20, color: AppColors.danger),
+            icon: const Icon(Icons.delete_outline_rounded,
+                size: AppSpacing.iconMd, color: AppColors.danger),
             tooltip: AppLocalizations.of(context).remove,
           ),
         ],
@@ -319,7 +318,7 @@ class _ItemEditorSheetState extends State<_ItemEditorSheet> {
                   _Stepper(
                     value: _quantity,
                     min: 1,
-                    max: 99,
+                    max: AppLimits.quantity,
                     onChanged: (int value) => setState(() => _quantity = value),
                     semanticDecrease: l10n.remove,
                     semanticIncrease: l10n.add,
@@ -391,7 +390,7 @@ class _NumberField extends StatelessWidget {
       textDirection: TextDirection.ltr,
       inputFormatters: <TextInputFormatter>[
         FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
-        LengthLimitingTextInputFormatter(6),
+        LengthLimitingTextInputFormatter(AppLimits.dimensionDigits),
       ],
       decoration: InputDecoration(labelText: label, isDense: true),
     );
@@ -405,7 +404,7 @@ class _Stepper extends StatelessWidget {
     required this.semanticDecrease,
     required this.semanticIncrease,
     this.min = 0,
-    this.max = 30,
+    this.max = AppLimits.floors,
   });
 
   final int value;
@@ -424,10 +423,10 @@ class _Stepper extends StatelessWidget {
           onPressed: value > min ? () => onChanged(value - 1) : null,
           icon: const Icon(Icons.remove_circle_outline_rounded),
           tooltip: semanticDecrease,
-          iconSize: 26,
+          iconSize: AppSpacing.iconStep,
         ),
         SizedBox(
-          width: 32,
+          width: AppSpacing.xl,
           child: Text(
             '$value',
             textAlign: TextAlign.center,
@@ -438,7 +437,7 @@ class _Stepper extends StatelessWidget {
           onPressed: value < max ? () => onChanged(value + 1) : null,
           icon: const Icon(Icons.add_circle_outline_rounded),
           tooltip: semanticIncrease,
-          iconSize: 26,
+          iconSize: AppSpacing.iconStep,
         ),
       ],
     );

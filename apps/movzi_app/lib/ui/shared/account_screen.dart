@@ -1,8 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:movzi_app/core/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_spacing.dart';
+import '../../core/theme/tokens.dart';
 import '../../data/models/user.dart';
 import '../../data/state/providers.dart';
 import '../../data/state/session_controller.dart';
@@ -39,7 +38,7 @@ class AccountScreen extends ConsumerWidget {
             child: Row(
               children: <Widget>[
                 CircleAvatar(
-                  radius: 26,
+                  radius: AppSpacing.iconStep,
                   backgroundColor: AppColors.deepGreen,
                   child: Icon(
                     isDriver ? Icons.local_shipping_rounded : Icons.person_rounded,
@@ -56,7 +55,7 @@ class AccountScreen extends ConsumerWidget {
                         isolateLtr(user?.phone ?? ''),
                         style: theme.textTheme.bodySmall,
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: AppSpacing.micro),
                       Text(
                         isDriver ? l10n.roleDriver : l10n.roleShipper,
                         style: theme.textTheme.labelSmall?.copyWith(
@@ -74,21 +73,19 @@ class AccountScreen extends ConsumerWidget {
             title: l10n.language,
             child: Column(
               children: <Widget>[
-                RadioListTile<String>(
-                  value: 'ar',
-                  groupValue: arabic ? 'ar' : 'en',
+                ListTile(
+                  leading: Icon(arabic ? Icons.radio_button_checked : Icons.radio_button_off),
                   contentPadding: EdgeInsets.zero,
                   title: const Text('العربية'),
                   selected: arabic,
-                  onChanged: (_) => ref.read(localeProvider.notifier).setLanguage('ar'),
+                  onTap: () => ref.read(localeProvider.notifier).setLanguage('ar'),
                 ),
-                RadioListTile<String>(
-                  value: 'en',
-                  groupValue: arabic ? 'ar' : 'en',
+                ListTile(
+                  leading: Icon(!arabic ? Icons.radio_button_checked : Icons.radio_button_off),
                   contentPadding: EdgeInsets.zero,
                   title: const Text('English'),
                   selected: !arabic,
-                  onChanged: (_) => ref.read(localeProvider.notifier).setLanguage('en'),
+                  onTap: () => ref.read(localeProvider.notifier).setLanguage('en'),
                 ),
               ],
             ),
@@ -102,7 +99,7 @@ class AccountScreen extends ConsumerWidget {
                   onPressed: () async {
                     await ref.read(sessionProvider.notifier).signOut();
                   },
-                  icon: const Icon(Icons.logout_rounded, size: 20),
+                  icon: const Icon(Icons.logout_rounded, size: AppSpacing.iconMd),
                   label: Text(l10n.logout),
                 ),
               ],

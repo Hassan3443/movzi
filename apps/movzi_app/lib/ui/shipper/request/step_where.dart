@@ -1,9 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:movzi_app/core/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/tokens.dart';
 import '../../../data/models/job.dart';
 import '../../../data/models/zone.dart';
 import '../../../data/state/request_flow_controller.dart';
@@ -73,9 +72,9 @@ class _StepWhereState extends ConsumerState<StepWhere> {
     // Both ends on one map, from the zone centres the catalogue already carries. It draws
     // whatever is chosen so far, so the step shows the shape of the move while the two
     // zones are being picked rather than only at the end.
-    final List<Zone> zones = ref.watch(zonesProvider).valueOrNull ?? const <Zone>[];
-    final LatLng? pickupPoint = zoneLatLng(zones, draft.pickupZone?.id);
-    final LatLng? dropoffPoint = zoneLatLng(zones, draft.dropoffZone?.id);
+    LatLng? point(Zone? zone) => zone == null ? null : LatLng(zone.lat, zone.lng);
+    final LatLng? pickupPoint = point(draft.pickupZone);
+    final LatLng? dropoffPoint = point(draft.dropoffZone);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(
@@ -102,7 +101,10 @@ class _StepWhereState extends ConsumerState<StepWhere> {
               const SizedBox(height: AppSpacing.sm),
               TextField(
                 controller: _pickup,
-                maxLines: 3,
+                textDirection: RegExp(r'^[^a-zA-Z\u0621-\u064A]*[a-zA-Z]').hasMatch(_pickup.text)
+                    ? TextDirection.ltr
+                    : null,
+                maxLines: AppContent.addressLines,
                 minLines: 1,
                 textInputAction: TextInputAction.next,
                 decoration: InputDecoration(
@@ -131,7 +133,10 @@ class _StepWhereState extends ConsumerState<StepWhere> {
               const SizedBox(height: AppSpacing.sm),
               TextField(
                 controller: _dropoff,
-                maxLines: 3,
+                textDirection: RegExp(r'^[^a-zA-Z\u0621-\u064A]*[a-zA-Z]').hasMatch(_dropoff.text)
+                    ? TextDirection.ltr
+                    : null,
+                maxLines: AppContent.addressLines,
                 minLines: 1,
                 textInputAction: TextInputAction.done,
                 decoration: InputDecoration(
@@ -148,7 +153,7 @@ class _StepWhereState extends ConsumerState<StepWhere> {
           const SizedBox(height: AppSpacing.sm),
           Row(
             children: <Widget>[
-              const Icon(Icons.info_outline_rounded, size: 16, color: AppColors.warning),
+              const Icon(Icons.info_outline_rounded, size: AppSpacing.md, color: AppColors.warning),
               const SizedBox(width: AppSpacing.xs),
               Expanded(
                 child: Text(
@@ -165,8 +170,10 @@ class _StepWhereState extends ConsumerState<StepWhere> {
             track: const <JobLocation>[],
             pickup: pickupPoint,
             dropoff: dropoffPoint,
-            height: 200,
+            height: AppSpacing.mapPreview,
           ),
+          if (pickupPoint != null && dropoffPoint != null)
+            Text(l10n.routeHint, style: theme.textTheme.bodySmall),
         ],
       ],
     );
@@ -207,7 +214,7 @@ class _ZoneField extends StatelessWidget {
           ),
           child: Row(
             children: <Widget>[
-              Icon(icon, size: 20, color: AppColors.deepGreen),
+              Icon(icon, size: AppSpacing.iconMd, color: AppColors.deepGreen),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Text(
@@ -250,26 +257,26 @@ class _ZonePickerSheetState extends ConsumerState<_ZonePickerSheet> {
 
     return DraggableScrollableSheet(
       expand: false,
-      initialChildSize: 0.75,
-      maxChildSize: 0.92,
+      initialChildSize: AppSpacing.sheetStart,
+      maxChildSize: AppSpacing.sheetMax,
       builder: (BuildContext context, ScrollController scrollController) {
         return Padding(
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.lg,
             AppSpacing.md,
             AppSpacing.lg,
-            0,
+            AppSpacing.none,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               Center(
                 child: Container(
-                  width: 40,
-                  height: 4,
+                  width: AppSpacing.iconHero,
+                  height: AppSpacing.xxs,
                   decoration: BoxDecoration(
                     color: AppColors.divider,
-                    borderRadius: BorderRadius.circular(2),
+                    borderRadius: BorderRadius.circular(AppSpacing.micro),
                   ),
                 ),
               ),
@@ -306,7 +313,7 @@ class _ZonePickerSheetState extends ConsumerState<_ZonePickerSheet> {
                     return ListView.separated(
                       controller: scrollController,
                       itemCount: filtered.length,
-                      separatorBuilder: (_, __) => const Divider(height: 1),
+                      separatorBuilder: (_, __) => const Divider(height: AppSpacing.hairline),
                       itemBuilder: (BuildContext context, int index) {
                         final Zone zone = filtered[index];
                         return ListTile(
@@ -317,7 +324,8 @@ class _ZonePickerSheetState extends ConsumerState<_ZonePickerSheet> {
                           // one icon points the right way in both: forward is right in
                           // English and left in Arabic. A fixed chevron_left pointed
                           // backwards in Arabic.
-                          trailing: const Icon(Icons.chevron_right_rounded, size: 18),
+                          trailing:
+                              const Icon(Icons.chevron_right_rounded, size: AppSpacing.iconSm),
                           onTap: () => Navigator.of(context).pop(zone),
                         );
                       },

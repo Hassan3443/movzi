@@ -1,7 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:movzi_app/core/material.dart';
 
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_spacing.dart';
+import '../../core/theme/tokens.dart';
 import '../../data/models/job.dart';
 import '../../l10n/app_localizations.dart';
 import 'job_status_labels.dart';
@@ -74,7 +73,7 @@ class JobStageTracker extends StatelessWidget {
     final ThemeData theme = Theme.of(context);
     final bool side = isSideState(status);
     final int reached = side ? -1 : stageOfStatus(status).index;
-    final List<JobStage> stages = JobStage.values;
+    const List<JobStage> stages = JobStage.values;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -155,14 +154,10 @@ class _StagePip extends StatelessWidget {
               width: 26,
               height: 26,
               decoration: BoxDecoration(
-                color: current
-                    ? AppColors.lime
-                    : (done ? AppColors.deepGreen : AppColors.divider),
+                color: current ? AppColors.lime : (done ? AppColors.deepGreen : AppColors.divider),
                 shape: BoxShape.circle,
               ),
-              child: done
-                  ? const Icon(Icons.check_rounded, size: 16, color: Colors.white)
-                  : null,
+              child: done ? const Icon(Icons.check_rounded, size: 16, color: Colors.white) : null,
             ),
             Expanded(
               child: Container(

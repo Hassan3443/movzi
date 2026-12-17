@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:movzi_app/core/material.dart';
 
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/tokens.dart';
 
 /// The three vehicle classes as drawn silhouettes: a short quarter truck, a
 /// half truck with a longer box, and the jumbo with the tallest box and a
@@ -23,16 +23,18 @@ class VehicleClassIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: size,
-      height: size,
-      child: CustomPaint(
-        painter: _TruckPainter(
-          spec: _specFor(code),
-          color: color ?? AppColors.deepGreen,
-        ),
-      ),
-    );
+    return Transform.flip(
+        flipX: Directionality.of(context) == TextDirection.rtl,
+        child: SizedBox(
+          width: size,
+          height: size,
+          child: CustomPaint(
+            painter: _TruckPainter(
+              spec: _specFor(code),
+              color: color ?? AppColors.deepGreen,
+            ),
+          ),
+        ));
   }
 }
 
@@ -108,7 +110,7 @@ class _TruckPainter extends CustomPainter {
       ..style = PaintingStyle.fill
       ..color = color;
     final double cabLeft = spec.boxRight + _gap;
-    final double cabTop = _floor - _cabHeight;
+    const double cabTop = _floor - _cabHeight;
 
     canvas.save();
     canvas.translate(0, (size.height - _viewHeight * scale) / 2);

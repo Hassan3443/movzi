@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/formatting/cairo_date.dart';
 import '../api/api_exception.dart';
 import '../models/driver_profile.dart';
 import '../models/requests.dart';
@@ -100,18 +101,16 @@ enum EarningsPeriod { today, week, month }
 extension EarningsPeriodX on EarningsPeriod {
   (DateTime, DateTime) range(DateTime now) {
     final DateTime end = now.toUtc();
-    switch (this) {
-      case EarningsPeriod.today:
-        final DateTime start = DateTime.utc(end.year, end.month, end.day);
-        return (start, end);
-      case EarningsPeriod.week:
-        final DateTime start =
-            DateTime.utc(end.year, end.month, end.day).subtract(const Duration(days: 6));
-        return (start, end);
-      case EarningsPeriod.month:
-        final DateTime start = DateTime.utc(end.year, end.month, 1);
-        return (start, end);
-    }
+    final local = CairoDate.toCairo(end);
+    final today = DateTime.utc(local.year, local.month, local.day);
+    final midnight = switch (this) {
+      EarningsPeriod.today => today,
+      EarningsPeriod.week => today.subtract(const Duration(days: 6)),
+      EarningsPeriod.month => DateTime.utc(local.year, local.month),
+    };
+    // Probe before local midnight to use the correct side of a DST change.
+    final hours = CairoDate.offsetHoursAt(midnight.subtract(const Duration(hours: 3)));
+    return (midnight.subtract(Duration(hours: hours)), end);
   }
 }
 

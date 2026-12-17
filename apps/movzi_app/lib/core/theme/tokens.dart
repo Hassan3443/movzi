@@ -1,0 +1,191 @@
+import 'package:movzi_app/core/material.dart';
+
+/// The MOVZI palette. Deep green is the brand ground, lime is the action
+/// colour, off-white is the surface. Nothing else is invented here: every
+/// screen pulls from this class so a palette change is one file.
+abstract final class AppColors {
+  /// Brand ground. Primary actions, headers, the driver app's chrome.
+  static const Color deepGreen = Color(0xFF0B3D2E);
+
+  /// Action colour. Only for the single most important action on a screen,
+  /// and only with deep green text on it (contrast 12.4:1).
+  // The brand green Hassan confirmed on Dec 16: it replaced the old accent
+  // (0xFFC8F04B) and the web uses the same value, so the two surfaces match.
+  static const Color lime = Color(0xFFA1FC32);
+
+  /// App background.
+  static const Color offWhite = Color(0xFFF6F7F4);
+
+  static const Color surface = Color(0xFFFFFFFF);
+
+  /// Tints derived from the brand hues, for fills and borders.
+  static const Color greenTint = Color(0xFFE6EEE9);
+  static const Color greenMid = Color(0xFF1E5B46);
+  static const Color limeTint = Color(0xFFF0FAD2);
+
+  /// Text.
+  static const Color ink = Color(0xFF10241C);
+  static const Color inkMuted = Color(0xFF4A5C54);
+  static const Color onDark = Color(0xFFFFFFFF);
+  static const Color onDarkMuted = Color(0xFFBFD2C9);
+
+  /// Status. Kept dark enough for sunlight: every one of these clears 4.5:1
+  /// on off-white, and the driver app uses the *Dark variants as text.
+  static const Color success = Color(0xFF1B7F4B);
+  static const Color warning = Color(0xFF9A6400);
+  static const Color danger = Color(0xFFA32020);
+  static const Color info = Color(0xFF1B5E8C);
+
+  /// Status fills, for chips and banners.
+  static const Color successTint = Color(0xFFE3F3EA);
+  static const Color warningTint = Color(0xFFFBF0DA);
+  static const Color dangerTint = Color(0xFFFBE6E6);
+  static const Color infoTint = Color(0xFFE4EEF5);
+
+  static const Color glass = Color(0x1FFFFFFF);
+  static const Color divider = Color(0xFFDCE3DE);
+}
+
+/// The 4-point spacing scale. Screens use these names, never raw numbers,
+/// so vertical rhythm stays consistent between the two apps.
+abstract final class AppSpacing {
+  static const double none = 0, visible = 1, disabled = .6;
+  static const Size signature = Size(320, 180);
+  static const double hairline = 1, micro = 2, progress = 6, progressThin = 5;
+  static const double iconTiny = 14,
+      iconSm = 18,
+      iconMd = 20,
+      iconAction = 22,
+      iconStep = 26,
+      iconLg = 28,
+      iconStatus = 30,
+      mark = 36,
+      star = 38,
+      iconHero = 40,
+      documentIcon = 42,
+      avatar = 44,
+      statusBadge = 52,
+      touchLarge = 60,
+      actionTall = 72,
+      document = 84,
+      photo = 96,
+      mapPreview = 200;
+  static const double codeTracking = 10, sheetStart = .75, sheetMax = .92;
+  static const double xxs = 4;
+  static const double xs = 8;
+  static const double sm = 12;
+  static const double md = 16;
+  static const double lg = 24;
+  static const double xl = 32;
+  static const double xxl = 48;
+
+  /// Screen padding. The driver app uses [driverScreen] because cheap phones
+  /// in sunlight need the content pulled away from the bezel.
+  static const double screen = 16;
+  static const double driverScreen = 20;
+
+  static const double radiusSm = 8;
+  static const double radiusMd = 12;
+  static const double radiusLg = 20;
+
+  /// Minimum touch targets. Material's floor is 48; the driver app uses 56
+  /// and 64 for primary actions so a thumb hits it on a moving vehicle.
+  /// The driver shell's bottom bar. Lists inside the shell keep this much room
+  /// at the end so their last row is never under it.
+  static const double navBarHeight = 76;
+
+  static const double touchMin = 48;
+  static const double driverTouch = 56;
+  static const double driverPrimaryTouch = 64;
+}
+
+/// Type scale. Two variants: the shipper reads at leisure, the driver reads
+/// in sunlight at arm's length, so every driver size is one step larger and
+/// heavier.
+///
+/// The family is Tajawal, the face the web app sets, bundled in assets/fonts
+/// and declared in pubspec. Without it the phone falls back to the platform
+/// font and the two surfaces stop looking like the same product.
+abstract final class AppTypography {
+  /// The bundled family name. Every style below is built on it.
+  static const String family = 'Tajawal';
+
+  static TextTheme shipper() => _base(scale: 1.0, weightBump: 0);
+  static TextTheme driver() => _base(scale: 1.12, weightBump: 100);
+
+  static TextTheme _base({required double scale, required int weightBump}) {
+    FontWeight bump(FontWeight w) {
+      final int index = FontWeight.values.indexOf(w);
+      final int bumped = index + (weightBump >= 100 ? 1 : 0);
+      final int target = bumped < 0
+          ? 0
+          : (bumped >= FontWeight.values.length ? FontWeight.values.length - 1 : bumped);
+      return FontWeight.values[target];
+    }
+
+    /// Tajawal ships 400, 500, 700 and 800 only, so a 600 request resolves to
+    /// the bold face here instead of to whatever each platform picks.
+    FontWeight resolve(FontWeight w) => w == FontWeight.w600 ? FontWeight.w700 : w;
+
+    TextStyle s(double size, FontWeight weight, {double height = 1.35, double? letterSpacing}) {
+      return TextStyle(
+        fontFamily: family,
+        fontSize: size * scale,
+        fontWeight: resolve(bump(weight)),
+        height: height,
+        letterSpacing: letterSpacing,
+        color: AppColors.ink,
+      );
+    }
+
+    return TextTheme(
+      displayLarge: s(44, FontWeight.w700),
+      displayMedium: s(38, FontWeight.w700),
+      headlineLarge: s(30, FontWeight.w700),
+      displaySmall: s(32, FontWeight.w700, height: 1.3),
+      headlineMedium: s(26, FontWeight.w700, height: 1.3),
+      headlineSmall: s(22, FontWeight.w700, height: 1.3),
+      titleLarge: s(19, FontWeight.w600, height: 1.3),
+      titleMedium: s(16, FontWeight.w600, height: 1.35),
+      titleSmall: s(14, FontWeight.w600, height: 1.35),
+      bodyLarge: s(16, FontWeight.w400, height: 1.5),
+      bodyMedium: s(14, FontWeight.w400, height: 1.5),
+      bodySmall: s(13, FontWeight.w400, height: 1.45),
+      labelLarge: s(16, FontWeight.w600, height: 1.3),
+      labelMedium: s(13.5, FontWeight.w600, height: 1.3),
+      labelSmall: s(13, FontWeight.w600, height: 1.35),
+    );
+  }
+}
+
+abstract final class AppElevation {
+  static const double flat = 0, overlay = 4;
+}
+
+abstract final class AppMotion {
+  static const change = Duration(milliseconds: 220), pulse = Duration(milliseconds: 1100);
+  static const curve = Curves.easeOutCubic;
+}
+
+abstract final class AppContent {
+  static const recentMoves = 3, pageSize = 20;
+  static const addressLines = 3, notesLines = 4, notesMin = 2, reviewMin = 3, reviewLines = 5;
+  static const clockTick = Duration(seconds: 1),
+      ping = Duration(seconds: 30),
+      tracking = Duration(seconds: 20),
+      expiryMargin = Duration(milliseconds: 10);
+}
+
+/// Shared product limits used by input controls, counters and progress labels.
+abstract final class AppLimits {
+  static const phoneLength = 14,
+      minPhoneDigits = 10,
+      loginDigits = 6,
+      deliveryDigits = 4,
+      photos = 4;
+  static const documents = 5, quantity = 99, floors = 30, dimensionDigits = 6;
+  static const ratingMax = 5, reviewThreshold = 3, reviewLength = 300;
+  static const schedulingWindow = Duration(days: 14);
+  static const defaultHour = 10;
+  static const double deliveryRadiusMeters = 500;
+}

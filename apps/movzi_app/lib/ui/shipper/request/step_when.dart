@@ -1,9 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:movzi_app/core/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/formatting/cairo_date.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/tokens.dart';
 import '../../../data/state/request_flow_controller.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../shared/section_card.dart';
@@ -49,12 +48,12 @@ class StepWhen extends ConsumerWidget {
           onTap: () async {
             final DateTime now = DateTime.now();
             final DateTime initial =
-                draft.scheduledAt ?? DateTime(now.year, now.month, now.day, 10);
+                draft.scheduledAt ?? DateTime(now.year, now.month, now.day, AppLimits.defaultHour);
             final DateTime? date = await showDatePicker(
               context: context,
               initialDate: initial.isBefore(now) ? now : initial,
               firstDate: DateTime(now.year, now.month, now.day),
-              lastDate: now.add(const Duration(days: 14)),
+              lastDate: now.add(AppLimits.schedulingWindow),
               helpText: l10n.pickDate,
               cancelText: l10n.cancel,
               confirmText: l10n.confirm,
@@ -108,7 +107,7 @@ class StepWhen extends ConsumerWidget {
                       context: context,
                       initialDate: draft.scheduledAt!.isBefore(now) ? now : draft.scheduledAt!,
                       firstDate: DateTime(now.year, now.month, now.day),
-                      lastDate: now.add(const Duration(days: 14)),
+                      lastDate: now.add(AppLimits.schedulingWindow),
                       helpText: l10n.pickDate,
                       cancelText: l10n.cancel,
                       confirmText: l10n.confirm,
@@ -176,14 +175,14 @@ class _ChoiceCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
             border: Border.all(
               color: selected ? AppColors.deepGreen : AppColors.divider,
-              width: selected ? 2 : 1,
+              width: selected ? AppSpacing.micro : AppSpacing.hairline,
             ),
           ),
           child: Row(
             children: <Widget>[
               Container(
-                width: 44,
-                height: 44,
+                width: AppSpacing.avatar,
+                height: AppSpacing.avatar,
                 decoration: BoxDecoration(
                   color: selected ? AppColors.deepGreen : AppColors.greenTint,
                   borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
@@ -199,7 +198,7 @@ class _ChoiceCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text(title, style: theme.textTheme.titleMedium),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: AppSpacing.micro),
                     Text(subtitle,
                         style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.inkMuted)),
                   ],

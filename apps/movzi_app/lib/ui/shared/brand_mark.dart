@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:movzi_app/core/material.dart';
 
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/tokens.dart';
 
 /// The MOVZI mark: the same M the web app draws in its favicon, lime on the
 /// deep green ground. Drawn as a path rather than loaded from an image so it
@@ -48,8 +48,7 @@ class _MarkPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final double scale = size.width / _viewBox;
-    final Path path = Path()
-      ..moveTo(_outline.first.dx * scale, _outline.first.dy * scale);
+    final Path path = Path()..moveTo(_outline.first.dx * scale, _outline.first.dy * scale);
     for (final Offset point in _outline.skip(1)) {
       path.lineTo(point.dx * scale, point.dy * scale);
     }
@@ -58,6 +57,5 @@ class _MarkPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _MarkPainter oldDelegate) =>
-      oldDelegate.color != color;
+  bool shouldRepaint(covariant _MarkPainter oldDelegate) => oldDelegate.color != color;
 }

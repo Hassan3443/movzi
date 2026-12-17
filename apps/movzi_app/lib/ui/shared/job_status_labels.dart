@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:movzi_app/core/material.dart';
 
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/tokens.dart';
 import '../../data/models/job.dart';
 import '../../l10n/app_localizations.dart';
 

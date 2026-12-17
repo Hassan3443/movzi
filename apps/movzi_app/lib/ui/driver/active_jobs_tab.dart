@@ -1,8 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:movzi_app/core/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_spacing.dart';
+import '../../core/theme/tokens.dart';
 import '../../data/models/job.dart';
 import '../../data/state/jobs_controller.dart';
 import '../../l10n/app_localizations.dart';
@@ -53,7 +52,7 @@ class _ActiveJobsTabState extends ConsumerState<ActiveJobsTab> {
                   onPressed: () => ref.read(activeJobsProvider.notifier).refresh(),
                 ),
               ),
-            if (jobs.loading && !jobs.loadedOnce)
+            if (!jobs.loadedOnce && jobs.error == null)
               const Padding(
                 padding: EdgeInsets.only(top: AppSpacing.xxl),
                 child: LoadingView(),

@@ -1,10 +1,9 @@
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:movzi_app/core/material.dart';
 
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_spacing.dart';
+import '../../core/theme/tokens.dart';
 
 /// Holds the strokes drawn on [SignaturePad] and turns them into a PNG the
 /// proof-of-delivery endpoint accepts.

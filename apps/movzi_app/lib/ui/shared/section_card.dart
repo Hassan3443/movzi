@@ -1,7 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:movzi_app/core/material.dart';
 
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_spacing.dart';
+import '../../core/theme/tokens.dart';
 
 /// The card every block of content sits in: white on off-white, one radius,
 /// one border. Nothing in this app draws its own container.

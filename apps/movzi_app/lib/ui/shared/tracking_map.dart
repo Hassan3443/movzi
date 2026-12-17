@@ -1,10 +1,10 @@
-import 'package:flutter/material.dart';
+import '../../l10n/app_localizations.dart';
+import 'package:movzi_app/core/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_spacing.dart';
+import '../../core/theme/tokens.dart';
 import '../../data/models/job.dart';
 import '../../data/models/zone.dart';
 
@@ -23,12 +23,15 @@ LatLng? zoneLatLng(List<Zone>? zones, String? zoneId) {
   return null;
 }
 
-/// The map on the shipper's tracking screen: pickup, drop-off, and the
-/// driver's line so far.
-///
-/// Tiles come from OpenStreetMap, which needs no key: v1 has no real map
-/// credentials, and a blank grey box would be worse than a plain map. The
-/// attribution is required by the tile policy and is shown, not buried.
+extension JobMap on Job {
+  LatLng? pickupPoint(List<Zone>? zones) => pickupLat != null && pickupLng != null
+      ? LatLng(pickupLat!, pickupLng!)
+      : zoneLatLng(zones, pickupZoneId);
+  LatLng? dropoffPoint(List<Zone>? zones) => dropoffLat != null && dropoffLng != null
+      ? LatLng(dropoffLat!, dropoffLng!)
+      : zoneLatLng(zones, dropoffZoneId);
+}
+
 class TrackingMap extends StatelessWidget {
   const TrackingMap({
     required this.track,
@@ -47,14 +50,10 @@ class TrackingMap extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final LatLng center = driverPosition ??
-        (track.isNotEmpty
-            ? LatLng(track.last.lat, track.last.lng)
-            : (pickup ?? dropoff ?? const LatLng(30.0444, 31.2357)));
-
-    final List<LatLng> line = track
-        .map((JobLocation point) => LatLng(point.lat, point.lng))
-        .toList(growable: false);
+    final driver =
+        driverPosition ?? (track.isNotEmpty ? LatLng(track.last.lat, track.last.lng) : null);
+    final List<LatLng> line =
+        track.map((JobLocation point) => LatLng(point.lat, point.lng)).toList(growable: false);
 
     // Every point the map is meant to show. With two or more of them the camera fits all
     // of them: at a fixed zoom the second pin sat off the edge and only appeared after a
@@ -66,6 +65,8 @@ class TrackingMap extends StatelessWidget {
       if (driverPosition != null) driverPosition!,
     ];
 
+    if (points.isEmpty) return Text(AppLocalizations.of(context).mapMissing);
+    final bounds = LatLngBounds.fromPoints(points);
     return ClipRRect(
       borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
       child: SizedBox(
@@ -73,15 +74,18 @@ class TrackingMap extends StatelessWidget {
         child: Stack(
           children: <Widget>[
             FlutterMap(
+              key: ValueKey((bounds.southWest, bounds.northEast)),
               options: MapOptions(
-                initialCenter: center,
+                initialCenter: driver ?? points.first,
                 initialZoom: 12.5,
                 // Ignored when there is nothing to fit, which is when initialCenter and
                 // initialZoom above are used instead.
-                initialCameraFit: points.length > 1
+                initialCameraFit: points.toSet().length > 1
                     ? CameraFit.bounds(
-                        bounds: LatLngBounds.fromPoints(points),
-                        padding: const EdgeInsets.all(28),
+                        bounds: bounds,
+                        maxZoom: 15,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.iconHero, vertical: AppSpacing.driverTouch),
                       )
                     : null,
                 interactionOptions: const InteractionOptions(
@@ -91,18 +95,25 @@ class TrackingMap extends StatelessWidget {
                 ),
               ),
               children: <Widget>[
-                TileLayer(
-                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                  userAgentPackageName: 'com.movzi.app',
-                  maxZoom: 19,
-                ),
+                const _StreetTiles(),
+                if (pickup != null && dropoff != null && pickup != dropoff)
+                  PolylineLayer(polylines: [
+                    Polyline(
+                        points: [pickup!, dropoff!],
+                        strokeWidth: 5,
+                        color: AppColors.greenMid,
+                        borderStrokeWidth: 2,
+                        borderColor: AppColors.surface)
+                  ]),
                 if (line.length > 1)
                   PolylineLayer(
                     polylines: <Polyline>[
                       Polyline(
                         points: line,
+                        borderColor: AppColors.deepGreen,
+                        borderStrokeWidth: 2,
                         strokeWidth: 4,
-                        color: AppColors.deepGreen,
+                        color: AppColors.lime,
                       ),
                     ],
                   ),
@@ -111,6 +122,7 @@ class TrackingMap extends StatelessWidget {
                     if (pickup != null)
                       Marker(
                         point: pickup!,
+                        alignment: pickup == dropoff ? Alignment.centerLeft : Alignment.center,
                         width: 34,
                         height: 34,
                         child: const _Pin(
@@ -121,16 +133,21 @@ class TrackingMap extends StatelessWidget {
                     if (dropoff != null)
                       Marker(
                         point: dropoff!,
+                        alignment: pickup == dropoff ? Alignment.centerRight : Alignment.center,
                         width: 34,
                         height: 34,
                         child: const _Pin(
                           icon: Icons.place_rounded,
-                          color: AppColors.danger,
+                          color: AppColors.deepGreen,
+                          filled: true,
                         ),
                       ),
-                    if (driverPosition != null)
+                    if (driver != null)
                       Marker(
-                        point: driverPosition!,
+                        point: driver,
+                        alignment: driver == pickup || driver == dropoff
+                            ? Alignment.topCenter
+                            : Alignment.center,
                         width: 38,
                         height: 38,
                         child: const _Pin(
@@ -141,40 +158,23 @@ class TrackingMap extends StatelessWidget {
                       ),
                   ],
                 ),
-                // OSM's tile usage policy requires the credit to be visible on the
-                // map itself. RichAttributionWidget keeps the text inside a popup
-                // behind a button, so this uses the always-visible variant and
-                // links the credit to the copyright page.
-                SimpleAttributionWidget(
-                  source: const Text('OpenStreetMap contributors'),
-                  onTap: () => launchUrl(
-                    Uri.parse('https://www.openstreetmap.org/copyright'),
-                    mode: LaunchMode.externalApplication,
-                  ),
-                ),
+                Align(
+                    alignment: Alignment.bottomLeft,
+                    child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Material(
+                            color: AppColors.surface,
+                            child: InkWell(
+                                onTap: () => launchUrl(
+                                    Uri.parse('https://www.openstreetmap.org/copyright'),
+                                    mode: LaunchMode.externalApplication),
+                                child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: AppSpacing.xs, vertical: AppSpacing.xxs),
+                                    child: Text('© OpenStreetMap contributors',
+                                        textDirection: TextDirection.ltr,
+                                        style: Theme.of(context).textTheme.bodySmall)))))),
               ],
-            ),
-            Positioned(
-              left: AppSpacing.xs,
-              top: AppSpacing.xs,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    const Icon(Icons.circle, size: 8, color: AppColors.success),
-                    const SizedBox(width: 4),
-                    Text(
-                      '${track.length}',
-                      style: Theme.of(context).textTheme.labelSmall,
-                    ),
-                  ],
-                ),
-              ),
             ),
           ],
         ),
@@ -203,5 +203,44 @@ class _Pin extends StatelessWidget {
       ),
       child: Icon(icon, size: 18, color: filled ? AppColors.lime : color),
     );
+  }
+}
+
+/// Keep stops and GPS visible even when the background tiles fail.
+class _StreetTiles extends StatefulWidget {
+  const _StreetTiles();
+  @override
+  State<_StreetTiles> createState() => _StreetTilesState();
+}
+
+class _StreetTilesState extends State<_StreetTiles> {
+  bool failed = false;
+  Key generation = UniqueKey();
+  @override
+  Widget build(BuildContext context) {
+    final key = generation;
+    return Stack(children: [
+      TileLayer(
+          key: key,
+          urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+          userAgentPackageName: 'com.movzi.app',
+          maxZoom: 19,
+          errorTileCallback: (_, error, stack) {
+            if (mounted && generation == key && !failed) setState(() => failed = true);
+          }),
+      if (failed)
+        Align(
+            alignment: AlignmentDirectional.topStart,
+            child: Material(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                child: IconButton(
+                    onPressed: () => setState(() {
+                          generation = UniqueKey();
+                          failed = false;
+                        }),
+                    icon: const Icon(Icons.cloud_off),
+                    tooltip: AppLocalizations.of(context).reloadMap)))
+    ]);
   }
 }

@@ -1,7 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:movzi_app/core/material.dart';
 
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_spacing.dart';
+import '../../core/theme/tokens.dart';
 import '../../core/theme/app_theme.dart';
 
 enum ActionTone { primary, lime, danger, quiet }
@@ -57,14 +56,11 @@ class PrimaryActionButton extends StatelessWidget {
     }
 
     final Widget content = busy
-        ? SizedBox(
-            width: 22,
-            height: 22,
-            child: CircularProgressIndicator(
-              strokeWidth: 2.4,
-              valueColor: AlwaysStoppedAnimation<Color>(foreground),
-            ),
-          )
+        ? Column(mainAxisSize: MainAxisSize.min, children: [
+            Text(label, style: Theme.of(context).textTheme.labelLarge),
+            const SizedBox(height: AppSpacing.xs),
+            const LinearProgressIndicator()
+          ])
         : Row(
             mainAxisAlignment: MainAxisAlignment.center,
             mainAxisSize: MainAxisSize.min,

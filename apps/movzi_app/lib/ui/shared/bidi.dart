@@ -7,3 +7,6 @@
 /// (U+2066 LRI … U+2069 PDI) pins it: the characters stay in the order they were
 /// written, and the surrounding sentence keeps its own direction.
 String isolateLtr(String value) => '\u2066$value\u2069';
+
+/// First-strong isolation keeps a leading street number with the street name.
+String isolateValue(String value) => '\u2068$value\u2069';

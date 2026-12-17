@@ -1,13 +1,12 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:movzi_app/core/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/vehicle_classes.dart';
 import '../../../core/formatting/cairo_date.dart';
 import '../../../core/formatting/money_format.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/tokens.dart';
 import '../../../data/models/quote.dart';
 import '../../../data/state/request_flow_controller.dart';
 import '../../../l10n/app_localizations.dart';
@@ -36,7 +35,7 @@ class _StepPriceState extends ConsumerState<StepPrice> {
   @override
   void initState() {
     super.initState();
-    _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
+    _ticker = Timer.periodic(AppContent.clockTick, (_) {
       if (mounted) {
         setState(() {});
       }
@@ -71,10 +70,10 @@ class _StepPriceState extends ConsumerState<StepPrice> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                Icon(
+                const Icon(
                   Icons.calculate_rounded,
-                  size: 40,
-                  color: AppColors.deepGreen.withAlpha(220),
+                  size: AppSpacing.iconHero,
+                  color: AppColors.deepGreen,
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 // No step title here: the app bar already names this step, and printing it
@@ -127,10 +126,10 @@ class _StepPriceState extends ConsumerState<StepPrice> {
                       ? l10n.recommendedVehicle
                       : l10n.selectedVehicle,
                   style: theme.textTheme.labelMedium?.copyWith(color: AppColors.onDarkMuted)),
-              Text(chosen?.name(arabic: l10n.isArabic) ?? quote.vehicle.name,
+              Text(chosen?.name(arabic: l10n.isArabic) ?? l10n.recommendedVehicle,
                   style: theme.textTheme.titleLarge?.copyWith(color: AppColors.onDark)),
               if (chosen != null) ...<Widget>[
-                const SizedBox(height: 4),
+                const SizedBox(height: AppSpacing.xxs),
                 Text(
                   l10n.vehicleCapacity(
                     MoneyFormat.number(chosen.payloadKg),
@@ -141,7 +140,7 @@ class _StepPriceState extends ConsumerState<StepPrice> {
               ],
               const SizedBox(height: AppSpacing.sm),
               Text(
-                '${l10n.distanceLabel}: ${MoneyFormat.distanceKm(quote.distanceKm, arabic: l10n.isArabic)}',
+                '${l10n.distanceLabel} ${MoneyFormat.distanceKm(quote.distanceKm, arabic: l10n.isArabic)}',
                 style: theme.textTheme.bodySmall?.copyWith(color: AppColors.onDarkMuted),
               ),
             ],
@@ -153,7 +152,7 @@ class _StepPriceState extends ConsumerState<StepPrice> {
           children: <Widget>[
             Icon(
               expired ? Icons.timer_off_rounded : Icons.timer_outlined,
-              size: 16,
+              size: AppSpacing.md,
               color: expired ? AppColors.danger : AppColors.inkMuted,
             ),
             const SizedBox(width: AppSpacing.xs),
@@ -200,7 +199,7 @@ class _StepPriceState extends ConsumerState<StepPrice> {
             title: l10n.whyThisVehicle,
             trailing: IconButton(
               onPressed: draft.quoteBusy ? null : () => controller.requestQuote(),
-              icon: const Icon(Icons.refresh_rounded, size: 20),
+              icon: const Icon(Icons.refresh_rounded, size: AppSpacing.iconMd),
               tooltip: l10n.refreshQuote,
             ),
             // Built here from the numbers, not printed from the server's English reason:
@@ -208,7 +207,7 @@ class _StepPriceState extends ConsumerState<StepPrice> {
             // in the reader's language and in the app's voice.
             child: Text(
               chosen == null
-                  ? quote.vehicle.reason
+                  ? l10n.recommendedVehicle
                   // The generated signature is alphabetical (capacity, payload, vehicle,
                   // volume, weight), not the order the placeholders appear in the sentence.
                   : l10n.whyThisVehicleBody(
@@ -241,7 +240,7 @@ class _StepPriceState extends ConsumerState<StepPrice> {
               title: Text(l10n.priceBreakdownTitle, style: theme.textTheme.titleMedium),
               childrenPadding: const EdgeInsets.fromLTRB(
                 AppSpacing.md,
-                0,
+                AppSpacing.none,
                 AppSpacing.md,
                 AppSpacing.md,
               ),
@@ -262,7 +261,7 @@ class _StepPriceState extends ConsumerState<StepPrice> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
                 Text(
-                  quote.returnLeg.note ?? l10n.returnLegNote,
+                  l10n.returnLegNote,
                   style: theme.textTheme.bodyMedium,
                 ),
                 if (quote.returnLeg.priceFrom != null) ...<Widget>[

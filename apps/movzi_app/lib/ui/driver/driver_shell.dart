@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:movzi_app/core/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/theme/app_colors.dart';
+import '../shared/destination_bar.dart';
+import '../shared/account_screen.dart';
 import '../../data/models/driver_profile.dart';
 import '../../data/models/job.dart';
 import '../../data/state/jobs_controller.dart';
@@ -47,7 +48,7 @@ class _DriverTabs extends ConsumerStatefulWidget {
 }
 
 class _DriverTabsState extends ConsumerState<_DriverTabs> {
-  int _index = 0;
+  _DriverPage _page = _DriverPage.active;
   bool _restored = false;
 
   @override
@@ -69,63 +70,53 @@ class _DriverTabsState extends ConsumerState<_DriverTabs> {
       return;
     }
     final List<Job> active = ref.read(activeJobsProvider).active;
-    if (active.isEmpty || _index != 0 || ModalRoute.of(context)?.isCurrent != true) {
+    if (active.isEmpty ||
+        _page != _DriverPage.active ||
+        ModalRoute.of(context)?.isCurrent != true) {
       return;
     }
-    setState(() => _index = 1);
+
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
         builder: (_) => ActiveJobScreen(jobId: active.first.id),
       ),
     );
+    if (mounted) await ref.read(activeJobsProvider.notifier).refresh();
   }
 
   @override
   Widget build(BuildContext context) {
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    return Scaffold(
-      body: IndexedStack(
-        index: _index,
-        children: <Widget>[
-          const JobFeedScreen(),
-          ActiveJobsTab(onBrowse: () => setState(() => _index = 0)),
-          const WalletScreen(),
-        ],
-      ),
-      bottomNavigationBar: NavigationBarTheme(
-        data: NavigationBarThemeData(
-          backgroundColor: AppColors.surface,
-          indicatorColor: AppColors.limeTint,
-          height: 76,
-          labelTextStyle: WidgetStatePropertyAll<TextStyle?>(
-            Theme.of(context).textTheme.labelMedium,
+    final l = AppLocalizations.of(context);
+    return DestinationShell(
+        index: _page.index,
+        select: (i) {
+          final page = _DriverPage.values[i];
+          if (page == _DriverPage.wallet) {
+            ref.invalidate(walletProvider);
+            ref.invalidate(earningsProvider);
+          }
+          if (page == _DriverPage.active) ref.read(activeJobsProvider.notifier).refresh();
+          setState(() => _page = page);
+        },
+        pages: [
+          (
+            icon: Icons.local_shipping_rounded,
+            label: l.navActive,
+            screen: ActiveJobsTab(onBrowse: () => setState(() => _page = _DriverPage.offers))
           ),
-        ),
-        child: NavigationBar(
-          selectedIndex: _index,
-          onDestinationSelected: (int value) => setState(() => _index = value),
-          destinations: <Widget>[
-            NavigationDestination(
-              icon: const Icon(Icons.list_alt_rounded, size: 28),
-              selectedIcon:
-                  const Icon(Icons.list_alt_rounded, size: 28, color: AppColors.deepGreen),
-              label: l10n.feedTitle,
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.local_shipping_outlined, size: 28),
-              selectedIcon:
-                  const Icon(Icons.local_shipping_rounded, size: 28, color: AppColors.deepGreen),
-              label: l10n.myActiveJobs,
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.account_balance_wallet_outlined, size: 28),
-              selectedIcon: const Icon(Icons.account_balance_wallet_rounded,
-                  size: 28, color: AppColors.deepGreen),
-              label: l10n.walletTitle,
-            ),
-          ],
-        ),
-      ),
-    );
+          (icon: Icons.list_alt_rounded, label: l.navOffers, screen: const JobFeedScreen()),
+          (
+            icon: Icons.account_balance_wallet_rounded,
+            label: l.walletTitle,
+            screen: const WalletScreen()
+          ),
+          (
+            icon: Icons.person_rounded,
+            label: l.accountTitle,
+            screen: const AccountScreen(isDriver: true)
+          ),
+        ]);
   }
 }
+
+enum _DriverPage { active, offers, wallet, account }

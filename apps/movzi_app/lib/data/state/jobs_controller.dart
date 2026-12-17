@@ -69,7 +69,11 @@ class JobListState {
 /// by role, so the shipper provider and the driver provider differ only in
 /// which widget reads them.
 class JobListController extends StateNotifier<JobListState> {
-  JobListController(this._jobs) : super(const JobListState());
+  JobListController(this._jobs, {String? filter, this.includeCurrent = false})
+      : super(JobListState(statusFilter: filter));
+  final bool includeCurrent;
+  static final activeFilter =
+      JobStatus.values.where((value) => value.isActive).map(jobStatusToWire).join(',');
 
   final JobRepository _jobs;
 
@@ -84,8 +88,17 @@ class JobListController extends StateNotifier<JobListState> {
         status: status ?? state.statusFilter,
         limit: 20,
       );
+      // A full first page of history does not prove there is no live job.
+      final items = [...page.items];
+      if (includeCurrent &&
+          page.hasMore &&
+          !items.any((job) => job.status.isActive || job.status == JobStatus.requested)) {
+        final current = await _jobs.listJobs(status: '$activeFilter,requested');
+        items.insertAll(0,
+            current.items.where((job) => job.status.isActive || job.status == JobStatus.requested));
+      }
       state = JobListState(
-        jobs: page.items,
+        jobs: items,
         nextCursor: page.nextCursor,
         statusFilter: status ?? state.statusFilter,
         loadedOnce: true,
@@ -109,7 +122,10 @@ class JobListController extends StateNotifier<JobListState> {
         limit: 20,
       );
       state = state.copyWith(
-        jobs: <Job>[...state.jobs, ...page.items],
+        jobs: <Job>[
+          ...state.jobs,
+          ...page.items.where((item) => !state.jobs.any((job) => job.id == item.id))
+        ],
         nextCursor: page.nextCursor,
         clearCursor: !page.hasMore,
         loadingMore: false,
@@ -137,7 +153,7 @@ class JobListController extends StateNotifier<JobListState> {
 
 final StateNotifierProvider<JobListController, JobListState> shipperJobsProvider =
     StateNotifierProvider<JobListController, JobListState>(
-  (Ref ref) => JobListController(ref.watch(jobRepositoryProvider)),
+  (Ref ref) => JobListController(ref.watch(jobRepositoryProvider), includeCurrent: true),
 );
 
 /// The driver's open offers: unassigned jobs in their class. The feed filters this
@@ -147,13 +163,11 @@ final StateNotifierProvider<JobListController, JobListState> driverJobsProvider 
   (Ref ref) => JobListController(ref.watch(jobRepositoryProvider)),
 );
 
-/// The driver's own work, unfiltered. It used to share [driverJobsProvider], so a feed
-/// that asked for `status=requested` left the filter on and the active tab inherited it:
-/// a driver who reloaded mid-job was told they had nothing in hand while the API was
-/// returning the job they were carrying. Two lists, two providers, two queries.
+/// Query only active states so recent offers cannot hide an older assignment.
 final StateNotifierProvider<JobListController, JobListState> activeJobsProvider =
     StateNotifierProvider<JobListController, JobListState>(
-  (Ref ref) => JobListController(ref.watch(jobRepositoryProvider)),
+  (Ref ref) =>
+      JobListController(ref.watch(jobRepositoryProvider), filter: JobListController.activeFilter),
 );
 
 /// One job, with the actions the two apps are allowed to take on it. The
@@ -172,7 +186,7 @@ class JobDetailController extends StateNotifier<AsyncValue<Job>> {
 
   /// The last failed action's message, so a screen can show the real reason
   /// instead of a generic conflict.
-  String? lastError;
+  ApiException? lastError;
 
   Future<void> refresh() async {
     if (!state.hasValue) {
@@ -196,9 +210,11 @@ class JobDetailController extends StateNotifier<AsyncValue<Job>> {
   Future<Job?> cancel(String reason) => _mutate(() => _jobs.cancel(jobId, reason));
 
   Future<bool> verifyOtp(String code) async {
+    lastError = null;
     try {
       return await _jobs.verifyPodOtp(jobId, code);
-    } on ApiException {
+    } on ApiException catch (error) {
+      lastError = error;
       return false;
     }
   }
@@ -247,7 +263,7 @@ class JobDetailController extends StateNotifier<AsyncValue<Job>> {
       state = AsyncValue<Job>.data(job);
       return job;
     } on ApiException catch (error, stack) {
-      lastError = error.message;
+      lastError = error;
       // A failed action must not replace a job that is on screen: the driver
       // needs the address and the phone number even when the tap failed.
       if (!state.hasValue) {

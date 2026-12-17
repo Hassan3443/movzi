@@ -1,8 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:movzi_app/core/material.dart';
 
 import '../../core/formatting/money_format.dart';
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_spacing.dart';
+import '../../core/theme/tokens.dart';
 import '../../data/models/quote.dart';
 import '../../l10n/app_localizations.dart';
 import 'money_text.dart';
@@ -90,7 +89,7 @@ class PriceBreakdownCard extends StatelessWidget {
       case 'return':
         return l10n.returnLeg;
       default:
-        return item.label;
+        return l10n.otherCharge;
     }
   }
 }

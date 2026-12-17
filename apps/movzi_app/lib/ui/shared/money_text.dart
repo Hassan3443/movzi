@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:movzi_app/core/material.dart';
 
 import '../../core/formatting/money_format.dart';
 

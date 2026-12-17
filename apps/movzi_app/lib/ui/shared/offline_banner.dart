@@ -1,13 +1,12 @@
-import 'package:flutter/material.dart';
+import 'package:movzi_app/core/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_spacing.dart';
+import '../../core/theme/tokens.dart';
 import '../../data/state/jobs_controller.dart';
 import '../../data/state/sync_controller.dart';
 import '../../data/state/sync_service.dart';
 import '../../l10n/app_localizations.dart';
-import '../driver/pod_screen.dart';
+import '../driver/active_job_screen.dart';
 
 /// Shown above the driver's content whenever something is waiting for a
 /// network, or when the API refused something outright. It never blocks the
@@ -80,10 +79,10 @@ class OfflineBanner extends ConsumerWidget {
   /// repeating it would only nag a driver who has already seen it.
   Future<void> _reopenProof(BuildContext context, WidgetRef ref, String jobId) async {
     ref.read(syncProvider.notifier).acknowledgeFailures();
-    await Navigator.of(context).push<bool>(
-      MaterialPageRoute<bool>(builder: (_) => PodScreen(jobId: jobId)),
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(builder: (_) => ActiveJobScreen(jobId: jobId)),
     );
-    ref.invalidate(jobDetailProvider(jobId));
+    if (context.mounted) ref.invalidate(jobDetailProvider(jobId));
   }
 }
 
@@ -115,17 +114,14 @@ class _Banner extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
         border: Border.all(color: color, width: 1),
       ),
-      child: Row(
-        children: <Widget>[
-          Icon(icon, color: color, size: 22),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Icon(icon, color: color, size: AppSpacing.iconAction),
           const SizedBox(width: AppSpacing.xs),
-          Expanded(child: body),
-          if (action != null) ...<Widget>[
-            const SizedBox(width: AppSpacing.xs),
-            action!,
-          ],
-        ],
-      ),
+          Expanded(child: body)
+        ]),
+        if (action != null) action!
+      ]),
     );
   }
 }

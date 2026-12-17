@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:movzi_app/core/material.dart';
 
 /// Renders a captured photo from a path on the device.
 Widget localImage(

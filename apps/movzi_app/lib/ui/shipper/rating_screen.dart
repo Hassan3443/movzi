@@ -1,8 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:movzi_app/core/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_spacing.dart';
+import '../../core/theme/tokens.dart';
 import '../../data/models/rating.dart';
 import '../../data/state/jobs_controller.dart';
 import '../../l10n/app_localizations.dart';
@@ -22,7 +21,7 @@ class RatingScreen extends ConsumerStatefulWidget {
 }
 
 class _RatingScreenState extends ConsumerState<RatingScreen> {
-  int _stars = 5;
+  int _stars = AppLimits.ratingMax;
   final Set<String> _tags = <String>{};
   final TextEditingController _comment = TextEditingController();
   bool _busy = false;
@@ -90,13 +89,14 @@ class _RatingScreenState extends ConsumerState<RatingScreen> {
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
                 Container(
-                  width: 72,
-                  height: 72,
+                  width: AppSpacing.actionTall,
+                  height: AppSpacing.actionTall,
                   decoration: const BoxDecoration(
                     color: AppColors.limeTint,
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.star_rounded, color: AppColors.deepGreen, size: 38),
+                  child: const Icon(Icons.star_rounded,
+                      color: AppColors.deepGreen, size: AppSpacing.star),
                 ),
                 const SizedBox(height: AppSpacing.md),
                 Text(l10n.ratingThanks, style: theme.textTheme.headlineSmall),
@@ -109,7 +109,7 @@ class _RatingScreenState extends ConsumerState<RatingScreen> {
                 const SizedBox(height: AppSpacing.xl),
                 PrimaryActionButton(
                   label: l10n.backToHome,
-                  height: 56,
+                  height: AppSpacing.driverTouch,
                   onPressed: () =>
                       Navigator.of(context).popUntil((Route<dynamic> route) => route.isFirst),
                 ),
@@ -138,10 +138,10 @@ class _RatingScreenState extends ConsumerState<RatingScreen> {
                 Wrap(
                   alignment: WrapAlignment.center,
                   children: <Widget>[
-                    for (int i = 1; i <= 5; i++)
+                    for (int i = 1; i <= AppLimits.ratingMax; i++)
                       IconButton(
                         onPressed: () => setState(() => _stars = i),
-                        iconSize: 32,
+                        iconSize: AppSpacing.xl,
                         icon: Icon(
                           i <= _stars ? Icons.star_rounded : Icons.star_outline_rounded,
                           color: i <= _stars ? AppColors.warning : AppColors.divider,
@@ -154,10 +154,10 @@ class _RatingScreenState extends ConsumerState<RatingScreen> {
                   l10n.starsLabel('$_stars'),
                   style: theme.textTheme.titleSmall,
                 ),
-                if (_stars < 3) ...<Widget>[
+                if (_stars < AppLimits.reviewThreshold) ...<Widget>[
                   const SizedBox(height: AppSpacing.sm),
                   Text(
-                    l10n.reportProblemBody,
+                    l10n.lowRatingHint,
                     style: theme.textTheme.bodySmall?.copyWith(color: AppColors.warning),
                     textAlign: TextAlign.center,
                   ),
@@ -200,9 +200,9 @@ class _RatingScreenState extends ConsumerState<RatingScreen> {
             title: l10n.ratingCommentHint,
             child: TextField(
               controller: _comment,
-              minLines: 3,
-              maxLines: 5,
-              maxLength: 300,
+              minLines: AppContent.reviewMin,
+              maxLines: AppContent.reviewLines,
+              maxLength: AppLimits.reviewLength,
               decoration: InputDecoration(hintText: l10n.ratingCommentHint),
             ),
           ),
@@ -217,7 +217,7 @@ class _RatingScreenState extends ConsumerState<RatingScreen> {
           PrimaryActionButton(
             label: l10n.submitRating,
             icon: Icons.send_rounded,
-            height: 60,
+            height: AppSpacing.touchLarge,
             busy: _busy,
             onPressed: _busy ? null : _submit,
           ),

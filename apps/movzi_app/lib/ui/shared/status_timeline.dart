@@ -1,8 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:movzi_app/core/material.dart';
 
 import '../../core/formatting/cairo_date.dart';
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_spacing.dart';
+import '../../core/theme/tokens.dart';
 import '../../data/models/job.dart';
 import '../../l10n/app_localizations.dart';
 import 'job_status_labels.dart';
@@ -27,7 +26,7 @@ class JobStatusTimeline extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final List<JobStatus> path = kJobHappyPath;
+    const List<JobStatus> path = kJobHappyPath;
 
     // How far the job actually got. Side states (cancelled, expired,
     // disputed) can happen at any point, so the furthest event decides how
@@ -40,8 +39,9 @@ class JobStatusTimeline extends StatelessWidget {
       }
     }
 
-    final bool isSideState =
-        status == JobStatus.cancelled || status == JobStatus.expired || status == JobStatus.disputed;
+    final bool isSideState = status == JobStatus.cancelled ||
+        status == JobStatus.expired ||
+        status == JobStatus.disputed;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -128,9 +128,7 @@ class _TimelineRow extends StatelessWidget {
                   ),
                   child: done
                       ? const Icon(Icons.check, size: 13, color: Colors.white)
-                      : (current
-                          ? Icon(icon, size: 12, color: AppColors.deepGreen)
-                          : null),
+                      : (current ? Icon(icon, size: 12, color: AppColors.deepGreen) : null),
                 ),
                 if (!isLast)
                   Expanded(
@@ -142,16 +140,15 @@ class _TimelineRow extends StatelessWidget {
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Padding(
-              padding: EdgeInsets.only(bottom: isLast ? 0 : (dense ? AppSpacing.sm : AppSpacing.md)),
+              padding:
+                  EdgeInsets.only(bottom: isLast ? 0 : (dense ? AppSpacing.sm : AppSpacing.md)),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Text(
                     label,
                     style: (current ? text.titleSmall : text.bodyMedium)?.copyWith(
-                      color: current
-                          ? AppColors.ink
-                          : (done ? AppColors.ink : AppColors.inkMuted),
+                      color: current ? AppColors.ink : (done ? AppColors.ink : AppColors.inkMuted),
                       fontWeight: current ? FontWeight.w700 : null,
                     ),
                   ),

@@ -1,10 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:movzi_app/core/material.dart';
 
 import '../../core/config/vehicle_classes.dart';
 import '../../core/formatting/cairo_date.dart';
 import '../../core/formatting/money_format.dart';
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_spacing.dart';
+import '../../core/theme/tokens.dart';
 import '../../data/models/job.dart';
 import '../../l10n/app_localizations.dart';
 import 'bidi.dart';
@@ -65,7 +64,7 @@ class JobCard extends StatelessWidget {
             runSpacing: AppSpacing.xxs,
             children: [
               _StatusChip(status: job.status, label: jobStatusLabel(l10n, job.status)),
-              Text(l10n.jobNumber(isolateLtr('#${job.shortRef}')), style: text.bodySmall),
+              HeroMode(enabled: onTap != null, child: MoveRef(id: job.id)),
             ],
           ),
           const SizedBox(height: AppSpacing.sm),
@@ -168,5 +167,26 @@ class _StatusChip extends StatelessWidget {
             ),
       ),
     );
+  }
+}
+
+/// Available before the detail fetch completes, so the reference can fly
+/// even when the destination is still loading.
+class MoveRef extends StatelessWidget {
+  const MoveRef({required this.id, super.key});
+  final String id;
+  @override
+  Widget build(BuildContext context) {
+    final short = id.length <= 6 ? id : id.substring(id.length - 6);
+    return Hero(
+        tag: 'move-$id',
+        child: Material(
+            color: AppColors.greenTint,
+            borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+            child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: AppSpacing.xs, vertical: AppSpacing.xxs),
+                child: Text(AppLocalizations.of(context).jobNumber(isolateLtr('#$short')),
+                    style: Theme.of(context).textTheme.labelSmall))));
   }
 }

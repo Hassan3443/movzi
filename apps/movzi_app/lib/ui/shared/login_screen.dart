@@ -1,10 +1,10 @@
-import 'package:flutter/material.dart';
+import '../../data/api/api_exception.dart';
+import 'package:movzi_app/core/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/config/env.dart';
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_spacing.dart';
+import '../../core/theme/tokens.dart';
 import '../../data/models/requests.dart';
 import '../../data/models/user.dart';
 import '../../data/state/providers.dart';
@@ -77,7 +77,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   Future<void> _verify() async {
     final String? requestId = _requestId;
-    if (requestId == null || _code.text.trim().length != 6) {
+    if (requestId == null || _code.text.trim().length != AppLimits.loginDigits) {
+      setState(() => _localError = AppLocalizations.of(context).loginCodeError);
       return;
     }
     setState(() {
@@ -96,9 +97,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     setState(() {
       _busy = false;
       if (!ok) {
-        final String? error = ref.read(sessionProvider).error;
+        final error = ref.read(sessionProvider).error;
         _localError =
-            error == null ? AppLocalizations.of(context).invalidCode : errorMessage(context, error);
+            error == null || error is ApiException && error.failure == ApiFailure.unauthorized
+                ? AppLocalizations.of(context).loginCodeError
+                : errorMessage(context, error);
       }
     });
   }
@@ -109,7 +112,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final ThemeData theme = Theme.of(context);
 
     return Scaffold(
-      backgroundColor: AppColors.offWhite,
+      backgroundColor: AppColors.deepGreen,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: EdgeInsets.symmetric(
@@ -119,34 +122,31 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              Row(
-                children: <Widget>[
-                  const MovziMark(size: 36, color: AppColors.deepGreen),
-                  const SizedBox(width: AppSpacing.xs),
-                  Expanded(
-                      child: Text(
-                    'MOVZI',
-                    style: theme.textTheme.headlineSmall?.copyWith(
-                      color: AppColors.deepGreen,
-                      letterSpacing: 2.5,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  )),
-                  _LanguageChip(
-                    label: l10n.isArabic ? 'EN' : 'ع',
-                    onTap: () {
-                      final LocaleController controller = ref.read(localeProvider.notifier);
-                      controller.setLanguage(l10n.isArabic ? 'en' : 'ar');
-                    },
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                l10n.appTagline,
-                style: theme.textTheme.bodyLarge?.copyWith(color: AppColors.inkMuted),
-              ),
+              Row(children: [
+                const MovziMark(size: AppSpacing.avatar, color: AppColors.lime),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                    child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Text('MOVZI',
+                            style:
+                                theme.textTheme.displaySmall?.copyWith(color: AppColors.onDark)))),
+                _LanguageChip(
+                  label: l10n.isArabic ? 'EN' : 'ع',
+                  onTap: () {
+                    final LocaleController controller = ref.read(localeProvider.notifier);
+                    controller.setLanguage(l10n.isArabic ? 'en' : 'ar');
+                  },
+                ),
+              ]),
               const SizedBox(height: AppSpacing.xl),
+              Text(widget.isDriver ? l10n.navActive : l10n.moveNow,
+                  style: theme.textTheme.headlineLarge?.copyWith(color: AppColors.lime)),
+              const SizedBox(height: AppSpacing.xs),
+              Text(widget.isDriver ? l10n.driverSignInHint : l10n.startHint,
+                  style: theme.textTheme.bodyLarge?.copyWith(color: AppColors.onDark)),
+              const SizedBox(height: AppSpacing.lg),
               Container(
                 padding: const EdgeInsets.all(AppSpacing.md),
                 decoration: BoxDecoration(
@@ -193,7 +193,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           autofillHints: const <String>[AutofillHints.telephoneNumber],
                           inputFormatters: <TextInputFormatter>[
                             FilteringTextInputFormatter.allow(RegExp(r'[0-9+]')),
-                            LengthLimitingTextInputFormatter(14),
+                            LengthLimitingTextInputFormatter(AppLimits.phoneLength),
                           ],
                           decoration: InputDecoration(
                             labelText: l10n.phoneLabel,
@@ -202,7 +202,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           ),
                           validator: (String? value) {
                             final String digits = (value ?? '').replaceAll(RegExp(r'[^0-9]'), '');
-                            if (digits.length < 10) {
+                            if (digits.length < AppLimits.minPhoneDigits) {
                               return l10n.invalidPhone;
                             }
                             return null;
@@ -221,7 +221,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             // A hint has to read as an example, not as a name already
                             // typed in, so it is lighter than the theme's muted text.
                             hintStyle: theme.textTheme.bodyMedium?.copyWith(
-                              color: AppColors.inkMuted.withAlpha(150),
+                              color: AppColors.inkMuted,
                             ),
                           ),
                         ),
@@ -233,13 +233,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         busy: _busy,
                         onPressed: _busy ? null : _requestCode,
                       ),
-                      if (widget.isDriver) ...<Widget>[
-                        const SizedBox(height: AppSpacing.sm),
-                        Text(
-                          l10n.driverSignInHint,
-                          style: theme.textTheme.bodySmall,
-                        ),
-                      ],
                     ] else ...<Widget>[
                       Text(l10n.otpTitle, style: theme.textTheme.headlineSmall),
                       const SizedBox(height: AppSpacing.xs),
@@ -254,12 +247,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         controller: _code,
                         keyboardType: TextInputType.number,
                         textAlign: TextAlign.center,
-                        maxLength: 6,
+                        maxLength: AppLimits.loginDigits,
                         textDirection: TextDirection.ltr,
-                        style: theme.textTheme.headlineMedium?.copyWith(letterSpacing: 10),
+                        style: theme.textTheme.headlineMedium
+                            ?.copyWith(letterSpacing: AppSpacing.codeTracking),
                         inputFormatters: <TextInputFormatter>[
                           FilteringTextInputFormatter.digitsOnly,
-                          LengthLimitingTextInputFormatter(6),
+                          LengthLimitingTextInputFormatter(AppLimits.loginDigits),
                         ],
                         decoration: InputDecoration(
                           counterText: '',
@@ -305,14 +299,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ),
               ),
               const SizedBox(height: AppSpacing.xl),
-              Text(
-                l10n.howItWorksTitle,
-                style: theme.textTheme.titleSmall?.copyWith(color: AppColors.inkMuted),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              _Bullet(text: l10n.howItWorks1, index: 1),
-              _Bullet(text: l10n.howItWorks2, index: 2),
-              _Bullet(text: l10n.howItWorks3, index: 3),
+              if (!widget.isDriver) ...[
+                Text(
+                  l10n.howItWorksTitle,
+                  style: theme.textTheme.titleSmall?.copyWith(color: AppColors.onDarkMuted),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                _Bullet(text: l10n.howItWorks1, index: 1),
+                _Bullet(text: l10n.howItWorks2, index: 2),
+                _Bullet(text: l10n.howItWorks3, index: 3),
+              ],
             ],
           ),
         ),
@@ -335,8 +331,8 @@ class _Bullet extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Container(
-            width: 22,
-            height: 22,
+            width: AppSpacing.iconAction,
+            height: AppSpacing.iconAction,
             alignment: Alignment.center,
             decoration: const BoxDecoration(
               color: AppColors.lime,
@@ -346,13 +342,13 @@ class _Bullet extends StatelessWidget {
               '$index',
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
                     color: AppColors.deepGreen,
-                    fontWeight: FontWeight.w700,
                   ),
             ),
           ),
           const SizedBox(width: AppSpacing.xs),
           Expanded(
-            child: Text(text, style: Theme.of(context).textTheme.bodyMedium),
+            child: Text(text,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.onDark)),
           ),
         ],
       ),
@@ -380,7 +376,6 @@ class _LanguageChip extends StatelessWidget {
             label,
             style: Theme.of(context).textTheme.labelMedium?.copyWith(
                   color: AppColors.deepGreen,
-                  fontWeight: FontWeight.w700,
                 ),
           ),
         ),

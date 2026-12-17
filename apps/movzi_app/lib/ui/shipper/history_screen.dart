@@ -1,8 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:movzi_app/core/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_spacing.dart';
+import '../../core/theme/tokens.dart';
 import '../../data/models/job.dart';
 import '../../data/state/jobs_controller.dart';
 import '../../l10n/app_localizations.dart';
@@ -78,7 +77,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
       body: Column(
         children: <Widget>[
           SizedBox(
-            height: 36 + MediaQuery.textScalerOf(context).scale(18),
+            height: AppSpacing.mark + MediaQuery.textScalerOf(context).scale(AppSpacing.iconSm),
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screen),

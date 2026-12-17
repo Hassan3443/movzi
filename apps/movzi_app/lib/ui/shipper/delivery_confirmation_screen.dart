@@ -1,9 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:movzi_app/core/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/formatting/cairo_date.dart';
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_spacing.dart';
+import '../../core/theme/tokens.dart';
 import '../../data/api/api_client.dart';
 import '../../data/models/job.dart';
 import '../../data/models/proof.dart';
@@ -54,14 +53,15 @@ class DeliveryConfirmationScreen extends ConsumerWidget {
                 ),
                 child: Column(
                   children: <Widget>[
-                    const Icon(Icons.check_circle_rounded, color: AppColors.lime, size: 52),
+                    const Icon(Icons.check_circle_rounded,
+                        color: AppColors.lime, size: AppSpacing.statusBadge),
                     const SizedBox(height: AppSpacing.xs),
                     Text(
                       l10n.deliveryConfirmTitle,
                       style: theme.textTheme.headlineSmall?.copyWith(color: AppColors.onDark),
                       textAlign: TextAlign.center,
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: AppSpacing.xxs),
                     Text(
                       l10n.deliveryConfirmBody,
                       style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.onDarkMuted),
@@ -88,20 +88,20 @@ class DeliveryConfirmationScreen extends ConsumerWidget {
                                 child: Image.network(
                                   api.resolveMediaUrl(url),
                                   headers: api.authHeaders,
-                                  width: 96,
-                                  height: 96,
+                                  width: AppSpacing.photo,
+                                  height: AppSpacing.photo,
                                   fit: BoxFit.cover,
                                   semanticLabel: l10n.proofPhotos,
                                   frameBuilder: (_, child, frame, sync) => sync || frame != null
                                       ? child
                                       : const SizedBox.square(
-                                          dimension: 96,
-                                          child: Center(child: CircularProgressIndicator())),
+                                          dimension: AppSpacing.photo,
+                                          child: ColoredBox(color: AppColors.greenTint)),
                                   errorBuilder:
                                       (BuildContext context, Object error, StackTrace? stack) {
                                     return Container(
-                                      width: 96,
-                                      height: 96,
+                                      width: AppSpacing.photo,
+                                      height: AppSpacing.photo,
                                       color: AppColors.greenTint,
                                       child: Icon(
                                         Icons.image_not_supported_outlined,
@@ -120,8 +120,8 @@ class DeliveryConfirmationScreen extends ConsumerWidget {
                         value: CairoDate.dateTime(proof.capturedAt, arabic: l10n.isArabic),
                       ),
                       DetailRow(
-                        label: l10n.jobOtpTitle,
-                        value: proof.otpVerified ? l10n.podOtpOk : l10n.podOtpWrong,
+                        label: l10n.verificationStatus,
+                        value: proof.otpVerified ? l10n.podOtpOk : l10n.notVerified,
                       ),
                     ],
                   ),
@@ -130,7 +130,7 @@ class DeliveryConfirmationScreen extends ConsumerWidget {
               PrimaryActionButton(
                 label: l10n.confirmReceipt,
                 icon: Icons.check_rounded,
-                height: 60,
+                height: AppSpacing.touchLarge,
                 onPressed: () => Navigator.of(context).pushReplacement<void, void>(
                   MaterialPageRoute<void>(
                     builder: (_) => RatingScreen(jobId: job.id),
@@ -141,7 +141,7 @@ class DeliveryConfirmationScreen extends ConsumerWidget {
               PrimaryActionButton(
                 label: l10n.reportProblem,
                 tone: ActionTone.danger,
-                height: 56,
+                height: AppSpacing.driverTouch,
                 onPressed: () => showDialog<void>(
                   context: context,
                   builder: (BuildContext context) => AlertDialog(

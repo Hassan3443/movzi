@@ -21,10 +21,12 @@ WalletEntryKind walletEntryKindFromWire(String? wire) {
   switch (wire) {
     case 'commission':
       return WalletEntryKind.commission;
+    case 'cashCommissionOwed':
     case 'cash_commission_owed':
       return WalletEntryKind.cashCommissionOwed;
     case 'payout':
       return WalletEntryKind.payout;
+    case 'payoutSettled':
     case 'payout_settled':
       return WalletEntryKind.payoutSettled;
     case 'deduction':
@@ -50,13 +52,27 @@ class WalletEntry {
     required this.at,
     this.jobId,
     this.label,
+    this.channel,
+    this.status,
   });
 
   final String id;
   final WalletEntryKind kind;
+  final String? channel;
+  final String? status;
 
-  /// Signed, in whole EGP. A commission row is negative to the driver, a
-  /// payout row positive. The UI prints the sign, never recomputes it.
+  /// The platform ledger uses positive magnitudes even for money owed.
+  int get driverAmount => switch (kind) {
+        WalletEntryKind.commission ||
+        WalletEntryKind.cashCommissionOwed ||
+        WalletEntryKind.deduction ||
+        WalletEntryKind.remittance =>
+          -amount.abs(),
+        WalletEntryKind.payoutSettled => 0,
+        _ => amount,
+      };
+
+  /// Original platform amount in whole EGP. Use driverAmount for display.
   final int amount;
   final DateTime at;
   final String? jobId;
@@ -65,6 +81,8 @@ class WalletEntry {
   factory WalletEntry.fromJson(Map<String, Object?> json) {
     return WalletEntry(
       id: readString(json['id']),
+      channel: readStringOrNull(json['channel']),
+      status: readStringOrNull(json['status']),
       kind: walletEntryKindFromWire(readStringOrNull(json['kind'] ?? json['type'])),
       amount: readInt(json['amount']),
       at: readDateOr(json['at'] ?? json['createdAt'], DateTime.now().toUtc()),
@@ -76,6 +94,8 @@ class WalletEntry {
   Map<String, Object?> toJson() => <String, Object?>{
         'id': id,
         'kind': kind.name,
+        'channel': channel,
+        'status': status,
         'amount': amount,
         'at': at.toUtc().toIso8601String(),
         'jobId': jobId,
@@ -180,13 +200,16 @@ class Earnings {
   final DateTime? to;
 
   factory Earnings.fromJson(Map<String, Object?> json) {
+    final totals = readMap(json['totals']);
+    final trips = json['jobs'];
+    final rows = readMapList(trips is List ? trips : json['rows'] ?? json['jobs_list'])
+        .map(EarningsRow.fromJson)
+        .toList(growable: false);
     return Earnings(
-      total: readInt(json['total'] ?? json['payout']),
-      commission: readInt(json['commission']),
-      jobs: readInt(json['jobs'] ?? json['jobCount']),
-      rows: readMapList(json['rows'] ?? json['jobs_list'])
-          .map(EarningsRow.fromJson)
-          .toList(growable: false),
+      total: readInt(totals['payout'] ?? json['total'] ?? json['payout']),
+      commission: readInt(totals['commission'] ?? json['commission']),
+      jobs: readInt(totals['jobs'] ?? (trips is num ? trips : json['jobCount'] ?? rows.length)),
+      rows: rows,
       from: readDate(json['from']),
       to: readDate(json['to']),
     );

@@ -1,10 +1,9 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:movzi_app/core/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/tokens.dart';
 import '../../../data/models/job.dart';
 import '../../../data/state/jobs_controller.dart';
 import '../../../data/state/request_flow_controller.dart';
@@ -137,7 +136,7 @@ class _RequestFlowScreenState extends ConsumerState<RequestFlowScreen> {
     ref.listen(requestFlowProvider.select((draft) => draft.quote?.expiresAt), (_, expiry) {
       _expiry?.cancel();
       if (expiry == null || !expiry.isAfter(DateTime.now())) return;
-      _expiry = Timer(expiry.difference(DateTime.now()) + const Duration(milliseconds: 10), () {
+      _expiry = Timer(expiry.difference(DateTime.now()) + AppContent.expiryMargin, () {
         if (mounted) setState(() {});
       });
     });
@@ -158,11 +157,12 @@ class _RequestFlowScreenState extends ConsumerState<RequestFlowScreen> {
         ),
         title: Text(_title(l10n, draft.step)),
         bottom: PreferredSize(
-          preferredSize: Size.fromHeight(24 + MediaQuery.textScalerOf(context).scale(20)),
+          preferredSize: Size.fromHeight(
+              AppSpacing.lg + MediaQuery.textScalerOf(context).scale(AppSpacing.iconMd)),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.screen,
-              0,
+              AppSpacing.none,
               AppSpacing.screen,
               AppSpacing.sm,
             ),
@@ -175,12 +175,12 @@ class _RequestFlowScreenState extends ConsumerState<RequestFlowScreen> {
                   l10n.stepOf('${draft.step + 1}', '${RequestDraft.stepCount}'),
                   style: theme.textTheme.bodySmall,
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: AppSpacing.progress),
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
+                  borderRadius: BorderRadius.circular(AppSpacing.xxs),
                   child: LinearProgressIndicator(
                     value: (draft.step + 1) / RequestDraft.stepCount,
-                    minHeight: 5,
+                    minHeight: AppSpacing.progressThin,
                     backgroundColor: AppColors.divider,
                     valueColor: const AlwaysStoppedAnimation<Color>(AppColors.deepGreen),
                   ),
@@ -195,9 +195,9 @@ class _RequestFlowScreenState extends ConsumerState<RequestFlowScreen> {
           children: <Widget>[
             Expanded(
               child: AnimatedSwitcher(
-                duration: MediaQuery.disableAnimationsOf(context)
-                    ? Duration.zero
-                    : const Duration(milliseconds: 180),
+                duration:
+                    MediaQuery.disableAnimationsOf(context) ? Duration.zero : AppMotion.change,
+                switchInCurve: AppMotion.curve,
                 child: switch (draft.step) {
                   0 => const StepWhat(),
                   1 => const StepWhere(),
@@ -241,7 +241,7 @@ class _RequestFlowScreenState extends ConsumerState<RequestFlowScreen> {
                         ? Icons.receipt_long_rounded
                         : Icons.arrow_forward_rounded,
                     busy: draft.quoteBusy || draft.bookingBusy,
-                    height: 56,
+                    height: AppSpacing.driverTouch,
                     onPressed: _canAdvance(draft) ? () => _advance(draft) : null,
                   ),
                 ],
@@ -303,7 +303,7 @@ class _BookingSheet extends ConsumerWidget {
                     label: l10n.confirmBooking,
                     icon: Icons.check_rounded,
                     busy: draft.bookingBusy,
-                    height: 56,
+                    height: AppSpacing.driverTouch,
                     onPressed: draft.hasReceiver && !draft.bookingBusy ? onBook : null,
                   )
                 ]),

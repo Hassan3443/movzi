@@ -61,6 +61,12 @@ class SyncService {
         await _queue.remove(op.id);
         continue;
       }
+      // A queued proof must not overtake a condition photo in backoff.
+      if (op.kind == QueuedOpKind.pod &&
+          _queue.pending
+              .any((other) => other.kind == QueuedOpKind.condition && other.jobId == op.jobId)) {
+        continue;
+      }
       if (!op.isReady) {
         continue;
       }
@@ -76,14 +82,15 @@ class SyncService {
             idempotencyKey: op.id,
           );
         } else if (op.kind == QueuedOpKind.condition) {
-          final List<String> photoPaths = (op.payload['photoPaths'] as List<Object?>? ?? const <Object?>[])
-              .map((Object? e) => '$e')
-              .where((String path) => localFileExists(path))
-              .toList(growable: false);
+          final List<String> photoPaths =
+              (op.payload['photoPaths'] as List<Object?>? ?? const <Object?>[])
+                  .map((Object? e) => '$e')
+                  .where((String path) => localFileExists(path))
+                  .toList(growable: false);
           if (photoPaths.isEmpty) {
             await _queue.remove(op.id);
             failed += 1;
-            if (op.kind == QueuedOpKind.pod) {
+            if (op.kind != QueuedOpKind.locationPing) {
               failedProofs.add(op.jobId);
             }
             continue;
@@ -93,20 +100,21 @@ class SyncService {
             photoPaths: photoPaths,
             lat: _num(op.payload['lat']),
             lng: _num(op.payload['lng']),
-            capturedAt:
-                DateTime.tryParse('${op.payload['capturedAt']}') ?? op.createdAt,
+            capturedAt: DateTime.tryParse('${op.payload['capturedAt']}') ?? op.createdAt,
             idempotencyKey: op.id,
           );
         } else {
-          final List<String> photoPaths = (op.payload['photoPaths'] as List<Object?>? ?? const <Object?>[])
-              .map((Object? e) => '$e')
-              .where((String path) => localFileExists(path))
-              .toList(growable: false);
+          final List<String> photoPaths =
+              (op.payload['photoPaths'] as List<Object?>? ?? const <Object?>[])
+                  .map((Object? e) => '$e')
+                  .where((String path) => localFileExists(path))
+                  .toList(growable: false);
           if (photoPaths.isEmpty) {
             // The OS cleared the cache. The proof cannot be rebuilt, so the
             // driver is sent back to capture it rather than sending a lie.
             await _queue.remove(op.id);
             failed += 1;
+            failedProofs.add(op.jobId);
             continue;
           }
           await _jobs.submitPod(
@@ -133,7 +141,7 @@ class SyncService {
           // rejected body, a job that moved on, a job that is gone.
           await _queue.remove(op.id);
           failed += 1;
-          if (op.kind == QueuedOpKind.pod) {
+          if (op.kind != QueuedOpKind.locationPing) {
             failedProofs.add(op.jobId);
           }
           continue;
