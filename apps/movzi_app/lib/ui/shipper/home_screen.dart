@@ -81,7 +81,13 @@ class _ShipperHomeScreenState extends ConsumerState<ShipperHomeScreen> {
     final l = AppLocalizations.of(context);
     final jobs = ref.watch(shipperJobsProvider);
     final current = jobs.active.firstOrNull ?? jobs.offered.firstOrNull;
-    final recent = jobs.jobs.where((job) => job != current).take(AppContent.recentMoves);
+    // آخر النقلات is history, so it holds only moves that are over. A move
+    // still being searched for used to land here whenever a second live move
+    // took the hero, and the row then read "يبحث عن سائق" under a heading that
+    // promises finished work.
+    final recent = jobs.jobs
+        .where((job) => job.status.isTerminal && job.id != current?.id)
+        .take(AppContent.recentMoves);
     final text = Theme.of(context).textTheme;
     final refresh = ref.read(shipperJobsProvider.notifier).refresh;
     return Scaffold(
