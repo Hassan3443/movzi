@@ -208,30 +208,6 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
                 // everything below goes into the column next to it.
                 const _PaneSplit(),
                 const SizedBox(height: AppSpacing.md),
-                if (job.status == JobStatus.requested) ...<Widget>[
-                  SectionCard(
-                    child: Row(
-                      children: <Widget>[
-                        const SizedBox(
-                          width: AppSpacing.iconAction,
-                          height: AppSpacing.iconAction,
-                          child: Icon(Icons.schedule_rounded),
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: <Widget>[
-                              Text(l10n.awaitingDriver, style: theme.textTheme.titleSmall),
-                              Text(l10n.awaitingDriverBody, style: theme.textTheme.bodySmall),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                ],
                 if (job.hasDriver) ...<Widget>[
                   _DriverCard(job: job, onCall: () => _call(job.driverPhone ?? '')),
                   const SizedBox(height: AppSpacing.md),
@@ -418,6 +394,10 @@ class _StatusHeader extends StatelessWidget {
                   ),
                   style: theme.textTheme.bodySmall,
                 ),
+                // The state is said once, here. The request line only adds what
+                // the customer is waiting for, not a second copy of the status.
+                if (job.status == JobStatus.requested)
+                  Text(l10n.awaitingDriverBody, style: theme.textTheme.bodySmall),
               ],
             ),
           ),
