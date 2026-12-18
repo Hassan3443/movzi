@@ -9,6 +9,7 @@ import { newId } from '../lib/ids.js';
 import { nowIso } from '../lib/time.js';
 import { IsoDate, parse, zBool, zNum } from '../lib/validate.js';
 import { filesFor, readMultipart } from '../lib/multipart.js';
+import { isValidPlate, normalisePlate } from '../domain/plates.js';
 import { makeAuth } from '../lib/auth.js';
 import { driverProfileJson } from '../domain/drivers.js';
 import {
@@ -122,6 +123,9 @@ export function registerDriverRoutes(app: FastifyInstance, db: DB, auth: ReturnT
       throw badRequest('vehicleCode: required, one of V1, V2, V3');
     }
     if (!plate || plate.trim().length < 3) throw badRequest('plate: required');
+    if (!isValidPlate(plate)) {
+      throw badRequest('plate: letters and digits, for example «س ط ع 1234»');
+    }
 
     const pick = (name: string) => filesFor(body, name)[0];
     const idFront = pick('idFront');
@@ -191,7 +195,7 @@ export function registerDriverRoutes(app: FastifyInstance, db: DB, auth: ReturnT
         submissionId,
         req.user!.id,
         vehicleCode,
-        plate.toUpperCase(),
+        normalisePlate(plate),
         urls.idFront,
         urls.idBack,
         urls.licence,
@@ -201,7 +205,7 @@ export function registerDriverRoutes(app: FastifyInstance, db: DB, auth: ReturnT
       );
       db.prepare(
         "UPDATE drivers SET kyc_status = 'submitted', kyc_reason = NULL, vehicle_code = ?, plate = ? WHERE user_id = ?",
-      ).run(vehicleCode, plate.toUpperCase(), req.user!.id);
+      ).run(vehicleCode, normalisePlate(plate), req.user!.id);
     });
     tx();
 

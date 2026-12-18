@@ -2,6 +2,7 @@ import 'package:movzi_app/core/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/vehicle_classes.dart';
+import '../../../core/plates.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../data/models/driver_profile.dart';
 import '../../../data/state/driver_controller.dart';
@@ -98,7 +99,7 @@ class _KycScreenState extends ConsumerState<KycScreen> {
       if (_registration == null && !_kept.contains('vehicle_registration'))
         l10n.kycVehicleRegistration,
       if (_vehiclePhoto == null && !_kept.contains('vehicle_photo')) l10n.kycVehiclePhoto,
-      if (_plate.text.trim().isEmpty) l10n.kycPlate,
+      if (_plate.text.trim().isEmpty || !isValidPlate(_plate.text)) l10n.kycPlate,
     ];
   }
 
@@ -405,8 +406,22 @@ class _KycScreenState extends ConsumerState<KycScreen> {
               decoration: InputDecoration(
                 hintText: l10n.plateHint,
                 labelText: l10n.kycPlate,
+                errorText: _plate.text.trim().isEmpty || isValidPlate(_plate.text)
+                    ? null
+                    : l10n.plateInvalid,
               ),
-              onChanged: (_) => setState(() {}),
+              onChanged: (String raw) {
+                // Arabic-Indic digits and Arabic letters are what drivers type;
+                // normalise as he types so what he sees is what we store.
+                final String clean = normalisePlate(raw);
+                if (clean != raw) {
+                  _plate.value = TextEditingValue(
+                    text: clean,
+                    selection: TextSelection.collapsed(offset: clean.length),
+                  );
+                }
+                setState(() {});
+              },
             ),
           ),
           const SizedBox(height: AppSpacing.md),

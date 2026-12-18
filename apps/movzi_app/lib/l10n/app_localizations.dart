@@ -332,6 +332,7 @@ class AppLocalizations {
   String get kycVehicleClass => _s("kycVehicleClass");
   String get kycPlate => _s("kycPlate");
   String get plateHint => _s("plateHint");
+  String get plateInvalid => _s("plateInvalid");
   String get kycSubmit => _s("kycSubmit");
   String kycMissingNext(String items) => _s("kycMissingNext").replaceAll('{items}', items);
   String get kycReviewTitle => _s("kycReviewTitle");
@@ -847,6 +848,7 @@ class AppLocalizations {
       "kycVehicleClass": "فئة السيارة",
       "kycPlate": "رقم اللوحة",
       "plateHint": "س ط ع 1234",
+      "plateInvalid": "رقم اللوحة لازم حروف وبعده رقمين على الأقل، زي: س ط ع 1234",
       "kycSubmit": "ابعت للمراجعة",
       "kycSubmittedTitle": "مستنداتك اتبعتت",
       "kycSubmittedBody": "ستظهر الطلبات بعد الموافقة على المستندات",
@@ -1353,6 +1355,7 @@ class AppLocalizations {
       "kycVehicleClass": "Vehicle class",
       "kycPlate": "Plate number",
       "plateHint": "س ط ع 1234",
+      "plateInvalid": "A plate needs letters then at least two digits, for example: S T A 1234",
       "kycSubmit": "Send for review",
       "kycSubmittedTitle": "Papers sent",
       "kycSubmittedBody": "We review within one working day. You can watch your loads as soon as we approve.",
