@@ -683,6 +683,7 @@ class AppLocalizations {
   String get paymentHistory => _s("paymentHistory");
   String get paymentHistoryHint => _s("paymentHistoryHint");
   String get routeHint => _s("routeHint");
+  String get trackAwaitingDriver => _s("trackAwaitingDriver");
   String get mapMissing => _s("mapMissing");
   String get cashEarnings => _s("cashEarnings");
   String get pendingEarnings => _s("pendingEarnings");
@@ -976,7 +977,7 @@ class AppLocalizations {
       "statusDraft": "مسودة",
       "statusQuoted": "تم تحديد السعر",
       "statusRequested": "بندوّر على سواق قريب",
-      "statusAssigned": "تم تعيين سائق",
+      "statusAssigned": "السواق قبل النقلة",
       "statusAssignedToMe": "النقلة معاك",
       "disputeTitle": "إيه اللي حصل؟",
       "disputeReasonHint": "اكتب المشكلة بالتفصيل: إيه الناقص أو التالف",
@@ -1041,7 +1042,7 @@ class AppLocalizations {
       "trackLastUpdate": "آخر تحديث {when}",
       "awaitingDriver": "بندوّر على سواق قريب",
       "awaitingDriverBody": "نعرض طلبك على السائقين القريبين",
-      "noTrackYet": "السائق لسه ما بعتش موقعه",
+      "noTrackYet": "موقع السواق مش متاح حاليًا",
       "pickupLabelShort": "التحميل",
       "dropoffLabelShort": "التسليم",
       "otpShareHint": "شارك كود الاستلام مع السائق بعد استلام البضاعة فقط",
@@ -1331,7 +1332,8 @@ class AppLocalizations {
       "startHint": "حدّد البضاعة والعناوين واعرف السعر قبل الحجز",
       "paymentHistory": "مدفوعات النقلات",
       "paymentHistoryHint": "قيمة كل نقلة مكتملة وطريقة الدفع",
-      "routeHint": "مسار تقريبي",
+      "routeHint": "مكان التحميل والتسليم",
+      "trackAwaitingDriver": "هنعرض موقع السواق هنا أول ما يقبل النقلة",
       "mapMissing": "موقع النقلة غير متاح دلوقتي",
       "cashEarnings": "صافي الأجر نقدًا",
       "pendingEarnings": "أجر قيد التسوية",
@@ -1674,7 +1676,8 @@ class AppLocalizations {
       "trackLastUpdate": "Updated {when}",
       "awaitingDriver": "Waiting for a driver",
       "awaitingDriverBody": "Drivers nearby have your request. Usually one accepts within ten minutes.",
-      "noTrackYet": "The map fills in when the driver starts moving.",
+      "noTrackYet": "The driver's location is not available yet",
+      "trackAwaitingDriver": "His location shows here as soon as a driver takes the move",
       "pickupLabelShort": "Pickup",
       "dropoffLabelShort": "Drop-off",
       "otpShareHint": "Share it only when the load is in your hands.",
@@ -1958,7 +1961,7 @@ class AppLocalizations {
       "startHint": "Describe the load and route to see your price before booking",
       "paymentHistory": "Trip payments",
       "paymentHistoryHint": "Completed moves and their payment methods",
-      "routeHint": "Approximate route",
+      "routeHint": "Pickup and drop-off",
       "mapMissing": "Move location unavailable",
       "cashEarnings": "Net cash earnings",
       "pendingEarnings": "Pending earnings",

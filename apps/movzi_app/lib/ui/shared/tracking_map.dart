@@ -127,15 +127,11 @@ class TrackingMap extends StatelessWidget {
               ),
               children: <Widget>[
                 const _StreetTiles(),
-                if (pickup != null && dropoff != null && pickup != dropoff)
-                  PolylineLayer(polylines: [
-                    Polyline(
-                        points: [pickup!, dropoff!],
-                        strokeWidth: routeWidth,
-                        color: AppColors.greenMid,
-                        borderStrokeWidth: routeBorder,
-                        borderColor: AppColors.surface)
-                  ]),
+                // No line between the two stops. This app has no road route: the
+                // line was a straight chord between two pins, which a customer reads
+                // as the way the van will drive and which says nothing true about
+                // distance, time or streets. Two pins and the driver's own track,
+                // which is a path someone actually walked, are what this map knows.
                 if (line.length > 1)
                   PolylineLayer(
                     polylines: <Polyline>[

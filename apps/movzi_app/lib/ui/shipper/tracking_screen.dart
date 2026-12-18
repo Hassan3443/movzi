@@ -207,7 +207,13 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
                               ? l10n.trackCancelledNoMap
                               : job.status == JobStatus.expired
                                   ? l10n.trackExpiredNoMap
-                                  : l10n.noTrackYet,
+                                  // A search with no driver on it must not say the
+                                  // driver has not sent his location: that sentence
+                                  // invents a driver and makes the customer wait for
+                                  // a ping from someone who does not exist yet.
+                                  : job.hasDriver
+                                      ? l10n.noTrackYet
+                                      : l10n.trackAwaitingDriver,
                           style: theme.textTheme.bodyMedium,
                         ),
                       ),
