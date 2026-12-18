@@ -13,6 +13,19 @@ import { config } from '../config.js';
  */
 const SECRET = process.env.MOVZI_FILE_SECRET ?? (config.dev ? 'movzi-dev-file-secret' : '');
 
+/**
+ * Fail closed. A signing key that is written down in the source is not a key: with
+ * it anyone who reads the repo can forge a link to a stranger's delivery photos.
+ * So a run that is not local refuses to start without MOVZI_FILE_SECRET, rather
+ * than serve links signed with a public string.
+ */
+if (!SECRET) {
+  throw new Error(
+    'MOVZI_FILE_SECRET is required outside dev: proof photos are served from signed URLs, ' +
+      'and a key in the source would let anyone forge one.',
+  );
+}
+
 export const FILE_URL_TTL_SECONDS = 60 * 60; // an hour is enough to look at a receipt
 
 function mac(file: string, exp: number): string {
