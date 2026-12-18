@@ -276,7 +276,12 @@ class _RequestFlowScreenState extends ConsumerState<RequestFlowScreen> {
           children: <Widget>[
             PrimaryActionButton(
               label: draft.step == RequestDraft.stepCount - 1
-                  ? (draft.quote == null
+                  ? (
+                      // A failed attempt is a retry, not a first calculation:
+                      // the button that failed comes back saying what it now is.
+                      draft.quoteError != null
+                      ? l10n.retry
+                      : draft.quote == null
                       ? l10n.getPrice
                       : draft.quote!.isExpired
                           ? l10n.refreshQuote
