@@ -327,6 +327,8 @@ class AppLocalizations {
   String get disputeAddPhoto => _s("disputeAddPhoto");
   String get disputeSubmit => _s("disputeSubmit");
   String get disputeSent => _s("disputeSent");
+  String get deliveryDisputedState => _s("deliveryDisputedState");
+  String get deliveryDisputedBody => _s("deliveryDisputedBody");
   String get disputeBanner => _s("disputeBanner");
   String get disputeUnderReview => _s("disputeUnderReview");
   String get disputeResolvedLabel => _s("disputeResolvedLabel");
@@ -880,6 +882,8 @@ class AppLocalizations {
       "disputeAddPhoto": "ضيف صورة",
       "disputeSubmit": "ابعت البلاغ",
       "disputeSent": "تم تسجيل البلاغ، وMOVZI هيراجعه",
+      "deliveryDisputedState": "انت بلّغت عن مشكلة",
+      "deliveryDisputedBody": "النقلة مش هتقفل غير لما الشكوى تتحل",
       "disputeBanner": "النقلة عليها شكوى",
       "disputeUnderReview": "فريق MOVZI بيراجع الشكوى، مش محتاج تعمل حاجة",
       "disputeResolvedLabel": "الشكوى اتحلت",
@@ -1458,6 +1462,8 @@ class AppLocalizations {
       "disputeAddPhoto": "Add a photo",
       "disputeSubmit": "Send the report",
       "disputeSent": "Report sent. MOVZI is reviewing it.",
+      "deliveryDisputedState": "You reported a problem",
+      "deliveryDisputedBody": "This move will not close until the dispute is resolved.",
       "disputeBanner": "This move is under dispute",
       "disputeUnderReview": "MOVZI ops is reviewing it. There is nothing for you to do.",
       "disputeResolvedLabel": "Dispute resolved",

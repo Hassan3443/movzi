@@ -101,7 +101,6 @@
   "newMove": "New move",
   "newMoveBody": "Photos, two addresses, a price in a minute.",
   "activeMove": "Happening now",
-
   "requestedMove": "Your request",
   "noActiveMove": "No move in progress",
   "noActiveMoveBody": "When you book, you can follow the van here.",
@@ -188,13 +187,13 @@
   "whenScheduled": "Pick a time",
   "whenScheduledHint": "Today or any day in the next two weeks",
   "pickDate": "Date",
-
   "dayToday": "Today",
   "dayTomorrow": "Tomorrow",
   "slotsTitle": "Pick a time",
-
   "slotGoneNotice": "The time you picked has passed. Everything else is kept.",
-  "takeNearestSlot": "Take {when} instead",  "slotPastHint": "That time has passed",  "pickTime": "Time",
+  "takeNearestSlot": "Take {when} instead",
+  "slotPastHint": "That time has passed",
+  "pickTime": "Time",
   "scheduledFor": "Scheduled for {when}",
   "@scheduledFor": {
     "placeholders": {
@@ -283,15 +282,14 @@
   "payOnlineHint": "Card payment is not live yet. Choose cash for now.",
   "payOnlineUnavailable": "Card payment opens in the next release. Book with cash today.",
   "receiverName": "Who receives it",
-
   "receiverTitle": "Receiver",
   "receiverPhone": "Receiver's mobile",
   "notesLabel": "Anything the driver should know",
   "notesHint": "Gate code, which entrance, fragile, call before arriving",
   "summaryTitle": "Summary",
-
   "detailsUnavailable": "Could not load the details",
-  "staleSummary": "Last confirmed price · updated {when}",  "summaryEmpty": "Nothing set yet",
+  "staleSummary": "Last confirmed price · updated {when}",
+  "summaryEmpty": "Nothing set yet",
   "confirmBooking": "Book the move",
   "quoteExpiredNotice": "The price has expired. Fetch the current price before booking.",
   "quotePriceChanged": "{now} EGP now, was {was}",
@@ -341,7 +339,6 @@
   "otpFallback": "If the receiver cannot read it out, support can confirm the delivery instead.",
   "deliveryConfirmTitle": "Did it arrive?",
   "deliveryConfirmBody": "Check the photos, then confirm you have the goods",
-
   "deliveryConfirmState": "The driver marked it delivered",
   "confirmReceipt": "Yes, it arrived",
   "reportProblem": "Something went wrong",
@@ -358,7 +355,6 @@
   "ratingTitle": "How was the move?",
   "ratingSubtitle": "Your rating decides which drivers get the next job.",
   "ratingCommentHint": "A sentence helps the next customer",
-
   "ratingCommentFieldHint": "Write your note here",
   "ratingTagsTitle": "What went well?",
   "tagOnTime": "On time",
@@ -622,7 +618,9 @@
   "shipperSpentLabel": "Spent on moves",
   "shipperSpentHint": "The total for moves that finished. Moves still running are not counted here.",
   "shipperExpected": "Expected to pay",
-
-  "shipperCompletedMoves": "Completed moves",  "payCashShort": "Cash",
-  "payOnlineShort": "Online"
+  "shipperCompletedMoves": "Completed moves",
+  "payCashShort": "Cash",
+  "payOnlineShort": "Online",
+  "deliveryDisputedState": "You reported a problem",
+  "deliveryDisputedBody": "This move will not close until the dispute is resolved."
 }

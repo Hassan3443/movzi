@@ -128,13 +128,13 @@
   "whenScheduled": "اختار ميعاد",
   "whenScheduledHint": "النهاردة أو أي يوم في الأسبوعين الجايين",
   "pickDate": "اختار التاريخ",
-
   "dayToday": "النهاردة",
   "dayTomorrow": "بكرة",
   "slotsTitle": "اختار الساعة",
-
   "slotGoneNotice": "الموعد اللي اخترته عدّى. باقي البيانات زي ما هي.",
-  "takeNearestSlot": "خد أقرب ميعاد {when}",  "slotPastHint": "الوقت ده عدّى",  "pickTime": "اختار الساعة",
+  "takeNearestSlot": "خد أقرب ميعاد {when}",
+  "slotPastHint": "الوقت ده عدّى",
+  "pickTime": "اختار الساعة",
   "scheduledFor": "محدد {when}",
   "priceTitle": "العربية وتكلفة النقلة",
   "priceSubtitle": "السعر ثابت لمدة 15 دقيقة",
@@ -185,9 +185,9 @@
   "notesLabel": "ملاحظات للسائق",
   "notesHint": "رمز البوابة، أي مدخل، قابل للكسر، اتصل قبل ما توصل",
   "summaryTitle": "الملخص",
-
   "detailsUnavailable": "تعذر تحميل التفاصيل",
-  "staleSummary": "ده آخر سعر مؤكد · آخر تحديث {when}",  "summaryEmpty": "لسه محددتش",
+  "staleSummary": "ده آخر سعر مؤكد · آخر تحديث {when}",
+  "summaryEmpty": "لسه محددتش",
   "confirmBooking": "أكد الحجز",
   "quoteExpiredNotice": "صلاحية السعر انتهت. حدّث السعر قبل الحجز.",
   "quotePriceChanged": "{now} ج.م دلوقتي، كان {was}",
@@ -455,5 +455,7 @@
   "shipperExpected": "قيمة النقلات الجارية",
   "shipperCompletedMoves": "نقلات مكتملة",
   "payCashShort": "كاش",
-  "payOnlineShort": "أونلاين"
+  "payOnlineShort": "أونلاين",
+  "deliveryDisputedState": "انت بلّغت عن مشكلة",
+  "deliveryDisputedBody": "النقلة مش هتقفل غير لما الشكوى تتحل"
 }

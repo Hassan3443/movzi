@@ -104,13 +104,25 @@ class DeliveryConfirmationScreen extends ConsumerWidget {
                 ),
                 child: Column(
                   children: <Widget>[
-                    const Icon(Icons.check_circle_rounded,
-                        color: AppColors.onDark, size: AppSpacing.statusBadge),
+                    // The hero states where the move stands, and it has to agree
+                    // with what the page still offers: on a disputed job there is
+                    // no receipt left to confirm, so the green "the driver logged
+                    // delivery, confirm it" panel would be telling him to do the
+                    // one thing this screen has just taken away.
+                    Icon(
+                      job.dispute != null
+                          ? Icons.report_problem_rounded
+                          : Icons.check_circle_rounded,
+                      color: AppColors.onDark,
+                      size: AppSpacing.statusBadge,
+                    ),
                     const SizedBox(height: AppSpacing.xs),
                     // The app bar already asks the question; the hero answers it with
                     // where the trip stands, so the same sentence is not read twice.
                     Text(
-                      l10n.deliveryConfirmState,
+                      job.dispute != null
+                          ? l10n.deliveryDisputedState
+                          : l10n.deliveryConfirmState,
                       style: theme.textTheme.headlineSmall?.copyWith(color: AppColors.onDark),
                       textAlign: TextAlign.center,
                     ),
@@ -119,9 +131,11 @@ class DeliveryConfirmationScreen extends ConsumerWidget {
                       // The header has to agree with the notice below it: telling
                       // a customer to review photos on a job that has none is the
                       // contradiction the waiver note exists to prevent.
-                      proof?.photosWaived == true
-                          ? l10n.deliveryConfirmBodyWaived
-                          : l10n.deliveryConfirmBody,
+                      job.dispute != null
+                          ? l10n.deliveryDisputedBody
+                          : proof?.photosWaived == true
+                              ? l10n.deliveryConfirmBodyWaived
+                              : l10n.deliveryConfirmBody,
                       style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.onDarkMuted),
                       textAlign: TextAlign.center,
                     ),
