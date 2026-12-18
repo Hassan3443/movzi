@@ -141,6 +141,24 @@ class StepWhat extends ConsumerWidget {
                     ),
                 ],
               ),
+              // The second path, its own tap: a picker started after an await has
+              // lost the gesture that lets a browser open it, so the gallery
+              // cannot live inside the camera tap. Same place on every card that
+              // asks for a photo.
+              if (draft.photoPaths.length < AppLimits.photos)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton.icon(
+                    onPressed: () async {
+                      final String? path = await const PhotoPicker().pickFromGallery();
+                      if (path != null) {
+                        controller.addPhoto(path);
+                      }
+                    },
+                    icon: const Icon(Icons.photo_library_outlined),
+                    label: Text(l10n.podPhotoFromGallery),
+                  ),
+                ),
             ],
           ),
         ),
