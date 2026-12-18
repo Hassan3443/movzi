@@ -39,8 +39,10 @@ class _ShipperShellState extends State<ShipperShell> {
             screen: HistoryScreen(onNewMove: _book)
           ),
           (
+            // A shipper has no balance to hold: this tab is what he paid and
+            // what is still running, so it is named for that, not for a wallet.
             icon: Icons.account_balance_wallet_rounded,
-            label: l.walletTitle,
+            label: l.myPayments,
             screen: PaymentsScreen(onBook: _book)
           ),
           (

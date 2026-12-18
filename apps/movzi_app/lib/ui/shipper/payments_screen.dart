@@ -35,7 +35,7 @@ class PaymentsScreen extends ConsumerWidget {
             job.status != JobStatus.quoted)
         .fold<int>(0, (int sum, job) => sum + job.total);
     return Scaffold(
-        appBar: AppBar(title: Text(l.walletTitle)),
+        appBar: AppBar(title: Text(l.myPayments)),
         // On the page grid: at 1440 the wallet keeps the content width instead
         // of running its rows to both edges.
         body: WidePage(

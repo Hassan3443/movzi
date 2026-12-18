@@ -458,6 +458,7 @@ class AppLocalizations {
   String get podGeofenceOk => _s("podGeofenceOk");
   String get podRetrySync => _s("podRetrySync");
   String get walletTitle => _s("walletTitle");
+  String get myPayments => _s("myPayments");
   String get walletBalance => _s("walletBalance");
   String get walletBalanceHint => _s("walletBalanceHint");
   String get walletPending => _s("walletPending");
@@ -984,6 +985,7 @@ class AppLocalizations {
       "podGeofenceOk": "أنت في موقع التسليم",
       "podRetrySync": "ابعت دلوقتي",
       "walletTitle": "المحفظة",
+      "myPayments": "مدفوعاتي",
       "walletBalance": "الرصيد المتاح",
       "walletBalanceHint": "الأجر اللي دخل المحفظة. الأجر النقدي اللي خدته في إيدك مش محسوب هنا.",
       "walletPending": "قيد التسوية",
@@ -1504,6 +1506,7 @@ class AppLocalizations {
       "podGeofenceOk": "You are at the drop-off",
       "podRetrySync": "Send now",
       "walletTitle": "Wallet",
+      "myPayments": "My payments",
       "walletBalance": "Available",
       "walletBalanceHint": "Earnings that reached the wallet. Cash you took at the door is not counted here.",
       "walletPending": "On the way",
