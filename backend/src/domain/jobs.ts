@@ -258,6 +258,14 @@ export function serializeJob(
   const approvedAdjustments = adjustments
     .filter((a) => a.status === 'approved')
     .reduce((sum, a) => sum + a.amount, 0);
+  const waiverEvent = db
+    .prepare(
+      "SELECT payload FROM job_events WHERE job_id = ? AND type = 'pod_photos_waived' ORDER BY at DESC LIMIT 1",
+    )
+    .get(job.id) as { payload: string } | undefined;
+  const photosWaivedReason: string | null = waiverEvent
+    ? ((JSON.parse(waiverEvent.payload) as { reason?: string }).reason ?? 'capture_failed')
+    : null;
   const proof = db.prepare('SELECT * FROM proofs WHERE job_id = ?').get(job.id) as
     | {
         id: string;
@@ -408,6 +416,11 @@ export function serializeJob(
           lng: proof.lng,
           distanceM: proof.distance_m,
           otpVerified: Boolean(proof.otp_verified),
+          // A delivery closed without photos says so, with the reason the app
+          // observed. The customer must never assume evidence exists and find
+          // nothing when they look for it.
+          photosWaived: photosWaivedReason !== null,
+          photosWaivedReason: photosWaivedReason ?? undefined,
           createdAt: proof.created_at,
           acceptedAt: proof.accepted_at,
         }

@@ -245,6 +245,8 @@ class JobDetailController extends StateNotifier<AsyncValue<Job>> {
     required double lat,
     required double lng,
     required DateTime capturedAt,
+    bool photosWaived = false,
+    String? waiverReason,
   }) {
     return _mutate(
       () => _jobs.submitPod(
@@ -254,6 +256,8 @@ class JobDetailController extends StateNotifier<AsyncValue<Job>> {
         lat: lat,
         lng: lng,
         capturedAt: capturedAt,
+        photosWaived: photosWaived,
+        waiverReason: waiverReason,
       ),
     );
   }

@@ -13,6 +13,11 @@ import 'local_image.dart';
 class PhotoPicker {
   const PhotoPicker();
 
+  /// What the last attempt observed, in the closed set the API accepts. The
+  /// driver never chooses this; it is recorded so the waiver stays auditable and
+  /// so a field failure tells us which devices are broken.
+  static String? lastFailure;
+
   static const int _maxWidth = 1600;
   static const int _quality = 80;
 
@@ -29,9 +34,16 @@ class PhotoPicker {
         imageQuality: _quality,
       );
       return file?.path;
-    } on Object {
+    } on Object catch (error) {
       // A denied permission or a cancelled picker both land here; the caller
-      // treats null as "nothing was captured" and keeps the screen usable.
+      // treats null as "nothing was captured" and keeps the screen usable. The
+      // reason is kept because a waiver has to say what the phone did.
+      final String text = error.toString();
+      lastFailure = text.contains('access_denied') || text.contains('Permission')
+          ? 'permission_denied'
+          : text.contains('camera') || text.contains('Camera')
+              ? 'no_camera'
+              : 'capture_failed';
       return null;
     }
   }

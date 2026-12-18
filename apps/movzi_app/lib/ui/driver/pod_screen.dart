@@ -48,6 +48,10 @@ class _PodScreenState extends ConsumerState<PodScreen> {
   final GlobalKey _padKey = GlobalKey();
 
   int _step = 0;
+
+  /// The driver's own statement that this phone cannot take a photo. A device
+  /// fault must never trap a delivery; the job records that it was waived.
+  bool _photosWaived = false;
   bool _busy = false;
   bool _otpOk = false;
   String? _error;
@@ -147,13 +151,38 @@ class _PodScreenState extends ConsumerState<PodScreen> {
         );
   }
 
+  /// Asks before waiving, and says what the job will show afterwards.
+  Future<void> _confirmPhotoWaiver() async {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final bool? ok = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext context) => AlertDialog(
+        title: Text(l10n.podWaiveTitle),
+        content: Text(l10n.podWaiveBody),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.podWaiveConfirm),
+          ),
+        ],
+      ),
+    );
+    if (ok == true && mounted) {
+      setState(() => _photosWaived = true);
+    }
+  }
+
   Future<void> _submit() async {
     final AppLocalizations l10n = AppLocalizations.of(context);
     if (!_signature.isSigned) {
       setState(() => _error = l10n.podSignatureRequired);
       return;
     }
-    if (_photos.isEmpty) {
+    if (_photos.isEmpty && !_photosWaived) {
       setState(() => _error = l10n.podPhotosBody);
       return;
     }
@@ -224,6 +253,10 @@ class _PodScreenState extends ConsumerState<PodScreen> {
             lat: fix.lat,
             lng: fix.lng,
             capturedAt: capturedAt,
+            photosWaived: _photosWaived,
+            waiverReason: _photosWaived
+                ? (PhotoPicker.lastFailure ?? 'no_camera')
+                : null,
           );
       if (!mounted) {
         return;
@@ -314,7 +347,7 @@ class _PodScreenState extends ConsumerState<PodScreen> {
               child: PrimaryActionButton(
                 label: l10n.continueLabel,
                 icon: Icons.arrow_forward_rounded,
-                onPressed: _photos.isEmpty
+                onPressed: _photos.isEmpty && !_photosWaived
                     ? null
                     : () => setState(() {
                           _step = 2;
@@ -447,6 +480,21 @@ class _PodScreenState extends ConsumerState<PodScreen> {
                       // The second path, always visible: a driver whose camera is
                       // denied or busy should not have to discover the gallery by
                       // failing at the camera first.
+                      if (_photos.isEmpty && !_photosWaived)
+                        Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: TextButton.icon(
+                            onPressed: _confirmPhotoWaiver,
+                            icon: const Icon(Icons.no_photography_outlined),
+                            label: Text(l10n.podWaivePhotos),
+                          ),
+                        ),
+                      if (_photosWaived)
+                        Padding(
+                          padding: const EdgeInsets.only(top: AppSpacing.sm),
+                          child: _Notice(
+                              text: l10n.podWaivedNotice, tone: AppColors.warning),
+                        ),
                       if (_photos.length < AppLimits.photos)
                         Align(
                           alignment: AlignmentDirectional.centerStart,

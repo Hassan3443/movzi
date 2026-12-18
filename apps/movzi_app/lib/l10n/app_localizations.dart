@@ -399,6 +399,16 @@ class AppLocalizations {
   String get podPhotoFromGallery => _s("podPhotoFromGallery");
   String get takePhotoWithCamera => _s("takePhotoWithCamera");
   String get editPapers => _s("editPapers");
+  String get podWaivePhotos => _s("podWaivePhotos");
+  String get podWaiveTitle => _s("podWaiveTitle");
+  String get podWaiveBody => _s("podWaiveBody");
+  String get podWaiveConfirm => _s("podWaiveConfirm");
+  String get podWaivedNotice => _s("podWaivedNotice");
+  String get proofPhotosWaived => _s("proofPhotosWaived");
+  String get proofWaivedNoCamera => _s("proofWaivedNoCamera");
+  String get proofWaivedPermission => _s("proofWaivedPermission");
+  String get proofWaivedCaptureFailed => _s("proofWaivedCaptureFailed");
+  String get proofWaivedNote => _s("proofWaivedNote");
   String get podSignatureTitle => _s("podSignatureTitle");
   String get podSignatureBody => _s("podSignatureBody");
   String get podSignatureClear => _s("podSignatureClear");
@@ -878,6 +888,16 @@ class AppLocalizations {
       "podPhotoFromGallery": "من المعرض",
       "takePhotoWithCamera": "صوّر بالكاميرا",
       "editPapers": "عدّل مستنداتك",
+      "podWaivePhotos": "مفيش كاميرا؟ كمّل من غير صور",
+      "podWaiveTitle": "تسليم من غير صور؟",
+      "podWaiveBody": "هنكمّل التسليم من غير صور البضاعة، وهنسجّل على النقلة إن التسليم تم من غير صور. المكتب والعميل هيشوفوا كده.",
+      "podWaiveConfirm": "أيوة، كمّل",
+      "podWaivedNotice": "هيتسجّل على النقلة إن التسليم تم من غير صور.",
+      "proofPhotosWaived": "التسليم تم من غير صور",
+      "proofWaivedNoCamera": "الكاميرا مش متاحة على الموبايل",
+      "proofWaivedPermission": "إذن الكاميرا مرفوض على الموبايل",
+      "proofWaivedCaptureFailed": "محاولة التصوير فشلت",
+      "proofWaivedNote": "السواق أكّد إنه مقدرش ياخد صورة، والتسليم اتسجل من غيرها.",
       "podSignatureTitle": "توقيع على الشاشة",
       "podSignatureBody": "اطلب من المستلم التوقيع على الشاشة",
       "podSignatureClear": "امسح",
@@ -1356,6 +1376,16 @@ class AppLocalizations {
       "podPhotoFromGallery": "From the gallery",
       "takePhotoWithCamera": "Take the photo with the camera",
       "editPapers": "Edit your papers",
+      "podWaivePhotos": "No camera? Finish without photos",
+      "podWaiveTitle": "Deliver without photos?",
+      "podWaiveBody": "The delivery will be completed without photos of the goods, and the job will record that it was closed without them. The office and the customer will see it.",
+      "podWaiveConfirm": "Yes, finish",
+      "podWaivedNotice": "The job will record that it was delivered without photos.",
+      "proofPhotosWaived": "Delivered without photos",
+      "proofWaivedNoCamera": "The phone has no working camera",
+      "proofWaivedPermission": "Camera permission was denied on the phone",
+      "proofWaivedCaptureFailed": "The capture failed",
+      "proofWaivedNote": "The driver confirmed he could not take a photo, and the delivery was recorded without one.",
       "podSignatureTitle": "Signature on screen",
       "podSignatureBody": "Ask the receiver to sign with a finger.",
       "podSignatureClear": "Clear",
