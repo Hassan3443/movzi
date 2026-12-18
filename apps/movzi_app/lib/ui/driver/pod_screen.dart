@@ -85,6 +85,53 @@ class _PodScreenState extends ConsumerState<PodScreen> {
     super.dispose();
   }
 
+  /// The condition photos, captured at the door. The policy treats a late
+  /// capture as a warning rather than a refusal, so a driver who learns here
+  /// that the baseline is missing can take it now instead of driving back.
+  Future<void> _captureCondition({required bool fromGallery}) async {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    const PhotoPicker picker = PhotoPicker();
+    final String? path =
+        fromGallery ? await picker.pickFromGallery() : await picker.pickFromCamera();
+    if (!mounted) {
+      return;
+    }
+    if (path == null) {
+      setState(() => _error = l10n.podPhotoUnavailable);
+      return;
+    }
+    final LocationFix? fix = await ref.read(locationServiceProvider).current();
+    if (!mounted) {
+      return;
+    }
+    if (fix == null) {
+      setState(() => _error = l10n.errLocationDenied);
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      await ref.read(jobRepositoryProvider).submitConditionPhotos(
+            jobId: widget.jobId,
+            photoPaths: <String>[path],
+            lat: fix.lat,
+            lng: fix.lng,
+            capturedAt: DateTime.now().toUtc(),
+          );
+      if (!mounted) {
+        return;
+      }
+      setState(() => _busy = false);
+      ref.invalidate(jobDetailProvider(widget.jobId));
+    } on Object {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = l10n.errUnknown;
+        });
+      }
+    }
+  }
+
   Future<void> _verifyCode() async {
     if (_busy) return;
     final AppLocalizations l10n = AppLocalizations.of(context);
@@ -394,7 +441,10 @@ class _PodScreenState extends ConsumerState<PodScreen> {
                 _PreflightCard(
                   hasCondition: job.hasCondition,
                   hasFix: _hasFix,
+                  busy: _busy,
                   onOpenSettings: () => ref.read(locationServiceProvider).openSettings(),
+                  onCaptureCondition: (bool gallery) =>
+                      _captureCondition(fromGallery: gallery),
                 ),
                 const SizedBox(height: AppSpacing.md),
               ],
@@ -650,12 +700,16 @@ class _PreflightCard extends StatelessWidget {
   const _PreflightCard({
     required this.hasCondition,
     required this.hasFix,
+    required this.busy,
     required this.onOpenSettings,
+    required this.onCaptureCondition,
   });
 
   final bool hasCondition;
   final bool? hasFix;
+  final bool busy;
   final VoidCallback onOpenSettings;
+  final void Function(bool fromGallery) onCaptureCondition;
 
   @override
   Widget build(BuildContext context) {
@@ -694,6 +748,27 @@ class _PreflightCard extends StatelessWidget {
             l10n.preflightCondition,
             state(hasCondition, hasCondition ? l10n.preflightOk : l10n.preflightMissing),
           ),
+          // A named gap needs a way out of it: this takes the photos now, at the
+          // door, which the policy allows and the server accepts as a late capture.
+          if (!hasCondition)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+              child: Wrap(
+                spacing: AppSpacing.xs,
+                children: <Widget>[
+                  TextButton.icon(
+                    onPressed: busy ? null : () => onCaptureCondition(false),
+                    icon: const Icon(Icons.photo_camera_rounded, size: AppSpacing.iconSm),
+                    label: Text(l10n.conditionAddPhoto),
+                  ),
+                  TextButton.icon(
+                    onPressed: busy ? null : () => onCaptureCondition(true),
+                    icon: const Icon(Icons.photo_library_outlined, size: AppSpacing.iconSm),
+                    label: Text(l10n.podPhotoFromGallery),
+                  ),
+                ],
+              ),
+            ),
           row(
             l10n.preflightLocation,
             hasFix == null
