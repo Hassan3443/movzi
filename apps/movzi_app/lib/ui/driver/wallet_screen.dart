@@ -308,9 +308,9 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                             : Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: <Widget>[
-                                  for (final WalletEntry entry in wallet.entries
-                                      .where(_isMovement))
-                                    _movement(context, l10n, entry),
+                                  for (final (WalletEntry entry, int before, int after)
+                                      in _withRunningBalance(wallet))
+                                    _movement(context, l10n, entry, before: before, after: after),
                                 ],
                               ),
                       ),
@@ -361,6 +361,23 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
   /// did move, so the column double-counted the same commission and could never
   /// add up to the balance. The lump deduction that settles those cash rows stays,
   /// and it now says what it settles.
+  /// What the balance was before and after each movement, walked back from the
+  /// balance on the card. The review asked for the effect of a movement on the
+  /// balance on its own line: «التحصيل ٥٥٩، العمولة ٨٤، الصافي ٤٧٥» is correct
+  /// arithmetic that still leaves the driver asking what the wallet is now.
+  static List<(WalletEntry, int, int)> _withRunningBalance(Wallet w) {
+    final List<WalletEntry> rows = w.entries.where(_isMovement).toList(growable: false);
+    final List<(WalletEntry, int, int)> out = <(WalletEntry, int, int)>[];
+    int running = w.balance;
+    for (final WalletEntry e in rows) {
+      final int after = running;
+      final int before = after - e.driverAmount;
+      out.add((e, before, after));
+      running = before;
+    }
+    return out;
+  }
+
   static bool _isMovement(WalletEntry e) {
     // Cash-channel rows are money the driver took from a receiver, not money in
     // the wallet: the per-trip earnings tab already lists them against their trip.
@@ -383,7 +400,8 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
     return true;
   }
 
-  Widget _movement(BuildContext context, AppLocalizations l, WalletEntry entry) {
+  Widget _movement(BuildContext context, AppLocalizations l, WalletEntry entry,
+      {required int before, required int after}) {
     final text = Theme.of(context).textTheme;
     final marker = entry.kind == WalletEntryKind.payoutSettled;
     final amount = entry.driverAmount;
@@ -438,6 +456,14 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                   isolateLtr('#${MoveRef.shortRef(entry.jobId!).toUpperCase()}')
               ].join('  '),
               style: text.bodySmall),
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Text(
+              l.walletBalanceAround(MoneyFormat.egp(before, arabic: l.isArabic),
+                  MoneyFormat.egp(after, arabic: l.isArabic)),
+              style: text.bodySmall?.copyWith(color: AppColors.inkMuted),
+            ),
+          ),
           if (entry.kind == WalletEntryKind.deduction)
             Padding(
               padding: const EdgeInsets.only(top: 2),

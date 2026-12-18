@@ -310,8 +310,8 @@ class _PodScreenState extends ConsumerState<PodScreen> {
       setState(() => _error = l10n.podSignatureRequired);
       return;
     }
-    if (_photos.isEmpty && !_photosWaived) {
-      setState(() => _error = l10n.podPhotosBody);
+    if (_photos.length < AppLimits.minConditionPhotos && !_photosWaived) {
+      setState(() => _error = l10n.conditionNeedTwo);
       return;
     }
     setState(() {
@@ -475,7 +475,7 @@ class _PodScreenState extends ConsumerState<PodScreen> {
               child: PrimaryActionButton(
                 label: l10n.continueLabel,
                 icon: Icons.arrow_forward_rounded,
-                onPressed: _photos.isEmpty && !_photosWaived
+                onPressed: _photos.length < AppLimits.minConditionPhotos && !_photosWaived
                     ? null
                     : () => setState(() {
                           _step = 2;
@@ -576,7 +576,7 @@ class _PodScreenState extends ConsumerState<PodScreen> {
                 SectionCard(
                   title: l10n.podPhotosTitle,
                   trailing: Text(
-                    l10n.photosCount('${_photos.length}'),
+                    l10n.conditionPhotoRule('${_photos.length}'),
                     style: theme.textTheme.bodySmall,
                   ),
                   child: Column(

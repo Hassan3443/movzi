@@ -629,6 +629,7 @@ class AppLocalizations {
   String get walletCommissionOwed => _s("walletCommissionOwed");
   String get walletEntries => _s("walletEntries");
   String get walletEmpty => _s("walletEmpty");
+  String walletBalanceAround(String before, String after) => _s("walletBalanceAround").replaceAll('{before}', before).replaceAll('{after}', after);
   String get walletEmptyBody => _s("walletEmptyBody");
   String get earningsToday => _s("earningsToday");
   String get earningsWeek => _s("earningsWeek");
@@ -1249,7 +1250,7 @@ class AppLocalizations {
       "podOtpWrong": "الكود مش صحيح، راجعه وجرّب تاني",
       "podOtpOk": "تم التحقق من كود الاستلام",
       "podPhotosTitle": "صور البضاعة بعد التسليم",
-      "podPhotosBody": "ضيف صورة أو أكتر لحد 4 صور توضح البضاعة ومكان التسليم",
+      "podPhotosBody": "صورتين على الأقل، و4 الحد الأقصى: صوّر البضاعة في مكان تسليمها والعمارة في الكادر",
       "podPhotoUnavailable": "مقدرناش نفتح الكاميرا ولا الصور. اسمح للكاميرا من إعدادات الموبايل، أو اختار صورة من المعرض.",
       "podPhotoFromGallery": "من المعرض",
       "takePhotoWithCamera": "صوّر بالكاميرا",
@@ -1318,6 +1319,7 @@ class AppLocalizations {
       "walletPending": "قيد التسوية",
       "walletCommissionOwed": "عمولة مستحقة عليك",
       "walletEntries": "كشف الحساب",
+      "walletBalanceAround": "الرصيد قبلها {before} · بعدها {after}",
       "walletEmpty": "مفيش حركات حتى الآن",
       "walletEmptyBody": "ستظهر تفاصيل الأجر والعمولة بعد إتمام أول نقلة",
       "earningsToday": "اليوم",
@@ -1914,7 +1916,7 @@ class AppLocalizations {
       "podOtpWrong": "That code is not right. Ask the receiver again.",
       "podOtpOk": "Code accepted",
       "podPhotosTitle": "Photos of the delivered load",
-      "podPhotosBody": "One to four. Shoot the load where it was put down, with the building in frame.",
+      "podPhotosBody": "Two at least, four at most. Shoot the load where it was put down, with the building in frame.",
       "podPhotoUnavailable": "The camera and the photo library both failed to open. Allow camera access in settings, or pick a photo from the gallery.",
       "podPhotoFromGallery": "From the gallery",
       "takePhotoWithCamera": "Take the photo with the camera",
@@ -1983,6 +1985,7 @@ class AppLocalizations {
       "walletPending": "On the way",
       "walletCommissionOwed": "Commission you owe",
       "walletEntries": "Statement",
+      "walletBalanceAround": "Before {before} · after {after}",
       "walletEmpty": "Nothing in the wallet yet",
       "walletEmptyBody": "Your first completed load puts money here.",
       "earningsToday": "Today",
