@@ -329,7 +329,11 @@ class _JobFeedScreenState extends ConsumerState<JobFeedScreen> {
               SectionCard(
                   child: EmptyView(
                 icon: available ? Icons.local_shipping_outlined : Icons.wifi_tethering_off_rounded,
-                title: available ? l10n.feedEmpty : l10n.feedUnavailable,
+                // The header above already says the intake is paused; saying it
+                // twice on one screen made the second one read as a second
+                // problem. Offline, this empty state says what it means for him:
+                // no moves are coming through.
+                title: available ? l10n.feedEmpty : l10n.feedOfflineTitle,
                 body: available ? l10n.feedEmptyBody : l10n.feedUnavailableBody,
                 action: TextButton(
                     onPressed: _switching

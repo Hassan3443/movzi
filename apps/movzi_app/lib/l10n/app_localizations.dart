@@ -295,6 +295,7 @@ class AppLocalizations {
   String get statusLoaded => _s("statusLoaded");
   String get statusInTransit => _s("statusInTransit");
   String get statusAtDropoff => _s("statusAtDropoff");
+  String get statusArrivedMyself => _s("statusArrivedMyself");
   String get statusDelivered => _s("statusDelivered");
   String get statusCompleted => _s("statusCompleted");
   String get statusCancelled => _s("statusCancelled");
@@ -505,6 +506,7 @@ class AppLocalizations {
   String get feedTitle => _s("feedTitle");
   String get feedAvailable => _s("feedAvailable");
   String get feedUnavailable => _s("feedUnavailable");
+  String get feedOfflineTitle => _s("feedOfflineTitle");
   String feedAvailableBody(String zone) => _s("feedAvailableBody").replaceAll('{zone}', zone);
   String get feedUnavailableBody => _s("feedUnavailableBody");
   String get feedEmpty => _s("feedEmpty");
@@ -599,6 +601,14 @@ class AppLocalizations {
   String get openLocationSettings => _s("openLocationSettings");
   String get podSignatureTitle => _s("podSignatureTitle");
   String get podSignatureBody => _s("podSignatureBody");
+  String get podReceiverFallback => _s("podReceiverFallback");
+  String podAgreement(String name) => _s("podAgreement").replaceAll('{name}', name);
+  String podCashToDriver(String amount) => _s("podCashToDriver").replaceAll('{amount}', amount);
+  String get podProblem => _s("podProblem");
+  String get podProblemTitle => _s("podProblemTitle");
+  String get podProblemBody => _s("podProblemBody");
+  String get podProblemNoNumber => _s("podProblemNoNumber");
+  String get podSignFirst => _s("podSignFirst");
   String get podSignatureClear => _s("podSignatureClear");
   String get podSignatureRequired => _s("podSignatureRequired");
   String get podSubmit => _s("podSubmit");
@@ -1051,6 +1061,7 @@ class AppLocalizations {
       "statusLoaded": "تم التحميل",
       "statusInTransit": "في الطريق للتسليم",
       "statusAtDropoff": "السواق وصل لمكان التسليم",
+      "statusArrivedMyself": "وصلت لمكان التسليم",
       "statusDelivered": "تم التسليم",
       "statusCompleted": "مكتملة",
       "statusCancelled": "ملغية",
@@ -1182,6 +1193,7 @@ class AppLocalizations {
       "feedTitle": "نقلات قريبة",
       "feedAvailable": "استقبال الطلبات مفعّل",
       "feedUnavailable": "استقبال الطلبات متوقف",
+      "feedOfflineTitle": "مش بنعرض عليك طلبات دلوقتي",
       "feedAvailableBody": "ظاهر للعملاء في {zone}",
       "feedUnavailableBody": "فعّل الاستقبال لعرض النقلات المتاحة",
       "feedEmpty": "مفيش نقلات دلوقتي",
@@ -1276,6 +1288,14 @@ class AppLocalizations {
       "openLocationSettings": "افتح إعدادات الموقع",
       "podSignatureTitle": "توقيع على الشاشة",
       "podSignatureBody": "اطلب من المستلم التوقيع على الشاشة",
+      "podReceiverFallback": "المستلم",
+      "podAgreement": "{name}، توقيعك معناه إن النقلة وصلت ومطابقة للوصف اللي اتحجز.",
+      "podCashToDriver": "وبتسلّم السواق {amount} كاش قبل ما تمشي.",
+      "podProblem": "فيه مشكلة",
+      "podProblemTitle": "المستلم مش راضي يستلم أو يمضي",
+      "podProblemBody": "التسليم مش بيتقفل من غير توقيع. كلّم صاحب الشحنة، وهو اللي بيقرر يعمل إيه.",
+      "podProblemNoNumber": "مفيش رقم لصاحب الشحنة على النقلة دي.",
+      "podSignFirst": "وقّع في المربع الأول، وبعدها أكّد التسليم.",
       "podSignatureClear": "امسح",
       "podSignatureRequired": "التوقيع مطلوب",
       "podSubmit": "أكّد التسليم",
@@ -1930,6 +1950,14 @@ class AppLocalizations {
       "openLocationSettings": "Open location settings",
       "podSignatureTitle": "Signature on screen",
       "podSignatureBody": "Ask the receiver to sign with a finger.",
+      "podReceiverFallback": "The receiver",
+      "podAgreement": "{name}, your signature means the load arrived and matches the booking.",
+      "podCashToDriver": "You hand the driver {amount} in cash before you leave.",
+      "podProblem": "Something is wrong",
+      "podProblemTitle": "The receiver will not accept the load or sign",
+      "podProblemBody": "A delivery cannot be closed without a signature. Call the shipper; they decide what happens next.",
+      "podProblemNoNumber": "This move has no shipper number.",
+      "podSignFirst": "Sign in the box first, then confirm the delivery.",
       "podSignatureClear": "Clear",
       "podSignatureRequired": "A signature is required",
       "podSubmit": "Finish the delivery",

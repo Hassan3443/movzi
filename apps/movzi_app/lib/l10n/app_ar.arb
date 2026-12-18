@@ -482,7 +482,7 @@
   "paymentHistory": "مدفوعات النقلات",
   "paymentHistoryHint": "قيمة كل نقلة مكتملة وطريقة الدفع",
   "routeHint": "مكان التحميل والتسليم",
-  "trackAwaitingDriver": "هنعرض موقع السواق هنا أول ما يقبل النقلة",,
+  "trackAwaitingDriver": "هنعرض موقع السواق هنا أول ما يقبل النقلة",
   "mapMissing": "موقع النقلة غير متاح دلوقتي",
   "cashEarnings": "صافي الأجر نقدًا",
   "pendingEarnings": "أجر قيد التسوية",

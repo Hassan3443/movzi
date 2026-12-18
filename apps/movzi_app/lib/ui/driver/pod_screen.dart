@@ -2,8 +2,10 @@ import 'dart:convert';
 
 import 'package:movzi_app/core/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/formatting/money_format.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/api/api_exception.dart';
 import '../../data/local/location_service.dart';
@@ -69,6 +71,16 @@ class _PodScreenState extends ConsumerState<PodScreen> {
     // Asked when the flow opens, not when the driver submits: the door is the
     // worst place to learn the job was never closeable.
     _checkPreflight();
+    _signature.addListener(_onSignatureChanged);
+  }
+
+  /// The pad is a controller, not form state, so the button has to be told when
+  /// the first stroke lands. Before this, «أكّد التسليم» looked ready on a blank
+  /// pad and answered with an error after the tap.
+  void _onSignatureChanged() {
+    if (mounted) {
+      setState(() {});
+    }
   }
 
   Future<void> _checkPreflight() async {
@@ -81,6 +93,7 @@ class _PodScreenState extends ConsumerState<PodScreen> {
   @override
   void dispose() {
     _code.dispose();
+    _signature.removeListener(_onSignatureChanged);
     _signature.dispose();
     super.dispose();
   }
@@ -240,6 +253,55 @@ class _PodScreenState extends ConsumerState<PodScreen> {
     if (ok == true && mounted) {
       setState(() => _photosWaived = true);
     }
+  }
+
+  /// «فيه مشكلة»: the receiver will not take the load, or will not sign for it.
+  /// The app cannot close the move on a refusal, so it says that plainly and
+  /// connects the driver to the shipper, who is the party that can decide.
+  Future<void> _problemSheet(Job job) async {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final String? phone = job.shipperPhone;
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (BuildContext sheet) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.md,
+            AppSpacing.none,
+            AppSpacing.md,
+            AppSpacing.md,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Text(l10n.podProblemTitle, style: Theme.of(sheet).textTheme.titleLarge),
+              const SizedBox(height: AppSpacing.xs),
+              Text(l10n.podProblemBody, style: Theme.of(sheet).textTheme.bodyMedium),
+              const SizedBox(height: AppSpacing.md),
+              if (phone != null && phone.isNotEmpty)
+                PrimaryActionButton(
+                  label: l10n.callShipper,
+                  icon: Icons.call_rounded,
+                  onPressed: () {
+                    Navigator.of(sheet).pop();
+                    launchUrl(Uri(scheme: 'tel', path: phone));
+                  },
+                )
+              else
+                Text(l10n.podProblemNoNumber,
+                    style: Theme.of(sheet).textTheme.bodySmall),
+              const SizedBox(height: AppSpacing.xs),
+              TextButton(
+                onPressed: () => Navigator.of(sheet).pop(),
+                child: Text(l10n.close),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   Future<void> _submit() async {
@@ -606,6 +668,27 @@ class _PodScreenState extends ConsumerState<PodScreen> {
                     children: <Widget>[
                       Text(l10n.podSignatureBody, style: theme.textTheme.bodyMedium),
                       const SizedBox(height: AppSpacing.xs),
+                      // The receiver is the one signing, and the screen used to
+                      // ask for a stroke without saying what it agrees to or what
+                      // it costs. Both facts belong above the pad, where he reads
+                      // them before the pen.
+                      Text(
+                        l10n.podAgreement(job.receiverName ?? l10n.podReceiverFallback),
+                        style: theme.textTheme.bodySmall,
+                      ),
+                      if (job.isCashOnDelivery)
+                        Padding(
+                          padding: const EdgeInsets.only(top: AppSpacing.xs),
+                          child: Text(
+                            l10n.podCashToDriver(
+                                MoneyFormat.egp(job.total, arabic: l10n.isArabic)),
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: AppColors.ink,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      const SizedBox(height: AppSpacing.xs),
                       Text(
                         l10n.podSignatureHint,
                         style: theme.textTheme.bodySmall,
@@ -622,7 +705,34 @@ class _PodScreenState extends ConsumerState<PodScreen> {
                         icon: Icons.verified_rounded,
                         busy: _busy,
                         height: AppSpacing.actionTall,
-                        onPressed: _busy || _queued ? null : _submit,
+                        onPressed: _busy || _queued || !_signature.isSigned
+                            ? null
+                            : _submit,
+                      ),
+                      // A greyed button with no reason reads as a broken button.
+                      // The reason is one line, and it goes where the finger is.
+                      if (!_signature.isSigned)
+                        Padding(
+                          padding: const EdgeInsets.only(top: AppSpacing.xs),
+                          child: Text(
+                            l10n.podSignFirst,
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: AppColors.inkMuted,
+                            ),
+                          ),
+                        ),
+                      // A refusal has to go somewhere. There is no driver dispute
+                      // route in the API (disputes are the shipper's and ops'), so
+                      // this does not pretend to file one: it puts the driver on
+                      // the phone with the person who can decide.
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: TextButton.icon(
+                          onPressed: _busy ? null : () => _problemSheet(job),
+                          icon: const Icon(Icons.report_problem_outlined),
+                          label: Text(l10n.podProblem),
+                        ),
                       ),
                       if (_distanceMeters != null && _distanceMeters! <= _geofenceMeters)
                         Padding(

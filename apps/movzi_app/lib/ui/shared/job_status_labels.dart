@@ -28,7 +28,11 @@ String jobStatusLabel(AppLocalizations l10n, JobStatus status, {bool asDriver = 
     case JobStatus.inTransit:
       return l10n.statusInTransit;
     case JobStatus.atDropoff:
-      return l10n.statusAtDropoff;
+      // The customer reads «السواق وصل». The driver is the driver, and telling
+      // him that the driver arrived, in the third person, about himself, is the
+      // kind of sentence that makes an app feel written about him rather than
+      // for him.
+      return asDriver ? l10n.statusArrivedMyself : l10n.statusAtDropoff;
     case JobStatus.delivered:
       return l10n.statusDelivered;
     case JobStatus.completed:
