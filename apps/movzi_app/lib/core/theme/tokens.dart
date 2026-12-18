@@ -6,8 +6,17 @@ import 'package:movzi_app/core/material.dart';
 abstract final /// Where the layout stops being a phone screen. A wide window gets its own
 /// arrangement (a side rail and composed columns), never a stretched phone.
 class AppBreakpoints {
-  /// Below this the app is a phone screen with bottom tabs.
-  static const double wide = 900;
+  /// The review's four ranges, as one place: a phone screen under [compact], a
+  /// medium window up to [medium], the two-column layout from [medium], and a
+  /// roomy window from [roomy] where a side rail can carry words as well as
+  /// icons.
+  static const double compact = 600;
+  static const double medium = 840;
+  static const double roomy = 1200;
+
+  /// Below this the app is a phone screen with bottom tabs. Same threshold as
+  /// [medium]: the review puts the step-and-summary layout at 840.
+  static const double wide = medium;
 
   /// Narrower than any phone the app targets: the width the narrow check runs
   /// at, where a row has to give something up rather than ellipsise a fact.
@@ -21,8 +30,16 @@ class AppBreakpoints {
 /// Fixed sizes a wide layout composes with.
 class AppWide {
   /// The hero block never gets wider than this; past it the eye has to travel
-  /// from the price on one edge to the status on the other.
-  static const double shell = 1240;
+  /// from the price on one edge to the status on the other. The review's widest
+  /// content width, for the home screen and tracking.
+  static const double shell = 1280;
+
+  /// Account and payments: a list of rows reads badly past this.
+  static const double accountPage = 1000;
+
+  /// A form that is nothing but fields: login, verification, adding one item,
+  /// a rating, proof of delivery.
+  static const double form = 560;
 
   /// How tall the map is when it sits beside the move's card.
   static const double map = 360;

@@ -652,6 +652,7 @@ class AccountScreen extends ConsumerWidget {
         children: <Widget>[
           Expanded(
             child: WidePage(
+              maxWidth: AppWide.accountPage,
         child: ListView(
           padding: const EdgeInsets.only(top: AppSpacing.md, bottom: AppSpacing.navBarHeight + AppSpacing.md),
           children: <Widget>[

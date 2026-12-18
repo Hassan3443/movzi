@@ -6,16 +6,25 @@ import '../../core/theme/tokens.dart';
 /// width and centres it, so the hero of one screen and the list under it (and
 /// the next screen's content) all start on the same edge.
 class WidePage extends StatelessWidget {
-  const WidePage({required this.child, this.padding, super.key});
+  const WidePage({
+    required this.child,
+    this.padding,
+    this.maxWidth = AppWide.shell,
+    super.key,
+  });
 
   final Widget child;
   final EdgeInsetsGeometry? padding;
+
+  /// The page's own ceiling, from [AppWide]: a list of rows and a hero do not
+  /// want the same width.
+  final double maxWidth;
 
   @override
   Widget build(BuildContext context) {
     return Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: AppWide.shell),
+        constraints: BoxConstraints(maxWidth: maxWidth),
         child: Padding(
           padding: padding ?? const EdgeInsets.symmetric(horizontal: AppSpacing.md),
           child: child,

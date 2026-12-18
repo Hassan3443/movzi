@@ -77,6 +77,7 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
         // On the page grid: at 1440 the wallet keeps the content width instead
         // of running its rows to both edges.
         body: WidePage(
+          maxWidth: AppWide.accountPage,
             child: RefreshIndicator(
             onRefresh: controller.refresh,
             child: ListView(
