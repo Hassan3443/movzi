@@ -12,6 +12,7 @@ import '../../l10n/app_localizations.dart';
 import '../shared/async_state_view.dart';
 import '../shared/bidi.dart';
 import '../shared/primary_action_button.dart';
+import '../shared/job_card.dart';
 import '../shared/section_card.dart';
 
 /// The class the way a driver reads it: V1 is «ربع نقل» to everyone who books
@@ -39,6 +40,7 @@ class OpsShell extends ConsumerStatefulWidget {
 class _OpsShellState extends ConsumerState<OpsShell> {
   late Future<List<KycSubmission>> _queue;
   late Future<List<DisputeRow>> _disputes;
+  late Future<List<ReturnRow>> _returns;
   bool _busy = false;
 
   @override
@@ -46,12 +48,14 @@ class _OpsShellState extends ConsumerState<OpsShell> {
     super.initState();
     _queue = ref.read(opsRepositoryProvider).kycQueue();
     _disputes = ref.read(opsRepositoryProvider).disputes();
+    _returns = ref.read(opsRepositoryProvider).returns();
   }
 
   void _reload() {
     setState(() {
       _queue = ref.read(opsRepositoryProvider).kycQueue();
       _disputes = ref.read(opsRepositoryProvider).disputes();
+      _returns = ref.read(opsRepositoryProvider).returns();
     });
   }
 
@@ -79,7 +83,7 @@ class _OpsShellState extends ConsumerState<OpsShell> {
     // moves somebody says went wrong. Both are work waiting on the same person,
     // so they are two tabs rather than two apps.
     return DefaultTabController(
-      length: 2,
+      length: 3,
       child: Scaffold(
         appBar: AppBar(
           title: Text(l.opsQueueTitle),
@@ -94,6 +98,10 @@ class _OpsShellState extends ConsumerState<OpsShell> {
             tabs: <Widget>[
               Tab(text: l.opsTabKyc),
               Tab(text: l.opsTabDisputes),
+              // A return is what a dispute is usually about, so it sits beside
+              // them rather than in a report: the goods are with a driver until
+              // he takes them back, and someone has to see that.
+              Tab(text: l.opsTabReturns),
             ],
           ),
         ),
@@ -101,6 +109,7 @@ class _OpsShellState extends ConsumerState<OpsShell> {
           children: <Widget>[
             _kycTab(context, l, theme),
             _disputesTab(context, l, theme),
+            _returnsTab(context, l, theme),
           ],
         ),
       ),
@@ -317,6 +326,68 @@ class _OpsShellState extends ConsumerState<OpsShell> {
 /// The decision on a dispute: what was decided, and the sentence both sides
 /// read. Nothing is picked for the reviewer, and the note is required - the
 /// outcome alone would be the same dead end the shipper was stuck in.
+extension _ReturnsTab on _OpsShellState {
+  Widget _returnsTab(BuildContext context, AppLocalizations l, ThemeData theme) {
+    return FutureBuilder<List<ReturnRow>>(
+      future: _returns,
+      builder: (BuildContext context, AsyncSnapshot<List<ReturnRow>> snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) return const LoadingView();
+        if (snapshot.hasError) {
+          return ErrorView(message: errorMessage(context, snapshot.error!), onRetry: _reload);
+        }
+        final List<ReturnRow> rows = snapshot.data ?? const <ReturnRow>[];
+        if (rows.isEmpty) {
+          return EmptyView(title: l.opsReturnsEmpty, body: l.opsReturnsEmpty);
+        }
+        return ListView.separated(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          itemCount: rows.length,
+          separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.sm),
+          itemBuilder: (BuildContext context, int index) {
+            final ReturnRow row = rows[index];
+            return SectionCard(
+              title: row.pickupAddress ?? row.id,
+              trailing: MoveRef(id: row.id),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  DetailRow(label: l.driverLabel, value: row.driverName ?? l.payUnknown),
+                  DetailRow(
+                    label: l.compensationLabel,
+                    value: row.payout == null
+                        ? l.payUnknown
+                        : MoneyFormat.egp(row.payout!, arabic: l.isArabic),
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Row(children: <Widget>[
+                    Icon(
+                      row.isBack ? Icons.check_circle_rounded : Icons.local_shipping_rounded,
+                      size: AppSpacing.iconSm,
+                      color: row.isBack ? AppColors.success : AppColors.danger,
+                    ),
+                    const SizedBox(width: AppSpacing.xxs),
+                    Expanded(
+                      child: Text(
+                        row.isBack
+                            ? l.opsReturnBack
+                            : l.opsReturnOut,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: row.isBack ? AppColors.success : AppColors.danger,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ]),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+}
+
 class _ResolveDisputeDialog extends StatefulWidget {
   const _ResolveDisputeDialog({required this.jobId});
 

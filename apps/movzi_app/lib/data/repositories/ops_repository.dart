@@ -116,6 +116,17 @@ class OpsRepository {
 
   final ApiClient _api;
 
+  /// Moves cancelled after pickup: the goods are with the driver until he takes
+  /// them back, and this is where a dispute about that starts.
+  Future<List<ReturnRow>> returns() async {
+    final Map<String, Object?> body = await _api.get('/ops/returns');
+    final List<Object?> rows = (body['returns'] as List<Object?>?) ?? const <Object?>[];
+    return rows
+        .whereType<Map<String, Object?>>()
+        .map(ReturnRow.fromJson)
+        .toList(growable: false);
+  }
+
   Future<List<KycSubmission>> kycQueue({String status = 'submitted'}) async {
     final Map<String, Object?> body =
         await _api.get('/ops/kyc', query: <String, String>{'status': status});
@@ -157,5 +168,42 @@ class OpsRepository {
       'reason': reason,
       if (paper != null) 'paper': paper,
     });
+  }
+}
+
+
+/// One move waiting for its goods to come back.
+class ReturnRow {
+  const ReturnRow({
+    required this.id,
+    required this.driverName,
+    required this.pickupAddress,
+    required this.cancelledAt,
+    required this.returnedAt,
+    required this.payout,
+  });
+
+  final String id;
+  final String? driverName;
+  final String? pickupAddress;
+  final DateTime? cancelledAt;
+
+  /// Null until the driver records the return. That gap is the whole point of
+  /// the board: a move whose goods are still in a van looks like a move whose
+  /// goods came back unless the screen says which one it is.
+  final DateTime? returnedAt;
+  final int? payout;
+
+  bool get isBack => returnedAt != null;
+
+  factory ReturnRow.fromJson(Map<String, Object?> json) {
+    return ReturnRow(
+      id: readString(json['id']),
+      driverName: readStringOrNull(json['driverName']),
+      pickupAddress: readStringOrNull(json['pickupAddress']),
+      cancelledAt: readDate(json['cancelledAt']),
+      returnedAt: readDate(json['returnedAt']),
+      payout: readIntOrNull(json['payout']),
+    );
   }
 }

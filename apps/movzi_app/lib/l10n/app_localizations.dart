@@ -397,6 +397,10 @@ class AppLocalizations {
   String get disputeUnderReview => _s("disputeUnderReview");
   String get disputeResolvedLabel => _s("disputeResolvedLabel");
   String get opsTabKyc => _s("opsTabKyc");
+  String get opsTabReturns => _s("opsTabReturns");
+  String get opsReturnsEmpty => _s("opsReturnsEmpty");
+  String get opsReturnBack => _s("opsReturnBack");
+  String get opsReturnOut => _s("opsReturnOut");
   String get opsTabDisputes => _s("opsTabDisputes");
   String get opsDisputesEmpty => _s("opsDisputesEmpty");
   String get opsDisputesEmptyBody => _s("opsDisputesEmptyBody");
@@ -1019,6 +1023,10 @@ class AppLocalizations {
       "disputeUnderReview": "فريق MOVZI بيراجع الشكوى، مش محتاج تعمل حاجة",
       "disputeResolvedLabel": "الشكوى اتحلت",
       "opsTabKyc": "التحقق",
+      "opsTabReturns": "المرتجعات",
+      "opsReturnsEmpty": "مفيش نقلات اتلغت بعد التحميل",
+      "opsReturnBack": "الحاجة رجعت",
+      "opsReturnOut": "الحاجة لسه مع السواق",
       "opsTabDisputes": "الشكاوى",
       "opsDisputesEmpty": "مفيش شكاوى مفتوحة",
       "opsDisputesEmptyBody": "الشكاوى بتظهر هنا أول ما عميل أو سواق يبلّغ عن مشكلة في نقلة. مفيش حاجة مفتوحة دلوقتي.",
@@ -1673,6 +1681,10 @@ class AppLocalizations {
       "disputeUnderReview": "MOVZI ops is reviewing it. There is nothing for you to do.",
       "disputeResolvedLabel": "Dispute resolved",
       "opsTabKyc": "Verification",
+      "opsTabReturns": "Returns",
+      "opsReturnsEmpty": "No moves cancelled after pickup",
+      "opsReturnBack": "Goods came back",
+      "opsReturnOut": "Still with the driver",
       "opsTabDisputes": "Disputes",
       "opsDisputesEmpty": "No disputes waiting",
       "opsDisputeOpen": "Open",
