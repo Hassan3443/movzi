@@ -43,6 +43,9 @@ class _KycScreenState extends ConsumerState<KycScreen> {
   /// Papers already accepted on the server, carried over rather than re-shot.
   final Set<String> _kept = <String>{};
 
+  /// 0 identity, 1 vehicle, 2 review - the three stages the page asks for.
+  int _step = 0;
+
   @override
   void initState() {
     super.initState();
@@ -104,6 +107,30 @@ class _KycScreenState extends ConsumerState<KycScreen> {
   }
 
   bool _complete(AppLocalizations l10n) => _missingPapers(l10n).isEmpty;
+
+  /// What is missing in one stage. The footer names the stage's own gaps while he
+  /// is in it, and the whole list on the review step.
+  List<String> _missingInStage(AppLocalizations l10n, int step) {
+    final List<String> identity = <String>[
+      if (_idFront == null && !_kept.contains('id_front')) l10n.kycIdFront,
+      if (_idBack == null && !_kept.contains('id_back')) l10n.kycIdBack,
+      if (_licence == null && !_kept.contains('licence')) l10n.kycLicence,
+    ];
+    final List<String> vehicle = <String>[
+      if (_registration == null && !_kept.contains('vehicle_registration'))
+        l10n.kycVehicleRegistration,
+      if (_vehiclePhoto == null && !_kept.contains('vehicle_photo')) l10n.kycVehiclePhoto,
+      if (_plate.text.trim().isEmpty || !isValidPlate(_plate.text)) l10n.kycPlate,
+    ];
+    switch (step) {
+      case 0:
+        return identity;
+      case 1:
+        return vehicle;
+      default:
+        return _missingPapers(l10n);
+    }
+  }
 
   Future<void> _submit() async {
     final AppLocalizations l10n = AppLocalizations.of(context);
@@ -185,27 +212,46 @@ class _KycScreenState extends ConsumerState<KycScreen> {
               ),
               const SizedBox(height: AppSpacing.xs),
             ],
-            // The page asks for the missing items beside the submit button, not
-            // only a greyed control: a disabled button with no list makes the
-            // driver scroll the whole form to work out what is left.
-            if (!_complete(l10n))
+            // The page asks for the missing items beside the button, not only a
+            // greyed control: a disabled button with no list makes the driver
+            // scroll the whole form to work out what is left.
+            if (_missingInStage(l10n, _step).isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(bottom: AppSpacing.xs),
                 child: Text(
-                  l10n.kycMissingNext(_missingPapers(l10n).join('، ')),
+                  l10n.kycMissingNext(_missingInStage(l10n, _step).join('، ')),
                   style: theme.textTheme.bodySmall?.copyWith(color: AppColors.danger),
                   textAlign: TextAlign.center,
                 ),
               ),
-            // Disabled until the five papers are there, the way «التالي» is
-            // disabled on the proof steps: a submit button is a check, and a
-            // check is shown before it can fail.
-            PrimaryActionButton(
-              label: l10n.kycSubmit,
-              icon: Icons.upload_rounded,
-              busy: _busy,
-              onPressed: _busy || !_complete(l10n) ? null : _submit,
-            ),
+            if (_step < 2)
+              // One stage at a time, and «التالي» is a check like the submit:
+              // it opens when the stage's own papers are there.
+              PrimaryActionButton(
+                label: l10n.kycNext,
+                icon: Icons.arrow_back_rounded,
+                onPressed: _missingInStage(l10n, _step).isEmpty
+                    ? () => setState(() => _step += 1)
+                    : null,
+              )
+            else
+              Row(
+                children: <Widget>[
+                  TextButton(
+                    onPressed: () => setState(() => _step -= 1),
+                    child: Text(l10n.kycBack),
+                  ),
+                  const SizedBox(width: AppSpacing.xs),
+                  Expanded(
+                    child: PrimaryActionButton(
+                      label: l10n.kycSubmit,
+                      icon: Icons.upload_rounded,
+                      busy: _busy,
+                      onPressed: _busy || !_complete(l10n) ? null : _submit,
+                    ),
+                  ),
+                ],
+              ),
           ],
         ),
       ),
@@ -261,7 +307,9 @@ class _KycScreenState extends ConsumerState<KycScreen> {
             ),
           ],
           Text(l10n.kycSubtitle, style: theme.textTheme.bodyMedium),
-          const SizedBox(height: AppSpacing.md),
+          const SizedBox(height: AppSpacing.sm),
+          _StageRow(step: _step),
+          const SizedBox(height: AppSpacing.sm),
           // A slash between two numbers bidi-reorders in Arabic ("5 / 0" for
           // 0 of 5), so the ratio is written with the word between them.
           Text(
@@ -280,6 +328,7 @@ class _KycScreenState extends ConsumerState<KycScreen> {
             spacing: AppSpacing.md,
             runSpacing: AppSpacing.sm,
             children: <Widget>[
+            if (_step == 0)
             SizedBox(
               width: itemWidth,
               child: SectionCard(
@@ -295,6 +344,7 @@ class _KycScreenState extends ConsumerState<KycScreen> {
                 ),
               ),
             ),
+            if (_step == 0)
             SizedBox(
               width: itemWidth,
               child: SectionCard(
@@ -310,6 +360,7 @@ class _KycScreenState extends ConsumerState<KycScreen> {
                 ),
               ),
             ),
+            if (_step == 0)
             SizedBox(
               width: itemWidth,
               child: SectionCard(
@@ -325,6 +376,7 @@ class _KycScreenState extends ConsumerState<KycScreen> {
                 ),
               ),
             ),
+            if (_step == 1)
             SizedBox(
               width: itemWidth,
               child: SectionCard(
@@ -340,6 +392,7 @@ class _KycScreenState extends ConsumerState<KycScreen> {
                 ),
               ),
             ),
+            if (_step == 1)
             SizedBox(
               width: itemWidth,
               child: SectionCard(
@@ -357,7 +410,7 @@ class _KycScreenState extends ConsumerState<KycScreen> {
             ),
           ],
           ),
-          if (_firstEmptyPaper != null)
+          if (_step == 1 && _firstEmptyPaper != null)
             Align(
               alignment: AlignmentDirectional.centerStart,
               child: TextButton.icon(
@@ -372,6 +425,7 @@ class _KycScreenState extends ConsumerState<KycScreen> {
               ),
             ),
           const SizedBox(height: AppSpacing.md),
+          if (_step == 1)
           SectionCard(
             title: l10n.kycVehicleClass,
             child: Column(
@@ -397,6 +451,7 @@ class _KycScreenState extends ConsumerState<KycScreen> {
             ),
           ),
           const SizedBox(height: AppSpacing.md),
+          if (_step == 1)
           SectionCard(
             title: l10n.kycPlate,
             child: TextField(
@@ -426,6 +481,7 @@ class _KycScreenState extends ConsumerState<KycScreen> {
           ),
           const SizedBox(height: AppSpacing.md),
           // The review stage: what he is about to send, and why it is asked for.
+          if (_step == 2)
           SectionCard(
             title: l10n.kycReviewTitle,
             child: Column(
@@ -598,6 +654,46 @@ class _PaperRow extends StatelessWidget {
               ],
             ),
           ),
+      ],
+    );
+  }
+}
+
+/// The three stages, with the one he is in marked. A long form read as one
+/// column is why the page asked for stages: he should know how much is left.
+class _StageRow extends StatelessWidget {
+  const _StageRow({required this.step});
+
+  final int step;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final ThemeData theme = Theme.of(context);
+    final List<String> names = <String>[
+      l10n.kycStageIdentity,
+      l10n.kycStageVehicle,
+      l10n.kycReviewTitle,
+    ];
+    return Row(
+      children: <Widget>[
+        for (int i = 0; i < names.length; i++) ...<Widget>[
+          if (i > 0)
+            Expanded(
+              child: Container(
+                height: 2,
+                margin: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+                color: i <= step ? AppColors.greenMid : AppColors.greenTint,
+              ),
+            ),
+          Text(
+            '${i + 1}. ${names[i]}',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: i == step ? AppColors.deepGreen : AppColors.inkMuted,
+              fontWeight: i == step ? FontWeight.w700 : null,
+            ),
+          ),
+        ],
       ],
     );
   }

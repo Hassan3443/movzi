@@ -336,6 +336,10 @@ class AppLocalizations {
   String get kycSubmit => _s("kycSubmit");
   String kycMissingNext(String items) => _s("kycMissingNext").replaceAll('{items}', items);
   String get kycReviewTitle => _s("kycReviewTitle");
+  String get kycStageIdentity => _s("kycStageIdentity");
+  String get kycStageVehicle => _s("kycStageVehicle");
+  String get kycNext => _s("kycNext");
+  String get kycBack => _s("kycBack");
   String get kycPaperApproved => _s("kycPaperApproved");
   String get kycPaperPending => _s("kycPaperPending");
   String get kycPaperRejected => _s("kycPaperRejected");
@@ -616,6 +620,10 @@ class AppLocalizations {
       "nameRequired": "اكتب اسمك، هو اللي العميل هيشوفه",
       "kycMissingNext": "ناقص: {items}",
       "kycReviewTitle": "المراجعة",
+      "kycStageIdentity": "الهوية",
+      "kycStageVehicle": "العربية",
+      "kycNext": "التالي",
+      "kycBack": "السابق",
       "kycPaperApproved": "مقبول",
       "kycPaperPending": "تحت المراجعة",
       "kycPaperRejected": "مرفوض",
@@ -1124,6 +1132,10 @@ class AppLocalizations {
       "nameRequired": "Enter your name - it is what the customer sees",
       "kycMissingNext": "Missing: {items}",
       "kycReviewTitle": "Review",
+      "kycStageIdentity": "Identity",
+      "kycStageVehicle": "Vehicle",
+      "kycNext": "Next",
+      "kycBack": "Back",
       "kycPaperApproved": "Accepted",
       "kycPaperPending": "Under review",
       "kycPaperRejected": "Rejected",
