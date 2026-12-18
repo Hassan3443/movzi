@@ -1,3 +1,4 @@
+import 'package:flutter/semantics.dart';
 import 'package:movzi_app/core/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -58,6 +59,17 @@ class AsyncStateView<T> extends StatelessWidget {
 }
 
 /// Map failures to localized copy without exposing exception strings.
+/// Says the message out loud, instead of leaving it to be heard only if focus
+/// happens to sit in the field that failed. A validation message that is drawn
+/// but not announced is a message a screen-reader user never gets.
+void announceError(BuildContext context, String message) {
+  SemanticsService.sendAnnouncement(
+    View.of(context),
+    message,
+    Directionality.of(context),
+  );
+}
+
 String errorMessage(BuildContext context, Object error) {
   final AppLocalizations l10n = AppLocalizations.of(context);
   if (error is! ApiException) return l10n.errUnknown;

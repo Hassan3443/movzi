@@ -154,7 +154,10 @@ class AccountScreen extends ConsumerWidget {
                     await ref.read(sessionProvider.notifier).requestPhoneChange(phone.text.trim());
                 setState(() => requestId = result['requestId'] as String?);
               } on Object catch (e) {
-                setState(() => error = _phoneError(context, l10n, e));
+                final String message = _phoneError(context, l10n, e);
+                if (!context.mounted) return;
+                setState(() => error = message);
+                announceError(context, message);
               }
             }
 
@@ -164,7 +167,10 @@ class AccountScreen extends ConsumerWidget {
                   .read(sessionProvider.notifier)
                   .verifyPhoneChange(requestId!, code.text.trim());
               if (failure != null) {
-                setState(() => error = _phoneError(context, l10n, failure));
+                if (!context.mounted) return;
+                final String message = _phoneError(context, l10n, failure);
+                setState(() => error = message);
+                announceError(context, message);
                 return;
               }
               if (context.mounted) Navigator.of(context).pop(true);

@@ -162,6 +162,7 @@ class _JobFeedScreenState extends ConsumerState<JobFeedScreen> {
                         final parsed = int.tryParse(amount.trim());
                         if (parsed == null || parsed <= 0) {
                           update(() => error = l10n.bidInvalid);
+                          announceError(context, l10n.bidInvalid);
                           return;
                         }
                         update(() {
@@ -175,6 +176,7 @@ class _JobFeedScreenState extends ConsumerState<JobFeedScreen> {
                           update(() {
                             busy = false;
                             error = l10n.bidFailed;
+                            announceError(context, l10n.bidFailed);
                           });
                         } else {
                           Navigator.pop(dialog, true);

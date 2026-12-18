@@ -482,6 +482,7 @@ class OpsReviewScreen extends ConsumerWidget {
                     final String text = controller.text.trim();
                     if (text.length < 3) {
                       setState(() => error = l.opsReasonRequired);
+                      announceError(context, l.opsReasonRequired);
                       return;
                     }
                     Navigator.of(context).pop((text, paper));
