@@ -78,9 +78,14 @@ String errorMessage(BuildContext context, Object error) {
 }
 
 class LoadingView extends StatelessWidget {
-  const LoadingView({this.label, super.key});
+  const LoadingView({this.label, this.rows = 3, super.key});
 
   final String? label;
+
+  /// How many greyed rows to show. A list screen passes the number of rows it
+  /// expects, so the loading state is the shape of what is coming rather than a
+  /// single bar in the middle of the screen.
+  final int rows;
 
   @override
   Widget build(BuildContext context) {
@@ -91,7 +96,7 @@ class LoadingView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            const SkeletonList(rows: 1),
+            SkeletonList(rows: rows),
             Text(
               label ?? l10n.loading,
               style: Theme.of(context).textTheme.bodyMedium,

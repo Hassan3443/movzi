@@ -332,6 +332,8 @@ class AppLocalizations {
   String get opsClass => _s("opsClass");
   String get opsSubmitted => _s("opsSubmitted");
   String get opsEmpty => _s("opsEmpty");
+  String get opsEmptyBody => _s("opsEmptyBody");
+  String get opsRefresh => _s("opsRefresh");
   String get opsApprovedToast => _s("opsApprovedToast");
   String get opsRejectedToast => _s("opsRejectedToast");
   String get opsWaiting => _s("opsWaiting");
@@ -361,6 +363,7 @@ class AppLocalizations {
   String get opsTabKyc => _s("opsTabKyc");
   String get opsTabDisputes => _s("opsTabDisputes");
   String get opsDisputesEmpty => _s("opsDisputesEmpty");
+  String get opsDisputesEmptyBody => _s("opsDisputesEmptyBody");
   String get opsDisputeOpen => _s("opsDisputeOpen");
   String get opsDisputeResolved => _s("opsDisputeResolved");
   String get opsDisputeResolve => _s("opsDisputeResolve");
@@ -701,6 +704,8 @@ class AppLocalizations {
       "opsClass": "الفئة",
       "opsSubmitted": "اتقدم",
       "opsEmpty": "مفيش طلبات مستنية دلوقتي",
+      "opsEmptyBody": "طلبات التحقق بتوصل هنا أول ما السواق يبعت أوراقه. لو مستني طلب ومش ظاهر، جرّب تحدّث القائمة.",
+      "opsRefresh": "حدّث القائمة",
       "opsApprovedToast": "تم الاعتماد، السواق يقدر يستلم نقلات",
       "opsRejectedToast": "تم الرفض، السبب وصل للسواق",
       "opsWaiting": "مستني مراجعة",
@@ -959,6 +964,7 @@ class AppLocalizations {
       "opsTabKyc": "التحقق",
       "opsTabDisputes": "الشكاوى",
       "opsDisputesEmpty": "مفيش شكاوى مفتوحة",
+      "opsDisputesEmptyBody": "الشكاوى بتظهر هنا أول ما عميل أو سواق يبلّغ عن مشكلة في نقلة. مفيش حاجة مفتوحة دلوقتي.",
       "opsDisputeOpen": "مفتوحة",
       "opsDisputeResolved": "اتحلت",
       "opsDisputeResolve": "حل الشكوى",

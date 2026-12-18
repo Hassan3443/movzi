@@ -117,7 +117,18 @@ class _OpsShellState extends ConsumerState<OpsShell> {
           }
           final List<KycSubmission> queue = snapshot.data ?? const <KycSubmission>[];
           if (queue.isEmpty) {
-            return Center(child: Text(l.opsEmpty, style: theme.textTheme.bodyLarge));
+            // A bare sentence left the reviewer with nothing to do: the queue
+            // fills from outside the app, so the only move is to ask it again.
+            return EmptyView(
+              title: l.opsEmpty,
+              body: l.opsEmptyBody,
+              icon: Icons.inbox_rounded,
+              action: OutlinedButton.icon(
+                onPressed: _reload,
+                icon: const Icon(Icons.refresh_rounded, size: AppSpacing.iconMd),
+                label: Text(l.opsRefresh),
+              ),
+            );
           }
           return ListView.separated(
             padding: const EdgeInsets.all(AppSpacing.screen),
@@ -185,7 +196,16 @@ class _OpsShellState extends ConsumerState<OpsShell> {
         }
         final List<DisputeRow> rows = snapshot.data ?? const <DisputeRow>[];
         if (rows.isEmpty) {
-          return Center(child: Text(l.opsDisputesEmpty, style: theme.textTheme.bodyLarge));
+          return EmptyView(
+            title: l.opsDisputesEmpty,
+            body: l.opsDisputesEmptyBody,
+            icon: Icons.report_gmailerrorred_rounded,
+            action: OutlinedButton.icon(
+              onPressed: _reload,
+              icon: const Icon(Icons.refresh_rounded, size: AppSpacing.iconMd),
+              label: Text(l.opsRefresh),
+            ),
+          );
         }
         return ListView.separated(
           padding: const EdgeInsets.all(AppSpacing.screen),
