@@ -7,7 +7,6 @@ import '../../core/formatting/money_format.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/models/job.dart';
 import '../../l10n/app_localizations.dart';
-import 'bidi.dart';
 import 'zone_label.dart';
 import 'job_status_labels.dart';
 import 'money_text.dart';
@@ -323,15 +322,22 @@ class MoveRef extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final short = shortRef(id);
+    // Page 11: «نقلة» is one element and the identifier is another, and the
+    // identifier is laid out left-to-right on its own. Invisible bidi control
+    // characters inside one Arabic string did not survive the renderer - a
+    // generated id came out as "#8E)XVT" - so the direction is carried by a
+    // widget instead of by a character, and the reference is upper-cased so
+    // what a person reads is what support types in.
+    final String short = shortRef(id).toUpperCase();
+    final TextStyle? style = Theme.of(context).textTheme.labelSmall;
     return Hero(
         tag: 'move-$id',
         child: Material(
             color: AppColors.greenTint,
             borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-            // Page 11: the reference is one shape everywhere and copies in one
-            // tap, so a customer can paste it into a message to support instead
-            // of reading it out. The # travels with it, which is how support
+            // The reference is one shape everywhere and copies in one tap, so a
+            // customer can paste it into a message to support instead of
+            // reading it out. The # travels with it, which is how support
             // searches for it.
             child: InkWell(
               borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
@@ -344,9 +350,21 @@ class MoveRef extends StatelessWidget {
                 );
               },
               child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: AppSpacing.xs, vertical: AppSpacing.xxs),
-                  child: Text(AppLocalizations.of(context).jobNumber(isolateLtr('#$short')),
-                      style: Theme.of(context).textTheme.labelSmall)))));
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.xs, vertical: AppSpacing.xxs),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Text(AppLocalizations.of(context).moveRefLabel, style: style),
+                      const SizedBox(width: AppSpacing.xxs),
+                      Directionality(
+                        textDirection: TextDirection.ltr,
+                        child: Text('#$short',
+                            style: style?.copyWith(fontFeatures: const <FontFeature>[
+                          FontFeature.tabularFigures(),
+                        ])),
+                      ),
+                    ],
+                  )))));
   }
 }

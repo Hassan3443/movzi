@@ -397,6 +397,7 @@ class AppLocalizations {
   String get filterCompleted => _s("filterCompleted");
   String get filterCancelled => _s("filterCancelled");
   String jobNumber(String id) => _s("jobNumber").replaceAll('{id}', id);
+  String get moveRefLabel => _s("moveRefLabel");
   String get refCopied => _s("refCopied");
   String get repeatJob => _s("repeatJob");
   String get onboardingTitle => _s("onboardingTitle");
@@ -1000,6 +1001,7 @@ class AppLocalizations {
       "filterCompleted": "مكتملة",
       "filterCancelled": "ملغية",
       "jobNumber": "نقلة {id}",
+      "moveRefLabel": "نقلة",
       "refCopied": "اتنسخ المرجع",
       "repeatJob": "تكرار الحجز",
       "onboardingTitle": "اشتغل مع موفزي",
@@ -1583,6 +1585,7 @@ class AppLocalizations {
       "filterCompleted": "Completed",
       "filterCancelled": "Cancelled",
       "jobNumber": "Job {id}",
+      "moveRefLabel": "Move",
       "refCopied": "Reference copied",
       "repeatJob": "Book it again",
       "onboardingTitle": "Drive with MOVZI",

@@ -10,6 +10,7 @@ import '../../data/state/driver_controller.dart';
 import '../../l10n/app_localizations.dart';
 import '../shared/async_state_view.dart';
 import '../shared/wide_page.dart';
+import '../shared/job_card.dart';
 import '../shared/money_text.dart';
 import '../shared/offline_banner.dart';
 import '../shared/section_card.dart';
@@ -239,7 +240,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                                       const Divider(),
                                       DetailRow(
                                           label:
-                                              l10n.jobNumber(isolateLtr(row.jobId.split('_').last)),
+                                              l10n.jobNumber(MoveRef.shortRef(row.jobId).toUpperCase()),
                                           value: CairoDate.dateTime(row.at, arabic: l10n.isArabic)),
                                       DetailRow(
                                           label: l10n.commissionLabel,
