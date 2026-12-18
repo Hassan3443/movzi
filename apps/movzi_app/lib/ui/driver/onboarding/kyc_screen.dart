@@ -432,24 +432,63 @@ class _KycScreenState extends ConsumerState<KycScreen> {
           if (_step == 1)
           SectionCard(
             title: l10n.kycVehicleClass,
+            // The dot sits with its label, not at the far edge of the row: the
+            // eye should not have to cross a screen of white to pair a radio with
+            // a class. The chosen row carries its own tint and border, so the
+            // answer reads before the dot is found.
             child: Column(
               children: <Widget>[
                 for (final VehicleClassInfo info in VehicleCatalog.all)
-                  ListTile(
-                    selected: _vehicleCode == info.code,
-                    leading: Icon(_vehicleCode == info.code
-                        ? Icons.radio_button_checked_rounded
-                        : Icons.radio_button_off_rounded),
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(
-                      info.name(arabic: l10n.isArabic),
-                      style: theme.textTheme.titleMedium,
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.xxs),
+                    child: InkWell(
+                      onTap: () => setState(() => _vehicleCode = info.code),
+                      borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.sm,
+                          vertical: AppSpacing.xs,
+                        ),
+                        decoration: BoxDecoration(
+                          color: _vehicleCode == info.code ? AppColors.greenTint : null,
+                          border: Border.all(
+                            color: _vehicleCode == info.code
+                                ? AppColors.greenMid
+                                : AppColors.divider,
+                          ),
+                          borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                        ),
+                        child: Row(
+                          children: <Widget>[
+                            Icon(
+                              _vehicleCode == info.code
+                                  ? Icons.radio_button_checked_rounded
+                                  : Icons.radio_button_off_rounded,
+                              color: _vehicleCode == info.code
+                                  ? AppColors.deepGreen
+                                  : AppColors.inkMuted,
+                            ),
+                            const SizedBox(width: AppSpacing.xs),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: <Widget>[
+                                  Text(
+                                    info.name(arabic: l10n.isArabic),
+                                    style: theme.textTheme.titleMedium,
+                                  ),
+                                  Text(
+                                    l10n.vehicleCapacity(
+                                        '${info.payloadKg}', '${info.volumeM3}'),
+                                    style: theme.textTheme.bodySmall,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                    subtitle: Text(
-                      l10n.vehicleCapacity('${info.payloadKg}', '${info.volumeM3}'),
-                      style: theme.textTheme.bodySmall,
-                    ),
-                    onTap: () => setState(() => _vehicleCode = info.code),
                   ),
               ],
             ),
