@@ -5,6 +5,7 @@ import { config } from '../config.js';
 import { badRequest, conflict, forbidden, notFound } from '../lib/errors.js';
 import { nowIso, startOfCairoDay } from '../lib/time.js';
 import { parse } from '../lib/validate.js';
+import { signedFilePath } from '../lib/signed.js';
 import { encodeCursor, keyset, parsePaging } from '../lib/http.js';
 import { makeAuth } from '../lib/auth.js';
 import {
@@ -41,6 +42,9 @@ const OPS_ACTIVE = [
   'in_transit',
   'at_dropoff',
 ];
+
+const sign = (path: string | null): string | null =>
+  path && path.startsWith('/uploads/') ? signedFilePath(path.slice('/uploads/'.length)) : path;
 
 export function registerOpsRoutes(app: FastifyInstance, db: DB, auth: ReturnType<typeof makeAuth>) {
   app.get('/ops/kyc', { preHandler: [auth.requireRole('ops', 'admin')] }, async (req) => {
@@ -80,12 +84,15 @@ export function registerOpsRoutes(app: FastifyInstance, db: DB, auth: ReturnType
         reviewedAt: r.reviewed_at,
         fleetName: r.fleet_name,
         rating: r.rating_count ? Math.round((r.rating_sum / r.rating_count) * 10) / 10 : null,
+        // Signed, because the reviewer has to look at five papers in an <img>
+        // tag and an image tag cannot carry a bearer token. Same rule as the
+        // proof photos: the URL proves itself and expires in an hour.
         documents: {
-          idFront: r.id_front,
-          idBack: r.id_back,
-          licence: r.licence,
-          vehicleRegistration: r.vehicle_registration,
-          vehiclePhoto: r.vehicle_photo,
+          idFront: sign(r.id_front),
+          idBack: sign(r.id_back),
+          licence: sign(r.licence),
+          vehicleRegistration: sign(r.vehicle_registration),
+          vehiclePhoto: sign(r.vehicle_photo),
         },
       })),
       nextCursor:

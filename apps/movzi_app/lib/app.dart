@@ -10,6 +10,7 @@ import 'l10n/app_localizations.dart';
 import 'ui/driver/driver_shell.dart';
 import 'ui/shared/brand_mark.dart';
 import 'ui/shared/login_screen.dart';
+import 'ui/ops/ops_shell.dart';
 import 'ui/shipper/shipper_shell.dart';
 
 /// The root of both apps. One widget, one flag: the two entry points differ
@@ -17,9 +18,12 @@ import 'ui/shipper/shipper_shell.dart';
 /// the root means localisation, locale resolution and the auth gate cannot
 /// drift between the two.
 class MovziApp extends ConsumerWidget {
-  const MovziApp({required this.isDriver, super.key});
+  const MovziApp({required this.isDriver, this.isOps = false, super.key});
 
   final bool isDriver;
+
+  /// The reviewer's build: same root, different home.
+  final bool isOps;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -46,7 +50,7 @@ class MovziApp extends ConsumerWidget {
       // switches language, and that choice is stored.
       localeResolutionCallback: (Locale? device, Iterable<Locale> supported) =>
           chosen ?? const Locale('ar'),
-      home: AuthGate(isDriver: isDriver),
+      home: AuthGate(isDriver: isDriver, isOps: isOps),
     );
   }
 }
@@ -55,9 +59,10 @@ class MovziApp extends ConsumerWidget {
 /// session is read, the sign-in screen when there is none, the role's shell
 /// when there is.
 class AuthGate extends ConsumerWidget {
-  const AuthGate({required this.isDriver, super.key});
+  const AuthGate({required this.isDriver, this.isOps = false, super.key});
 
   final bool isDriver;
+  final bool isOps;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -69,6 +74,7 @@ class AuthGate extends ConsumerWidget {
       case SessionStatus.signedOut:
         return LoginScreen(isDriver: isDriver);
       case SessionStatus.signedIn:
+        if (isOps) return const OpsShell();
         return isDriver ? const DriverShell() : const ShipperShell();
     }
   }

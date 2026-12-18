@@ -8,6 +8,7 @@ import '../local/offline_queue.dart';
 import '../local/session_store.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/driver_repository.dart';
+import '../repositories/ops_repository.dart';
 import '../repositories/job_repository.dart';
 import '../repositories/quote_repository.dart';
 import 'sync_service.dart';
@@ -49,6 +50,9 @@ final Provider<QuoteRepository> quoteRepositoryProvider =
 
 final Provider<JobRepository> jobRepositoryProvider =
     Provider<JobRepository>((Ref ref) => JobRepository(ref.watch(apiClientProvider)));
+
+final Provider<OpsRepository> opsRepositoryProvider =
+    Provider<OpsRepository>((Ref ref) => OpsRepository(ref.watch(apiClientProvider)));
 
 final Provider<DriverRepository> driverRepositoryProvider =
     Provider<DriverRepository>((Ref ref) => DriverRepository(ref.watch(apiClientProvider)));

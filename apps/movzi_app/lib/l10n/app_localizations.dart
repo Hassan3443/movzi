@@ -293,6 +293,25 @@ class AppLocalizations {
   String get deliveryConfirmBodyWaived => _s("deliveryConfirmBodyWaived");
   String get deliveryConfirmState => _s("deliveryConfirmState");
   String get confirmReceipt => _s("confirmReceipt");
+  String get opsQueueTitle => _s("opsQueueTitle");
+  String get opsApprove => _s("opsApprove");
+  String get opsReject => _s("opsReject");
+  String get opsRejectTitle => _s("opsRejectTitle");
+  String get opsRejectReason => _s("opsRejectReason");
+  String get opsReasonRequired => _s("opsReasonRequired");
+  String get opsDocuments => _s("opsDocuments");
+  String get opsPlate => _s("opsPlate");
+  String get opsClass => _s("opsClass");
+  String get opsSubmitted => _s("opsSubmitted");
+  String get opsEmpty => _s("opsEmpty");
+  String get opsApprovedToast => _s("opsApprovedToast");
+  String get opsRejectedToast => _s("opsRejectedToast");
+  String get opsWaiting => _s("opsWaiting");
+  String get docIdFront => _s("docIdFront");
+  String get docIdBack => _s("docIdBack");
+  String get docLicence => _s("docLicence");
+  String get docRegistration => _s("docRegistration");
+  String get docVehiclePhoto => _s("docVehiclePhoto");
   String get receiptOpen => _s("receiptOpen");
   String get receiptQuestion => _s("receiptQuestion");
   String get receiptConfirmBody => _s("receiptConfirmBody");
@@ -577,6 +596,25 @@ class AppLocalizations {
     'ar': <String, String>{
       "appName": "موفزي",
       "appTagline": "نقل بضائعك داخل مصر",
+      "opsQueueTitle": "طلبات السائقين",
+      "opsApprove": "اعتمد",
+      "opsReject": "ارفض",
+      "opsRejectTitle": "سبب الرفض",
+      "opsRejectReason": "اكتب السبب اللي السواق هيشوفه",
+      "opsReasonRequired": "اكتب سبب واضح، ٣ حروف على الأقل",
+      "opsDocuments": "الأوراق",
+      "opsPlate": "اللوحة",
+      "opsClass": "الفئة",
+      "opsSubmitted": "اتقدم",
+      "opsEmpty": "مفيش طلبات مستنية دلوقتي",
+      "opsApprovedToast": "تم الاعتماد، السواق يقدر يستلم نقلات",
+      "opsRejectedToast": "تم الرفض، السبب وصل للسواق",
+      "opsWaiting": "مستني مراجعة",
+      "docIdFront": "البطاقة (وش)",
+      "docIdBack": "البطاقة (ضهر)",
+      "docLicence": "الرخصة",
+      "docRegistration": "رخصة السيارة",
+      "docVehiclePhoto": "صورة السيارة",
       "roleShipper": "عميل",
       "roleDriver": "سائق",
       "continueLabel": "التالي",
@@ -1104,6 +1142,25 @@ class AppLocalizations {
     'en': <String, String>{
       "appName": "MOVZI",
       "appTagline": "You Book. We Move.",
+      "opsQueueTitle": "Driver applications",
+      "opsApprove": "Approve",
+      "opsReject": "Reject",
+      "opsRejectTitle": "Why is it rejected",
+      "opsRejectReason": "The reason the driver will see",
+      "opsReasonRequired": "Write a clear reason, at least 3 characters",
+      "opsDocuments": "Papers",
+      "opsPlate": "Plate",
+      "opsClass": "Class",
+      "opsSubmitted": "Submitted",
+      "opsEmpty": "Nothing waiting right now",
+      "opsApprovedToast": "Approved - the driver can take moves",
+      "opsRejectedToast": "Rejected - the driver sees the reason",
+      "opsWaiting": "Waiting for review",
+      "docIdFront": "ID (front)",
+      "docIdBack": "ID (back)",
+      "docLicence": "Driving licence",
+      "docRegistration": "Vehicle registration",
+      "docVehiclePhoto": "Vehicle photo",
       "receiptOpen": "Open receipt",
       "roleShipper": "I'm sending something",
       "roleDriver": "I'm a driver",
