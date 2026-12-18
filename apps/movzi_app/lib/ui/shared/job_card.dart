@@ -131,13 +131,14 @@ class JobCard extends StatelessWidget {
                   child: Text(l10n.driverPayoutLabel,
                       style: text.labelMedium?.copyWith(color: AppColors.inkMuted)),
                 ),
-                if (job.driverPayout == null)
-                  Text(l10n.payUnknown, style: text.titleMedium)
-                else
-                  MoneyText(job.driverPayout!,
-                      arabic: arabic,
-                      style: text.headlineMedium,
-                      color: AppColors.deepGreen),
+                Flexible(
+                  child: job.driverPayout == null
+                      ? Text(l10n.payUnknown, style: text.titleMedium, textAlign: TextAlign.end)
+                      : MoneyText(job.driverPayout!,
+                          arabic: arabic,
+                          style: text.headlineMedium,
+                          color: AppColors.deepGreen),
+                ),
               ],
             ),
           ],
@@ -171,9 +172,22 @@ class _MoneyLine extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 2),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Expanded(child: Text(label, style: textTheme.bodyMedium?.copyWith(color: ink))),
-          Text(value, style: textTheme.titleSmall?.copyWith(color: ink)),
+          Expanded(
+            flex: 3,
+            child: Text(label, style: textTheme.bodyMedium?.copyWith(color: ink)),
+          ),
+          // Big system text on a 320 phone wraps the figure rather than pushing
+          // it out of the card; a clipped amount is worse than a wrapped one.
+          Flexible(
+            flex: 2,
+            child: Text(
+              value,
+              style: textTheme.titleSmall?.copyWith(color: ink),
+              textAlign: TextAlign.end,
+            ),
+          ),
         ],
       ),
     );
@@ -200,7 +214,9 @@ class _Fact extends StatelessWidget {
       children: <Widget>[
         Icon(icon, size: AppSpacing.iconSm, color: ink),
         const SizedBox(width: AppSpacing.xxs),
-        Text(text, style: textTheme.bodySmall?.copyWith(color: ink)),
+        Flexible(
+          child: Text(text, style: textTheme.bodySmall?.copyWith(color: ink)),
+        ),
       ],
     );
   }

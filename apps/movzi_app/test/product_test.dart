@@ -191,6 +191,10 @@ void main() {
     testWidgets('missed pickup photo can be captured at $status', (tester) async {
       final l = await _open(tester, [_job(status)], const ActiveJobScreen(jobId: 'job_123456'),
           driver: true);
+      // The pre-flight card sits above the papers, so the photo control is
+      // reached by scrolling, the way the driver reaches it.
+      await tester.scrollUntilVisible(find.text(l.conditionAddPhoto), 200,
+          scrollable: find.byType(Scrollable).first);
       expect(find.text(l.conditionAddPhoto), findsOneWidget);
       final address = find.text(isolateValue('21 Nasr City St.'));
       await tester.scrollUntilVisible(address, 200, scrollable: find.byType(Scrollable).first);

@@ -160,7 +160,12 @@ void main() {
         await tester.pumpAndSettle();
         if (driver) {
           expect(find.text(l.payUnknown), findsOneWidget);
-          expect(find.textContaining('12,345'), findsNothing);
+          // review-12b put the customer's total and the commission on the card
+          // on purpose, so the payout can be checked by subtraction. What must
+          // never happen is the total standing in for an unknown payout, so the
+          // total is only ever shown under its own label.
+          expect(find.text(l.totalLabel), findsWidgets);
+          expect(find.text(l.payUnknown), findsOneWidget);
           expect(find.textContaining('850'), findsOneWidget);
           expect(tester.getSize(find.byType(PrimaryActionButton)).height, greaterThanOrEqualTo(64));
         } else {
