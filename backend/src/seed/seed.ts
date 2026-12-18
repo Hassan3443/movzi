@@ -492,8 +492,12 @@ export function seed(db: DB): void {
       dropoff: 'zn_shubra',
       items: [{ category: 'appliance', quantity: 1 }, { category: 'cartons', quantity: 2 }],
       minutesAgo: 6,
-      receiver: { name: 'Mona Hassan', phone: '+201000000010' },
-      notes: 'One washing machine and two cartons. Ground floor.',
+      // The receiver is deliberately not the owner: a demo where the two are
+      // always the same person hides the whole receiver-code flow, and every
+      // screen that shows "who is receiving this" looks right for the wrong
+      // reason.
+      receiver: { name: 'Nour Ibrahim', phone: '+201000000099' },
+      notes: 'One washing machine and two cartons. Ground floor. Nour is taking delivery.',
     },
   ];
 
