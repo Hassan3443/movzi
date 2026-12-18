@@ -237,6 +237,7 @@ class AppLocalizations {
   String quoteExpiresIn(String time) => _s("quoteExpiresIn").replaceAll('{time}', time);
   String get quoteExpired => _s("quoteExpired");
   String get refreshQuote => _s("refreshQuote");
+  String get refresh => _s("refresh");
   String get getPrice => _s("getPrice");
   String get returnLegAvailable => _s("returnLegAvailable");
   String get returnLegNote => _s("returnLegNote");
@@ -914,6 +915,7 @@ class AppLocalizations {
       "quoteExpiresIn": "السعر ثابت لمدة {time}",
       "quoteExpired": "السعر خلص، اطلب سعر جديد",
       "refreshQuote": "احسب السعر تاني",
+      "refresh": "حدّث",
       "getPrice": "احسب التكلفة",
       "returnLegAvailable": "فيه نقلة رجوع متاحة",
       "returnLegNote": "توجد سيارة عائدة في نفس الاتجاه، تقدر تطلب نقلة رجوع بسعر أقل",
@@ -1537,6 +1539,7 @@ class AppLocalizations {
       "quoteExpiresIn": "Price held for {time}",
       "quoteExpired": "This price expired. Get a fresh one.",
       "refreshQuote": "Get the price again",
+      "refresh": "Refresh",
       "getPrice": "Calculate the price",
       "returnLegAvailable": "Return trip available",
       "returnLegNote": "A van is already going back that way. Ask for a return load at a lower price.",

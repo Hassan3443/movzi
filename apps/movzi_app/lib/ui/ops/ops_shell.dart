@@ -84,7 +84,11 @@ class _OpsShellState extends ConsumerState<OpsShell> {
         appBar: AppBar(
           title: Text(l.opsQueueTitle),
           actions: <Widget>[
-            IconButton(onPressed: _reload, icon: const Icon(Icons.refresh_rounded)),
+            IconButton(
+              onPressed: _reload,
+              tooltip: l.refresh,
+              icon: const Icon(Icons.refresh_rounded),
+            ),
           ],
           bottom: TabBar(
             tabs: <Widget>[
