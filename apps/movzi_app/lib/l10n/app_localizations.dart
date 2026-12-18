@@ -399,6 +399,7 @@ class AppLocalizations {
   String get opsTabKyc => _s("opsTabKyc");
   String get opsTabReturns => _s("opsTabReturns");
   String get opsReturnsEmpty => _s("opsReturnsEmpty");
+  String get opsDriverShare => _s("opsDriverShare");
   String get opsReturnBack => _s("opsReturnBack");
   String get opsReturnOut => _s("opsReturnOut");
   String get opsTabDisputes => _s("opsTabDisputes");
@@ -1025,6 +1026,7 @@ class AppLocalizations {
       "opsTabKyc": "التحقق",
       "opsTabReturns": "المرتجعات",
       "opsReturnsEmpty": "مفيش نقلات اتلغت بعد التحميل",
+      "opsDriverShare": "مستحقات السواق عن النقلة",
       "opsReturnBack": "الحاجة رجعت",
       "opsReturnOut": "الحاجة لسه مع السواق",
       "opsTabDisputes": "الشكاوى",
@@ -1683,6 +1685,7 @@ class AppLocalizations {
       "opsTabKyc": "Verification",
       "opsTabReturns": "Returns",
       "opsReturnsEmpty": "No moves cancelled after pickup",
+      "opsDriverShare": "The driver's share of the move",
       "opsReturnBack": "Goods came back",
       "opsReturnOut": "Still with the driver",
       "opsTabDisputes": "Disputes",

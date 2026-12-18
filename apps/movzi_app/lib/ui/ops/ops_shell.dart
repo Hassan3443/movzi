@@ -37,11 +37,19 @@ class OpsShell extends ConsumerStatefulWidget {
   ConsumerState<OpsShell> createState() => _OpsShellState();
 }
 
-class _OpsShellState extends ConsumerState<OpsShell> {
+class _OpsShellState extends ConsumerState<OpsShell> with SingleTickerProviderStateMixin {
+  late final TabController _tabs = TabController(length: 3, vsync: this)
+    ..addListener(() => setState(() {}));
   late Future<List<KycSubmission>> _queue;
   late Future<List<DisputeRow>> _disputes;
   late Future<List<ReturnRow>> _returns;
   bool _busy = false;
+
+  @override
+  void dispose() {
+    _tabs.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -82,11 +90,12 @@ class _OpsShellState extends ConsumerState<OpsShell> {
     // Two queues on one screen: the drivers waiting to be checked, and the
     // moves somebody says went wrong. Both are work waiting on the same person,
     // so they are two tabs rather than two apps.
-    return DefaultTabController(
-      length: 3,
-      child: Scaffold(
-        appBar: AppBar(
-          title: Text(l.opsQueueTitle),
+    // The heading follows the tab: a page titled «طلبات السائقين» over the
+    // returns list tells the person reading it the wrong thing about what is
+    // on screen.
+    return Scaffold(
+      appBar: AppBar(
+          title: Text(<String>[l.opsQueueTitle, l.opsTabDisputes, l.opsTabReturns][_tabs.index]),
           actions: <Widget>[
             IconButton(
               onPressed: _reload,
@@ -94,7 +103,12 @@ class _OpsShellState extends ConsumerState<OpsShell> {
               icon: const Icon(Icons.refresh_rounded),
             ),
           ],
-          bottom: TabBar(
+          bottom: PreferredSize(
+            // Room for the tab bar's own height: without it the indicator is
+            // drawn at the boundary and the lower half of it is cut off.
+            preferredSize: const Size.fromHeight(52),
+            child: TabBar(
+            controller: _tabs,
             tabs: <Widget>[
               Tab(text: l.opsTabKyc),
               Tab(text: l.opsTabDisputes),
@@ -104,15 +118,16 @@ class _OpsShellState extends ConsumerState<OpsShell> {
               Tab(text: l.opsTabReturns),
             ],
           ),
+          ),
         ),
         body: TabBarView(
+          controller: _tabs,
           children: <Widget>[
             _kycTab(context, l, theme),
             _disputesTab(context, l, theme),
             _returnsTab(context, l, theme),
           ],
         ),
-      ),
     );
   }
 
@@ -353,7 +368,9 @@ extension _ReturnsTab on _OpsShellState {
                 children: <Widget>[
                   DetailRow(label: l.driverLabel, value: row.driverName ?? l.payUnknown),
                   DetailRow(
-                    label: l.compensationLabel,
+                    // The money is the driver's, and the person reading this is
+                    // not him: «مستحقاتك» told the ops user it was his own.
+                    label: l.opsDriverShare,
                     value: row.payout == null
                         ? l.payUnknown
                         : MoneyFormat.egp(row.payout!, arabic: l.isArabic),
