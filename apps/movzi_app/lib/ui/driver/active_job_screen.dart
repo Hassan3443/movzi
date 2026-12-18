@@ -393,6 +393,9 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
           // hand, not the payout at the end of the week. Page 13 puts it above
           // everything else from the dropoff on, and leaves the net where it
           // belongs, in the money card further down.
+          final bool dropoffLeads = job.status == JobStatus.atDropoff ||
+              job.status == JobStatus.delivered ||
+              job.status == JobStatus.completed;
           final bool collecting = job.status == JobStatus.atDropoff ||
               job.status == JobStatus.delivered ||
               job.status == JobStatus.completed;
@@ -482,6 +485,28 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
+                    // The address the driver is driving to leads. At the dropoff
+                    // the pickup address is history, and leading with it made a
+                    // driver read the wrong end of the trip first.
+                    if (dropoffLeads) ...<Widget>[
+                      _AddressRow(
+                        icon: Icons.place_rounded,
+                        color: AppColors.danger,
+                        label: l10n.dropoffLabelShort,
+                        address: job.dropoffAddress ??
+                            job.dropoffLabel(l10n.isArabic, job.dropoffZoneName ?? ''),
+                        onNavigate: () => _openMaps(job.dropoffAddress ?? job.dropoffZoneName),
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      _AddressRow(
+                        icon: Icons.trip_origin_rounded,
+                        color: AppColors.deepGreen,
+                        label: l10n.pickupLabelShort,
+                        address: job.pickupAddress ??
+                            job.pickupLabel(l10n.isArabic, job.pickupZoneName ?? ''),
+                        onNavigate: () => _openMaps(job.pickupAddress ?? job.pickupZoneName),
+                      ),
+                    ] else ...<Widget>[
                     _AddressRow(
                       icon: Icons.trip_origin_rounded,
                       color: AppColors.deepGreen,
@@ -499,6 +524,7 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
                           job.dropoffLabel(l10n.isArabic, job.dropoffZoneName ?? ''),
                       onNavigate: () => _openMaps(job.dropoffAddress ?? job.dropoffZoneName),
                     ),
+                    ],
                   ],
                 ),
               ),

@@ -364,13 +364,16 @@ class _PodScreenState extends ConsumerState<PodScreen> {
                           counterText: '',
                           labelText: l10n.podOtpHint,
                           filled: true,
+                          isDense: true,
                           // Four digits in a box a third of the card tall read as an
-                          // empty field; the box is only as tall as its digits now.
+                          // empty field, or as a message composer; the box is only as
+                          // tall as its digits now.
                           contentPadding: const EdgeInsets.symmetric(
-                            vertical: AppSpacing.md,
+                            vertical: AppSpacing.sm,
                             horizontal: AppSpacing.md,
                           ),
                         ),
+                        onChanged: (String value) => setState(() {}),
                         onSubmitted: (_) => _verifyCode(),
                       ),
                       const SizedBox(height: AppSpacing.md),
@@ -380,7 +383,11 @@ class _PodScreenState extends ConsumerState<PodScreen> {
                         // masked code on the button itself.
                         icon: Icons.check_rounded,
                         busy: _busy,
-                        onPressed: _busy ? null : _verifyCode,
+                        // Solid green is a promise that the tap will do something:
+                        // with two digits in the box there is nothing to verify.
+                        onPressed: _busy || _code.text.trim().length < AppLimits.deliveryDigits
+                            ? null
+                            : _verifyCode,
                       ),
                     ],
                   ),
