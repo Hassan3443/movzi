@@ -87,6 +87,22 @@ export function registerReceiptRoutes(app: FastifyInstance, db: DB) {
       const row = (label: string, value: string) =>
         `<div class="row"><span class="label">${label}</span><span class="value">${value}</span></div>`;
 
+      // The lines the customer agreed to, printed from the same stored rows the
+      // quote used. A receipt that showed only the total left the reader to
+      // re-derive the fare, and a re-derivation is where a rounded distance line
+      // and a receipt can disagree about the same move.
+      let lineItems: { label?: string; labelAr?: string; amount?: number }[] = [];
+      try {
+        const parsed = JSON.parse(String(job.line_items));
+        if (Array.isArray(parsed)) lineItems = parsed;
+      } catch {
+        lineItems = [];
+      }
+      const breakdown = lineItems
+        .filter((li) => typeof li.amount === 'number')
+        .map((li) => row(String(li.labelAr ?? li.label ?? ''), egp(Number(li.amount))))
+        .join('');
+
       const html = `<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
@@ -131,6 +147,7 @@ export function registerReceiptRoutes(app: FastifyInstance, db: DB) {
       <span class="label">المبلغ المدفوع</span>
       <span class="value">${egp(Number(job.price_total))}</span>
     </div>
+    ${breakdown ? `<h1>تفاصيل الحساب</h1>${breakdown}${row('الإجمالي', egp(Number(job.price_total)))}` : ''}
     ${row('الحالة', status)}
     ${row('طريقة الدفع', method)}
     ${row('تاريخ النقلة', when(String(job.scheduled_at)))}
