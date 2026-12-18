@@ -286,38 +286,22 @@ class _PodScreenState extends ConsumerState<PodScreen> {
       // The step's action sits at the foot of the screen, the way the request
       // flow pins its own: inside the card it floated in the middle of the page
       // with an empty field under it.
+      // WideActionBar, not a WidePage: a bar must not hold an expanding widget.
+      // A Center in here takes the whole window, and the Scaffold then hands the
+      // body and the app bar zero height - the screen paints as one button on
+      // white. The bar sizes itself to the action and pins to the form column.
       bottomNavigationBar: _step != 1
           ? null
-          : Material(
-              color: AppColors.surface,
-              elevation: AppElevation.overlay,
-              child: SafeArea(
-                top: false,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.driverScreen,
-                    AppSpacing.sm,
-                    AppSpacing.driverScreen,
-                    AppSpacing.sm,
-                  ),
-                  // The form column's width, so the action is the width of the
-                  // fields it commits instead of a bar across the window.
-                  child: WidePage(
-                    padding: EdgeInsets.zero,
-                    child: WideColumn(
-                      child: PrimaryActionButton(
-                        label: l10n.continueLabel,
-                        icon: Icons.arrow_forward_rounded,
-                        onPressed: _photos.isEmpty
-                            ? null
-                            : () => setState(() {
-                                  _step = 2;
-                                  _error = null;
-                                }),
-                      ),
-                    ),
-                  ),
-                ),
+          : WideActionBar(
+              child: PrimaryActionButton(
+                label: l10n.continueLabel,
+                icon: Icons.arrow_forward_rounded,
+                onPressed: _photos.isEmpty
+                    ? null
+                    : () => setState(() {
+                          _step = 2;
+                          _error = null;
+                        }),
               ),
             ),
       body: AsyncStateView<Job>(
