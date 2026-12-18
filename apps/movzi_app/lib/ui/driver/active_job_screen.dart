@@ -205,7 +205,31 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
       return;
     }
     final String? path = await const PhotoPicker().pickFromCamera();
-    if (!mounted || path == null) {
+    if (!mounted) {
+      return;
+    }
+    if (path == null) {
+      _notify(l10n.podPhotoUnavailable);
+      return;
+    }
+    setState(() => _conditionPhotos.add(path));
+  }
+
+  /// The same photo from the gallery, as its own tap: a picker started after an
+  /// await has lost the gesture that lets it open, so the two paths cannot be
+  /// chained behind one button. A denied camera must not be a dead end.
+  Future<void> _addConditionPhotoFromGallery() async {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    if (_conditionPhotos.length >= AppLimits.photos) {
+      _notify(l10n.conditionMaxReached);
+      return;
+    }
+    final String? path = await const PhotoPicker().pickFromGallery();
+    if (!mounted) {
+      return;
+    }
+    if (path == null) {
+      _notify(l10n.podPhotoUnavailable);
       return;
     }
     setState(() => _conditionPhotos.add(path));
@@ -442,10 +466,21 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
                             l10n.photosCount('${_conditionPhotos.length}'),
                             style: theme.textTheme.titleMedium,
                           ),
-                          TextButton.icon(
-                            onPressed: _conditionBusy ? null : _addConditionPhoto,
-                            icon: const Icon(Icons.photo_camera_rounded),
-                            label: Text(l10n.conditionAddPhoto),
+                          Wrap(
+                            spacing: AppSpacing.xs,
+                            children: <Widget>[
+                              TextButton.icon(
+                                onPressed: _conditionBusy ? null : _addConditionPhoto,
+                                icon: const Icon(Icons.photo_camera_rounded),
+                                label: Text(l10n.conditionAddPhoto),
+                              ),
+                              TextButton.icon(
+                                onPressed:
+                                    _conditionBusy ? null : _addConditionPhotoFromGallery,
+                                icon: const Icon(Icons.photo_library_outlined),
+                                label: Text(l10n.podPhotoFromGallery),
+                              ),
+                            ],
                           ),
                         ],
                       ),
