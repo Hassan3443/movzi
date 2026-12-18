@@ -135,6 +135,7 @@ class _KycScreenState extends ConsumerState<KycScreen> {
         title: l10n.kycPendingTitle,
         body: l10n.kycPendingBody,
         footnote: l10n.driverKycWaiting,
+        papers: profile.papers,
       );
     }
 
@@ -265,6 +266,7 @@ class _KycScreenState extends ConsumerState<KycScreen> {
                 title: l10n.kycIdFront,
                 onTap: () => _capture((String path) => _idFront = path),
                 child: _PaperRow(
+                  state: widget.profile.papers['id_front'],
                   path: _idFront,
                   hint: l10n.kycPhotoHint,
                   retake: l10n.kycRetake,
@@ -278,6 +280,7 @@ class _KycScreenState extends ConsumerState<KycScreen> {
                 title: l10n.kycIdBack,
                 onTap: () => _capture((String path) => _idBack = path),
                 child: _PaperRow(
+                  state: widget.profile.papers['id_back'],
                   path: _idBack,
                   hint: l10n.kycPhotoHint,
                   retake: l10n.kycRetake,
@@ -291,6 +294,7 @@ class _KycScreenState extends ConsumerState<KycScreen> {
                 title: l10n.kycLicence,
                 onTap: () => _capture((String path) => _licence = path),
                 child: _PaperRow(
+                  state: widget.profile.papers['licence'],
                   path: _licence,
                   hint: l10n.kycPhotoHint,
                   retake: l10n.kycRetake,
@@ -304,6 +308,7 @@ class _KycScreenState extends ConsumerState<KycScreen> {
                 title: l10n.kycVehicleRegistration,
                 onTap: () => _capture((String path) => _registration = path),
                 child: _PaperRow(
+                  state: widget.profile.papers['vehicle_registration'],
                   path: _registration,
                   hint: l10n.kycPhotoHint,
                   retake: l10n.kycRetake,
@@ -317,6 +322,7 @@ class _KycScreenState extends ConsumerState<KycScreen> {
                 title: l10n.kycVehiclePhoto,
                 onTap: () => _capture((String path) => _vehiclePhoto = path),
                 child: _PaperRow(
+                  state: widget.profile.papers['vehicle_photo'],
                   path: _vehiclePhoto,
                   hint: l10n.kycPhotoHint,
                   retake: l10n.kycRetake,
@@ -446,7 +452,11 @@ class _PaperRow extends StatelessWidget {
     required this.hint,
     required this.retake,
     required this.onTap,
+    this.state,
   });
+
+  /// This paper's own state from the submission, when the API sends one.
+  final KycPaperState? state;
 
   final String? path;
   final String hint;
@@ -469,17 +479,77 @@ class _PaperRow extends StatelessWidget {
         ],
       );
     }
-    return Row(
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final KycPaperState? paper = state;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        PhotoTile(path: path!, onTap: onTap),
-        const SizedBox(width: AppSpacing.sm),
-        const Icon(Icons.check_circle_rounded, color: AppColors.success, size: 20),
-        const SizedBox(width: AppSpacing.xxs),
-        Expanded(
-          child: Text(retake, style: theme.textTheme.bodyMedium),
+        Row(
+          children: <Widget>[
+            PhotoTile(path: path!, onTap: onTap),
+            const SizedBox(width: AppSpacing.sm),
+            Icon(
+              paper != null && paper.isRejected
+                  ? Icons.error_outline_rounded
+                  : Icons.check_circle_rounded,
+              color: paper != null && paper.isRejected ? AppColors.danger : AppColors.success,
+              size: 20,
+            ),
+            const SizedBox(width: AppSpacing.xxs),
+            Expanded(
+              child: Text(
+                paper != null && paper.isRejected ? l10n.kycRetake : retake,
+                style: theme.textTheme.bodyMedium,
+              ),
+            ),
+          ],
         ),
+        if (paper != null)
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.micro),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  paper.isApproved
+                      ? l10n.kycPaperApproved
+                      : paper.isRejected
+                          ? l10n.kycPaperRejected
+                          : l10n.kycPaperPending,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: paper.isApproved
+                        ? AppColors.success
+                        : paper.isRejected
+                            ? AppColors.danger
+                            : AppColors.inkMuted,
+                  ),
+                ),
+                if (paper.reason != null)
+                  Text(paper.reason!,
+                      style: theme.textTheme.bodySmall?.copyWith(color: AppColors.danger)),
+              ],
+            ),
+          ),
       ],
     );
+  }
+}
+
+/// The wire name of a paper, in the driver's words.
+String _paperLabel(AppLocalizations l10n, String key) {
+  switch (key) {
+    case 'id_front':
+      return l10n.kycIdFront;
+    case 'id_back':
+      return l10n.kycIdBack;
+    case 'licence':
+      return l10n.kycLicence;
+    case 'vehicle_registration':
+      return l10n.kycVehicleRegistration;
+    case 'vehicle_photo':
+      return l10n.kycVehiclePhoto;
+    default:
+      return key;
   }
 }
 
@@ -491,6 +561,7 @@ class _StatusScaffold extends ConsumerWidget {
     required this.title,
     required this.body,
     this.footnote,
+    this.papers = const <String, KycPaperState>{},
   });
 
   final IconData icon;
@@ -499,6 +570,9 @@ class _StatusScaffold extends ConsumerWidget {
   final String title;
   final String body;
   final String? footnote;
+
+  /// Each paper's own state, when the API sends one.
+  final Map<String, KycPaperState> papers;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -528,6 +602,26 @@ class _StatusScaffold extends ConsumerWidget {
                     footnote!,
                     style: theme.textTheme.bodySmall,
                     textAlign: TextAlign.center,
+                  ),
+                ],
+                if (papers.isNotEmpty) ...<Widget>[
+                  const SizedBox(height: AppSpacing.md),
+                  SectionCard(
+                    title: l10n.kycReviewTitle,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        for (final MapEntry<String, KycPaperState> e in papers.entries)
+                          DetailRow(
+                            label: _paperLabel(l10n, e.key),
+                            value: e.value.isApproved
+                                ? l10n.kycPaperApproved
+                                : e.value.isRejected
+                                    ? '${l10n.kycPaperRejected} · ${e.value.reason ?? ''}'
+                                    : l10n.kycPaperPending,
+                          ),
+                      ],
+                    ),
                   ),
                 ],
                 const SizedBox(height: AppSpacing.lg),

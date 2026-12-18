@@ -335,6 +335,9 @@ class AppLocalizations {
   String get kycSubmit => _s("kycSubmit");
   String kycMissingNext(String items) => _s("kycMissingNext").replaceAll('{items}', items);
   String get kycReviewTitle => _s("kycReviewTitle");
+  String get kycPaperApproved => _s("kycPaperApproved");
+  String get kycPaperPending => _s("kycPaperPending");
+  String get kycPaperRejected => _s("kycPaperRejected");
   String get kycReviewNote => _s("kycReviewNote");
   String get kycSubmittedTitle => _s("kycSubmittedTitle");
   String get kycSubmittedBody => _s("kycSubmittedBody");
@@ -611,6 +614,9 @@ class AppLocalizations {
       "nameRequired": "اكتب اسمك، هو اللي العميل هيشوفه",
       "kycMissingNext": "ناقص: {items}",
       "kycReviewTitle": "المراجعة",
+      "kycPaperApproved": "مقبول",
+      "kycPaperPending": "تحت المراجعة",
+      "kycPaperRejected": "مرفوض",
       "kycReviewNote": "مستنداتك بيشوفها فريق موفزي بس، للتحقق منك قبل ما تستلم نقلات.",
       "nameHint": "محمد عادل",
       "signInAsDriver": "اشتغل كسواق",
@@ -1114,6 +1120,9 @@ class AppLocalizations {
       "nameRequired": "Enter your name - it is what the customer sees",
       "kycMissingNext": "Missing: {items}",
       "kycReviewTitle": "Review",
+      "kycPaperApproved": "Accepted",
+      "kycPaperPending": "Under review",
+      "kycPaperRejected": "Rejected",
       "kycReviewNote": "Your documents are seen only by the MOVZI team, to verify you before you can take jobs.",
       "nameHint": "Mohamed Adel",
       "signInAsDriver": "Sign in as a driver",

@@ -33,6 +33,23 @@ String kycStatusToWire(KycStatus status) {
   }
 }
 
+/// One paper's own state, from the submission: approved, pending, or rejected
+/// with the reviewer's reason.
+class KycPaperState {
+  const KycPaperState({required this.status, this.reason});
+
+  final String status;
+  final String? reason;
+
+  bool get isRejected => status == 'rejected';
+  bool get isApproved => status == 'approved';
+
+  factory KycPaperState.fromJson(Map<String, Object?> json) => KycPaperState(
+        status: readString(json['status']),
+        reason: readStringOrNull(json['reason']),
+      );
+}
+
 class DriverProfile {
   const DriverProfile({
     required this.id,
@@ -45,6 +62,7 @@ class DriverProfile {
     this.rejectionReason,
     this.available = false,
     this.zoneId,
+    this.papers = const <String, KycPaperState>{},
   });
 
   final String id;
@@ -60,6 +78,9 @@ class DriverProfile {
   final bool available;
   final String? zoneId;
 
+  /// Per-paper state, keyed by the wire name of the document.
+  final Map<String, KycPaperState> papers;
+
   bool get canTakeJobs => kycStatus == KycStatus.approved;
 
   factory DriverProfile.fromJson(Map<String, Object?> json) {
@@ -74,6 +95,7 @@ class DriverProfile {
       rejectionReason: readStringOrNull(json['rejectionReason']),
       available: readBool(json['available']),
       zoneId: readStringOrNull(json['zoneId']),
+      papers: _papersFromJson(json['kycSubmission']),
     );
   }
 
@@ -88,6 +110,12 @@ class DriverProfile {
         'rejectionReason': rejectionReason,
         'available': available,
         'zoneId': zoneId,
+        'kycSubmission': <String, Object?>{
+          'documents': <String, Object?>{
+            for (final MapEntry<String, KycPaperState> e in papers.entries)
+              e.key: <String, Object?>{'status': e.value.status, 'reason': e.value.reason},
+          },
+        },
       };
 
   DriverProfile copyWith({
@@ -112,4 +140,17 @@ class DriverProfile {
       zoneId: zoneId ?? this.zoneId,
     );
   }
+}
+
+/// Reads `kycSubmission.documents` when the API sends it. Absent means the
+/// submission predates per-paper states, which is not an error.
+Map<String, KycPaperState> _papersFromJson(Object? submission) {
+  if (submission is! Map<String, Object?>) return const <String, KycPaperState>{};
+  final Object? documents = submission['documents'];
+  if (documents is! Map<String, Object?>) return const <String, KycPaperState>{};
+  return <String, KycPaperState>{
+    for (final MapEntry<String, Object?> e in documents.entries)
+      if (e.value is Map<String, Object?>)
+        e.key: KycPaperState.fromJson(e.value! as Map<String, Object?>),
+  };
 }
