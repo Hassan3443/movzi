@@ -281,6 +281,16 @@ class AppLocalizations {
   String driverCancelledBody(String amount) =>
       _s("driverCancelledBody").replaceAll('{amount}', amount);
   String get cancelReasonLabel => _s("cancelReasonLabel");
+  String get cancelReasonRequired => _s("cancelReasonRequired");
+  String get driverCancelledReturn => _s("driverCancelledReturn");
+  String get driverCancelledReturnNoAddress => _s("driverCancelledReturnNoAddress");
+  String driverCancelledReturnAt(String address) =>
+      _s("driverCancelledReturn").replaceAll('{address}', address);
+  String shipperCancelledPaidTitle(String amount) =>
+      _s("shipperCancelledPaidTitle").replaceAll('{amount}', amount);
+  String get shipperCancelledPaidBody => _s("shipperCancelledPaidBody");
+  String get shipperCancelledReasonLabel => _s("shipperCancelledReasonLabel");
+
   String get keepJob => _s("keepJob");
   String get keepMove => _s("keepMove");
   String get cancelConfirm => _s("cancelConfirm");
@@ -927,8 +937,14 @@ class AppLocalizations {
       "cancelJobBody": "تقدر تلغي مجانًا قبل تحميل البضاعة",
       "cancelFeeBody": "البضاعة اتحمّلت، فالسايق بياخد {amount} تعويض عن النقلة. ومش هينفع ترجع في الإلغاء.",
       "driverCancelledTitle": "النقلة اتلغت",
-      "driverCancelledBody": "العميل لغى النقلة بعد التحميل، وتعويضك {amount} اتحوّل لمحفظتك.",
       "cancelReasonLabel": "سبب الإلغاء",
+      "cancelReasonRequired": "اكتب سبب الإلغاء الأول، السايق هيقراه",
+      "driverCancelledBody": "العميل لغى النقلة بعد التحميل. تعويضك {amount}.",
+      "driverCancelledReturn": "البضاعة بترجع لعنوان التحميل: {address}، والتعويض بيغطي المشوار ده.",
+      "driverCancelledReturnNoAddress": "البضاعة بترجع لعنوان التحميل اللي استلمتها منه، والتعويض بيغطي المشوار ده.",
+      "shipperCancelledPaidTitle": "اتلغت ودفعت {amount}",
+      "shipperCancelledPaidBody": "التعويض ده راح للسايق عن النقلة اللي اتحمّلت. البضاعة بترجع لعنوان التحميل، والتعويض بيغطي مشوار الرجوع.",
+      "shipperCancelledReasonLabel": "السبب اللي كتبته",
       "keepJob": "سيب النقلة زي ما هي",
       "keepMove": "كمّل النقلة",
       "cancelConfirm": "أكّد الإلغاء",
@@ -1510,8 +1526,14 @@ class AppLocalizations {
       "cancelJobBody": "You can cancel free until the van is loaded. After that the driver is already carrying your load.",
       "cancelFeeBody": "The load is on the van, so the driver is paid {amount} for the trip. The cancel cannot be undone.",
       "driverCancelledTitle": "The move was cancelled",
-      "driverCancelledBody": "The customer cancelled after loading. Your compensation of {amount} went to your wallet.",
       "cancelReasonLabel": "Why are you cancelling?",
+      "cancelReasonRequired": "Say why you are cancelling first - the driver reads it",
+      "driverCancelledBody": "The customer cancelled after loading. Your compensation is {amount}.",
+      "driverCancelledReturn": "The goods go back to the pickup address: {address}, and that fee covers the trip.",
+      "driverCancelledReturnNoAddress": "The goods go back to the pickup address you collected them from, and that fee covers the trip.",
+      "shipperCancelledPaidTitle": "Cancelled - you paid {amount}",
+      "shipperCancelledPaidBody": "That is the driver's compensation for the trip you had already loaded. The goods go back to the pickup address, and the fee covers that return trip.",
+      "shipperCancelledReasonLabel": "What you wrote",
       "keepJob": "Keep the move",
       "cancelConfirm": "Yes, cancel",
       "trackLastUpdate": "Updated {when}",

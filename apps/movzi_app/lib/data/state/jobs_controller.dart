@@ -43,7 +43,9 @@ class JobListState {
       jobs.where((Job job) => job.status == JobStatus.requested).toList(growable: false);
 
   /// Accepted and not finished: what the driver is actually working on.
-  List<Job> get active => jobs.where((Job job) => job.status.isActive).toList(growable: false);
+  List<Job> get active => jobs
+      .where((Job job) => job.status.isActive || job.staysForCancelledDriver)
+      .toList(growable: false);
 
   List<Job> get history => jobs.where((Job job) => job.status.isTerminal).toList(growable: false);
 
@@ -78,8 +80,13 @@ class JobListController extends StateNotifier<JobListState> {
   JobListController(this._jobs, {String? filter, this.includeCurrent = false})
       : super(JobListState(statusFilter: filter));
   final bool includeCurrent;
-  static final activeFilter =
-      JobStatus.values.where((value) => value.isActive).map(jobStatusToWire).join(',');
+  /// Cancelled rides along: a job cancelled after pickup still owes the driver
+  /// his compensation, and the card that says so has to be reachable. Which of
+  /// those he still needs to see is decided by `staysForCancelledDriver`.
+  static final activeFilter = <String>[
+    ...JobStatus.values.where((value) => value.isActive).map(jobStatusToWire),
+    jobStatusToWire(JobStatus.cancelled),
+  ].join(',');
 
   final JobRepository _jobs;
 

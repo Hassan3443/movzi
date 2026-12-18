@@ -436,7 +436,10 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
               // cancellation and a glitch.
               if (job.status == JobStatus.cancelled && (job.driverPayout ?? 0) > 0) ...<Widget>[
                 const SizedBox(height: AppSpacing.sm),
-                _CancelledNotice(amount: job.driverPayout!),
+                _CancelledNotice(
+                  amount: job.driverPayout!,
+                  pickupAddress: job.pickupAddress,
+                ),
               ],
               if (collecting) ...<Widget>[
                 const SizedBox(height: AppSpacing.sm),
@@ -759,7 +762,7 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
         job.status == JobStatus.delivered || job.status == JobStatus.completed;
     // A disputed job is out of the driver's hands: MOVZI ops decides what
     // happens next, so the button that moves it on is gone, not just disabled.
-    if (finished || job.status == JobStatus.disputed) {
+    if (finished || job.status == JobStatus.disputed || job.status == JobStatus.cancelled) {
       return null;
     }
     // The dropoff action used to be hidden when no pickup condition photos had
@@ -850,9 +853,10 @@ class _DisputeNotice extends StatelessWidget {
 /// The move was cancelled after the driver loaded it. He is owed his share of
 /// the trip, and this is where he reads that the money is his and where it went.
 class _CancelledNotice extends StatelessWidget {
-  const _CancelledNotice({required this.amount});
+  const _CancelledNotice({required this.amount, this.pickupAddress});
 
   final int amount;
+  final String? pickupAddress;
 
   @override
   Widget build(BuildContext context) {
@@ -882,6 +886,25 @@ class _CancelledNotice extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.xs),
           Text(l10n.driverCancelledBody(money), style: theme.textTheme.bodyMedium),
+          const SizedBox(height: AppSpacing.xs),
+          // He is standing next to a loaded van with nowhere to go, so the card
+          // answers the only question he has: the load goes back where it came
+          // from, and the fee he was just paid covers that drive.
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              const Icon(Icons.undo_rounded, size: 18, color: AppColors.deepGreen),
+              const SizedBox(width: AppSpacing.xs),
+              Expanded(
+                child: Text(
+                  (pickupAddress ?? '').trim().isEmpty
+                      ? l10n.driverCancelledReturnNoAddress
+                      : l10n.driverCancelledReturnAt(pickupAddress!.trim()),
+                  style: theme.textTheme.bodyMedium,
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );

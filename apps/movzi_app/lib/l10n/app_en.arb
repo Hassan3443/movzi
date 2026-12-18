@@ -625,5 +625,11 @@
   "deliveryDisputedBody": "This move will not close until the dispute is resolved.",
   "cancelFeeBody": "The load is on the van, so the driver is paid {amount} for the trip. The cancel cannot be undone.",
   "driverCancelledTitle": "The move was cancelled",
-  "driverCancelledBody": "The customer cancelled after loading. Your compensation of {amount} went to your wallet."
+  "driverCancelledBody": "The customer cancelled after loading. Your compensation is {amount}.",
+  "cancelReasonRequired": "Say why you are cancelling first - the driver reads it",
+  "driverCancelledReturn": "The goods go back to the pickup address: {address}, and that fee covers the trip.",
+  "driverCancelledReturnNoAddress": "The goods go back to the pickup address you collected them from, and that fee covers the trip.",
+  "shipperCancelledPaidTitle": "Cancelled - you paid {amount}",
+  "shipperCancelledPaidBody": "That is the driver's compensation for the trip you had already loaded. The goods go back to the pickup address, and the fee covers that return trip.",
+  "shipperCancelledReasonLabel": "What you wrote"
 }

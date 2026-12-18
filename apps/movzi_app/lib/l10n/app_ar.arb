@@ -460,5 +460,11 @@
   "deliveryDisputedBody": "النقلة مش هتقفل غير لما الشكوى تتحل",
   "cancelFeeBody": "البضاعة اتحمّلت، فالسايق بياخد {amount} تعويض عن النقلة. ومش هينفع ترجع في الإلغاء.",
   "driverCancelledTitle": "النقلة اتلغت",
-  "driverCancelledBody": "العميل لغى النقلة بعد التحميل، وتعويضك {amount} اتحوّل لمحفظتك."
+  "driverCancelledBody": "العميل لغى النقلة بعد التحميل. تعويضك {amount}.",
+  "cancelReasonRequired": "اكتب سبب الإلغاء الأول، السايق هيقراه",
+  "driverCancelledReturn": "البضاعة بترجع لعنوان التحميل: {address}، والتعويض بيغطي المشوار ده.",
+  "driverCancelledReturnNoAddress": "البضاعة بترجع لعنوان التحميل اللي استلمتها منه، والتعويض بيغطي المشوار ده.",
+  "shipperCancelledPaidTitle": "اتلغت ودفعت {amount}",
+  "shipperCancelledPaidBody": "التعويض ده راح للسايق عن النقلة اللي اتحمّلت. البضاعة بترجع لعنوان التحميل، والتعويض بيغطي مشوار الرجوع.",
+  "shipperCancelledReasonLabel": "السبب اللي كتبته"
 }

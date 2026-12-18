@@ -266,6 +266,7 @@ class Job {
     this.proof,
     this.rating,
     this.dispute,
+    this.cancelReason,
   });
 
   final String id;
@@ -333,6 +334,20 @@ class Job {
   /// who raised it, or he carries on as if nothing happened.
   final JobDispute? dispute;
 
+  /// The shipper's own words when he cancelled. The cancelled screen shows them
+  /// back to him: a cancellation whose reason vanished reads like a glitch.
+  final String? cancelReason;
+
+  /// A cancelled job that still needs the driver's attention: he had loaded it,
+  /// so he is owed his share, and he is holding goods that have to go back to
+  /// the pickup. It stays on his screen for two days - long enough to read it
+  /// and act, short enough that his list does not fill with old cancellations.
+  bool get staysForCancelledDriver {
+    if (status != JobStatus.cancelled) return false;
+    if ((driverPayout ?? 0) <= 0) return false;
+    return DateTime.now().difference(createdAt).inHours < 48;
+  }
+
   bool get isCashOnDelivery => paymentMethod == 'cod';
   bool get hasDriver => driverId != null && driverId!.isNotEmpty;
 
@@ -391,6 +406,7 @@ class Job {
       pickupAddress: readStringOrNull(json['pickupAddress'] ?? pickup['address']),
       dropoffAddress: readStringOrNull(json['dropoffAddress'] ?? dropoff['address']),
       scheduledAt: readDate(json['scheduledAt'] ?? quote['scheduledAt']),
+      cancelReason: readStringOrNull(json['cancelReason']),
       distanceKm: readDoubleOrNull(json['distanceKm'] ?? quote['distanceKm']),
       vehicleCode: readStringOrNull(json['vehicleCode'] ?? vehicle['code'] ?? quote['vehicleCode']),
       driverId: readStringOrNull(json['driverId'] ?? driver['id']),
@@ -434,6 +450,7 @@ class Job {
         'pickupAddress': pickupAddress,
         'dropoffAddress': dropoffAddress,
         'scheduledAt': scheduledAt?.toUtc().toIso8601String(),
+        'cancelReason': cancelReason,
         'distanceKm': distanceKm,
         'vehicleCode': vehicleCode,
         'driverId': driverId,

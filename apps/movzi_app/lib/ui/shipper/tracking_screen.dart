@@ -73,60 +73,20 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
     }
   }
 
+  /// Cancelling is the one action here that cannot be undone, so the dialog
+  /// asks for the reason the driver will read and refuses to confirm without
+  /// one - the same rule as the dispute, for the same reason: someone acts on
+  /// what is written there.
   Future<void> _cancel(Job job) async {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final TextEditingController reason = TextEditingController();
-    final bool? confirmed = await showDialog<bool>(
+    final String? reason = await showDialog<String>(
       context: context,
-      builder: (BuildContext context) => AlertDialog(
-        title: Text(l10n.cancelJobTitle),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            // Page 10's fee. Before the load is on the van there is nothing to
-            // charge and the dialog says so. After that the driver has already
-            // driven, and the fee is his full share of the trip - the job's own
-            // payout, the same number the ledger writes - so the dialog names it
-            // as a real amount instead of warning in the abstract.
-            Text(
-              job.status.cancelCarriesDriverFee && job.driverPayout != null
-                  ? l10n.cancelFeeBody(
-                      MoneyFormat.egp(job.driverPayout!, arabic: l10n.isArabic))
-                  : l10n.cancelJobBody,
-            ),
-            const SizedBox(height: AppSpacing.md),
-            TextField(
-              controller: reason,
-              decoration: InputDecoration(labelText: l10n.cancelReasonLabel),
-            ),
-          ],
-        ),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            // The page's wording: the way out of a cancel is to carry on.
-            child: Text(l10n.keepMove),
-          ),
-          // The one action in the app that cannot be undone does not wear the
-          // same quiet style as the way out of it: red, and the keep button
-          // stays plain.
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
-            child: Text(l10n.cancelConfirm),
-          ),
-        ],
-      ),
+      builder: (BuildContext context) => _CancelDialog(job: job, l10n: l10n),
     );
-    if (confirmed != true) {
-      reason.dispose();
-      return;
-    }
+    if (reason == null || !mounted) return;
     final Job? updated = await ref
         .read(jobDetailProvider(widget.jobId).notifier)
-        .cancel(reason.text.trim().isEmpty ? l10n.cancelJob : reason.text.trim());
-    reason.dispose();
+        .cancel(reason);
     if (updated != null) {
       ref.read(shipperJobsProvider.notifier).replace(updated);
     }
@@ -377,6 +337,33 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
                     ),
                   ),
                 ],
+                // A cancelled move that had a driver was paid for: the fee went
+                // out of the charge he already made, and the reason he wrote is
+                // the record of why. Both belong on the screen he lands on.
+                if (job.status == JobStatus.cancelled && (job.driverPayout ?? 0) > 0) ...<Widget>[
+                  const SizedBox(height: AppSpacing.md),
+                  SectionCard(
+                    title: l10n.shipperCancelledPaidTitle(
+                        MoneyFormat.egp(job.driverPayout!, arabic: l10n.isArabic)),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        Text(l10n.shipperCancelledPaidBody,
+                            style: theme.textTheme.bodyMedium),
+                        if ((job.cancelReason ?? '').trim().isNotEmpty) ...<Widget>[
+                          const SizedBox(height: AppSpacing.sm),
+                          Text(l10n.shipperCancelledReasonLabel,
+                              style: theme.textTheme.bodySmall
+                                  ?.copyWith(color: AppColors.inkMuted)),
+                          const SizedBox(height: AppSpacing.xxs),
+                          Text(job.cancelReason!.trim(),
+                              style: theme.textTheme.bodyMedium,
+                              textDirection: TextDirection.rtl),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
                 if (job.status.isCancellableByShipper) ...<Widget>[
                   const SizedBox(height: AppSpacing.md),
                   PrimaryActionButton(
@@ -622,6 +609,92 @@ class _OtpCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The cancel dialog: what it costs, why, and a confirm that only lights up
+/// once the reason is written.
+class _CancelDialog extends StatefulWidget {
+  const _CancelDialog({required this.job, required this.l10n});
+
+  final Job job;
+  final AppLocalizations l10n;
+
+  @override
+  State<_CancelDialog> createState() => _CancelDialogState();
+}
+
+class _CancelDialogState extends State<_CancelDialog> {
+  final TextEditingController _reason = TextEditingController();
+
+  static const int _minReason = 3;
+
+  bool get _canConfirm => _reason.text.trim().length >= _minReason;
+
+  @override
+  void initState() {
+    super.initState();
+    _reason.addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _reason.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = widget.l10n;
+    final Job job = widget.job;
+    return AlertDialog(
+      title: Text(l10n.cancelJobTitle),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          // Page 10's fee. Before the load is on the van there is nothing to
+          // charge and the dialog says so. After that the driver has already
+          // driven, and the fee is his full share of the trip - the job's own
+          // payout, the same number the ledger writes - so the dialog names it
+          // as a real amount instead of warning in the abstract.
+          Text(
+            job.status.cancelCarriesDriverFee && job.driverPayout != null
+                ? l10n.cancelFeeBody(
+                    MoneyFormat.egp(job.driverPayout!, arabic: l10n.isArabic))
+                : l10n.cancelJobBody,
+          ),
+          const SizedBox(height: AppSpacing.md),
+          TextField(
+            controller: _reason,
+            autofocus: true,
+            decoration: InputDecoration(
+              labelText: l10n.cancelReasonLabel,
+              helperText: _canConfirm ? null : l10n.cancelReasonRequired,
+            ),
+          ),
+        ],
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          // The page's wording: the way out of a cancel is to carry on.
+          child: Text(l10n.keepMove),
+        ),
+        // The one action in the app that cannot be undone wears the filled
+        // destructive button, the way the rest of the app marks that class of
+        // action, and it stays dark until there is a reason to act on.
+        FilledButton(
+          onPressed: _canConfirm ? () => Navigator.of(context).pop(_reason.text.trim()) : null,
+          style: FilledButton.styleFrom(
+            backgroundColor: AppColors.danger,
+            foregroundColor: AppColors.onDark,
+            disabledBackgroundColor: AppColors.danger.withValues(alpha: 0.3),
+          ),
+          child: Text(l10n.cancelConfirm),
+        ),
+      ],
     );
   }
 }
