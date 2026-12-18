@@ -21,3 +21,9 @@ services:
       # buying a fresh rate-limit bucket.
       - key: MOVZI_TRUST_PROXY
         value: "cloudflare"
+      # Proof-of-delivery photos are served from signed URLs, because an image tag
+      # cannot carry a bearer token. This is the signing key. The server refuses to
+      # start without it outside dev, so Render generates one here: a key written
+      # into the repo would let anyone forge a link to a stranger's photos.
+      - key: MOVZI_FILE_SECRET
+        generateValue: true

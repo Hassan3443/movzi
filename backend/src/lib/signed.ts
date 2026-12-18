@@ -11,18 +11,26 @@ import { config } from '../config.js';
  * acceptable outside dev, and the value it signs with is not a credential anyone
  * can use against a real deployment.
  */
-const SECRET = process.env.MOVZI_FILE_SECRET ?? (config.dev ? 'movzi-dev-file-secret' : '');
+const DEV_KEY = 'movzi-dev-file-secret';
 
 /**
- * Fail closed. A signing key that is written down in the source is not a key: with
- * it anyone who reads the repo can forge a link to a stranger's delivery photos.
- * So a run that is not local refuses to start without MOVZI_FILE_SECRET, rather
- * than serve links signed with a public string.
+ * A host is a run that says so: `NODE_ENV=production`, or Render, which sets
+ * `RENDER=true` on every service. A laptop says neither.
+ */
+const hosted = process.env.NODE_ENV === 'production' || Boolean(process.env.RENDER);
+
+const SECRET = process.env.MOVZI_FILE_SECRET || (hosted ? '' : DEV_KEY);
+
+/**
+ * Fail closed on a host. A signing key written into the source is not a key: with
+ * it anyone who can read the repo can forge a link to a stranger's delivery
+ * photos. A laptop keeps the dev key so `cp .env.example .env` still runs; a host
+ * that has none refuses to start, loudly, with the reason in the log.
  */
 if (!SECRET) {
   throw new Error(
-    'MOVZI_FILE_SECRET is required outside dev: proof photos are served from signed URLs, ' +
-      'and a key in the source would let anyone forge one.',
+    'MOVZI_FILE_SECRET is required on a host: proof photos are served from signed URLs, ' +
+      'and a key in the source would let anyone forge one. Generate one with `openssl rand -base64 32`.',
   );
 }
 
