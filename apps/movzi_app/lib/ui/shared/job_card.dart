@@ -23,6 +23,7 @@ class JobCard extends StatelessWidget {
     this.trailing,
     this.showPayout = false,
     this.dense = false,
+    this.intakePaused = false,
     super.key,
   });
 
@@ -34,6 +35,10 @@ class JobCard extends StatelessWidget {
   /// Drivers care about what they keep, not what the customer pays.
   final bool showPayout;
   final bool dense;
+
+  /// True on the driver's feed while intake is paused. The offers loaded before
+  /// the pause stay on screen, but they cannot keep calling themselves new.
+  final bool intakePaused;
 
   @override
   Widget build(BuildContext context) {
@@ -62,8 +67,11 @@ class JobCard extends StatelessWidget {
               _StatusChip(
                 status: job.status,
                 label: showPayout && job.status == JobStatus.requested
-                    ? l10n.newRequest
-                    : jobStatusLabel(l10n, job.status),
+                    ? (intakePaused ? l10n.requestArrivedBeforePause : l10n.newRequest)
+                    // On the driver's own card the driver is the reader, so the
+                    // chip speaks in his voice too: «السواق وصل» told him about
+                    // himself in the third person.
+                    : jobStatusLabel(l10n, job.status, asDriver: showPayout),
               ),
               HeroMode(enabled: onTap != null, child: MoveRef(id: job.id)),
             ],

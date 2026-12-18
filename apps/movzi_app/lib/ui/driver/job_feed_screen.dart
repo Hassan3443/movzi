@@ -351,6 +351,7 @@ class _JobFeedScreenState extends ConsumerState<JobFeedScreen> {
                     job: job,
                     arabic: l10n.isArabic,
                     showPayout: true,
+                    intakePaused: !available,
                     trailing: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: <Widget>[

@@ -278,7 +278,10 @@ abstract final class AppLimits {
       minPhoneDigits = 10,
       loginDigits = 6,
       deliveryDigits = 4,
-      photos = 4;
+      photos = 4,
+      // Hassan's answer on the condition photos: four is the ceiling, two are
+      // enough to show what the load looked like.
+      minConditionPhotos = 2;
   static const documents = 5, quantity = 99, floors = 30, dimensionDigits = 6;
   static const ratingMax = 5, reviewThreshold = 3, reviewLength = 300;
   static const schedulingWindow = Duration(days: 14);

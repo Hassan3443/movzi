@@ -99,6 +99,9 @@ class AppLocalizations {
   String get conditionSaved => _s("conditionSaved");
   String get conditionQueued => _s("conditionQueued");
   String get conditionRequired => _s("conditionRequired");
+  String get conditionNeedTwo => _s("conditionNeedTwo");
+  String conditionPhotoRule(String count) => _s("conditionPhotoRule").replaceAll('{count}', count);
+  String get requestArrivedBeforePause => _s("requestArrivedBeforePause");
   String get conditionMaxReached => _s("conditionMaxReached");
   String get verifyCode => _s("verifyCode");
   String get resendCode => _s("resendCode");
@@ -818,6 +821,9 @@ class AppLocalizations {
       "conditionSaved": "تم حفظ حالة البضاعة",
       "conditionQueued": "تم حفظ الصورة على الموبايل لإرسالها عند عودة الاتصال",
       "conditionRequired": "ضيف صورة لحالة البضاعة الأول",
+      "conditionNeedTwo": "صورتين على الأقل عشان الحالة تتحفظ",
+      "conditionPhotoRule": "عندك {count} — صورتين كفاية، و4 الحد الأقصى",
+      "requestArrivedBeforePause": "وصل قبل الإيقاف",
       "conditionMaxReached": "الحد الأقصى 4 صور",
       "verifyCode": "تأكيد",
       "resendCode": "ابعت الكود تاني",
@@ -1195,7 +1201,7 @@ class AppLocalizations {
       "feedUnavailable": "استقبال الطلبات متوقف",
       "feedOfflineTitle": "مش بنعرض عليك طلبات دلوقتي",
       "feedAvailableBody": "ظاهر للعملاء في {zone}",
-      "feedUnavailableBody": "فعّل الاستقبال لعرض النقلات المتاحة",
+      "feedUnavailableBody": "الاستقبال مقفول، مش هنبعتلك طلبات جديدة",
       "feedEmpty": "مفيش نقلات دلوقتي",
       "feedEmptyBody": "اترك الاستقبال مفعّلًا واسحب لتحديث الطلبات",
       "acceptJob": "اقبل النقلة",
@@ -1503,6 +1509,9 @@ class AppLocalizations {
       "conditionSaved": "Pickup photos saved",
       "conditionQueued": "Saved on the phone; it uploads when the signal is back",
       "conditionRequired": "Add at least one photo",
+      "conditionNeedTwo": "Two photos at least, or the condition is not saved",
+      "conditionPhotoRule": "{count} so far: two is enough, four is the most",
+      "requestArrivedBeforePause": "Arrived before you paused",
       "conditionMaxReached": "Four photos is the limit",
       "verifyCode": "Verify",
       "resendCode": "Send again",

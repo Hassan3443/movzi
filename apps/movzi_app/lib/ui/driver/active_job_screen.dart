@@ -244,8 +244,8 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
 
   Future<void> _saveCondition() async {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    if (_conditionPhotos.isEmpty) {
-      _notify(l10n.conditionRequired);
+    if (_conditionPhotos.length < AppLimits.minConditionPhotos) {
+      _notify(l10n.conditionNeedTwo);
       return;
     }
     setState(() => _conditionBusy = true);
@@ -503,9 +503,11 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
                         alignment: WrapAlignment.spaceBetween,
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: <Widget>[
+                          // «٠ من ٤» read as "four wanted". The rule is two
+                          // enough, four at most, and it says so in words.
                           Text(
-                            l10n.photosCount('${_conditionPhotos.length}'),
-                            style: theme.textTheme.titleMedium,
+                            l10n.conditionPhotoRule('${_conditionPhotos.length}'),
+                            style: theme.textTheme.titleSmall,
                           ),
                           Wrap(
                             spacing: AppSpacing.xs,
@@ -529,8 +531,10 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
                       PrimaryActionButton(
                         label: l10n.conditionSave,
                         busy: _conditionBusy,
-                        onPressed:
-                            _conditionPhotos.isEmpty || _conditionBusy ? null : _saveCondition,
+                        onPressed: _conditionPhotos.length < AppLimits.minConditionPhotos ||
+                                _conditionBusy
+                            ? null
+                            : _saveCondition,
                       ),
                     ],
                   ),
