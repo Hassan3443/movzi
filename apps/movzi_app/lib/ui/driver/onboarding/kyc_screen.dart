@@ -39,6 +39,9 @@ class _KycScreenState extends ConsumerState<KycScreen> {
   /// True when a driver under review opens the papers to redo one.
   bool _editing = false;
 
+  /// Papers already accepted on the server, carried over rather than re-shot.
+  final Set<String> _kept = <String>{};
+
   @override
   void initState() {
     super.initState();
@@ -49,12 +52,9 @@ class _KycScreenState extends ConsumerState<KycScreen> {
     // empty: that is the one he has to shoot.
     final Map<String, String> urls = widget.profile.paperUrls;
     final Map<String, KycPaperState> states = widget.profile.papers;
-    bool accepted(String key) => states[key]?.isApproved ?? true;
-    if (accepted('id_front')) _idFront = urls['id_front'];
-    if (accepted('id_back')) _idBack = urls['id_back'];
-    if (accepted('licence')) _licence = urls['licence'];
-    if (accepted('vehicle_registration')) _registration = urls['vehicle_registration'];
-    if (accepted('vehicle_photo')) _vehiclePhoto = urls['vehicle_photo'];
+    for (final String key in urls.keys) {
+      if (states[key]?.isApproved ?? true) _kept.add(key);
+    }
   }
 
   @override
@@ -92,11 +92,12 @@ class _KycScreenState extends ConsumerState<KycScreen> {
   /// button is live.
   List<String> _missingPapers(AppLocalizations l10n) {
     return <String>[
-      if (_idFront == null) l10n.kycIdFront,
-      if (_idBack == null) l10n.kycIdBack,
-      if (_licence == null) l10n.kycLicence,
-      if (_registration == null) l10n.kycVehicleRegistration,
-      if (_vehiclePhoto == null) l10n.kycVehiclePhoto,
+      if (_idFront == null && !_kept.contains('id_front')) l10n.kycIdFront,
+      if (_idBack == null && !_kept.contains('id_back')) l10n.kycIdBack,
+      if (_licence == null && !_kept.contains('licence')) l10n.kycLicence,
+      if (_registration == null && !_kept.contains('vehicle_registration'))
+        l10n.kycVehicleRegistration,
+      if (_vehiclePhoto == null && !_kept.contains('vehicle_photo')) l10n.kycVehiclePhoto,
       if (_plate.text.trim().isEmpty) l10n.kycPlate,
     ];
   }
@@ -114,11 +115,11 @@ class _KycScreenState extends ConsumerState<KycScreen> {
       _error = null;
     });
     final bool ok = await ref.read(driverProfileProvider.notifier).submitKyc(
-          idFrontPath: _idFront!,
-          idBackPath: _idBack!,
-          licencePath: _licence!,
-          registrationPath: _registration!,
-          vehiclePhotoPath: _vehiclePhoto!,
+          idFrontPath: _idFront,
+          idBackPath: _idBack,
+          licencePath: _licence,
+          registrationPath: _registration,
+          vehiclePhotoPath: _vehiclePhoto,
           vehicleCode: _vehicleCode,
           plate: _plate.text.trim(),
         );
@@ -138,8 +139,12 @@ class _KycScreenState extends ConsumerState<KycScreen> {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final ThemeData theme = Theme.of(context);
     final DriverProfile profile = widget.profile;
-    final int count =
-        [_idFront, _idBack, _licence, _registration, _vehiclePhoto].whereType<String>().length;
+    // Papers kept from an accepted submission count too: the counter and the
+    // tiles have to agree, or «0 من 5» sits above four papers marked on file.
+    final int count = <String?>[_idFront, _idBack, _licence, _registration, _vehiclePhoto]
+            .whereType<String>()
+            .length +
+        _kept.length;
 
     if (profile.kycStatus == KycStatus.submitted && !_editing) {
       return _StatusScaffold(
@@ -281,6 +286,7 @@ class _KycScreenState extends ConsumerState<KycScreen> {
                 onTap: () => _capture((String path) => _idFront = path),
                 child: _PaperRow(
                   state: widget.profile.papers['id_front'],
+                  kept: _kept.contains('id_front'),
                   path: _idFront,
                   hint: l10n.kycPhotoHint,
                   retake: l10n.kycRetake,
@@ -295,6 +301,7 @@ class _KycScreenState extends ConsumerState<KycScreen> {
                 onTap: () => _capture((String path) => _idBack = path),
                 child: _PaperRow(
                   state: widget.profile.papers['id_back'],
+                  kept: _kept.contains('id_back'),
                   path: _idBack,
                   hint: l10n.kycPhotoHint,
                   retake: l10n.kycRetake,
@@ -309,6 +316,7 @@ class _KycScreenState extends ConsumerState<KycScreen> {
                 onTap: () => _capture((String path) => _licence = path),
                 child: _PaperRow(
                   state: widget.profile.papers['licence'],
+                  kept: _kept.contains('licence'),
                   path: _licence,
                   hint: l10n.kycPhotoHint,
                   retake: l10n.kycRetake,
@@ -323,6 +331,7 @@ class _KycScreenState extends ConsumerState<KycScreen> {
                 onTap: () => _capture((String path) => _registration = path),
                 child: _PaperRow(
                   state: widget.profile.papers['vehicle_registration'],
+                  kept: _kept.contains('vehicle_registration'),
                   path: _registration,
                   hint: l10n.kycPhotoHint,
                   retake: l10n.kycRetake,
@@ -337,6 +346,7 @@ class _KycScreenState extends ConsumerState<KycScreen> {
                 onTap: () => _capture((String path) => _vehiclePhoto = path),
                 child: _PaperRow(
                   state: widget.profile.papers['vehicle_photo'],
+                  kept: _kept.contains('vehicle_photo'),
                   path: _vehiclePhoto,
                   hint: l10n.kycPhotoHint,
                   retake: l10n.kycRetake,
@@ -467,7 +477,13 @@ class _PaperRow extends StatelessWidget {
     required this.retake,
     required this.onTap,
     this.state,
+    this.kept = false,
   });
+
+  /// A paper already accepted on the server. There is no local file to show, so
+  /// the tile says it is kept rather than trying to load a URL as an image: a
+  /// broken-image glyph on someone's national ID reads as lost, not as missing.
+  final bool kept;
 
   /// This paper's own state from the submission, when the API sends one.
   final KycPaperState? state;
@@ -480,6 +496,29 @@ class _PaperRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
+    if (path == null && kept) {
+      return Row(
+        children: <Widget>[
+          Container(
+            width: 44,
+            height: 44,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: AppColors.successTint,
+              borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+            ),
+            child: const Icon(Icons.description_outlined, color: AppColors.success, size: 22),
+          ),
+          const SizedBox(width: AppSpacing.xs),
+          Expanded(
+            child: Text(
+              AppLocalizations.of(context).kycPaperKept,
+              style: theme.textTheme.bodyMedium,
+            ),
+          ),
+        ],
+      );
+    }
     if (path == null) {
       return Row(
         children: <Widget>[

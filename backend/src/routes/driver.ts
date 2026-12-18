@@ -129,23 +129,55 @@ export function registerDriverRoutes(app: FastifyInstance, db: DB, auth: ReturnT
     const licence = pick('licence');
     const vehicleRegistration = pick('vehicleRegistration');
     const vehiclePhoto = pick('vehiclePhoto');
+
+    // A retake sends only the paper that has to be redone. The rest are carried
+    // over from the last submission, so a driver never re-uploads a document we
+    // already accepted. `keepExisting` is what makes a missing file legal.
+    const keepExisting = body.fields.keepExisting === 'true';
+    const previous = keepExisting
+      ? (db
+          .prepare(
+            `SELECT id_front, id_back, licence, vehicle_registration, vehicle_photo
+             FROM kyc_submissions WHERE driver_id = ? ORDER BY submitted_at DESC LIMIT 1`,
+          )
+          .get(req.user!.id) as
+          | {
+              id_front: string | null;
+              id_back: string | null;
+              licence: string | null;
+              vehicle_registration: string | null;
+              vehicle_photo: string | null;
+            }
+          | undefined)
+      : undefined;
+
+    const carry = {
+      idFront: previous?.id_front ?? null,
+      idBack: previous?.id_back ?? null,
+      licence: previous?.licence ?? null,
+      vehicleRegistration: previous?.vehicle_registration ?? null,
+      vehiclePhoto: previous?.vehicle_photo ?? null,
+    };
+
     const missing = [
-      ['idFront', idFront],
-      ['idBack', idBack],
-      ['licence', licence],
-      ['vehicleRegistration', vehicleRegistration],
-      ['vehiclePhoto', vehiclePhoto],
+      ['idFront', idFront, carry.idFront],
+      ['idBack', idBack, carry.idBack],
+      ['licence', licence, carry.licence],
+      ['vehicleRegistration', vehicleRegistration, carry.vehicleRegistration],
+      ['vehiclePhoto', vehiclePhoto, carry.vehiclePhoto],
     ]
-      .filter(([, f]) => !f)
+      .filter(([, f, kept]) => !f && !kept)
       .map(([n]) => n);
     if (missing.length) throw badRequest(`Missing KYC documents: ${missing.join(', ')}`);
 
     const urls = {
-      idFront: saveUpload(idFront!, 'kyc'),
-      idBack: saveUpload(idBack!, 'kyc'),
-      licence: saveUpload(licence!, 'kyc'),
-      vehicleRegistration: saveUpload(vehicleRegistration!, 'kyc'),
-      vehiclePhoto: saveUpload(vehiclePhoto!, 'kyc'),
+      idFront: idFront ? saveUpload(idFront, 'kyc') : carry.idFront!,
+      idBack: idBack ? saveUpload(idBack, 'kyc') : carry.idBack!,
+      licence: licence ? saveUpload(licence, 'kyc') : carry.licence!,
+      vehicleRegistration: vehicleRegistration
+        ? saveUpload(vehicleRegistration, 'kyc')
+        : carry.vehicleRegistration!,
+      vehiclePhoto: vehiclePhoto ? saveUpload(vehiclePhoto, 'kyc') : carry.vehiclePhoto!,
     };
 
     const submissionId = newId('kyc');

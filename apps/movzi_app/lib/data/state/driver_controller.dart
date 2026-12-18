@@ -60,11 +60,11 @@ class DriverProfileController extends StateNotifier<AsyncValue<DriverProfile>> {
   }
 
   Future<bool> submitKyc({
-    required String idFrontPath,
-    required String idBackPath,
-    required String licencePath,
-    required String registrationPath,
-    required String vehiclePhotoPath,
+    String? idFrontPath,
+    String? idBackPath,
+    String? licencePath,
+    String? registrationPath,
+    String? vehiclePhotoPath,
     required String vehicleCode,
     required String plate,
   }) async {

@@ -338,6 +338,7 @@ class AppLocalizations {
   String get kycPaperApproved => _s("kycPaperApproved");
   String get kycPaperPending => _s("kycPaperPending");
   String get kycPaperRejected => _s("kycPaperRejected");
+  String get kycPaperKept => _s("kycPaperKept");
   String get kycReviewNote => _s("kycReviewNote");
   String get kycSubmittedTitle => _s("kycSubmittedTitle");
   String get kycSubmittedBody => _s("kycSubmittedBody");
@@ -617,6 +618,7 @@ class AppLocalizations {
       "kycPaperApproved": "مقبول",
       "kycPaperPending": "تحت المراجعة",
       "kycPaperRejected": "مرفوض",
+      "kycPaperKept": "صورة محفوظة عندنا",
       "kycReviewNote": "مستنداتك بيشوفها فريق موفزي بس، للتحقق منك قبل ما تستلم نقلات.",
       "nameHint": "محمد عادل",
       "signInAsDriver": "اشتغل كسواق",
@@ -1123,6 +1125,7 @@ class AppLocalizations {
       "kycPaperApproved": "Accepted",
       "kycPaperPending": "Under review",
       "kycPaperRejected": "Rejected",
+      "kycPaperKept": "On file with us",
       "kycReviewNote": "Your documents are seen only by the MOVZI team, to verify you before you can take jobs.",
       "nameHint": "Mohamed Adel",
       "signInAsDriver": "Sign in as a driver",

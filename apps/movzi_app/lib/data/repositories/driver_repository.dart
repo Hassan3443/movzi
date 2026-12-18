@@ -28,29 +28,38 @@ class DriverRepository {
 
   /// Five papers plus the vehicle class and plate. The field names are the
   /// ones API.md names, because the server matches on them.
+  /// A retake sends only the papers that changed; a null path means the server
+  /// keeps the copy it already accepted.
   Future<DriverProfile> submitKyc({
-    required String idFrontPath,
-    required String idBackPath,
-    required String licencePath,
-    required String registrationPath,
-    required String vehiclePhotoPath,
+    String? idFrontPath,
+    String? idBackPath,
+    String? licencePath,
+    String? registrationPath,
+    String? vehiclePhotoPath,
     required String vehicleCode,
     required String plate,
     String? idempotencyKey,
   }) async {
     final List<http.MultipartFile> files = <http.MultipartFile>[
-      await _api.file('idFront', idFrontPath, filename: 'id-front.jpg'),
-      await _api.file('idBack', idBackPath, filename: 'id-back.jpg'),
-      await _api.file('licence', licencePath, filename: 'licence.jpg'),
-      await _api.file('vehicleRegistration', registrationPath,
-          filename: 'registration.jpg'),
-      await _api.file('vehiclePhoto', vehiclePhotoPath, filename: 'vehicle.jpg'),
+      if (idFrontPath != null)
+        await _api.file('idFront', idFrontPath, filename: 'id-front.jpg'),
+      if (idBackPath != null)
+        await _api.file('idBack', idBackPath, filename: 'id-back.jpg'),
+      if (licencePath != null)
+        await _api.file('licence', licencePath, filename: 'licence.jpg'),
+      if (registrationPath != null)
+        await _api.file('vehicleRegistration', registrationPath,
+            filename: 'registration.jpg'),
+      if (vehiclePhotoPath != null)
+        await _api.file('vehiclePhoto', vehiclePhotoPath, filename: 'vehicle.jpg'),
     ];
+    final bool keepsSome = files.length < 5;
     final Map<String, Object?> body = await _api.postMultipart(
       '/driver/kyc',
       fields: <String, String>{
         'vehicleCode': vehicleCode,
         'plate': plate,
+        if (keepsSome) 'keepExisting': 'true',
       },
       files: files,
       idempotencyKey: idempotencyKey ?? ApiClient.newIdempotencyKey(),
