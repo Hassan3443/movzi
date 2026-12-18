@@ -160,26 +160,6 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screen),
         child: Row(children: <Widget>[
-          // The date menu closes the row: status first, then when.
-          Padding(
-            padding: const EdgeInsetsDirectional.only(end: AppSpacing.xs),
-            child: PopupMenuButton<_DateFilter>(
-              tooltip: l10n.dateFilterTooltip,
-              initialValue: _dates,
-              onSelected: (_DateFilter value) => setState(() => _dates = value),
-              itemBuilder: (BuildContext context) => <PopupMenuEntry<_DateFilter>>[
-                for (final _DateFilter filter in _DateFilter.values)
-                  PopupMenuItem<_DateFilter>(
-                    value: filter,
-                    child: Text(_dateLabel(l10n, filter)),
-                  ),
-              ],
-              child: Chip(
-                avatar: const Icon(Icons.calendar_today_rounded, size: AppSpacing.iconSm),
-                label: Text(_dateLabel(l10n, _dates)),
-              ),
-            ),
-          ),
           for (final _HistoryFilter filter in _HistoryFilter.values)
             Padding(
               padding: const EdgeInsetsDirectional.only(end: AppSpacing.xs),
@@ -192,6 +172,37 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
         ]),
       ),
     );
+    // Pinned, not scrolled: the date filter is the chip that says what you are
+    // looking at, and in a scrolling row it was the one that fell off the edge -
+    // reading as a fourth status instead of the question the list is answering.
+    final Widget dateFilter = Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.screen,
+        0,
+        AppSpacing.screen,
+        AppSpacing.xs,
+      ),
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: PopupMenuButton<_DateFilter>(
+          tooltip: l10n.dateFilterTooltip,
+          initialValue: _dates,
+          onSelected: (_DateFilter value) => setState(() => _dates = value),
+          itemBuilder: (BuildContext context) => <PopupMenuEntry<_DateFilter>>[
+            for (final _DateFilter filter in _DateFilter.values)
+              PopupMenuItem<_DateFilter>(
+                value: filter,
+                child: Text(_dateLabel(l10n, filter)),
+              ),
+          ],
+          child: Chip(
+            avatar: const Icon(Icons.calendar_today_rounded, size: AppSpacing.iconSm),
+            label: Text(_dateLabel(l10n, _dates)),
+          ),
+        ),
+      ),
+    );
+
     final Widget searchField = Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.screen,
@@ -226,6 +237,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
       body: Column(
         children: <Widget>[
           searchField,
+          dateFilter,
           if (!wide) chips,
           if (state.error != null && state.jobs.isNotEmpty)
             ListTile(
