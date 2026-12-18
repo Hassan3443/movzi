@@ -72,6 +72,18 @@ class _KycScreenState extends ConsumerState<KycScreen> {
     return null;
   }
 
+  /// What is still missing, in the order the papers appear on the screen.
+  List<String> _missingPapers(AppLocalizations l10n) {
+    return <String>[
+      if (_idFront == null) l10n.kycIdFront,
+      if (_idBack == null) l10n.kycIdBack,
+      if (_licence == null) l10n.kycLicence,
+      if (_registration == null) l10n.kycVehicleRegistration,
+      if (_vehiclePhoto == null) l10n.kycVehiclePhoto,
+      if (_plate.text.trim().isEmpty) l10n.kycPlate,
+    ];
+  }
+
   bool get _complete =>
       _idFront != null &&
       _idBack != null &&
@@ -155,10 +167,21 @@ class _KycScreenState extends ConsumerState<KycScreen> {
               ),
               const SizedBox(height: AppSpacing.xs),
             ],
+            // The page asks for the missing items beside the submit button, not
+            // only a greyed control: a disabled button with no list makes the
+            // driver scroll the whole form to work out what is left.
+            if (!_complete)
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+                child: Text(
+                  l10n.kycMissingNext(_missingPapers(l10n).join('، ')),
+                  style: theme.textTheme.bodySmall?.copyWith(color: AppColors.danger),
+                  textAlign: TextAlign.center,
+                ),
+              ),
             // Disabled until the five papers are there, the way «التالي» is
             // disabled on the proof steps: a submit button is a check, and a
-            // check is shown before it can fail. The counter above and the hint
-            // on each paper say which one is missing.
+            // check is shown before it can fail.
             PrimaryActionButton(
               label: l10n.kycSubmit,
               icon: Icons.upload_rounded,

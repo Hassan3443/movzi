@@ -333,6 +333,7 @@ class AppLocalizations {
   String get kycPlate => _s("kycPlate");
   String get plateHint => _s("plateHint");
   String get kycSubmit => _s("kycSubmit");
+  String kycMissingNext(String items) => _s("kycMissingNext").replaceAll('{items}', items);
   String get kycSubmittedTitle => _s("kycSubmittedTitle");
   String get kycSubmittedBody => _s("kycSubmittedBody");
   String get kycPendingTitle => _s("kycPendingTitle");
@@ -606,6 +607,7 @@ class AppLocalizations {
       "devCodeNotice": "كود النسخة التجريبية {code}",
       "nameLabel": "اسمك",
       "nameRequired": "اكتب اسمك، هو اللي العميل هيشوفه",
+      "kycMissingNext": "ناقص: {items}",
       "nameHint": "محمد عادل",
       "signInAsDriver": "اشتغل كسواق",
       "signInAsShipper": "احجز نقلة",
@@ -1106,6 +1108,7 @@ class AppLocalizations {
       "devCodeNotice": "Test build: the code is {code}",
       "nameLabel": "Your name",
       "nameRequired": "Enter your name - it is what the customer sees",
+      "kycMissingNext": "Missing: {items}",
       "nameHint": "Mohamed Adel",
       "signInAsDriver": "Sign in as a driver",
       "signInAsShipper": "Sign in as a customer",
