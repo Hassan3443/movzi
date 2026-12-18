@@ -21,7 +21,10 @@ class RatingScreen extends ConsumerStatefulWidget {
 }
 
 class _RatingScreenState extends ConsumerState<RatingScreen> {
-  int _stars = AppLimits.ratingMax;
+  // Page 10: the five stars arrive pre-selected, so a customer can send a five
+  // without choosing one. Nothing is selected until they pick, and the button
+  // waits for a pick - a rating nobody gave is worse than no rating.
+  int _stars = 0;
   final Set<String> _tags = <String>{};
   final TextEditingController _comment = TextEditingController();
   bool _busy = false;
@@ -154,10 +157,14 @@ class _RatingScreenState extends ConsumerState<RatingScreen> {
                   ],
                 ),
                 Text(
-                  l10n.starsLabel('$_stars'),
-                  style: theme.textTheme.titleSmall,
+                  _stars == 0 ? l10n.pickStars : l10n.starsLabel('$_stars'),
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: _stars == 0 ? AppColors.inkMuted : null,
+                  ),
                 ),
-                if (_stars < AppLimits.reviewThreshold) ...<Widget>[
+                // The low-rating warning belongs to a rating that exists: at zero
+                // stars there is nothing to warn about yet, only a choice to make.
+                if (_stars > 0 && _stars < AppLimits.reviewThreshold) ...<Widget>[
                   const SizedBox(height: AppSpacing.sm),
                   Text(
                     l10n.lowRatingHint,
@@ -239,7 +246,7 @@ class _RatingScreenState extends ConsumerState<RatingScreen> {
             icon: Icons.send_rounded,
             height: AppSpacing.touchLarge,
             busy: _busy,
-            onPressed: _busy ? null : _submit,
+            onPressed: _busy || _stars == 0 ? null : _submit,
           ),
               ],
             ),

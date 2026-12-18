@@ -311,6 +311,7 @@ class AppLocalizations {
   String get tagGoodValue => _s("tagGoodValue");
   String get tagHelped => _s("tagHelped");
   String get submitRating => _s("submitRating");
+  String get pickStars => _s("pickStars");
   String get ratingThanks => _s("ratingThanks");
   String get ratingThanksBody => _s("ratingThanksBody");
   String get backToHome => _s("backToHome");
@@ -839,6 +840,7 @@ class AppLocalizations {
       "tagGoodValue": "سعر عادل",
       "tagHelped": "ساعد في التحميل",
       "submitRating": "ابعت تقييمك",
+      "pickStars": "اختار كام نجمة الأول",
       "ratingThanks": "شكرًا",
       "ratingThanksBody": "شكرًا لمشاركة تجربتك معنا",
       "backToHome": "ارجع للرئيسية",
@@ -1350,6 +1352,7 @@ class AppLocalizations {
       "tagGoodValue": "Fair price",
       "tagHelped": "Helped carry",
       "submitRating": "Send the rating",
+      "pickStars": "Pick a star rating first",
       "ratingThanks": "Thank you",
       "ratingThanksBody": "Thanks for your rating. It helps us keep the best drivers busy.",
       "backToHome": "Back to home",
