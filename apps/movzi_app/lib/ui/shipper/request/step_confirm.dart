@@ -185,7 +185,10 @@ class _StepConfirmState extends ConsumerState<StepConfirm> {
                     : CairoDate.dateTime(draft.scheduledAt!, arabic: l10n.isArabic),
               ),
               if (vehicle != null)
-                DetailRow(label: l10n.stepPrice, value: vehicle.name(arabic: l10n.isArabic)),
+                // The label names the field; the price is on its own card below.
+                // «العربية وتكلفة النقلة» wrapped to three lines here and its last
+                // line «النقلة» landed beside «ربع نقل», reading as «ربع نقل النقلة».
+                DetailRow(label: l10n.vehicleShort, value: vehicle.name(arabic: l10n.isArabic)),
               // One row per kind of item: the kind as the label and how many of
               // it as the value. Joined into one line, two sofas and four
               // cartons came out as "أثاث، كراتين" with no count at all, and the

@@ -129,6 +129,7 @@ class AppLocalizations {
   String get stepWhere => _s("stepWhere");
   String get stepWhen => _s("stepWhen");
   String get stepPrice => _s("stepPrice");
+  String get vehicleShort => _s("vehicleShort");
   String get stepConfirm => _s("stepConfirm");
   String get whatTitle => _s("whatTitle");
   String get whatSubtitle => _s("whatSubtitle");
@@ -797,6 +798,7 @@ class AppLocalizations {
       "stepWhere": "العناوين",
       "stepWhen": "موعد النقل",
       "stepPrice": "العربية وتكلفة النقلة",
+      "vehicleShort": "العربية",
       "stepConfirm": "تأكيد الحجز",
       "whatTitle": "تفاصيل البضاعة",
       "whatSubtitle": "ضيف كل نوع على حدة، الصور تساعدنا في تقدير الحجم",
