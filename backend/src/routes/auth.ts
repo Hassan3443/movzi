@@ -82,6 +82,9 @@ export function registerAuthRoutes(app: FastifyInstance, db: DB, auth: ReturnTyp
     return {
       requestId,
       expiresAt,
+      // The length travels with the request so the client never hard-codes a
+      // number the server can change: the two agree because the server says it.
+      codeLength: code.length,
       // Only in dev: the demo has no SMS gateway. Production sends the code by SMS.
       ...(config.dev ? { devCode: code } : {}),
     };
@@ -373,6 +376,7 @@ export function registerAuthRoutes(app: FastifyInstance, db: DB, auth: ReturnTyp
       requestId,
       expiresAt,
       phone,
+      codeLength: code.length,
       ...(config.dev ? { devCode: code } : {}),
     };
   });

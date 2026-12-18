@@ -65,6 +65,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final GlobalKey<FormState> _phoneForm = GlobalKey<FormState>();
 
   bool _codePhase = false;
+
+  /// The digit count this server issued, taken from its own answer. The field and
+  /// the guard both follow it, so a server that issues four digits is not refused
+  /// by a client that expects six.
+  int _codeLength = AppLimits.loginDigits;
   String? _requestId;
   String? _devCode;
   String? _localError;
@@ -109,6 +114,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       }
       _requestId = result.requestId;
       _devCode = result.devCode;
+      _codeLength = result.codeLength;
       _codePhase = true;
       if (result.devCode != null && result.devCode!.isNotEmpty) {
         _code.text = result.devCode!;
@@ -142,7 +148,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   Future<void> _verify() async {
     final String? requestId = _requestId;
-    if (requestId == null || _code.text.trim().length != AppLimits.loginDigits) {
+    if (requestId == null || _code.text.trim().length != _codeLength) {
       setState(() => _localError = AppLocalizations.of(context).loginCodeError);
       return;
     }
@@ -317,13 +323,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         controller: _code,
                         keyboardType: TextInputType.number,
                         textAlign: TextAlign.center,
-                        maxLength: AppLimits.loginDigits,
+                        maxLength: _codeLength,
                         textDirection: TextDirection.ltr,
                         style: theme.textTheme.headlineMedium
                             ?.copyWith(letterSpacing: AppSpacing.codeTracking),
                         inputFormatters: <TextInputFormatter>[
                           FilteringTextInputFormatter.digitsOnly,
-                          LengthLimitingTextInputFormatter(AppLimits.loginDigits),
+                          LengthLimitingTextInputFormatter(_codeLength),
                         ],
                         decoration: _loginField(
                           label: l10n.otpLabel,
