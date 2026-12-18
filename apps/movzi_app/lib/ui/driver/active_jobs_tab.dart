@@ -125,14 +125,14 @@ class _ActiveJobsTabState extends ConsumerState<ActiveJobsTab> {
               children: <Widget>[
                 Row(children: <Widget>[
                   Expanded(
-                    child: Text(jobStatusLabel(l10n, selected.status),
+                    child: Text(jobStatusLabel(l10n, selected.status, asDriver: true),
                         style: theme.textTheme.titleLarge
                             ?.copyWith(color: jobStatusColor(selected.status))),
                   ),
                   MoveRef(id: selected.id),
                 ]),
                 const SizedBox(height: AppSpacing.md),
-                JobStageTracker(status: selected.status, arabic: l10n.isArabic),
+                JobStageTracker(status: selected.status, arabic: l10n.isArabic, asDriver: true),
                 const SizedBox(height: AppSpacing.md),
                 // What the row cannot say, and what decides whether the driver
                 // taps the action: the addresses they will actually drive to,

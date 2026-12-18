@@ -104,7 +104,11 @@ extension JobStatusX on JobStatus {
       this == JobStatus.loaded ||
       this == JobStatus.inTransit ||
       this == JobStatus.atDropoff ||
-      this == JobStatus.delivered;
+      this == JobStatus.delivered ||
+      // A disputed job is not finished and not his to advance: it stays on the
+      // driver's screen with the shipper's words and no action, because a job
+      // that silently disappears looks like a glitch, not like a review.
+      this == JobStatus.disputed;
 
   /// True when the shipper may still cancel: anything before `loaded`.
   bool get isCancellableByShipper =>
@@ -246,6 +250,7 @@ class Job {
     this.events = const <JobEvent>[],
     this.proof,
     this.rating,
+    this.dispute,
   });
 
   final String id;
@@ -307,6 +312,11 @@ class Job {
   final List<JobEvent> events;
   final JobProof? proof;
   final JobRating? rating;
+
+  /// What the shipper said went wrong, when he said it. Both sides read this:
+  /// a job under dispute looks disputed to the driver as well as to the person
+  /// who raised it, or he carries on as if nothing happened.
+  final JobDispute? dispute;
 
   bool get isCashOnDelivery => paymentMethod == 'cod';
   bool get hasDriver => driverId != null && driverId!.isNotEmpty;
@@ -386,6 +396,7 @@ class Job {
       events: readMapList(json['events']).map(JobEvent.fromJson).toList(growable: false),
       proof: json['proof'] == null ? null : JobProof.fromJson(readMap(json['proof'])),
       rating: json['rating'] == null ? null : JobRating.fromJson(readMap(json['rating'])),
+      dispute: json['dispute'] == null ? null : JobDispute.fromJson(readMap(json['dispute'])),
     );
   }
 
@@ -480,4 +491,36 @@ class Job {
       rating: rating ?? this.rating,
     );
   }
+}
+
+/// A dispute on a job: the shipper's sentence, the photos he attached, and what
+/// MOVZI ops decided. The reason is required by the API, so it is never blank
+/// here; the photos are optional, so the list can be empty.
+class JobDispute {
+  const JobDispute({
+    required this.reason,
+    this.photos = const <String>[],
+    this.raisedAt,
+    this.outcome,
+    this.note,
+    this.resolvedAt,
+  });
+
+  final String reason;
+  final List<String> photos;
+  final DateTime? raisedAt;
+  final String? outcome;
+  final String? note;
+  final DateTime? resolvedAt;
+
+  bool get isOpen => resolvedAt == null;
+
+  factory JobDispute.fromJson(Map<String, Object?> json) => JobDispute(
+        reason: readStringOrNull(json['reason']) ?? '',
+        photos: readStringList(json['photos']),
+        raisedAt: readDate(json['raisedAt']),
+        outcome: readStringOrNull(json['outcome']),
+        note: readStringOrNull(json['note']),
+        resolvedAt: readDate(json['resolvedAt']),
+      );
 }

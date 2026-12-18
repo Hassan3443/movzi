@@ -319,6 +319,34 @@ class AppLocalizations {
   String get receiptConfirmBody => _s("receiptConfirmBody");
   String get receiptConfirmYes => _s("receiptConfirmYes");
   String get reportProblem => _s("reportProblem");
+  String get statusAssignedToMe => _s("statusAssignedToMe");
+  String get disputeTitle => _s("disputeTitle");
+  String get disputeReasonHint => _s("disputeReasonHint");
+  String get disputeReasonRequired => _s("disputeReasonRequired");
+  String get disputePhotosOptional => _s("disputePhotosOptional");
+  String get disputeAddPhoto => _s("disputeAddPhoto");
+  String get disputeSubmit => _s("disputeSubmit");
+  String get disputeSent => _s("disputeSent");
+  String get disputeBanner => _s("disputeBanner");
+  String get disputeUnderReview => _s("disputeUnderReview");
+  String get disputeResolvedLabel => _s("disputeResolvedLabel");
+  String get opsTabKyc => _s("opsTabKyc");
+  String get opsTabDisputes => _s("opsTabDisputes");
+  String get opsDisputesEmpty => _s("opsDisputesEmpty");
+  String get opsDisputeOpen => _s("opsDisputeOpen");
+  String get opsDisputeResolved => _s("opsDisputeResolved");
+  String get opsDisputeResolve => _s("opsDisputeResolve");
+  String get opsDisputeOutcome => _s("opsDisputeOutcome");
+  String get opsDisputeOutcomeHint => _s("opsDisputeOutcomeHint");
+  String get opsDisputeResolveToast => _s("opsDisputeResolveToast");
+  String get opsDisputeReasonLabel => _s("opsDisputeReasonLabel");
+  String get opsDisputePhotos => _s("opsDisputePhotos");
+  String get opsDisputeRaisedBy => _s("opsDisputeRaisedBy");
+  String get opsOutcomeShipper => _s("opsOutcomeShipper");
+  String get opsOutcomeDriver => _s("opsOutcomeDriver");
+  String get opsOutcomeSplit => _s("opsOutcomeSplit");
+  String get opsOutcomeNone => _s("opsOutcomeNone");
+  String get opsDisputePickOutcome => _s("opsDisputePickOutcome");
   String get proofPhotos => _s("proofPhotos");
   String deliveredAt(String when) => _s("deliveredAt").replaceAll('{when}', when);
   String get rateDriver => _s("rateDriver");
@@ -844,6 +872,34 @@ class AppLocalizations {
       "statusQuoted": "تم تحديد السعر",
       "statusRequested": "بندوّر على سواق قريب",
       "statusAssigned": "تم تعيين سائق",
+      "statusAssignedToMe": "النقلة معاك",
+      "disputeTitle": "إيه اللي حصل؟",
+      "disputeReasonHint": "اكتب المشكلة بالتفصيل: إيه الناقص أو التالف",
+      "disputeReasonRequired": "لازم تكتب المشكلة الأول",
+      "disputePhotosOptional": "صور (اختياري)",
+      "disputeAddPhoto": "ضيف صورة",
+      "disputeSubmit": "ابعت البلاغ",
+      "disputeSent": "تم تسجيل البلاغ، وMOVZI هيراجعه",
+      "disputeBanner": "النقلة عليها شكوى",
+      "disputeUnderReview": "فريق MOVZI بيراجع الشكوى، مش محتاج تعمل حاجة",
+      "disputeResolvedLabel": "الشكوى اتحلت",
+      "opsTabKyc": "التحقق",
+      "opsTabDisputes": "الشكاوى",
+      "opsDisputesEmpty": "مفيش شكاوى مفتوحة",
+      "opsDisputeOpen": "مفتوحة",
+      "opsDisputeResolved": "اتحلت",
+      "opsDisputeResolve": "حل الشكوى",
+      "opsDisputeOutcome": "نتيجة المراجعة",
+      "opsDisputeOutcomeHint": "اكتب اللي اتعمل في الشكوى",
+      "opsDisputeResolveToast": "اتحلت الشكوى",
+      "opsDisputeReasonLabel": "الشكوى",
+      "opsDisputePhotos": "صور الشكوى",
+      "opsDisputeRaisedBy": "اللي رفعها",
+      "opsOutcomeShipper": "الشكوى صح لصالح العميل",
+      "opsOutcomeDriver": "الشكوى غلط لصالح السائق",
+      "opsOutcomeSplit": "المسؤولية مقسومة",
+      "opsOutcomeNone": "مفيش إجراء",
+      "opsDisputePickOutcome": "اختار النتيجة",
       "statusEnRoutePickup": "السواق في طريقه للتحميل",
       "statusAtPickup": "السائق عند التحميل",
       "statusLoaded": "تم التحميل",
@@ -1394,6 +1450,34 @@ class AppLocalizations {
       "statusQuoted": "Priced",
       "statusRequested": "Finding a driver",
       "statusAssigned": "Driver assigned",
+      "statusAssignedToMe": "This move is yours",
+      "disputeTitle": "What went wrong?",
+      "disputeReasonHint": "Say what happened: what is missing or damaged",
+      "disputeReasonRequired": "Say what went wrong first",
+      "disputePhotosOptional": "Photos (optional)",
+      "disputeAddPhoto": "Add a photo",
+      "disputeSubmit": "Send the report",
+      "disputeSent": "Report sent. MOVZI is reviewing it.",
+      "disputeBanner": "This move is under dispute",
+      "disputeUnderReview": "MOVZI ops is reviewing it. There is nothing for you to do.",
+      "disputeResolvedLabel": "Dispute resolved",
+      "opsTabKyc": "Verification",
+      "opsTabDisputes": "Disputes",
+      "opsDisputesEmpty": "No disputes waiting",
+      "opsDisputeOpen": "Open",
+      "opsDisputeResolved": "Resolved",
+      "opsDisputeResolve": "Resolve",
+      "opsDisputeOutcome": "Outcome",
+      "opsDisputeOutcomeHint": "Say what was decided",
+      "opsDisputeResolveToast": "Dispute resolved",
+      "opsDisputeReasonLabel": "The complaint",
+      "opsDisputePhotos": "Dispute photos",
+      "opsDisputeRaisedBy": "Raised by",
+      "opsOutcomeShipper": "Upheld: the shipper is right",
+      "opsOutcomeDriver": "Upheld: the driver is right",
+      "opsOutcomeSplit": "Split",
+      "opsOutcomeNone": "No action",
+      "opsDisputePickOutcome": "Pick the outcome",
       "statusEnRoutePickup": "Driver on the way",
       "statusAtPickup": "Driver at pickup",
       "statusLoaded": "Loaded",

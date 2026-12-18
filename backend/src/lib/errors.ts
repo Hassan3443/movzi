@@ -29,6 +29,8 @@ export type ErrorCode =
   | 'return_leg_corridor'
   | 'return_leg_in_flight'
   | 'kyc_required'
+  | 'dispute_not_allowed'
+  | 'already_disputed'
   | 'commission_cap_reached'
   | 'payload_too_large'
   | 'internal_error';

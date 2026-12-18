@@ -13,6 +13,7 @@ import '../../l10n/app_localizations.dart';
 import '../shared/async_state_view.dart';
 import '../shared/primary_action_button.dart';
 import '../shared/section_card.dart';
+import 'dispute_dialog.dart';
 import 'rating_screen.dart';
 
 /// The shipper's side of the proof of delivery: the photos the driver took,
@@ -48,6 +49,19 @@ class DeliveryConfirmationScreen extends ConsumerWidget {
     await Navigator.of(context).pushReplacement<void, void>(
       MaterialPageRoute<void>(builder: (_) => RatingScreen(jobId: jobId)),
     );
+  }
+
+  /// Files the dispute, then shows it on this screen: a report the reporter
+  /// cannot see is a report he does not believe was sent.
+  Future<void> _reportProblem(
+      BuildContext context, WidgetRef ref, AppLocalizations l10n, String jobId) async {
+    final Job? job = await showDialog<Job>(
+      context: context,
+      builder: (BuildContext context) => DisputeDialog(jobId: jobId),
+    );
+    if (job == null || !context.mounted) return;
+    ref.read(jobDetailProvider(jobId).notifier).refresh();
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.disputeSent)));
   }
 
   @override
@@ -109,6 +123,24 @@ class DeliveryConfirmationScreen extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: AppSpacing.md),
+              if (job.dispute != null)
+                SectionCard(
+                  title: job.dispute!.isOpen ? l10n.disputeBanner : l10n.disputeResolvedLabel,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      Text(job.dispute!.reason,
+                          style: theme.textTheme.bodyMedium),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        job.dispute!.isOpen
+                            ? l10n.disputeUnderReview
+                            : (job.dispute!.note ?? l10n.disputeResolvedLabel),
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
               if (proof != null)
                 SectionCard(
                   title: l10n.proofPhotos,
@@ -243,24 +275,17 @@ class DeliveryConfirmationScreen extends ConsumerWidget {
                 onPressed: () => _confirmReceipt(context, l10n, job.id),
               ),
               const SizedBox(height: AppSpacing.sm),
-              PrimaryActionButton(
-                label: l10n.reportProblem,
-                tone: ActionTone.danger,
-                height: AppSpacing.driverTouch,
-                onPressed: () => showDialog<void>(
-                  context: context,
-                  builder: (BuildContext context) => AlertDialog(
-                    title: Text(l10n.reportProblem),
-                    content: Text(l10n.reportProblemBody),
-                    actions: <Widget>[
-                      TextButton(
-                        onPressed: () => Navigator.of(context).pop(),
-                        child: Text(l10n.close),
-                      ),
-                    ],
-                  ),
+              // "Something went wrong" used to open a note that admitted nothing
+              // was sent. It now asks for the one thing ops needs - what happened -
+              // and files it, which takes the job out of the normal flow on both
+              // sides until MOVZI decides.
+              if (job.dispute == null)
+                PrimaryActionButton(
+                  label: l10n.reportProblem,
+                  tone: ActionTone.danger,
+                  height: AppSpacing.driverTouch,
+                  onPressed: () => _reportProblem(context, ref, l10n, job.id),
                 ),
-              ),
                   ],
                 ),
               ),

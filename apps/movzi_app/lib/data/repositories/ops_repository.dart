@@ -50,6 +50,56 @@ class KycSubmission {
   }
 }
 
+/// A job whose shipper says something went wrong. Ops reads his sentence, the
+/// photos he attached, and decides what happens to the move.
+class DisputeRow {
+  const DisputeRow({
+    required this.jobId,
+    required this.status,
+    required this.reason,
+    required this.photos,
+    required this.shipper,
+    required this.driver,
+    required this.amount,
+    required this.open,
+    this.raisedAt,
+    this.outcome,
+    this.note,
+    this.stars,
+    this.comment,
+  });
+
+  final String jobId;
+  final String status;
+  final String reason;
+  final List<String> photos;
+  final String? shipper;
+  final String? driver;
+  final int amount;
+  final bool open;
+  final DateTime? raisedAt;
+  final String? outcome;
+  final String? note;
+  final int? stars;
+  final String? comment;
+
+  factory DisputeRow.fromJson(Map<String, Object?> json) => DisputeRow(
+        jobId: readString(json['jobId']),
+        status: readString(json['status']),
+        reason: readStringOrNull(json['reason']) ?? '',
+        photos: readStringList(json['photos']),
+        shipper: readStringOrNull(json['shipper']),
+        driver: readStringOrNull(json['driver']),
+        amount: readInt(json['amount']),
+        open: readBool(json['open'], fallback: true),
+        raisedAt: readDate(json['raisedAt']),
+        outcome: readStringOrNull(json['outcome']),
+        note: readStringOrNull(json['note']),
+        stars: json['stars'] == null ? null : readInt(json['stars']),
+        comment: readStringOrNull(json['comment']),
+      );
+}
+
 /// The ops side of the product: the queue of drivers waiting, and the two
 /// decisions on them. The server gates every route to `ops` and `admin`; this
 /// class adds no rule of its own, it just carries them.
@@ -70,6 +120,26 @@ class OpsRepository {
 
   Future<void> approve(String driverId) async {
     await _api.post('/ops/kyc/$driverId/approve');
+  }
+
+  /// Open disputes first: the list is a work queue, not an archive.
+  Future<List<DisputeRow>> disputes({int limit = 50}) async {
+    final Map<String, Object?> body =
+        await _api.get('/ops/disputes', query: <String, String>{'limit': '$limit'});
+    final List<Object?> rows = (body['disputes'] as List<Object?>?) ?? const <Object?>[];
+    return rows
+        .whereType<Map<String, Object?>>()
+        .map(DisputeRow.fromJson)
+        .toList(growable: false);
+  }
+
+  /// Deciding a dispute is ops' call alone, and the note is what the two sides
+  /// are told: an outcome with no words is the same dead end in reverse.
+  Future<void> resolveDispute(String jobId, {required String outcome, required String note}) async {
+    await _api.post('/ops/jobs/$jobId/resolve', body: <String, Object?>{
+      'outcome': outcome,
+      'note': note,
+    });
   }
 
   /// [paper] names the document the reason is about, so the driver's screen can

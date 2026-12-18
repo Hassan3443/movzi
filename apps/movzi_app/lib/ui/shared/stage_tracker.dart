@@ -59,6 +59,7 @@ String jobStageLabel(AppLocalizations l10n, JobStage stage) {
 /// at_pickup and loaded is their work.
 class JobStageTracker extends StatelessWidget {
   const JobStageTracker({
+    this.asDriver = false,
     required this.status,
     this.arabic = true,
     super.key,
@@ -66,6 +67,10 @@ class JobStageTracker extends StatelessWidget {
 
   final JobStatus status;
   final bool arabic;
+
+  /// The driver reading his own job: the assigned state is his, not a notice
+  /// about him.
+  final bool asDriver;
 
   @override
   Widget build(BuildContext context) {
@@ -136,7 +141,7 @@ class JobStageTracker extends StatelessWidget {
         ),
         const SizedBox(height: AppSpacing.sm),
         Text(
-          '${l10n.statusNow}: ${jobStatusLabel(l10n, status)}',
+          '${l10n.statusNow}: ${jobStatusLabel(l10n, status, asDriver: asDriver)}',
           style: theme.textTheme.bodySmall?.copyWith(color: AppColors.inkMuted),
         ),
       ],

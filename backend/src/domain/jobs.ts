@@ -52,6 +52,9 @@ export interface JobRow {
   on_time: number | null;
   dispute_flagged: number;
   dispute_reason: string | null;
+  dispute_photos: string | null;
+  dispute_raised_by: string | null;
+  dispute_raised_at: string | null;
   dispute_outcome: string | null;
   dispute_note: string | null;
   resolved_at: string | null;
@@ -386,6 +389,9 @@ export function serializeJob(
       ? {
           flagged: true,
           reason: job.dispute_reason,
+          photos: job.dispute_photos ? (JSON.parse(job.dispute_photos) as string[]) : [],
+          raisedBy: job.dispute_raised_by,
+          raisedAt: job.dispute_raised_at,
           outcome: job.dispute_outcome,
           note: job.dispute_note,
           resolvedAt: job.resolved_at,

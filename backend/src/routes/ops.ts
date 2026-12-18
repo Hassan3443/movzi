@@ -282,7 +282,7 @@ export function registerOpsRoutes(app: FastifyInstance, db: DB, auth: ReturnType
          LEFT JOIN users su ON su.id = j.shipper_id
          LEFT JOIN users du ON du.id = j.driver_id
          WHERE (j.dispute_flagged = 1 OR j.status = 'disputed')${page.sql}
-         ORDER BY j.created_at DESC, j.id DESC LIMIT ?`,
+         ORDER BY (j.resolved_at IS NULL) DESC, j.created_at DESC, j.id DESC LIMIT ?`,
       )
       .all(...page.params, limit + 1) as any[];
     const pageRows = rows.slice(0, limit);
@@ -291,6 +291,9 @@ export function registerOpsRoutes(app: FastifyInstance, db: DB, auth: ReturnType
         jobId: r.id,
         status: r.status,
         reason: r.dispute_reason,
+        photos: r.dispute_photos ? (JSON.parse(r.dispute_photos) as string[]).map(sign) : [],
+        raisedBy: r.dispute_raised_by,
+        raisedAt: r.dispute_raised_at,
         stars: r.stars ?? null,
         comment: r.comment ?? null,
         shipper: r.shipper_name,

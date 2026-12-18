@@ -426,6 +426,10 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
           final List<Widget> blocks = <Widget>[
               const OfflineBanner(),
               _BigStatus(status: job.status, waitingSince: _waitingSince(job)),
+              if (job.dispute != null) ...<Widget>[
+                const SizedBox(height: AppSpacing.sm),
+                _DisputeNotice(dispute: job.dispute!),
+              ],
               if (collecting) ...<Widget>[
                 const SizedBox(height: AppSpacing.sm),
                 _CollectCard(job: job),
@@ -745,7 +749,9 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
     }
     final bool finished =
         job.status == JobStatus.delivered || job.status == JobStatus.completed;
-    if (finished) {
+    // A disputed job is out of the driver's hands: MOVZI ops decides what
+    // happens next, so the button that moves it on is gone, not just disabled.
+    if (finished || job.status == JobStatus.disputed) {
       return null;
     }
     // The dropoff action used to be hidden when no pickup condition photos had
@@ -784,6 +790,54 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
 }
 
 /// Marks where the wide job screen splits into its two panes. Renders nothing.
+/// The job is under dispute. The driver reads the shipper's own sentence, so he
+/// knows what he is being asked about, and is told plainly that he has nothing
+/// to do until MOVZI ops decides.
+class _DisputeNotice extends StatelessWidget {
+  const _DisputeNotice({required this.dispute});
+
+  final JobDispute dispute;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final ThemeData theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: AppColors.dangerTint,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              const Icon(Icons.report_problem_rounded, color: AppColors.danger, size: 20),
+              const SizedBox(width: AppSpacing.xs),
+              Expanded(
+                child: Text(
+                  dispute.isOpen ? l10n.disputeBanner : l10n.disputeResolvedLabel,
+                  style: theme.textTheme.titleMedium?.copyWith(color: AppColors.danger),
+                ),
+              ),
+            ],
+          ),
+          if (dispute.reason.trim().isNotEmpty) ...<Widget>[
+            const SizedBox(height: AppSpacing.xs),
+            Text(dispute.reason.trim(), style: theme.textTheme.bodyMedium),
+          ],
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            dispute.isOpen ? l10n.disputeUnderReview : (dispute.note ?? ''),
+            style: theme.textTheme.bodySmall,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// The amount to take at the door, or the fact that there is nothing to take.
 ///
 /// Cash on delivery: the customer's total is what the driver collects, and it is
@@ -893,7 +947,7 @@ class _BigStatus extends StatelessWidget {
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Text(
-                  jobStatusLabel(l10n, status),
+                  jobStatusLabel(l10n, status, asDriver: true),
                   style: theme.textTheme.headlineSmall?.copyWith(color: AppColors.ink),
                 ),
               ),

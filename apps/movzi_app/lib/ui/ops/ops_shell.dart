@@ -2,6 +2,7 @@ import 'package:movzi_app/core/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/formatting/cairo_date.dart';
+import '../../core/formatting/money_format.dart';
 import '../../core/config/vehicle_classes.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/api/api_exception.dart';
@@ -10,6 +11,7 @@ import '../../data/state/providers.dart';
 import '../../l10n/app_localizations.dart';
 import '../shared/async_state_view.dart';
 import '../shared/bidi.dart';
+import '../shared/primary_action_button.dart';
 import '../shared/section_card.dart';
 
 /// The class the way a driver reads it: V1 is «ربع نقل» to everyone who books
@@ -36,17 +38,20 @@ class OpsShell extends ConsumerStatefulWidget {
 
 class _OpsShellState extends ConsumerState<OpsShell> {
   late Future<List<KycSubmission>> _queue;
+  late Future<List<DisputeRow>> _disputes;
   bool _busy = false;
 
   @override
   void initState() {
     super.initState();
     _queue = ref.read(opsRepositoryProvider).kycQueue();
+    _disputes = ref.read(opsRepositoryProvider).disputes();
   }
 
   void _reload() {
     setState(() {
       _queue = ref.read(opsRepositoryProvider).kycQueue();
+      _disputes = ref.read(opsRepositoryProvider).disputes();
     });
   }
 
@@ -70,14 +75,37 @@ class _OpsShellState extends ConsumerState<OpsShell> {
   Widget build(BuildContext context) {
     final AppLocalizations l = AppLocalizations.of(context);
     final ThemeData theme = Theme.of(context);
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l.opsQueueTitle),
-        actions: <Widget>[
-          IconButton(onPressed: _reload, icon: const Icon(Icons.refresh_rounded)),
-        ],
+    // Two queues on one screen: the drivers waiting to be checked, and the
+    // moves somebody says went wrong. Both are work waiting on the same person,
+    // so they are two tabs rather than two apps.
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(l.opsQueueTitle),
+          actions: <Widget>[
+            IconButton(onPressed: _reload, icon: const Icon(Icons.refresh_rounded)),
+          ],
+          bottom: TabBar(
+            tabs: <Widget>[
+              Tab(text: l.opsTabKyc),
+              Tab(text: l.opsTabDisputes),
+            ],
+          ),
+        ),
+        body: TabBarView(
+          children: <Widget>[
+            _kycTab(context, l, theme),
+            _disputesTab(context, l, theme),
+          ],
+        ),
       ),
-      body: FutureBuilder<List<KycSubmission>>(
+    );
+  }
+
+  /// The driver queue: who is waiting, and how long he has been waiting.
+  Widget _kycTab(BuildContext context, AppLocalizations l, ThemeData theme) {
+    return FutureBuilder<List<KycSubmission>>(
         future: _queue,
         builder: (BuildContext context, AsyncSnapshot<List<KycSubmission>> snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) return const LoadingView();
@@ -137,7 +165,209 @@ class _OpsShellState extends ConsumerState<OpsShell> {
             },
           );
         },
+      );
+  }
+
+  /// The disputes queue. The shipper's own sentence is the headline, because it
+  /// is the only account of what went wrong that ops has; the photos he
+  /// attached sit under it, and the decision closes it with words both sides
+  /// will read.
+  Widget _disputesTab(BuildContext context, AppLocalizations l, ThemeData theme) {
+    return FutureBuilder<List<DisputeRow>>(
+      future: _disputes,
+      builder: (BuildContext context, AsyncSnapshot<List<DisputeRow>> snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) return const LoadingView();
+        if (snapshot.hasError) {
+          return ErrorView(
+            message: errorMessage(context, snapshot.error!),
+            onRetry: _reload,
+          );
+        }
+        final List<DisputeRow> rows = snapshot.data ?? const <DisputeRow>[];
+        if (rows.isEmpty) {
+          return Center(child: Text(l.opsDisputesEmpty, style: theme.textTheme.bodyLarge));
+        }
+        return ListView.separated(
+          padding: const EdgeInsets.all(AppSpacing.screen),
+          itemCount: rows.length,
+          separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.sm),
+          itemBuilder: (BuildContext context, int index) {
+            final DisputeRow row = rows[index];
+            return SectionCard(
+              title: row.jobId,
+              trailing: Text(
+                row.open ? l.opsDisputeOpen : l.opsDisputeResolved,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: row.open ? AppColors.danger : AppColors.inkMuted,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(l.opsDisputeReasonLabel, style: theme.textTheme.bodySmall),
+                  const SizedBox(height: AppSpacing.micro),
+                  Text(row.reason, style: theme.textTheme.bodyMedium),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    <String>[
+                      if (row.shipper != null) row.shipper!,
+                      if (row.driver != null) row.driver!,
+                      MoneyFormat.egp(row.amount, arabic: l.isArabic),
+                    ].join(' · '),
+                    style: theme.textTheme.bodySmall?.copyWith(color: AppColors.inkMuted),
+                  ),
+                  if (row.photos.isNotEmpty) ...<Widget>[
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(l.opsDisputePhotos, style: theme.textTheme.bodySmall),
+                    const SizedBox(height: AppSpacing.micro),
+                    Wrap(
+                      spacing: AppSpacing.xs,
+                      runSpacing: AppSpacing.xs,
+                      children: <Widget>[
+                        for (final String photo in row.photos)
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                            child: Image.network(
+                              ref.read(apiClientProvider).resolveMediaUrl(photo),
+                              width: 96,
+                              height: 96,
+                              fit: BoxFit.cover,
+                              errorBuilder: (BuildContext c, Object e, StackTrace? s) =>
+                                  Container(
+                                width: 96,
+                                height: 96,
+                                color: AppColors.greenTint,
+                                child: const Icon(Icons.photo_outlined,
+                                    color: AppColors.inkMuted),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                  if (!row.open && row.note != null && row.note!.isNotEmpty) ...<Widget>[
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(row.note!, style: theme.textTheme.bodySmall),
+                  ],
+                  if (row.open) ...<Widget>[
+                    const SizedBox(height: AppSpacing.sm),
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: PrimaryActionButton(
+                        label: l.opsDisputeResolve,
+                        height: AppSpacing.driverTouch,
+                        onPressed: _busy ? null : () => _resolve(context, l, row),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Future<void> _resolve(BuildContext context, AppLocalizations l, DisputeRow row) async {
+    final (String, String)? answer = await showDialog<(String, String)>(
+      context: context,
+      builder: (BuildContext context) => _ResolveDisputeDialog(jobId: row.jobId),
+    );
+    if (answer == null) return;
+    await _act(
+      () => ref
+          .read(opsRepositoryProvider)
+          .resolveDispute(row.jobId, outcome: answer.$1, note: answer.$2),
+      l.opsDisputeResolveToast,
+    );
+  }
+}
+
+/// The decision on a dispute: what was decided, and the sentence both sides
+/// read. Nothing is picked for the reviewer, and the note is required - the
+/// outcome alone would be the same dead end the shipper was stuck in.
+class _ResolveDisputeDialog extends StatefulWidget {
+  const _ResolveDisputeDialog({required this.jobId});
+
+  final String jobId;
+
+  @override
+  State<_ResolveDisputeDialog> createState() => _ResolveDisputeDialogState();
+}
+
+class _ResolveDisputeDialogState extends State<_ResolveDisputeDialog> {
+  final TextEditingController _note = TextEditingController();
+  String? _outcome;
+
+  @override
+  void initState() {
+    super.initState();
+    _note.addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _note.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l = AppLocalizations.of(context);
+    final bool ready = _outcome != null && _note.text.trim().length >= 3;
+    final List<(String, String)> options = <(String, String)>[
+      ('upheld_shipper', l.opsOutcomeShipper),
+      ('upheld_driver', l.opsOutcomeDriver),
+      ('split', l.opsOutcomeSplit),
+      ('no_action', l.opsOutcomeNone),
+    ];
+    return AlertDialog(
+      title: Text(l.opsDisputeResolve),
+      content: SizedBox(
+        width: 420,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Text(l.opsDisputePickOutcome, style: Theme.of(context).textTheme.titleSmall),
+              const SizedBox(height: AppSpacing.xs),
+              Wrap(
+                spacing: AppSpacing.xs,
+                runSpacing: AppSpacing.xs,
+                children: <Widget>[
+                  for (final (String code, String label) in options)
+                    ChoiceChip(
+                      label: Text(label),
+                      selected: _outcome == code,
+                      onSelected: (_) => setState(() => _outcome = code),
+                    ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              TextField(
+                controller: _note,
+                minLines: 2,
+                maxLines: 4,
+                maxLength: 600,
+                decoration: InputDecoration(hintText: l.opsDisputeOutcomeHint),
+              ),
+            ],
+          ),
+        ),
       ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l.cancel),
+        ),
+        FilledButton(
+          onPressed: ready ? () => Navigator.of(context).pop((_outcome!, _note.text.trim())) : null,
+          child: Text(l.confirm),
+        ),
+      ],
     );
   }
 }

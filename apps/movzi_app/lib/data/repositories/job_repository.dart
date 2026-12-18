@@ -81,6 +81,27 @@ class JobRepository {
     return Job.fromJson(_unwrapJob(body));
   }
 
+  /// Raises a dispute: the shipper's sentence is required, the photos are not.
+  /// The job moves to `disputed` server-side, so both sides stop treating it as
+  /// a normal move until ops resolves it.
+  Future<Job> raiseDispute({
+    required String jobId,
+    required String reason,
+    List<String> photoPaths = const <String>[],
+  }) async {
+    final List<http.MultipartFile> files = <http.MultipartFile>[
+      for (int i = 0; i < photoPaths.length; i++)
+        await _api.file('photos', photoPaths[i], filename: 'dispute-$i.jpg'),
+    ];
+    final Map<String, Object?> body = await _api.postMultipart(
+      '/jobs/$jobId/dispute',
+      fields: <String, String>{'reason': reason},
+      files: files,
+      idempotencyKey: ApiClient.newIdempotencyKey(),
+    );
+    return Job.fromJson(_unwrapJob(body));
+  }
+
   /// One tracking ping. The caller supplies the key so a queued ping retried
   /// after a reconnection cannot be appended twice.
   Future<void> postLocation(
