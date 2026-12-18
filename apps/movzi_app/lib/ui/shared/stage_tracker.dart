@@ -54,6 +54,22 @@ String jobStageLabel(AppLocalizations l10n, JobStage stage) {
   }
 }
 
+/// The label a stage wears in the horizontal strip. Four equal columns only
+/// work while each label fits its own column, so the strip uses a short form and
+/// the full sentence is what the stacked list shows on a narrow screen.
+String jobStageShortLabel(AppLocalizations l10n, JobStage stage) {
+  switch (stage) {
+    case JobStage.requested:
+      return l10n.stageRequestedShort;
+    case JobStage.comingToPickup:
+      return l10n.stageComingToPickupShort;
+    case JobStage.onTheWay:
+      return l10n.stageOnTheWayShort;
+    case JobStage.delivered:
+      return l10n.stageDeliveredShort;
+  }
+}
+
 /// Four stages in a row with the exact state underneath. This is the customer's and the
 /// receiver's view; the driver keeps the detailed timeline, because the difference between
 /// at_pickup and loaded is their work.
@@ -120,24 +136,54 @@ class JobStageTracker extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.sm),
         ],
-        Row(
-          children: <Widget>[
-            for (int i = 0; i < stages.length; i++)
-              Expanded(
-                child: _StagePip(
-                  label: jobStageLabel(l10n, stages[i]),
-                  done: reached >= 0 && i < reached,
-                  current: reached >= 0 && i == reached,
-                  first: i == 0,
-                  last: i == stages.length - 1,
-                  // A connector belongs to the pair of stages it joins, so it is inked
-                  // only when both ends are reached. Drawn per pip it used to leave a
-                  // green stub hanging off the first and last dot.
-                  filledBefore: reached >= i,
-                  filledAfter: reached >= i + 1,
-                ),
-              ),
-          ],
+        LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints constraints) {
+            // Four equal columns only hold while each one is wide enough for its
+            // label. On a 320-wide phone the labels are wider than their columns,
+            // so «السواق في طريقه للتحميل» runs into «في الطريق» and the first
+            // label slides under its own dot. Below that width the strip becomes
+            // a list: one stage per row, dot at the start, label beside it.
+            // The breakpoint is the screen, not the card: a 414 phone with a
+            // 350-wide card still has room for four short columns, and it keeps
+            // the strip horizontal the way a wider screen does.
+            final double screenWidth = MediaQuery.sizeOf(context).width;
+            final bool stacked = screenWidth <= 360;
+            if (stacked) {
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  for (int i = 0; i < stages.length; i++)
+                    _StageRow(
+                      label: jobStageLabel(l10n, stages[i]),
+                      done: reached >= 0 && i < reached,
+                      current: reached >= 0 && i == reached,
+                      last: i == stages.length - 1,
+                      filledBefore: reached >= i,
+                    ),
+                ],
+              );
+            }
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                for (int i = 0; i < stages.length; i++)
+                  Expanded(
+                    child: _StagePip(
+                      label: jobStageShortLabel(l10n, stages[i]),
+                      done: reached >= 0 && i < reached,
+                      current: reached >= 0 && i == reached,
+                      first: i == 0,
+                      last: i == stages.length - 1,
+                      // A connector belongs to the pair of stages it joins, so it is inked
+                      // only when both ends are reached. Drawn per pip it used to leave a
+                      // green stub hanging off the first and last dot.
+                      filledBefore: reached >= i,
+                      filledAfter: reached >= i + 1,
+                    ),
+                  ),
+              ],
+            );
+          },
         ),
         const SizedBox(height: AppSpacing.sm),
         Text(
@@ -215,12 +261,99 @@ class _StagePip extends StatelessWidget {
         Text(
           label,
           textAlign: TextAlign.center,
+          softWrap: true,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
           style: theme.textTheme.labelSmall?.copyWith(
             color: filled ? AppColors.ink : AppColors.inkMuted,
             fontWeight: filled ? FontWeight.w700 : FontWeight.w500,
           ),
         ),
       ],
+    );
+  }
+}
+
+/// One stage per row on a narrow screen: the dot at the start, the label beside
+/// it, and a connector down to the next dot. The current stage carries the ring
+/// and the heavier label; a finished one carries the check.
+class _StageRow extends StatelessWidget {
+  const _StageRow({
+    required this.label,
+    required this.done,
+    required this.current,
+    required this.last,
+    required this.filledBefore,
+  });
+
+  final String label;
+  final bool done;
+  final bool current;
+  final bool last;
+  final bool filledBefore;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final bool filled = done || current;
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          SizedBox(
+            width: 26,
+            child: Column(
+              children: <Widget>[
+                Container(
+                  width: 26,
+                  height: 26,
+                  decoration: BoxDecoration(
+                    color: current
+                        ? AppColors.greenMid
+                        : (done ? AppColors.deepGreen : AppColors.divider),
+                    shape: BoxShape.circle,
+                    border: current
+                        ? Border.all(color: AppColors.deepGreen, width: 2)
+                        : null,
+                  ),
+                  child: done
+                      ? const Icon(Icons.check_rounded, size: 16, color: Colors.white)
+                      : null,
+                ),
+                if (!last)
+                  Expanded(
+                    child: Container(
+                      width: 2,
+                      color: filledBefore ? AppColors.deepGreen : AppColors.divider,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(bottom: last ? 0 : AppSpacing.sm),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                    label,
+                    softWrap: true,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: filled ? AppColors.ink : AppColors.inkMuted,
+                      fontWeight: current
+                          ? FontWeight.w700
+                          : (done ? FontWeight.w600 : FontWeight.w500),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

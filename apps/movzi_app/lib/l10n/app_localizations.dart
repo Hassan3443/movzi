@@ -216,6 +216,10 @@ class AppLocalizations {
   String get stageComingToPickup => _s("stageComingToPickup");
   String get stageOnTheWay => _s("stageOnTheWay");
   String get stageDelivered => _s("stageDelivered");
+  String get stageRequestedShort => _s("stageRequestedShort");
+  String get stageComingToPickupShort => _s("stageComingToPickupShort");
+  String get stageOnTheWayShort => _s("stageOnTheWayShort");
+  String get stageDeliveredShort => _s("stageDeliveredShort");
   String get stageCancelled => _s("stageCancelled");
   String get stageDisputed => _s("stageDisputed");
   String get statusNow => _s("statusNow");
@@ -899,6 +903,10 @@ class AppLocalizations {
       "stageComingToPickup": "السواق في طريقه للتحميل",
       "stageOnTheWay": "في الطريق",
       "stageDelivered": "تم التسليم",
+      "stageRequestedShort": "الطلب",
+      "stageComingToPickupShort": "جاي للتحميل",
+      "stageOnTheWayShort": "في الطريق",
+      "stageDeliveredShort": "تم التسليم",
       "stageCancelled": "النقلة ملغية",
       "stageDisputed": "فيه شكوى مفتوحة",
       "statusNow": "الحالة الحالية",
@@ -1527,6 +1535,10 @@ class AppLocalizations {
       "stageComingToPickup": "Coming to pick up",
       "stageOnTheWay": "On the way",
       "stageDelivered": "Delivered",
+      "stageRequestedShort": "Requested",
+      "stageComingToPickupShort": "To pickup",
+      "stageOnTheWayShort": "On the way",
+      "stageDeliveredShort": "Delivered",
       "stageCancelled": "This move was cancelled",
       "stageDisputed": "A dispute is open",
       "statusNow": "Status now",
