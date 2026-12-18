@@ -72,6 +72,16 @@ class JobRepository {
     return Job.fromJson(_unwrapJob(body));
   }
 
+  /// Records that the goods went back to the pickup after a cancellation.
+  Future<Job> recordReturn(String jobId, {String? note}) async {
+    final Map<String, Object?> body = await _api.post(
+      '/jobs/$jobId/return',
+      body: <String, Object?>{if (note != null && note.trim().isNotEmpty) 'note': note.trim()},
+      idempotencyKey: ApiClient.newIdempotencyKey(),
+    );
+    return Job.fromJson(_unwrapJob(body));
+  }
+
   Future<Job> cancel(String jobId, String reason) async {
     final Map<String, Object?> body = await _api.post(
       '/jobs/$jobId/cancel',

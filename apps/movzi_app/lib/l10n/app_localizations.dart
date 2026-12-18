@@ -311,6 +311,13 @@ class AppLocalizations {
   String rebookedFrom(String ref) => _s("rebookedFrom").replaceAll('{ref}', ref);
   String get rebookAction => _s("rebookAction");
   String get searchAgainAction => _s("searchAgainAction");
+  String get returnTitle => _s("returnTitle");
+  String get returnBody => _s("returnBody");
+  String get openReturnRoute => _s("openReturnRoute");
+  String get recordReturn => _s("recordReturn");
+  String get returnRecorded => _s("returnRecorded");
+  String get returnAddressLabel => _s("returnAddressLabel");
+  String get compensationLabel => _s("compensationLabel");
   String get cancelJob => _s("cancelJob");
   String get cancelJobTitle => _s("cancelJobTitle");
   String get cancelJobBody => _s("cancelJobBody");
@@ -1041,6 +1048,13 @@ class AppLocalizations {
       "callDriver": "اتصل بالسائق",
       "jobOtpTitle": "كود الاستلام",
       "jobOtpBody": "يستخدم السائق كود الاستلام لتأكيد التسليم",
+      "returnTitle": "رجّع الحاجة",
+      "returnBody": "النقلة اتلغت بعد ما حمّلت. رجّع الحاجة لعنوان التحميل، والمستحقات بتاعتك محسوبة لوحدها.",
+      "openReturnRoute": "افتح طريق الرجوع",
+      "recordReturn": "سجّل إرجاع الحاجة",
+      "returnRecorded": "الإرجاع اتسجل",
+      "returnAddressLabel": "عنوان الرجوع",
+      "compensationLabel": "مستحقاتك عن النقلة",
       "cancelCardTitle": "النقلة اتلغت {when}",
       "cancelFeeLabel": "رسوم الإلغاء",
       "cancelPaidLabel": "المدفوع",
@@ -1687,6 +1701,13 @@ class AppLocalizations {
       "callDriver": "Call the driver",
       "jobOtpTitle": "Give this code to the driver",
       "jobOtpBody": "The driver types it at your door. It is how we know the load arrived.",
+      "returnTitle": "Take the goods back",
+      "returnBody": "This move was cancelled after you loaded it. Take the goods back to the pickup address; your compensation is counted separately.",
+      "openReturnRoute": "Open the way back",
+      "recordReturn": "Record the return",
+      "returnRecorded": "The return is recorded",
+      "returnAddressLabel": "Return address",
+      "compensationLabel": "Your share of the move",
       "cancelCardTitle": "Cancelled {when}",
       "cancelFeeLabel": "Cancellation fee",
       "cancelPaidLabel": "Paid",

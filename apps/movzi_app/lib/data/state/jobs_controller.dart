@@ -243,6 +243,9 @@ class JobDetailController extends StateNotifier<AsyncValue<Job>> {
   Future<Job?> advance(JobStatus to) => _mutate(() => _jobs.advance(jobId, to));
   Future<Job?> cancel(String reason) => _mutate(() => _jobs.cancel(jobId, reason));
 
+  /// The driver saying the goods went back after a cancellation.
+  Future<Job?> recordReturn() => _mutate(() => _jobs.recordReturn(jobId));
+
   Future<bool> verifyOtp(String code) async {
     lastError = null;
     try {

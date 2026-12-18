@@ -311,6 +311,30 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
     }
   }
 
+  bool _returnRecorded = false;
+
+  Future<void> _openRoute(double? lat, double? lng, String? address) async {
+    final Uri uri = (lat != null && lng != null)
+        ? Uri.parse('https://www.google.com/maps/dir/?api=1&destination=$lat,$lng')
+        : Uri.parse('https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(address ?? '')}');
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+
+  Future<void> _recordReturn(Job job) async {
+    setState(() => _busy = true);
+    final Job? updated = await ref.read(jobDetailProvider(job.id).notifier).recordReturn();
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _returnRecorded = updated != null;
+    });
+    if (updated == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocalizations.of(context).errUnknown)),
+      );
+    }
+  }
+
   Future<void> _advance(Job job) async {
     final AppLocalizations l10n = AppLocalizations.of(context);
     if (job.status == JobStatus.atDropoff) {
@@ -442,8 +466,10 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
                 ),
               ],
               if (collecting) ...<Widget>[
-                const SizedBox(height: AppSpacing.sm),
-                _CollectCard(job: job),
+                if (job.status != JobStatus.cancelled) ...<Widget>[
+                  const SizedBox(height: AppSpacing.sm),
+                  _CollectCard(job: job),
+                ],
               ],
               const SizedBox(height: AppSpacing.md),
               if (!queuedCondition &&
@@ -529,7 +555,56 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
                     ],
                   ),
                 ),
+              // A cancellation that caught the driver with the goods: the screen
+              // stops being about delivery and becomes about getting them back.
+              // The money is its own line, because what he is owed and what he
+              // still has to collect are two different facts.
+              if (job.status == JobStatus.cancelled) ...<Widget>[
+                const SizedBox(height: AppSpacing.md),
+                SectionCard(
+                  title: l10n.returnTitle,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      Text(l10n.returnBody, style: theme.textTheme.bodyMedium),
+                      const SizedBox(height: AppSpacing.sm),
+                      _AddressRow(
+                        icon: Icons.keyboard_return_rounded,
+                        color: AppColors.deepGreen,
+                        label: l10n.returnAddressLabel,
+                        address: job.pickupAddress ?? '',
+                        onNavigate: () => _openRoute(job.pickupLat, job.pickupLng, job.pickupAddress),
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      OutlinedButton.icon(
+                        onPressed: () => _openRoute(job.pickupLat, job.pickupLng, job.pickupAddress),
+                        icon: const Icon(Icons.navigation_rounded, size: AppSpacing.iconMd),
+                        label: Text(l10n.openReturnRoute),
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      PrimaryActionButton(
+                        label: _returnRecorded ? l10n.returnRecorded : l10n.recordReturn,
+                        icon: Icons.check_rounded,
+                        busy: _busy,
+                        height: AppSpacing.driverTouch,
+                        onPressed: _returnRecorded ? null : () => _recordReturn(job),
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      DetailRow(
+                        label: l10n.compensationLabel,
+                        value: (job.driverPayout ?? 0) > 0
+                            ? MoneyFormat.egp(job.driverPayout!, arabic: l10n.isArabic)
+                            : l10n.payUnknown,
+                        emphasized: true,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
               const SizedBox(height: AppSpacing.md),
+              // The delivery run is over on a cancelled move: the only address
+              // that matters is the one in the return card above.
+              if (job.status != JobStatus.cancelled)
               SectionCard(
                 title: l10n.navigationHint,
                 child: Column(
