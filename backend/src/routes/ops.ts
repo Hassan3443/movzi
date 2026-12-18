@@ -276,11 +276,15 @@ export function registerOpsRoutes(app: FastifyInstance, db: DB, auth: ReturnType
     const page = keyset(cursor, 'j');
     const rows = db
       .prepare(
-        `SELECT j.*, r.stars, r.comment, su.name AS shipper_name, du.name AS driver_name
+        `SELECT j.*, r.stars, r.comment, su.name AS shipper_name, du.name AS driver_name,
+                pz.name AS pickup_name, pz.name_ar AS pickup_name_ar,
+                dz.name AS dropoff_name, dz.name_ar AS dropoff_name_ar
          FROM jobs j
          LEFT JOIN ratings r ON r.job_id = j.id
          LEFT JOIN users su ON su.id = j.shipper_id
          LEFT JOIN users du ON du.id = j.driver_id
+         LEFT JOIN zones pz ON pz.id = j.pickup_zone_id
+         LEFT JOIN zones dz ON dz.id = j.dropoff_zone_id
          WHERE (j.dispute_flagged = 1 OR j.status = 'disputed')${page.sql}
          ORDER BY (j.resolved_at IS NULL) DESC, j.created_at DESC, j.id DESC LIMIT ?`,
       )
@@ -289,6 +293,9 @@ export function registerOpsRoutes(app: FastifyInstance, db: DB, auth: ReturnType
     return {
       disputes: pageRows.map((r) => ({
         jobId: r.id,
+        // What a reviewer calls the move: the route, not the row id.
+        pickup: r.pickup_name_ar ?? r.pickup_name,
+        dropoff: r.dropoff_name_ar ?? r.dropoff_name,
         status: r.status,
         reason: r.dispute_reason,
         photos: r.dispute_photos ? (JSON.parse(r.dispute_photos) as string[]).map(sign) : [],

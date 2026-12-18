@@ -238,7 +238,7 @@ export const JOB_SPECS: JobSpec[] = [
     receiver: { name: 'Mona Hassan', phone: '+201000000010' },
     outcome: 'completed', stars: 2, tags: ['late', 'damaged'],
     comment: 'Mattress arrived with a torn corner and an hour late.',
-    disputeReason: 'Rated 2/5 by the shipper: mattress damaged in transit.',
+    disputeReason: 'قيّم العميل النقلة نجمتين من خمسة: المرتبة وصلت متضررة في الطريق.',
   },
   {
     shipper: 'usr_shp_cairokitchen', driver: 'usr_drv_youssef', pickup: 'zn_new_cairo', dropoff: 'zn_alexandria',
@@ -247,7 +247,7 @@ export const JOB_SPECS: JobSpec[] = [
     receiver: { name: 'Alexandria depot', phone: '+201000000012' },
     outcome: 'disputed', stars: 1, tags: ['damaged', 'late'],
     comment: 'Two crates arrived crushed. We are claiming for the stock.',
-    disputeReason: 'Cargo damaged on arrival; the B2B shipper opened a dispute.',
+    disputeReason: 'البضاعة وصلت متضررة، والعميل فتح شكوى عند الاستلام.',
   },
   {
     shipper: 'usr_shp_ahmed', driver: 'usr_drv_mahmoud', pickup: 'zn_shubra', dropoff: 'zn_cairo_center',

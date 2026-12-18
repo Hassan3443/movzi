@@ -825,7 +825,8 @@ class _DisputeNotice extends StatelessWidget {
           ),
           if (dispute.reason.trim().isNotEmpty) ...<Widget>[
             const SizedBox(height: AppSpacing.xs),
-            Text(dispute.reason.trim(), style: theme.textTheme.bodyMedium),
+            Text(dispute.reason.trim(),
+                style: theme.textTheme.bodyMedium, textDirection: TextDirection.rtl),
           ],
           const SizedBox(height: AppSpacing.xs),
           Text(

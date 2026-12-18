@@ -194,7 +194,7 @@ class _OpsShellState extends ConsumerState<OpsShell> {
           itemBuilder: (BuildContext context, int index) {
             final DisputeRow row = rows[index];
             return SectionCard(
-              title: row.jobId,
+              title: row.route.isEmpty ? l.opsTabDisputes : row.route,
               trailing: Text(
                 row.open ? l.opsDisputeOpen : l.opsDisputeResolved,
                 style: theme.textTheme.bodySmall?.copyWith(
@@ -207,7 +207,12 @@ class _OpsShellState extends ConsumerState<OpsShell> {
                 children: <Widget>[
                   Text(l.opsDisputeReasonLabel, style: theme.textTheme.bodySmall),
                   const SizedBox(height: AppSpacing.micro),
-                  Text(row.reason, style: theme.textTheme.bodyMedium),
+                  // The reason is free text: a tracking number or an English word
+                  // inside an Arabic sentence. It carries its own direction, or the
+                  // punctuation jumps to the wrong end of the line.
+                  Text(row.reason,
+                      style: theme.textTheme.bodyMedium,
+                      textDirection: TextDirection.rtl),
                   const SizedBox(height: AppSpacing.xs),
                   Text(
                     <String>[

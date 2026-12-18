@@ -73,7 +73,13 @@ class DeliveryConfirmationScreen extends ConsumerWidget {
     final ApiClient api = ref.watch(apiClientProvider);
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.deliveryConfirmTitle)),
+      // The app bar asked "did it arrive?" over a job whose dispute says it
+      // arrived damaged. The title states the move's state instead.
+      appBar: AppBar(
+        title: Text(jobAsync.valueOrNull?.dispute != null
+            ? l10n.disputeBanner
+            : l10n.deliveryConfirmTitle),
+      ),
       body: AsyncStateView<Job>(
         value: jobAsync,
         onRetry: () => ref.read(jobDetailProvider(jobId).notifier).refresh(),
@@ -130,7 +136,8 @@ class DeliveryConfirmationScreen extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
                       Text(job.dispute!.reason,
-                          style: theme.textTheme.bodyMedium),
+                          style: theme.textTheme.bodyMedium,
+                          textDirection: TextDirection.rtl),
                       const SizedBox(height: AppSpacing.xs),
                       Text(
                         job.dispute!.isOpen
@@ -260,20 +267,28 @@ class DeliveryConfirmationScreen extends ConsumerWidget {
               // Page 10: ask the question, and confirm before closing. The button
               // used to say «أكّد الاستلام» and go straight to the rating, so a
               // customer with a missing box had no moment to say so.
-              Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-                child: Text(
-                  l10n.receiptQuestion,
-                  style: theme.textTheme.titleMedium,
-                  textAlign: TextAlign.center,
+              // The question is only asked while it can be answered. Once the
+              // shipper has disputed, the dispute card above is the state of the
+              // move, and a question with no buttons under it is a loose end.
+              if (job.dispute == null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+                  child: Text(
+                    l10n.receiptQuestion,
+                    style: theme.textTheme.titleMedium,
+                    textAlign: TextAlign.center,
+                  ),
                 ),
-              ),
-              PrimaryActionButton(
-                label: l10n.confirmReceipt,
-                icon: Icons.check_rounded,
-                height: AppSpacing.touchLarge,
-                onPressed: () => _confirmReceipt(context, l10n, job.id),
-              ),
+              // A disputed delivery is not confirmed. The question above and this
+              // button are what the shipper answered by disputing; leaving them
+              // here lets one tap erase the complaint he just made.
+              if (job.dispute == null)
+                PrimaryActionButton(
+                  label: l10n.confirmReceipt,
+                  icon: Icons.check_rounded,
+                  height: AppSpacing.touchLarge,
+                  onPressed: () => _confirmReceipt(context, l10n, job.id),
+                ),
               const SizedBox(height: AppSpacing.sm),
               // "Something went wrong" used to open a note that admitted nothing
               // was sent. It now asks for the one thing ops needs - what happened -

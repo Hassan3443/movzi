@@ -55,6 +55,7 @@ class KycSubmission {
 class DisputeRow {
   const DisputeRow({
     required this.jobId,
+    required this.route,
     required this.status,
     required this.reason,
     required this.photos,
@@ -70,6 +71,10 @@ class DisputeRow {
   });
 
   final String jobId;
+
+  /// The move as a reviewer says it: «مدينة نصر → مصر الجديدة». The row id is
+  /// an internal name and never the title of a card.
+  final String route;
   final String status;
   final String reason;
   final List<String> photos;
@@ -85,6 +90,9 @@ class DisputeRow {
 
   factory DisputeRow.fromJson(Map<String, Object?> json) => DisputeRow(
         jobId: readString(json['jobId']),
+        route: <String?>[readStringOrNull(json['pickup']), readStringOrNull(json['dropoff'])]
+            .whereType<String>()
+            .join(' → '),
         status: readString(json['status']),
         reason: readStringOrNull(json['reason']) ?? '',
         photos: readStringList(json['photos']),
