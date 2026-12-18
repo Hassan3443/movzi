@@ -15,6 +15,8 @@ import '../../data/state/providers.dart';
 import '../../data/state/session_controller.dart';
 import '../../l10n/app_localizations.dart';
 import 'async_state_view.dart';
+import 'policy_content.dart';
+import 'policy_screens.dart';
 import 'bidi.dart';
 import 'section_card.dart';
 import 'wide_page.dart';
@@ -401,6 +403,67 @@ class AccountScreen extends ConsumerWidget {
       ),
     );
 
+    // Help and the policies in one place, with the version line inside it. The
+    // version used to float at the foot of the page, where it printed on top of
+    // the last card once the content got long.
+    Widget linkRow(String label, PolicyDoc? doc) {
+      return InkWell(
+        onTap: doc == null
+            ? null
+            : () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => PolicyScreen(doc: doc)),
+                ),
+        borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+          child: Row(
+            children: <Widget>[
+              Expanded(child: Text(label, style: theme.textTheme.bodyLarge)),
+              const Icon(Icons.chevron_left_rounded, color: AppColors.inkMuted),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final Widget help = SectionCard(
+      title: arabic ? 'المساعدة والسياسات' : 'Help and policies',
+      child: Column(
+        children: <Widget>[
+          linkRow(helpDoc.title(arabic), helpDoc),
+          if (!isDriver)
+            InkWell(
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const ComplaintsScreen()),
+              ),
+              borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+                child: Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Text(arabic ? 'الشكاوى السابقة' : 'Previous complaints',
+                          style: theme.textTheme.bodyLarge),
+                    ),
+                    const Icon(Icons.chevron_left_rounded, color: AppColors.inkMuted),
+                  ],
+                ),
+              ),
+            ),
+          linkRow(privacyPolicy.title(arabic), privacyPolicy),
+          linkRow(cancellationPolicy.title(arabic), cancellationPolicy),
+          linkRow(termsDoc.title(arabic), termsDoc),
+          linkRow(contactDoc.title(arabic), contactDoc),
+          const SizedBox(height: AppSpacing.sm),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Text('MOVZI v1.0.0',
+                style: theme.textTheme.bodySmall?.copyWith(color: AppColors.inkMuted)),
+          ),
+        ],
+      ),
+    );
+
     // Two ways out, kept apart: signing out is leaving the app, closing the
     // account is giving it up. They used to be one row, which is how someone
     // signs out to "delete" and comes back to everything still there.
@@ -559,7 +622,7 @@ class AccountScreen extends ConsumerWidget {
           Expanded(
             child: WidePage(
         child: ListView(
-          padding: const EdgeInsets.only(top: AppSpacing.md, bottom: AppSpacing.xxl),
+          padding: const EdgeInsets.only(top: AppSpacing.md, bottom: AppSpacing.navBarHeight + AppSpacing.md),
           children: <Widget>[
             // Phone: one reading column. Wide: two columns of groups, identity
             // and the way out on the leading side, the language beside them, so
@@ -575,6 +638,8 @@ class AccountScreen extends ConsumerWidget {
                       payment,
                       const SizedBox(height: AppSpacing.md),
                       session,
+                      const SizedBox(height: AppSpacing.md),
+                      help,
                     ]),
                   ),
                   const SizedBox(width: AppSpacing.md),
@@ -601,18 +666,11 @@ class AccountScreen extends ConsumerWidget {
               ],
               const SizedBox(height: AppSpacing.md),
               session,
+              const SizedBox(height: AppSpacing.md),
+              help,
             ],
           ],
         ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.md),
-            child: WidePage(
-              child: Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: Text('MOVZI v1.0.0', style: theme.textTheme.bodySmall),
-              ),
             ),
           ),
         ],
