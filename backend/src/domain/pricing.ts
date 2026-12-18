@@ -64,8 +64,10 @@ export function priceJob(input: PriceInput): PriceBreakdown {
 
   const distanceAmount = Math.round(v.perKm * distanceKm);
   lineItems.push({
-    label: `Distance ${distanceKm} km × ${v.perKm} EGP/km`,
-    labelAr: `مسافة ${distanceKm} كم × ${v.perKm} ج.م/كم`,
+    // The row already is the distance line: «مسافة» carried nothing and cost a
+    // wrapped line at 320.
+    label: `${distanceKm} km × ${v.perKm} EGP/km`,
+    labelAr: `${distanceKm} كم × ${v.perKm} ج.م/كم`,
     amount: distanceAmount,
   });
 
