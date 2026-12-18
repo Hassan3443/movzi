@@ -84,6 +84,11 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
+            // Page 10 asks for the fee here. There is never one to show: the
+            // cancel action is only offered before the goods are loaded
+            // (`isCancellableByShipper` stops at at_pickup), and the backend has
+            // no fee logic either. So the dialog says what is true - cancelling
+            // now is free - rather than a figure nobody can stand behind.
             Text(l10n.cancelJobBody),
             const SizedBox(height: AppSpacing.md),
             TextField(
@@ -95,7 +100,8 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: Text(l10n.keepJob),
+            // The page's wording: the way out of a cancel is to carry on.
+            child: Text(l10n.keepMove),
           ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),

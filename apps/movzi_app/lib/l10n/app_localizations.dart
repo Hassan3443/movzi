@@ -278,6 +278,7 @@ class AppLocalizations {
   String get cancelJobBody => _s("cancelJobBody");
   String get cancelReasonLabel => _s("cancelReasonLabel");
   String get keepJob => _s("keepJob");
+  String get keepMove => _s("keepMove");
   String get cancelConfirm => _s("cancelConfirm");
   String trackLastUpdate(String when) => _s("trackLastUpdate").replaceAll('{when}', when);
   String get awaitingDriver => _s("awaitingDriver");
@@ -802,6 +803,7 @@ class AppLocalizations {
       "cancelJobBody": "تقدر تلغي مجانًا قبل تحميل البضاعة",
       "cancelReasonLabel": "سبب الإلغاء",
       "keepJob": "سيب النقلة زي ما هي",
+      "keepMove": "كمّل النقلة",
       "cancelConfirm": "أكّد الإلغاء",
       "trackLastUpdate": "آخر تحديث {when}",
       "awaitingDriver": "بندوّر على سواق قريب",
