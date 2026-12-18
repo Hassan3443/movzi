@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:movzi_app/core/material.dart';
 
 import '../../core/config/vehicle_classes.dart';
@@ -328,10 +329,24 @@ class MoveRef extends StatelessWidget {
         child: Material(
             color: AppColors.greenTint,
             borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-            child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: AppSpacing.xs, vertical: AppSpacing.xxs),
-                child: Text(AppLocalizations.of(context).jobNumber(isolateLtr('#$short')),
-                    style: Theme.of(context).textTheme.labelSmall))));
+            // Page 11: the reference is one shape everywhere and copies in one
+            // tap, so a customer can paste it into a message to support instead
+            // of reading it out. The # travels with it, which is how support
+            // searches for it.
+            child: InkWell(
+              borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+              onTap: () async {
+                final AppLocalizations l10n = AppLocalizations.of(context);
+                await Clipboard.setData(ClipboardData(text: '#$short'));
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text(l10n.refCopied)),
+                );
+              },
+              child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: AppSpacing.xs, vertical: AppSpacing.xxs),
+                  child: Text(AppLocalizations.of(context).jobNumber(isolateLtr('#$short')),
+                      style: Theme.of(context).textTheme.labelSmall)))));
   }
 }
