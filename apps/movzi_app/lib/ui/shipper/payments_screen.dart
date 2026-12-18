@@ -221,7 +221,11 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
                                             // amount, so a long Arabic date cannot push
                                             // the row wider than the screen.
                                             Text(
-                                              '${job.paymentMethod == 'cod' ? l.payCash : l.payOnline}'
+                                              // At a narrow width the method gives up its
+                                              // sentence, not the date: «كاش» and
+                                              // «إلكتروني» leave room for the day, the
+                                              // month and the hour, which are the facts.
+                                              '${job.paymentMethod == 'cod' ? (narrow ? l.payCashShort : l.payCash) : (narrow ? l.payOnlineShort : l.payOnline)}'
                                               ' · ${CairoDate.dayOrDate(job.lastActivityAt, arabic: l.isArabic, weekday: !narrow)}',
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
