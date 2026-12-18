@@ -11,8 +11,11 @@ import '../../../core/formatting/cairo_date.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../data/models/quote.dart';
 import '../../../data/state/request_flow_controller.dart';
+import '../../../data/state/session_controller.dart';
+import '../../../data/models/user.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../shared/money_text.dart';
+import '../../shared/price_breakdown_card.dart';
 
 import '../../shared/section_card.dart';
 
@@ -35,6 +38,13 @@ class StepConfirm extends ConsumerStatefulWidget {
 
 class _StepConfirmState extends ConsumerState<StepConfirm> {
   Timer? _countdown;
+
+  /// Whether the load is going to the person booking it. On by default, because
+  /// most customers are sending the goods to themselves, and asking them to type
+  /// their own name and number again on the last screen is the most common place
+  /// people give up on a booking form.
+  bool _selfReceiver = true;
+
   final TextEditingController _name = TextEditingController();
   final TextEditingController _phone = TextEditingController();
   final TextEditingController _notes = TextEditingController();
@@ -50,6 +60,45 @@ class _StepConfirmState extends ConsumerState<StepConfirm> {
     _name.text = draft.receiverName;
     _phone.text = draft.receiverPhone;
     _notes.text = draft.notes;
+
+    // The switch starts on the truth already in the draft: an empty receiver, or
+    // one that is the signed-in customer, means "me". Anything else was typed for
+    // someone else and the switch must not claim otherwise.
+    final User? user = ref.read(currentUserProvider);
+    final String typed = draft.receiverName.trim();
+    _selfReceiver = typed.isEmpty || (user != null && typed == user.displayName.trim());
+    if (_selfReceiver && user != null && !draft.hasReceiver) {
+      // Fill after the first frame: writing to the provider during build is a
+      // setState during build, and it would also rebuild the sheet mid-layout.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _name.text = user.displayName;
+        _phone.text = user.phone;
+        ref
+            .read(requestFlowProvider.notifier)
+            .setReceiver(name: user.displayName, phone: user.phone);
+      });
+    }
+  }
+
+  /// Switching to "someone else" clears the customer's own details: leaving them
+  /// in the fields made it look as though the load were already addressed to
+  /// whoever was about to be typed over them.
+  void _setSelfReceiver(bool value) {
+    final RequestFlowController controller = ref.read(requestFlowProvider.notifier);
+    final User? user = ref.read(currentUserProvider);
+    setState(() => _selfReceiver = value);
+    if (value) {
+      final String name = user?.displayName ?? '';
+      final String phone = user?.phone ?? '';
+      _name.text = name;
+      _phone.text = phone;
+      controller.setReceiver(name: name, phone: phone);
+    } else {
+      _name.clear();
+      _phone.clear();
+      controller.setReceiver(name: '', phone: '');
+    }
   }
 
   @override
@@ -144,7 +193,7 @@ class _StepConfirmState extends ConsumerState<StepConfirm> {
               for (final QuoteItemDraft item in draft.items)
                 DetailRow(
                   label: StepWhat.categoryLabel(l10n, item.category),
-                  value: l10n.itemCount('${item.quantity}'),
+                  value: _pieces(l10n, item.quantity),
                 ),
               if (draft.needsLoadingHelp) DetailRow(label: l10n.loadingHelp, value: l10n.confirm),
               if (draft.stairsFloors > 0)
@@ -152,37 +201,59 @@ class _StepConfirmState extends ConsumerState<StepConfirm> {
             ],
           ),
         ),
+        // The itemised cost sits on the review itself: the page is the last look
+        // before the money, and a breakdown that only exists one step back is a
+        // number the customer has to remember rather than read.
+        if (quote != null && draft.effectiveVehicleCode == quote.vehicle.code) ...<Widget>[
+          const SizedBox(height: AppSpacing.md),
+          PriceBreakdownCard(quote: quote, arabic: l10n.isArabic),
+        ],
         const SizedBox(height: AppSpacing.md),
         SectionCard(
           title: l10n.receiverName,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              TextField(
-                controller: _name,
-                textInputAction: TextInputAction.next,
-                decoration: InputDecoration(
-                  labelText: l10n.receiverName,
-                  prefixIcon: const Icon(Icons.person_outline_rounded),
+              SwitchListTile(
+                value: _selfReceiver,
+                onChanged: _setSelfReceiver,
+                contentPadding: EdgeInsets.zero,
+                title: Text(l10n.iamReceiver, style: theme.textTheme.bodyLarge),
+                subtitle: Text(
+                  _selfReceiver ? l10n.iamReceiverHint : l10n.receiverElseHint,
+                  style: theme.textTheme.bodySmall?.copyWith(color: AppColors.inkMuted),
                 ),
-                onChanged: (String value) => controller.setReceiver(name: value),
               ),
-              const SizedBox(height: AppSpacing.sm),
-              TextField(
-                controller: _phone,
-                keyboardType: TextInputType.phone,
-                textDirection: TextDirection.ltr,
-                inputFormatters: <TextInputFormatter>[
-                  FilteringTextInputFormatter.allow(RegExp(r'[0-9+]')),
-                  LengthLimitingTextInputFormatter(AppLimits.phoneLength),
-                ],
-                decoration: InputDecoration(
-                  labelText: l10n.receiverPhone,
-                  hintText: l10n.phoneHint,
-                  prefixIcon: const Icon(Icons.phone_iphone_rounded),
+              if (_selfReceiver) ...<Widget>[
+                DetailRow(label: l10n.receiverName, value: draft.receiverName),
+                DetailRow(label: l10n.receiverPhone, value: draft.receiverPhone),
+              ] else ...<Widget>[
+                TextField(
+                  controller: _name,
+                  textInputAction: TextInputAction.next,
+                  decoration: InputDecoration(
+                    labelText: l10n.receiverName,
+                    prefixIcon: const Icon(Icons.person_outline_rounded),
+                  ),
+                  onChanged: (String value) => controller.setReceiver(name: value),
                 ),
-                onChanged: (String value) => controller.setReceiver(phone: value),
-              ),
+                const SizedBox(height: AppSpacing.sm),
+                TextField(
+                  controller: _phone,
+                  keyboardType: TextInputType.phone,
+                  textDirection: TextDirection.ltr,
+                  inputFormatters: <TextInputFormatter>[
+                    FilteringTextInputFormatter.allow(RegExp(r'[0-9+]')),
+                    LengthLimitingTextInputFormatter(AppLimits.phoneLength),
+                  ],
+                  decoration: InputDecoration(
+                    labelText: l10n.receiverPhone,
+                    hintText: l10n.phoneHint,
+                    prefixIcon: const Icon(Icons.phone_iphone_rounded),
+                  ),
+                  onChanged: (String value) => controller.setReceiver(phone: value),
+                ),
+              ],
             ],
           ),
         ),
@@ -210,6 +281,11 @@ class _StepConfirmState extends ConsumerState<StepConfirm> {
               ),
             ],
           ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        SectionCard(
+          title: l10n.cancelPolicyTitle,
+          child: Text(l10n.cancelPolicyBody, style: theme.textTheme.bodyMedium),
         ),
         const SizedBox(height: AppSpacing.md),
         SectionCard(
@@ -242,6 +318,14 @@ class _StepConfirmState extends ConsumerState<StepConfirm> {
         ],
       ],
     );
+  }
+
+  /// A count in words where Arabic has a word for it: "قطعة واحدة" reads as a
+  /// quantity, "العدد 1" reads as a field in a database.
+  String _pieces(AppLocalizations l10n, int count) {
+    if (count == 1) return l10n.piecesOne;
+    if (count == 2) return l10n.piecesTwo;
+    return l10n.piecesCount('$count');
   }
 
   String _place(String? zone, String address) {

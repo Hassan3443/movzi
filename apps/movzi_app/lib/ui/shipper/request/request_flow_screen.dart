@@ -503,7 +503,17 @@ class _BookingSheetState extends ConsumerState<_BookingSheet> {
                                     .bodyMedium
                                     ?.copyWith(color: AppColors.danger)))),
                   PrimaryActionButton(
-                    label: expired ? l10n.refreshQuote : l10n.confirmBooking,
+                    // The one button that spends money says the amount on it,
+                    // and the amount is read from the live quote on every tick:
+                    // a button that says only "book" makes the customer scroll
+                    // back up to check what they are agreeing to.
+                    label: expired
+                        ? l10n.refreshQuote
+                        : now == null
+                            ? l10n.confirmBooking
+                            : l10n.confirmBookingAmount(
+                                MoneyFormat.egp(now, arabic: l10n.isArabic),
+                              ),
                     icon: expired ? Icons.refresh_rounded : Icons.check_rounded,
                     busy: draft.bookingBusy || draft.quoteBusy,
                     height: AppSpacing.driverTouch,

@@ -135,6 +135,17 @@ class AppLocalizations {
   String get addItem => _s("addItem");
   String get itemQuantity => _s("itemQuantity");
   String itemCount(String count) => _s("itemCount").replaceAll('{count}', count);
+  String itemLine(String category, String count) => _s("itemLine").replaceAll('{category}', category).replaceAll('{count}', count);
+  String get piecesOne => _s("piecesOne");
+  String get piecesTwo => _s("piecesTwo");
+  String piecesCount(String count) => _s("piecesCount").replaceAll('{count}', count);
+  String get iamReceiver => _s("iamReceiver");
+  String get iamReceiverHint => _s("iamReceiverHint");
+  String get receiverElseHint => _s("receiverElseHint");
+  String get cancelPolicyTitle => _s("cancelPolicyTitle");
+  String get cancelPolicyBody => _s("cancelPolicyBody");
+  String confirmBookingAmount(String amount) => _s("confirmBookingAmount").replaceAll('{amount}', amount);
+  String aboutPct(String pct) => _s("aboutPct").replaceAll('{pct}', pct);
   String get pricePending => _s("pricePending");
   String get itemDimensions => _s("itemDimensions");
   String get itemLength => _s("itemLength");
@@ -592,6 +603,17 @@ class AppLocalizations {
       "addItem": "ضيف أول قطعة",
       "itemQuantity": "العدد",
       "itemCount": "العدد {count}",
+      "itemLine": "{category} • {count}",
+      "piecesOne": "قطعة واحدة",
+      "piecesTwo": "قطعتين",
+      "piecesCount": "{count} قطع",
+      "iamReceiver": "أنا المستلم",
+      "iamReceiverHint": "هيستلم البضاعة على نفس الرقم اللي بتحجز منه.",
+      "receiverElseHint": "اكتب اسم ورقم اللي هيستلم البضاعة.",
+      "cancelPolicyTitle": "سياسة الإلغاء",
+      "cancelPolicyBody": "تقدر تلغي مجانًا قبل تحميل البضاعة.",
+      "confirmBookingAmount": "تأكيد الحجز — {amount}",
+      "aboutPct": "{pct} تقريبًا",
       "pricePending": "السعر لسه بيتحسب",
       "itemDimensions": "المقاس بالسنتيمتر (اختياري)",
       "itemLength": "الطول",
@@ -1048,6 +1070,17 @@ class AppLocalizations {
       "addItem": "Add another kind",
       "itemQuantity": "How many",
       "itemCount": "Qty {count}",
+      "itemLine": "{category} • {count}",
+      "piecesOne": "1 piece",
+      "piecesTwo": "2 pieces",
+      "piecesCount": "{count} pieces",
+      "iamReceiver": "I am the receiver",
+      "iamReceiverHint": "The goods come to the number you are booking from.",
+      "receiverElseHint": "Name and number of whoever takes the delivery.",
+      "cancelPolicyTitle": "Cancellation policy",
+      "cancelPolicyBody": "Cancel free until the van is loaded.",
+      "confirmBookingAmount": "Book the move — {amount}",
+      "aboutPct": "about {pct}",
       "pricePending": "Price not ready yet",
       "itemDimensions": "Size in cm (optional)",
       "itemLength": "Length",

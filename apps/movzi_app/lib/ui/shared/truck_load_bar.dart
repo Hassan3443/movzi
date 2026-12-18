@@ -64,6 +64,7 @@ class TruckLoadBar extends StatelessWidget {
                 ? '${_n(volumeM3)} من ${_n(volumeCapacityM3)} م³'
                 : '${_n(volumeM3)} of ${_n(volumeCapacityM3)} m³',
             pct: volumePct,
+            arabic: arabic,
             theme: theme,
           ),
           const SizedBox(height: AppSpacing.sm),
@@ -73,6 +74,7 @@ class TruckLoadBar extends StatelessWidget {
                 ? '${weightKg.round()} من ${payloadKg.round()} كجم'
                 : '${weightKg.round()} of ${payloadKg.round()} kg',
             pct: weightPct,
+            arabic: arabic,
             theme: theme,
           ),
           const SizedBox(height: AppSpacing.xs),
@@ -233,12 +235,14 @@ class _LoadMeter extends StatelessWidget {
     required this.label,
     required this.value,
     required this.pct,
+    required this.arabic,
     required this.theme,
   });
 
   final String label;
   final String value;
   final double pct;
+  final bool arabic;
   final ThemeData theme;
 
   @override
@@ -258,7 +262,7 @@ class _LoadMeter extends StatelessWidget {
                   style: theme.textTheme.bodySmall?.copyWith(color: AppColors.inkMuted)),
             ),
             Text(
-              '${pct.round()}%',
+              _reading(),
               style: theme.textTheme.titleSmall?.copyWith(
                   fontWeight: FontWeight.w800, color: ink),
             ),
@@ -280,3 +284,18 @@ class _LoadMeter extends StatelessWidget {
 }
 
 String _n(double v) => v == v.roundToDouble() ? '${v.round()}' : v.toStringAsFixed(1);
+
+extension on _LoadMeter {
+  /// The share of the capacity this measurement uses. A whole number is printed
+  /// whole (60%); anything else keeps one decimal and is marked approximate
+  /// (10.7% تقريبًا), because rounding 10.7 up to 11 would overstate a load the
+  /// class was chosen to carry.
+  String _reading() {
+    final double rounded = pct.roundToDouble();
+    if ((pct - rounded).abs() < 0.05) {
+      return '${rounded.toInt()}%';
+    }
+    final String shown = '${pct.toStringAsFixed(1)}%';
+    return arabic ? '$shown تقريبًا' : 'about $shown';
+  }
+}
