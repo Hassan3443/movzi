@@ -582,6 +582,35 @@ class AccountScreen extends ConsumerWidget {
                     .name(arabic: arabic),
           ),
           DetailRow(label: l10n.kycPlate, value: driver?.plate ?? '—'),
+          // What the driver is judged by and what he has done, on the page he
+          // opens to check his own account.
+          if (driver != null && driver.ratingAvg > 0)
+            DetailRow(
+              label: arabic ? 'التقييم' : 'Rating',
+              value: driver.ratingAvg.toStringAsFixed(1),
+            ),
+          if (driver != null)
+            DetailRow(
+              label: arabic ? 'نقلات مكتملة' : 'Completed moves',
+              value: '${driver.jobsCompleted}',
+            ),
+          if ((driver?.photoUrl ?? '').trim().isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                  child: Image.network(
+                    driver!.photoUrl!.trim(),
+                    width: 120,
+                    height: 80,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                  ),
+                ),
+              ),
+            ),
           DetailRow(
             // A label and a value, not "your papers: approved".
             label: l10n.kycStatusLabel,
@@ -637,9 +666,9 @@ class AccountScreen extends ConsumerWidget {
                       const SizedBox(height: AppSpacing.md),
                       payment,
                       const SizedBox(height: AppSpacing.md),
-                      session,
-                      const SizedBox(height: AppSpacing.md),
                       help,
+                      const SizedBox(height: AppSpacing.md),
+                      session,
                     ]),
                   ),
                   const SizedBox(width: AppSpacing.md),
@@ -665,9 +694,9 @@ class AccountScreen extends ConsumerWidget {
                 vehicle,
               ],
               const SizedBox(height: AppSpacing.md),
-              session,
-              const SizedBox(height: AppSpacing.md),
               help,
+              const SizedBox(height: AppSpacing.md),
+              session,
             ],
           ],
         ),

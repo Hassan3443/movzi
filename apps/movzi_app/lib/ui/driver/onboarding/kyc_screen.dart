@@ -166,6 +166,54 @@ class _KycScreenState extends ConsumerState<KycScreen> {
     });
   }
 
+
+
+  /// A paper already accepted on the server counts as present in the review
+  /// stage, and its thumbnail comes from the server path, made absolute.
+  bool _paperPresent(DriverProfile profile, String formKey, String? localPath) =>
+      localPath != null ||
+      profile.papers.containsKey(kPaperWireKeys[formKey] ?? formKey) ||
+      profile.papers.containsKey(formKey);
+
+  // No thumbnail of a paper kept on the server: /uploads answers 401, which is
+  // right for an ID document, and an <img> cannot carry the session token. A
+  // preview needs an authenticated image fetch, not a URL in an Image widget.
+
+  /// One line of the review stage: what will be sent, and a way back to the
+  /// stage that owns it. Reviewing a list you cannot correct from is a dead end
+  /// on the last step before sending.
+  Widget _reviewRow(
+    AppLocalizations l10n,
+    String label,
+    bool ok,
+    int stage,
+  ) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.micro),
+      child: Row(
+        children: <Widget>[
+          Expanded(child: Text(label, style: Theme.of(context).textTheme.bodyMedium)),
+          Text(
+            ok ? l10n.preflightOk : l10n.preflightMissing,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: ok ? AppColors.deepGreen : AppColors.danger,
+                ),
+          ),
+          const SizedBox(width: AppSpacing.xs),
+          TextButton(
+            onPressed: () => setState(() => _step = stage),
+            style: TextButton.styleFrom(
+              padding: EdgeInsets.zero,
+              minimumSize: const Size(0, AppSpacing.md),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            child: Text(l10n.editPapers),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
@@ -540,37 +588,21 @@ class _KycScreenState extends ConsumerState<KycScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                DetailRow(
-                  label: l10n.kycIdFront,
-                  value: _idFront == null ? l10n.preflightMissing : l10n.preflightOk,
+                _reviewRow(l10n, l10n.kycIdFront, _paperPresent(profile, 'idFront', _idFront), 0,
+                    ),
+                _reviewRow(l10n, l10n.kycIdBack, _paperPresent(profile, 'idBack', _idBack), 0,),
+                _reviewRow(l10n, l10n.kycLicence, _paperPresent(profile, 'licence', _licence), 0,),
+                _reviewRow(l10n, l10n.kycVehicleRegistration,
+                    _paperPresent(profile, 'vehicleRegistration', _registration), 1,),
+                _reviewRow(l10n, l10n.kycVehiclePhoto,
+                    _paperPresent(profile, 'vehiclePhoto', _vehiclePhoto), 1,),
+                _reviewRow(
+                  l10n,
+                  l10n.kycVehicleClass,
+                  _vehicleCode != null,
+                  1,
                 ),
-                DetailRow(
-                  label: l10n.kycIdBack,
-                  value: _idBack == null ? l10n.preflightMissing : l10n.preflightOk,
-                ),
-                DetailRow(
-                  label: l10n.kycLicence,
-                  value: _licence == null ? l10n.preflightMissing : l10n.preflightOk,
-                ),
-                DetailRow(
-                  label: l10n.kycVehicleRegistration,
-                  value: _registration == null ? l10n.preflightMissing : l10n.preflightOk,
-                ),
-                DetailRow(
-                  label: l10n.kycVehiclePhoto,
-                  value: _vehiclePhoto == null ? l10n.preflightMissing : l10n.preflightOk,
-                ),
-                DetailRow(
-                  label: l10n.kycVehicleClass,
-                  value: _vehicleCode == null
-                      ? l10n.preflightMissing
-                      : VehicleCatalog.byCode(_vehicleCode!)?.name(arabic: l10n.isArabic) ??
-                          l10n.preflightMissing,
-                ),
-                DetailRow(
-                  label: l10n.kycPlate,
-                  value: _plate.text.trim().isEmpty ? l10n.preflightMissing : _plate.text,
-                ),
+                _reviewRow(l10n, l10n.kycPlate, _plate.text.trim().isNotEmpty, 1),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
                   l10n.kycReviewNote,
