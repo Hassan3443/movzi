@@ -209,6 +209,12 @@ class JobDetailController extends StateNotifier<AsyncValue<Job>> {
   /// says how old they are instead of pretending the connection held.
   DateTime? staleSince;
 
+  /// When this screen last heard from the server successfully. It is a third
+  /// fact, not the order's last update and not the driver's last position: it
+  /// says whether what is on screen is being kept current, which is the only
+  /// thing a poll can promise.
+  DateTime? lastSyncAt;
+
   Future<void> refresh() async {
     if (!state.hasValue) {
       state = const AsyncValue<Job>.loading();
@@ -216,6 +222,7 @@ class JobDetailController extends StateNotifier<AsyncValue<Job>> {
     try {
       final Job job = await _jobs.getJob(jobId);
       staleSince = null;
+      lastSyncAt = DateTime.now();
       state = AsyncValue<Job>.data(job);
     } on ApiException catch (error, stack) {
       // Keep the last good job on screen when there is one: a dropped refresh

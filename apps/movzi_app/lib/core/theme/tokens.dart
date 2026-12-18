@@ -260,6 +260,10 @@ abstract final class AppContent {
       // down with a van key in their hand, and a feed that only moves when
       // touched reads as a dead app.
       feedPoll = Duration(seconds: 30),
+      // A driver pings every 30 seconds. Three minutes without a point is not a
+      // gap between pings, it is a position that has stopped being current, and
+      // the tracker says so instead of showing it as where the van is.
+      trackStaleAfter = Duration(minutes: 3),
       expiryMargin = Duration(milliseconds: 10);
 }
 

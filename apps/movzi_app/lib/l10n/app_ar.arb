@@ -242,6 +242,8 @@
   "keepJob": "سيب النقلة زي ما هي",
   "cancelConfirm": "أكّد الإلغاء",
   "requestedAt": "طلبت النقلة {when}",
+  "trackPositionOld": "الموقع ده قديم، حدّثه",
+  "lastSyncAt": "آخر اتصال بالسيرفر {when}",
   "trackLastUpdate": "آخر تحديث {when}",
   "awaitingDriver": "بندوّر على سواق قريب",
   "awaitingDriverBody": "نعرض طلبك على السائقين القريبين",

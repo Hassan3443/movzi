@@ -332,6 +332,8 @@
   "keepJob": "Keep the move",
   "cancelConfirm": "Yes, cancel",
   "requestedAt": "Requested {when}",
+  "trackPositionOld": "This position is old — refresh it",
+  "lastSyncAt": "Last contact with the server {when}",
   "trackLastUpdate": "Updated {when}",
   "@trackLastUpdate": {
     "placeholders": {

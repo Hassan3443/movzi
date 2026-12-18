@@ -686,6 +686,8 @@ class AppLocalizations {
   String get paymentHistoryHint => _s("paymentHistoryHint");
   String get routeHint => _s("routeHint");
   String get trackAwaitingDriver => _s("trackAwaitingDriver");
+  String get trackPositionOld => _s("trackPositionOld");
+  String lastSyncAt(String when) => _s("lastSyncAt").replaceAll('{when}', when);
   String get mapMissing => _s("mapMissing");
   String get cashEarnings => _s("cashEarnings");
   String get pendingEarnings => _s("pendingEarnings");
@@ -1337,6 +1339,8 @@ class AppLocalizations {
       "paymentHistoryHint": "قيمة كل نقلة مكتملة وطريقة الدفع",
       "routeHint": "مكان التحميل والتسليم",
       "trackAwaitingDriver": "هنعرض موقع السواق هنا أول ما يقبل النقلة",
+      "trackPositionOld": "الموقع ده قديم، حدّثه",
+      "lastSyncAt": "آخر اتصال بالسيرفر {when}",
       "mapMissing": "موقع النقلة غير متاح دلوقتي",
       "cashEarnings": "صافي الأجر نقدًا",
       "pendingEarnings": "أجر قيد التسوية",
@@ -1681,6 +1685,8 @@ class AppLocalizations {
       "awaitingDriverBody": "Drivers nearby have your request. Usually one accepts within ten minutes.",
       "noTrackYet": "The driver's location is not available yet",
       "trackAwaitingDriver": "His location shows here as soon as a driver takes the move",
+      "trackPositionOld": "This position is old — refresh it",
+      "lastSyncAt": "Last contact with the server {when}",
       "pickupLabelShort": "Pickup",
       "dropoffLabelShort": "Drop-off",
       "otpShareHint": "Share it only when the load is in your hands.",

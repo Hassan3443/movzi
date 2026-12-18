@@ -145,6 +145,13 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
                   (job.dropoffAddress?.trim().isNotEmpty ?? false);
           final AsyncValue<List<Zone>> zones = ref.watch(zonesProvider);
           final List<JobLocation> points = track.valueOrNull ?? const <JobLocation>[];
+          // Three different facts, kept apart: when the order last changed
+          // (the header), where the driver was last seen (below), and whether
+          // this screen is still hearing from the server (the sync line).
+          final DateTime? lastSync =
+              ref.watch(jobDetailProvider(widget.jobId).notifier).lastSyncAt;
+          final bool positionOld = points.isNotEmpty &&
+              DateTime.now().difference(points.last.at) > AppContent.trackStaleAfter;
 
           final List<Widget> blocks = <Widget>[
                 _StatusHeader(job: job),
@@ -219,10 +226,25 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
                       ),
                     if (points.isNotEmpty) ...[
                       const SizedBox(height: AppSpacing.xs),
-                      Text(
-                          l10n.lastPositionFrom(
-                              CairoDate.relative(points.last.at, arabic: l10n.isArabic)),
-                          style: theme.textTheme.bodySmall),
+                      Row(children: <Widget>[
+                        Expanded(
+                          child: Text(
+                              l10n.lastPositionFrom(
+                                  CairoDate.relative(points.last.at, arabic: l10n.isArabic)),
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                // A position from an hour ago is not the van's
+                                // place now, and it should not read like one.
+                                color: positionOld ? AppColors.danger : null,
+                                fontWeight: positionOld ? FontWeight.w700 : null,
+                              )),
+                        ),
+                        if (positionOld)
+                          TextButton.icon(
+                            onPressed: () => ref.invalidate(jobTrackProvider(widget.jobId)),
+                            icon: const Icon(Icons.refresh_rounded, size: AppSpacing.iconSm),
+                            label: Text(l10n.trackPositionOld),
+                          ),
+                      ]),
                     ],
                   ]),
                 ),
@@ -319,6 +341,22 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
                 ),
                 // A dropped connection must not turn the last confirmed price into
                 // a silent one: the amount above stands, and this says how old it is.
+                if (stale == null && lastSync != null) ...<Widget>[
+                  const SizedBox(height: AppSpacing.xxs),
+                  Row(children: <Widget>[
+                    const Icon(Icons.cloud_done_rounded,
+                        size: AppSpacing.iconSm, color: AppColors.inkMuted),
+                    const SizedBox(width: AppSpacing.xxs),
+                    Expanded(
+                      child: Text(
+                        l10n.lastSyncAt(
+                            CairoDate.relative(lastSync, arabic: l10n.isArabic)),
+                        style: theme.textTheme.bodySmall
+                            ?.copyWith(color: AppColors.inkMuted),
+                      ),
+                    ),
+                  ]),
+                ],
                 if (stale != null) ...<Widget>[
                   const SizedBox(height: AppSpacing.xs),
                   Row(
