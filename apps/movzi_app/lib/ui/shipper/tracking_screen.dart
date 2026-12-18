@@ -103,8 +103,12 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
             // The page's wording: the way out of a cancel is to carry on.
             child: Text(l10n.keepMove),
           ),
+          // The one action in the app that cannot be undone does not wear the
+          // same quiet style as the way out of it: red, and the keep button
+          // stays plain.
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
             child: Text(l10n.cancelConfirm),
           ),
         ],
