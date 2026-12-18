@@ -168,6 +168,59 @@ class _KycScreenState extends ConsumerState<KycScreen> {
 
 
 
+
+  /// The one photo this stage is waiting for, when a photo is all it is waiting
+  /// for. The action bar uses it so the button in that state is the fix rather
+  /// than a greyed «التالي»: being told what is missing and given nothing to do
+  /// about it is the dead end this page kept having.
+  String? _onlyMissingPaper() {
+    final List<String> gaps = <String>[
+      if (_step == 0) ...<String>[
+        if (_idFront == null && !_kept.contains('id_front')) 'idFront',
+        if (_idBack == null && !_kept.contains('id_back')) 'idBack',
+        if (_licence == null && !_kept.contains('licence')) 'licence',
+      ] else ...<String>[
+        if (_registration == null && !_kept.contains('vehicle_registration')) 'vehicleRegistration',
+        if (_vehiclePhoto == null && !_kept.contains('vehicle_photo')) 'vehiclePhoto',
+      ],
+    ];
+    if (gaps.length != 1) return null;
+    // A stage can also be waiting on a field (class, plate) that no photo fills.
+    final bool fieldMissing = _step == 1 &&
+        (_vehicleCode == null || _plate.text.trim().isEmpty || !isValidPlate(_plate.text));
+    return fieldMissing ? null : gaps.single;
+  }
+
+  void Function(String path) _assignerFor(String key) {
+    switch (key) {
+      case 'idFront':
+        return (String path) => _idFront = path;
+      case 'idBack':
+        return (String path) => _idBack = path;
+      case 'licence':
+        return (String path) => _licence = path;
+      case 'vehicleRegistration':
+        return (String path) => _registration = path;
+      default:
+        return (String path) => _vehiclePhoto = path;
+    }
+  }
+
+  String _paperLabel(AppLocalizations l10n, String key) {
+    switch (key) {
+      case 'idFront':
+        return l10n.kycIdFront;
+      case 'idBack':
+        return l10n.kycIdBack;
+      case 'licence':
+        return l10n.kycLicence;
+      case 'vehicleRegistration':
+        return l10n.kycVehicleRegistration;
+      default:
+        return l10n.kycVehiclePhoto;
+    }
+  }
+
   /// A paper already accepted on the server counts as present in the review
   /// stage, and its thumbnail comes from the server path, made absolute.
   bool _paperPresent(DriverProfile profile, String formKey, String? localPath) =>
@@ -277,15 +330,24 @@ class _KycScreenState extends ConsumerState<KycScreen> {
                 ),
               ),
             if (_step < 2)
-              // One stage at a time, and «التالي» is a check like the submit:
-              // it opens when the stage's own papers are there.
-              PrimaryActionButton(
-                label: l10n.kycNext,
-                icon: Icons.arrow_back_rounded,
-                onPressed: _missingInStage(l10n, _step).isEmpty
-                    ? () => setState(() => _step += 1)
-                    : null,
-              )
+              // One stage at a time. While one photo is all that stands in the
+              // way, the button takes the photo; otherwise «التالي» opens only
+              // when the stage's own papers are there.
+              if (_onlyMissingPaper() != null)
+                PrimaryActionButton(
+                  label: (l10n.isArabic ? 'صوّر ' : 'Capture ') +
+                      _paperLabel(l10n, _onlyMissingPaper()!),
+                  icon: Icons.photo_camera_outlined,
+                  onPressed: () => _capture(_assignerFor(_onlyMissingPaper()!)),
+                )
+              else
+                PrimaryActionButton(
+                  label: l10n.kycNext,
+                  icon: Icons.arrow_back_rounded,
+                  onPressed: _missingInStage(l10n, _step).isEmpty
+                      ? () => setState(() => _step += 1)
+                      : null,
+                )
             else
               Row(
                 children: <Widget>[
