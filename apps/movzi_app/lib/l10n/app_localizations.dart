@@ -461,6 +461,7 @@ class AppLocalizations {
   String get vehicleRequired => _s("vehicleRequired");
   String get payUnknown => _s("payUnknown");
   String get arrivalDistanceUnknown => _s("arrivalDistanceUnknown");
+  String lastUpdate(String when) => _s("lastUpdate").replaceAll('{when}', when);
   String get newRequest => _s("newRequest");
   String get moreMoves => _s("moreMoves");
   String get noFilterMoves => _s("noFilterMoves");
@@ -932,6 +933,7 @@ class AppLocalizations {
       "payUnknown": "صافي الأجر غير متاح",
       "arrivalDistanceUnknown": "مسافة الوصول للتحميل مش متاحة",
       "newRequest": "طلب جديد",
+      "lastUpdate": "آخر تحديث {when}",
       "moreMoves": "عرض نقلات أكتر",
       "noFilterMoves": "مفيش نقلات بالاختيار ده",
       "firstItem": "ابدأ بأكبر قطعة وبعدين ضيف باقي البضاعة",
@@ -1401,6 +1403,7 @@ class AppLocalizations {
       "payUnknown": "Earnings unavailable",
       "arrivalDistanceUnknown": "Distance to pickup not available",
       "newRequest": "New request",
+      "lastUpdate": "Updated {when}",
       "moreMoves": "Load more moves",
       "noFilterMoves": "No moves match this filter",
       "firstItem": "Start with your largest item. You can add more below.",

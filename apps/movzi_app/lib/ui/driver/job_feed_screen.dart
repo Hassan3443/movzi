@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:movzi_app/core/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/formatting/cairo_date.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/models/driver_profile.dart';
 import '../../data/models/job.dart';
@@ -42,6 +45,7 @@ class JobFeedScreen extends ConsumerStatefulWidget {
 class _JobFeedScreenState extends ConsumerState<JobFeedScreen> {
   String? _accepting;
   bool _switching = false;
+  Timer? _poll;
 
   @override
   void initState() {
@@ -49,6 +53,21 @@ class _JobFeedScreenState extends ConsumerState<JobFeedScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(driverJobsProvider.notifier).refresh(status: 'requested');
     });
+    // The list refreshes itself while a driver is on it. Pulling down is a
+    // gesture nobody makes while standing next to a van with gloves on, and a
+    // feed that only moves when touched looks dead.
+    _poll = Timer.periodic(AppContent.feedPoll, (_) {
+      if (!mounted) return;
+      final DriverProfile? profile = ref.read(driverProfileProvider).valueOrNull;
+      if (profile?.available != true) return;
+      ref.read(driverJobsProvider.notifier).refresh(status: 'requested');
+    });
+  }
+
+  @override
+  void dispose() {
+    _poll?.cancel();
+    super.dispose();
   }
 
   Future<void> _toggleAvailability(bool value) async {
@@ -264,6 +283,12 @@ class _JobFeedScreenState extends ConsumerState<JobFeedScreen> {
                 Expanded(
                   child: Text(l10n.offeredJobs, style: theme.textTheme.titleMedium),
                 ),
+                if (jobs.lastLoadedAt != null)
+                  Text(
+                    l10n.lastUpdate(
+                        CairoDate.relative(jobs.lastLoadedAt!, arabic: l10n.isArabic)),
+                    style: theme.textTheme.bodySmall?.copyWith(color: AppColors.inkMuted),
+                  ),
                 if (jobs.loading)
                   const SizedBox(
                     width: AppSpacing.md,

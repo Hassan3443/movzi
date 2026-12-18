@@ -228,6 +228,10 @@ abstract final class AppContent {
   static const clockTick = Duration(seconds: 1),
       ping = Duration(seconds: 30),
       tracking = Duration(seconds: 20),
+      // The driver feed refreshes itself: a driver is not going to pull a list
+      // down with a van key in their hand, and a feed that only moves when
+      // touched reads as a dead app.
+      feedPoll = Duration(seconds: 30),
       expiryMargin = Duration(milliseconds: 10);
 }
 

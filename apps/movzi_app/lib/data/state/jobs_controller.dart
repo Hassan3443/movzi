@@ -16,6 +16,7 @@ class JobListState {
     this.nextCursor,
     this.statusFilter,
     this.loadedOnce = false,
+    this.lastLoadedAt,
   });
 
   final List<Job> jobs;
@@ -29,6 +30,10 @@ class JobListState {
   /// has not loaded yet", which is the difference between the empty state and
   /// the loading state on every list screen.
   final bool loadedOnce;
+
+  /// When this list last came back from the server. The feed shows it so a
+  /// driver can tell a quiet street from a dead connection without guessing.
+  final DateTime? lastLoadedAt;
 
   bool get isEmpty => loadedOnce && jobs.isEmpty && error == null;
   bool get hasMore => nextCursor != null && nextCursor!.isNotEmpty;
@@ -50,6 +55,7 @@ class JobListState {
     String? nextCursor,
     String? statusFilter,
     bool? loadedOnce,
+    DateTime? lastLoadedAt,
     bool clearError = false,
     bool clearCursor = false,
   }) {
@@ -102,6 +108,7 @@ class JobListController extends StateNotifier<JobListState> {
         nextCursor: page.nextCursor,
         statusFilter: status ?? state.statusFilter,
         loadedOnce: true,
+        lastLoadedAt: DateTime.now(),
       );
     } on ApiException catch (error) {
       state = state.copyWith(loading: false, error: error);

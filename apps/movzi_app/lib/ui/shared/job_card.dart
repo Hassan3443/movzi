@@ -90,51 +90,90 @@ class JobCard extends StatelessWidget {
                     style: text.bodySmall?.copyWith(color: AppColors.inkMuted)),
                 if (!showPayout) MoneyText(job.total, arabic: arabic),
               ]),
-          // What the driver keeps closes the card: state, then where, then the money.
+          // What the driver keeps closes the card: state, then where, then the
+          // money. The three amounts are the server's own fields and they add up
+          // on screen, so a driver can check 250 - 38 = 212 without trusting a
+          // total the app worked out for itself.
           if (showPayout) ...[
             const SizedBox(height: AppSpacing.xs),
-            // The three facts a driver weighs before committing: what they are
-            // paid, how they are paid, and how far they have to ride to reach the
-            // load. The last one is not in the job payload yet, so the card says
-            // so rather than leaving the driver to assume it is the trip distance.
-            Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.xxs,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: <Widget>[
-                _Fact(
-                  icon: Icons.payments_outlined,
-                  text: job.paymentMethod == 'cod' ? l10n.payCash : l10n.payOnline,
-                  textTheme: text,
-                ),
-                if (job.commission != null)
-                  _Fact(
-                    icon: Icons.percent_rounded,
-                    text:
-                        '${l10n.commissionLabel} ${MoneyFormat.egp(job.commission!, arabic: arabic)}',
-                    textTheme: text,
-                  ),
-                _Fact(
-                  icon: Icons.route_rounded,
-                  text: l10n.arrivalDistanceUnknown,
-                  textTheme: text,
-                  muted: true,
-                ),
-              ],
+            _Fact(
+              icon: job.paymentMethod == 'cod'
+                  ? Icons.payments_outlined
+                  : Icons.credit_card_rounded,
+              text: job.paymentMethod == 'cod' ? l10n.payCash : l10n.payOnline,
+              textTheme: text,
             ),
             const SizedBox(height: AppSpacing.xs),
-            Text(l10n.driverPayoutLabel,
-                style: text.labelMedium?.copyWith(color: AppColors.inkMuted)),
-            if (job.driverPayout == null)
-              Text(l10n.payUnknown, style: text.titleMedium)
-            else
-              MoneyText(job.driverPayout!,
-                  arabic: arabic, style: text.headlineMedium, color: AppColors.deepGreen),
+            const Divider(height: 1),
+            const SizedBox(height: AppSpacing.xs),
+            if (job.total > 0)
+              _MoneyLine(
+                label: l10n.totalLabel,
+                value: MoneyFormat.egp(job.total, arabic: arabic),
+                textTheme: text,
+              ),
+            if (job.commission != null)
+              _MoneyLine(
+                label: l10n.commissionLabel,
+                // A deduction, so it carries its sign: two positive numbers that
+                // happen to subtract is a sum the reader has to do in their head.
+                // signedEgp isolates the figure, so the minus stays in front of
+                // the number in an Arabic row instead of trailing it.
+                value: MoneyFormat.signedEgp(-job.commission!, arabic: arabic),
+                textTheme: text,
+                muted: true,
+              ),
+            const SizedBox(height: AppSpacing.xxs),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: <Widget>[
+                Expanded(
+                  child: Text(l10n.driverPayoutLabel,
+                      style: text.labelMedium?.copyWith(color: AppColors.inkMuted)),
+                ),
+                if (job.driverPayout == null)
+                  Text(l10n.payUnknown, style: text.titleMedium)
+                else
+                  MoneyText(job.driverPayout!,
+                      arabic: arabic,
+                      style: text.headlineMedium,
+                      color: AppColors.deepGreen),
+              ],
+            ),
           ],
           if (trailing != null) ...<Widget>[
             const SizedBox(height: AppSpacing.sm),
             trailing!,
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// One amount on its own line, label at the reading edge, figure at the other.
+class _MoneyLine extends StatelessWidget {
+  const _MoneyLine({
+    required this.label,
+    required this.value,
+    required this.textTheme,
+    this.muted = false,
+  });
+
+  final String label;
+  final String value;
+  final TextTheme textTheme;
+  final bool muted;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color ink = muted ? AppColors.inkMuted : AppColors.ink;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 2),
+      child: Row(
+        children: <Widget>[
+          Expanded(child: Text(label, style: textTheme.bodyMedium?.copyWith(color: ink))),
+          Text(value, style: textTheme.titleSmall?.copyWith(color: ink)),
         ],
       ),
     );
@@ -147,17 +186,15 @@ class _Fact extends StatelessWidget {
     required this.icon,
     required this.text,
     required this.textTheme,
-    this.muted = false,
   });
 
   final IconData icon;
   final String text;
   final TextTheme textTheme;
-  final bool muted;
 
   @override
   Widget build(BuildContext context) {
-    final Color ink = muted ? AppColors.inkMuted : AppColors.ink;
+    const Color ink = AppColors.ink;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
