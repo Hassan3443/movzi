@@ -206,7 +206,8 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
                     if (points.isNotEmpty) ...[
                       const SizedBox(height: AppSpacing.xs),
                       Text(
-                          '${l10n.lastPosition} · ${CairoDate.dateTime(points.last.at, arabic: l10n.isArabic)}',
+                          l10n.lastPositionFrom(
+                              CairoDate.relative(points.last.at, arabic: l10n.isArabic)),
                           style: theme.textTheme.bodySmall),
                     ],
                   ]),

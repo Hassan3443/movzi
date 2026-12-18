@@ -635,6 +635,7 @@ class AppLocalizations {
   String get reviewMove => _s("reviewMove");
   String get selectedVehicle => _s("selectedVehicle");
   String get lastPosition => _s("lastPosition");
+  String lastPositionFrom(String when) => _s("lastPositionFrom").replaceAll('{when}', when);
   String get trackFailed => _s("trackFailed");
   String get ratingFailed => _s("ratingFailed");
   String get photoMissing => _s("photoMissing");
@@ -928,7 +929,7 @@ class AppLocalizations {
       "summaryEmpty": "لسه محددتش",
       "confirmBooking": "أكد الحجز",
       "quoteExpiredNotice": "صلاحية السعر انتهت. حدّث السعر قبل الحجز.",
-      "quotePriceChanged": "{now} ج.م دلوقتي، كان {was}",
+      "quotePriceChanged": "السعر اتحدّث من {was} لـ {now} ج.م. راجع السعر الجديد قبل التأكيد",
       "bookingSuccess": "اتحجزت",
       "bookingSuccessBody": "نعرض نقلتك على السائقين القريبين، وتقدر تتابع موقع السائق بعد القبول",
       "viewTracking": "تابع النقلة",
@@ -1264,6 +1265,7 @@ class AppLocalizations {
       "reviewMove": "راجع الحجز",
       "selectedVehicle": "السيارة المختارة",
       "lastPosition": "آخر تحديث للموقع",
+      "lastPositionFrom": "آخر موقع وصلنا من السواق {when}",
       "trackFailed": "مقدرناش نحدّث موقع السائق",
       "ratingFailed": "مقدرناش نرسل التقييم، جرّب تاني",
       "photoMissing": "الصورة غير متاحة",
