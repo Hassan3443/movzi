@@ -432,7 +432,10 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
           Text(
               [
                 CairoDate.dateTime(entry.at, arabic: l.isArabic),
-                if (entry.jobId != null) isolateLtr('#${entry.jobId!.split('_').last}')
+                // One reference shape everywhere: the same short ref the
+                // tracking chip shows, not a slice of the raw id.
+                if (entry.jobId != null)
+                  isolateLtr('#${MoveRef.shortRef(entry.jobId!).toUpperCase()}')
               ].join('  '),
               style: text.bodySmall),
           if (entry.kind == WalletEntryKind.deduction)

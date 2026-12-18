@@ -44,11 +44,21 @@ export function registerReceiptRoutes(app: FastifyInstance, db: DB) {
       const egp = (pounds: number) => `${pounds.toLocaleString('en-US')} ج.م`;
       // The class codes are internal: V1 is ربع نقل to everyone who books one.
       const classes: Record<string, string> = { V1: 'ربع نقل', V2: 'نص نقل', V3: 'جامبو' };
-      // The stored id carries a prefix and a sequence: the receipt names the move the
-      // way the app does, `#1`, and keeps the id beside it for support.
+      // One reference shape across the product, the same rule the app uses:
+      // drop the namespace, drop the seed's zero padding, then keep the last
+      // six characters. A receipt that named a move differently from the
+      // tracking chip would send support looking for a second booking.
       const ref = (id: string) => {
-        const digits = id.match(/(\d+)$/)?.[1];
-        return digits ? `#${Number(digits)}` : id;
+        let rest = id;
+        for (const prefix of ['job_seed_', 'job_']) {
+          if (rest.startsWith(prefix)) {
+            rest = rest.slice(prefix.length);
+            break;
+          }
+        }
+        if (/^[0-9]+$/.test(rest)) rest = rest.replace(/^0+(?=[0-9])/, '');
+        const tail = rest.length <= 6 ? rest : rest.slice(-6);
+        return `#${tail.toUpperCase()}`;
       };
       const when = (iso: string | null) => {
         if (!iso) return '—';

@@ -520,7 +520,7 @@
   "walletBalanceHint": "Earnings that reached the wallet. Cash you took at the door is not counted here.",
   "walletPending": "On the way",
   "walletCommissionOwed": "Commission you owe",
-  "walletEntries": "Ledger",
+  "walletEntries": "Statement",
   "walletEmpty": "Nothing in the wallet yet",
   "walletEmptyBody": "Your first completed load puts money here.",
   "earningsToday": "Today",

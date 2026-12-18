@@ -355,7 +355,7 @@
   "walletBalanceHint": "الأجر اللي دخل المحفظة. الأجر النقدي اللي خدته في إيدك مش محسوب هنا.",
   "walletPending": "قيد التسوية",
   "walletCommissionOwed": "عمولة مستحقة عليك",
-  "walletEntries": "الحركات",
+  "walletEntries": "كشف الحساب",
   "walletEmpty": "مفيش حركات حتى الآن",
   "walletEmptyBody": "ستظهر تفاصيل الأجر والعمولة بعد إتمام أول نقلة",
   "earningsToday": "اليوم",
