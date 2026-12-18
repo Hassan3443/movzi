@@ -93,15 +93,33 @@ class _PodScreenState extends ConsumerState<PodScreen> {
     });
   }
 
-  Future<void> _addPhoto() async {
+  // The camera keeps the tile and stays one tap: it is what a driver uses at the
+  // door almost every time. The gallery is a second, visible tap of its own
+  // rather than a fallback inside this one, because a picker started after an
+  // await has lost the tap that lets it open - chained, it fails in silence.
+  Future<void> _addPhoto() => _addPhotoWith((PhotoPicker picker) => picker.pickFromCamera());
+
+  Future<void> _addFromGallery() =>
+      _addPhotoWith((PhotoPicker picker) => picker.pickFromGallery());
+
+  Future<void> _addPhotoWith(Future<String?> Function(PhotoPicker) pick) async {
     if (_photos.length >= AppLimits.photos) {
       return;
     }
-    final String? path = await const PhotoPicker().pickFromCamera();
-    if (path == null || !mounted) {
+    final String? path = await pick(const PhotoPicker());
+    if (!mounted) {
       return;
     }
-    setState(() => _photos.add(path));
+    if (path == null) {
+      // A device fault must never look like a dead button: say what happened and
+      // what he can do, so he is not standing at a door with no way forward.
+      setState(() => _error = AppLocalizations.of(context).podPhotoUnavailable);
+      return;
+    }
+    setState(() {
+      _photos.add(path);
+      _error = null;
+    });
   }
 
   Future<double?> _distanceToDropoff(Job job) async {
@@ -426,6 +444,18 @@ class _PodScreenState extends ConsumerState<PodScreen> {
                           );
                         },
                       ),
+                      // The second path, always visible: a driver whose camera is
+                      // denied or busy should not have to discover the gallery by
+                      // failing at the camera first.
+                      if (_photos.length < AppLimits.photos)
+                        Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: TextButton.icon(
+                            onPressed: _addFromGallery,
+                            icon: const Icon(Icons.photo_library_outlined),
+                            label: Text(l10n.podPhotoFromGallery),
+                          ),
+                        ),
                     ],
                   ),
                 ),

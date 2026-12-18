@@ -338,6 +338,7 @@
   "podPhotosTitle": "صور البضاعة بعد التسليم",
   "podPhotosBody": "ضيف صورة أو أكتر لحد 4 صور توضح البضاعة ومكان التسليم",
   "podPhotoUnavailable": "مقدرناش نفتح الكاميرا ولا الصور. اسمح للكاميرا من إعدادات الموبايل، أو اختار صورة من المعرض.",
+  "podPhotoFromGallery": "من المعرض",
   "podSignatureTitle": "توقيع على الشاشة",
   "podSignatureBody": "اطلب من المستلم التوقيع على الشاشة",
   "podSignatureClear": "امسح",

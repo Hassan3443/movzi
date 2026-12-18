@@ -396,6 +396,7 @@ class AppLocalizations {
   String get podPhotosTitle => _s("podPhotosTitle");
   String get podPhotosBody => _s("podPhotosBody");
   String get podPhotoUnavailable => _s("podPhotoUnavailable");
+  String get podPhotoFromGallery => _s("podPhotoFromGallery");
   String get podSignatureTitle => _s("podSignatureTitle");
   String get podSignatureBody => _s("podSignatureBody");
   String get podSignatureClear => _s("podSignatureClear");
@@ -871,6 +872,7 @@ class AppLocalizations {
       "podPhotosTitle": "صور البضاعة بعد التسليم",
       "podPhotosBody": "ضيف صورة أو أكتر لحد 4 صور توضح البضاعة ومكان التسليم",
       "podPhotoUnavailable": "مقدرناش نفتح الكاميرا ولا الصور. اسمح للكاميرا من إعدادات الموبايل، أو اختار صورة من المعرض.",
+      "podPhotoFromGallery": "من المعرض",
       "podSignatureTitle": "توقيع على الشاشة",
       "podSignatureBody": "اطلب من المستلم التوقيع على الشاشة",
       "podSignatureClear": "امسح",
@@ -1345,6 +1347,7 @@ class AppLocalizations {
       "podPhotosTitle": "Photos of the delivered load",
       "podPhotosBody": "One to four. Shoot the load where it was put down, with the building in frame.",
       "podPhotoUnavailable": "The camera and the photo library both failed to open. Allow camera access in settings, or pick a photo from the gallery.",
+      "podPhotoFromGallery": "From the gallery",
       "podSignatureTitle": "Signature on screen",
       "podSignatureBody": "Ask the receiver to sign with a finger.",
       "podSignatureClear": "Clear",
