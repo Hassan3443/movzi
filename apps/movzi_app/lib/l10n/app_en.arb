@@ -632,5 +632,9 @@
   "shipperCancelledPaidTitle": "Cancelled - you paid {amount}",
   "shipperCancelledPaidBody": "That is the driver's compensation for the trip you had already loaded. The goods go back to the pickup address, and the fee covers that return trip.",
   "shipperCancelledReasonLabel": "What you wrote",
-  "moveRefLabel": "Move"
+  "moveRefLabel": "Move",
+  "trackCancelledNoMap": "This move was cancelled, so there is no live location",
+  "trackExpiredNoMap": "No driver took this move, so there is no live location",
+  "trackCancelledAt": "Cancelled at {time}",
+  "trackExpiredAt": "Expired at {time}"
 }

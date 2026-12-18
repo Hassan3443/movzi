@@ -588,6 +588,10 @@ class AppLocalizations {
   String get collectPrepaidTitle => _s("collectPrepaidTitle");
   String get collectPrepaidBody => _s("collectPrepaidBody");
   String lastUpdate(String when) => _s("lastUpdate").replaceAll('{when}', when);
+  String get trackCancelledNoMap => _s("trackCancelledNoMap");
+  String get trackExpiredNoMap => _s("trackExpiredNoMap");
+  String trackCancelledAt(String time) => _s("trackCancelledAt").replaceAll('{time}', time);
+  String trackExpiredAt(String time) => _s("trackExpiredAt").replaceAll('{time}', time);
   String get newRequest => _s("newRequest");
   String get moreMoves => _s("moreMoves");
   String get noFilterMoves => _s("noFilterMoves");
@@ -1175,6 +1179,10 @@ class AppLocalizations {
       "arrivalDistanceUnknown": "مسافة الوصول للتحميل مش متاحة",
       "newRequest": "طلب جديد",
       "lastUpdate": "آخر تحديث {when}",
+      "trackCancelledNoMap": "النقلة اتلغت، ومفيش موقع بيتحدّث بعد كده",
+      "trackExpiredNoMap": "النقلة خلصت من غير سائق، فمفيش موقع",
+      "trackCancelledAt": "النقلة اتلغت الساعة {time}",
+      "trackExpiredAt": "النقلة خلصت الساعة {time}",
       "collectCashTitle": "هتحصّل من المستلم",
       "collectCashCollected": "اتحصّل من المستلم",
       "collectPrepaidTitle": "مدفوع",
@@ -1759,6 +1767,10 @@ class AppLocalizations {
       "arrivalDistanceUnknown": "Distance to pickup not available",
       "newRequest": "New request",
       "lastUpdate": "Updated {when}",
+      "trackCancelledNoMap": "This move was cancelled, so there is no live location",
+      "trackExpiredNoMap": "No driver took this move, so there is no live location",
+      "trackCancelledAt": "Cancelled at {time}",
+      "trackExpiredAt": "Expired at {time}",
       "collectCashTitle": "Collect from the receiver",
       "collectCashCollected": "Collected from the receiver",
       "collectPrepaidTitle": "Already paid",

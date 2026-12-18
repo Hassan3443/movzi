@@ -189,10 +189,19 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
                         job.status != JobStatus.delivered &&
                         job.status != JobStatus.completed)
                       // Once the trip is closed the driver will never send his
-                      // position again; the line would wait forever.
+                      // position again; the line would wait forever. A cancelled
+                      // or expired move says that it stopped, because "the driver
+                      // has not sent his location yet" describes a live trip.
                       Padding(
                         padding: const EdgeInsets.only(top: AppSpacing.xs),
-                        child: Text(l10n.noTrackYet, style: theme.textTheme.bodyMedium),
+                        child: Text(
+                          job.status == JobStatus.cancelled
+                              ? l10n.trackCancelledNoMap
+                              : job.status == JobStatus.expired
+                                  ? l10n.trackExpiredNoMap
+                                  : l10n.noTrackYet,
+                          style: theme.textTheme.bodyMedium,
+                        ),
                       ),
                     if (points.isNotEmpty) ...[
                       const SizedBox(height: AppSpacing.xs),
@@ -463,9 +472,18 @@ class _StatusHeader extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  l10n.trackLastUpdate(
-                    CairoDate.relative(job.lastActivityAt, arabic: l10n.isArabic),
-                  ),
+                  // A closed move has no heartbeat to report: the last thing
+                  // that happened is when it stopped, and that is a time, not
+                  // "9 minutes ago" that keeps counting on a dead trip.
+                  job.status == JobStatus.cancelled
+                      ? l10n.trackCancelledAt(
+                          CairoDate.dateTime(job.lastActivityAt, arabic: l10n.isArabic))
+                      : job.status == JobStatus.expired
+                          ? l10n.trackExpiredAt(
+                              CairoDate.dateTime(job.lastActivityAt, arabic: l10n.isArabic))
+                          : l10n.trackLastUpdate(
+                              CairoDate.relative(job.lastActivityAt, arabic: l10n.isArabic),
+                            ),
                   style: theme.textTheme.bodySmall,
                 ),
                 // The state is said once, here. The request line only adds what

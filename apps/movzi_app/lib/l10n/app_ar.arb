@@ -467,5 +467,9 @@
   "shipperCancelledPaidTitle": "اتلغت ودفعت {amount}",
   "shipperCancelledPaidBody": "التعويض ده راح للسايق عن النقلة اللي اتحمّلت. البضاعة بترجع لعنوان التحميل، والتعويض بيغطي مشوار الرجوع.",
   "shipperCancelledReasonLabel": "السبب اللي كتبته",
-  "moveRefLabel": "نقلة"
+  "moveRefLabel": "نقلة",
+  "trackCancelledNoMap": "النقلة اتلغت، ومفيش موقع بيتحدّث بعد كده",
+  "trackExpiredNoMap": "النقلة خلصت من غير سائق، فمفيش موقع",
+  "trackCancelledAt": "النقلة اتلغت الساعة {time}",
+  "trackExpiredAt": "النقلة خلصت الساعة {time}"
 }
