@@ -104,6 +104,7 @@ class AppLocalizations {
   String get resendCode => _s("resendCode");
   String devCodeNotice(String code) => _s("devCodeNotice").replaceAll('{code}', code);
   String get nameLabel => _s("nameLabel");
+  String get nameRequired => _s("nameRequired");
   String get nameHint => _s("nameHint");
   String get signInAsDriver => _s("signInAsDriver");
   String get signInAsShipper => _s("signInAsShipper");
@@ -604,6 +605,7 @@ class AppLocalizations {
       "resendCode": "ابعت الكود تاني",
       "devCodeNotice": "كود النسخة التجريبية {code}",
       "nameLabel": "اسمك",
+      "nameRequired": "اكتب اسمك، هو اللي العميل هيشوفه",
       "nameHint": "محمد عادل",
       "signInAsDriver": "اشتغل كسواق",
       "signInAsShipper": "احجز نقلة",
@@ -1103,6 +1105,7 @@ class AppLocalizations {
       "resendCode": "Send again",
       "devCodeNotice": "Test build: the code is {code}",
       "nameLabel": "Your name",
+      "nameRequired": "Enter your name - it is what the customer sees",
       "nameHint": "Mohamed Adel",
       "signInAsDriver": "Sign in as a driver",
       "signInAsShipper": "Sign in as a customer",

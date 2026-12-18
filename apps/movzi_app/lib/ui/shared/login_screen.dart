@@ -80,6 +80,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   Future<void> _requestCode() async {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    // The name field sits outside the phone form, so it is checked here rather
+    // than by a validator that would never run. An account created without it is
+    // stored as «Driver», and that placeholder is what the customer reads.
+    if (widget.isDriver && _name.text.trim().length < 2) {
+      setState(() => _localError = l10n.nameRequired);
+      return;
+    }
     final FormState? form = _phoneForm.currentState;
     if (form == null || !form.validate()) {
       return;
