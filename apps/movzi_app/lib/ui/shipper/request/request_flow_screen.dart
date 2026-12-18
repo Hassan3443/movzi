@@ -94,10 +94,23 @@ class _RequestFlowScreenState extends ConsumerState<RequestFlowScreen> {
     }
   }
 
+  /// Set when the customer left the review to edit one section, so saving that
+  /// section comes back to the review instead of making them press it again.
+  bool _returnToReview = false;
+
+  /// The tap that closes the review must not also reach the button underneath it.
+  /// Without this the sheet popped and the same finger re-opened it one frame
+  /// later, which read as the edit link doing nothing.
+  bool _ignoreReviewTap = false;
+
   Future<void> _advance(RequestDraft draft) async {
     final RequestFlowController controller = ref.read(requestFlowProvider.notifier);
     if (draft.step < RequestDraft.stepCount - 1) {
       controller.next();
+      if (_returnToReview && draft.step + 1 == RequestDraft.stepCount - 1) {
+        _returnToReview = false;
+        await _openBookingSheet();
+      }
       return;
     }
     if (draft.quote == null || draft.quote!.isExpired) {
@@ -114,6 +127,9 @@ class _RequestFlowScreenState extends ConsumerState<RequestFlowScreen> {
   }
 
   Future<void> _openBookingSheet() async {
+    if (_ignoreReviewTap) {
+      return;
+    }
     final RequestFlowController controller = ref.read(requestFlowProvider.notifier);
     final Job? job = await showModalBottomSheet<Job>(
       context: context,
@@ -123,6 +139,27 @@ class _RequestFlowScreenState extends ConsumerState<RequestFlowScreen> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(AppSpacing.radiusLg)),
       ),
       builder: (BuildContext sheetContext) => _BookingSheet(
+        onEdit: (int step) {
+          _ignoreReviewTap = true;
+          _returnToReview = true;
+          controller.goToStep(step);
+          // Close the review by removing its own route rather than by popping the
+          // navigator: popping from inside a sheet that is also driving a state
+          // change left the sheet on screen with the step underneath already
+          // changed, which read as the edit link doing nothing.
+          final ModalRoute<Object?>? sheetRoute = ModalRoute.of(sheetContext);
+          if (sheetRoute != null) {
+            Navigator.of(sheetContext).removeRoute(sheetRoute);
+          }
+          // Long enough to cover the closing animation and the pointer-up that
+          // follows it, short enough that the button is live again by the time
+          // the customer is back on the review.
+          Future<void>.delayed(const Duration(milliseconds: 400), () {
+            if (mounted) {
+              _ignoreReviewTap = false;
+            }
+          });
+        },
         onBook: () async {
           if (ref.read(requestFlowProvider).quote?.isExpired == true) {
             Navigator.of(sheetContext).pop();
@@ -336,9 +373,13 @@ class _RequestAside extends StatelessWidget {
 /// It now stays open, states that the price is out of date, fetches the new one and
 /// asks for a second press - and says what the number was before.
 class _BookingSheet extends ConsumerStatefulWidget {
-  const _BookingSheet({required this.onBook});
+  const _BookingSheet({required this.onBook, required this.onEdit});
 
   final Future<void> Function() onBook;
+
+  /// Sent back to the flow's owner: close the sheet, go to that step, and come
+  /// back to this review once it is saved.
+  final void Function(int step) onEdit;
 
   @override
   ConsumerState<_BookingSheet> createState() => _BookingSheetState();
@@ -391,7 +432,7 @@ class _BookingSheetState extends ConsumerState<_BookingSheet> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              const Flexible(child: StepConfirm()),
+              Flexible(child: StepConfirm(onEdit: widget.onEdit)),
               // The button bar is a surface of its own, with a border above it: without
               // one, the last card in the list met the button with nothing between them and
               // read as though the button were cutting the card off.

@@ -21,7 +21,13 @@ import '../../shared/section_card.dart';
 /// Everything the customer is about to commit to is on one page: the route,
 /// the time, the vehicle, the total, who receives it, and how they pay.
 class StepConfirm extends ConsumerStatefulWidget {
-  const StepConfirm({super.key});
+  const StepConfirm({this.onEdit, super.key});
+
+  /// Jump back to the step that owns one section of this review, so a customer
+  /// who spots the wrong address here does not have to walk the whole flow again
+  /// to change it. The sheet closes and the flow returns to the review when that
+  /// step is saved, which is what "تعديل لكل قسم" asks for.
+  final void Function(int step)? onEdit;
 
   @override
   ConsumerState<StepConfirm> createState() => _StepConfirmState();
@@ -74,6 +80,30 @@ class _StepConfirmState extends ConsumerState<StepConfirm> {
       ),
       children: <Widget>[
         Text(l10n.confirmSubtitle, style: theme.textTheme.bodyMedium),
+        // One edit per section rather than one for the whole review: the route,
+        // the time and the load are decided on three different steps, and an
+        // edit that guessed which one you meant would send half the customers to
+        // the wrong screen.
+        if (widget.onEdit != null)
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.xs),
+            child: Wrap(
+              spacing: AppSpacing.xs,
+              runSpacing: AppSpacing.xs,
+              children: <Widget>[
+                for (final (String label, int step) in <(String, int)>[
+                  (l10n.stepWhat, 0),
+                  (l10n.stepWhere, 1),
+                  (l10n.stepWhen, 2),
+                ])
+                  ActionChip(
+                    avatar: const Icon(Icons.edit_rounded, size: AppSpacing.iconSm),
+                    label: Text('${l10n.edit} · $label'),
+                    onPressed: () => widget.onEdit!(step),
+                  ),
+              ],
+            ),
+          ),
         const SizedBox(height: AppSpacing.md),
         SectionCard(
           title: l10n.summaryTitle,
