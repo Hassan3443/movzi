@@ -375,6 +375,14 @@ class _BookingSheetState extends ConsumerState<_BookingSheet> {
     final RequestFlowController controller = ref.read(requestFlowProvider.notifier);
     final bool expired = draft.quote?.isExpired ?? false;
     final int? now = draft.quote?.total;
+    // A scheduled slot can go by while the customer is reading this sheet. It is
+    // the same failure as an expired price: the number they are agreeing to is no
+    // longer the one the app would send. The slot is offered again, one hour on,
+    // and everything they typed is kept.
+    final bool slotGone = !draft.scheduledNow &&
+        draft.scheduledAt != null &&
+        !draft.scheduledAt!.isAfter(DateTime.now());
+    final DateTime nextSlot = _nextBookableSlot(CairoDate.toCairo(DateTime.now()));
     return SafeArea(
       child: Padding(
         padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
@@ -418,6 +426,31 @@ class _BookingSheetState extends ConsumerState<_BookingSheet> {
                     ),
                     const SizedBox(height: AppSpacing.xs),
                   ],
+                  if (slotGone)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+                      child: Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: Text(
+                              l10n.slotGoneNotice,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodySmall
+                                  ?.copyWith(color: AppColors.danger),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () async {
+                              controller.setScheduledAt(nextSlot);
+                              await controller.requestQuote();
+                            },
+                            child: Text(l10n.takeNearestSlot(
+                                CairoDate.dateTime(nextSlot, arabic: l10n.isArabic))),
+                          ),
+                        ],
+                      ),
+                    ),
                   if (draft.bookingError != null)
                     Semantics(
                         liveRegion: true,
@@ -439,7 +472,7 @@ class _BookingSheetState extends ConsumerState<_BookingSheet> {
                             setState(() => _wasTotal = now);
                             await controller.requestQuote();
                           }
-                        : draft.hasReceiver && !draft.bookingBusy
+                        : draft.hasReceiver && !draft.bookingBusy && !slotGone
                             ? widget.onBook
                             : null,
                   )
@@ -451,4 +484,16 @@ class _BookingSheetState extends ConsumerState<_BookingSheet> {
       ),
     );
   }
+}
+
+/// The next hour the service can actually serve, in Cairo time: one hour on from
+/// now if the working day has room, otherwise the default hour tomorrow.
+DateTime _nextBookableSlot(DateTime nowCairo) {
+  final int hour = nowCairo.hour + 1;
+  if (hour <= 20) {
+    return CairoDate.wallToInstant(nowCairo.year, nowCairo.month, nowCairo.day, hour);
+  }
+  final DateTime tomorrow = nowCairo.add(const Duration(days: 1));
+  return CairoDate.wallToInstant(
+      tomorrow.year, tomorrow.month, tomorrow.day, AppLimits.defaultHour);
 }

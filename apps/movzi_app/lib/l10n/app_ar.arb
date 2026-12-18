@@ -132,7 +132,9 @@
   "dayToday": "النهاردة",
   "dayTomorrow": "بكرة",
   "slotsTitle": "اختار الساعة",
-  "slotPastHint": "الوقت ده عدّى",  "pickTime": "اختار الساعة",
+
+  "slotGoneNotice": "الموعد اللي اخترته عدّى. باقي البيانات زي ما هي.",
+  "takeNearestSlot": "خد أقرب ميعاد {when}",  "slotPastHint": "الوقت ده عدّى",  "pickTime": "اختار الساعة",
   "scheduledFor": "محدد {when}",
   "priceTitle": "العربية وتكلفة النقلة",
   "priceSubtitle": "السعر ثابت لمدة 15 دقيقة",

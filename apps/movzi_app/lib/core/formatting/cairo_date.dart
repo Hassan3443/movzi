@@ -152,6 +152,15 @@ abstract final class CairoDate {
     return DateTime.utc(value.year, value.month, value.day);
   }
 
+  /// A Cairo wall-clock date and hour as the UTC instant the API wants. The
+  /// offset depends on the instant (Egypt runs summer time), so it is resolved at
+  /// the candidate instant rather than assumed from today.
+  static DateTime wallToInstant(int year, int month, int day, int hour) {
+    final DateTime naive = DateTime.utc(year, month, day, hour);
+    final DateTime firstGuess = naive.subtract(Duration(hours: offsetHoursAt(naive)));
+    return naive.subtract(Duration(hours: offsetHoursAt(firstGuess)));
+  }
+
   /// ISO-8601 UTC with milliseconds, the shape the API expects.
   static String toWire(DateTime value) {
     return DateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'").format(value.toUtc());

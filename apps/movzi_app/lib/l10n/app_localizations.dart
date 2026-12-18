@@ -178,6 +178,8 @@ class AppLocalizations {
   String get dayToday => _s("dayToday");
   String get dayTomorrow => _s("dayTomorrow");
   String get slotsTitle => _s("slotsTitle");
+  String get slotGoneNotice => _s("slotGoneNotice");
+  String takeNearestSlot(String when) => _s("takeNearestSlot").replaceAll('{when}', when);
   String get slotPastHint => _s("slotPastHint");
   String get pickTime => _s("pickTime");
   String scheduledFor(String when) => _s("scheduledFor").replaceAll('{when}', when);
@@ -633,6 +635,8 @@ class AppLocalizations {
       "dayToday": "النهاردة",
       "dayTomorrow": "بكرة",
       "slotsTitle": "اختار الساعة",
+      "slotGoneNotice": "الموعد اللي اخترته عدّى. باقي البيانات زي ما هي.",
+      "takeNearestSlot": "خد أقرب ميعاد {when}",
       "slotPastHint": "الوقت ده عدّى",
       "pickTime": "اختار الساعة",
       "scheduledFor": "محدد {when}",
@@ -1087,6 +1091,8 @@ class AppLocalizations {
       "dayToday": "Today",
       "dayTomorrow": "Tomorrow",
       "slotsTitle": "Pick a time",
+      "slotGoneNotice": "The time you picked has passed. Everything else is kept.",
+      "takeNearestSlot": "Take {when} instead",
       "slotPastHint": "That time has passed",
       "pickTime": "Time",
       "scheduledFor": "Scheduled for {when}",

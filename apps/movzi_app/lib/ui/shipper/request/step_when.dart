@@ -278,16 +278,10 @@ class _ChoiceCard extends StatelessWidget {
   }
 }
 
-/// A Cairo wall-clock date and hour as the UTC instant the API wants. The offset
-/// depends on the instant (Egypt runs summer time), so it is resolved at the
-/// candidate instant rather than assumed.
-DateTime _cairoWallToInstant(int year, int month, int day, int hour) {
-  final DateTime naive = DateTime.utc(year, month, day, hour);
-  final int firstGuess = CairoDate.offsetHoursAt(naive);
-  final DateTime candidate = naive.subtract(Duration(hours: firstGuess));
-  final int settled = CairoDate.offsetHoursAt(candidate);
-  return naive.subtract(Duration(hours: settled));
-}
+/// The shared Cairo conversion, kept as a short name here because the grid
+/// calls it once per hour.
+DateTime _cairoWallToInstant(int year, int month, int day, int hour) =>
+    CairoDate.wallToInstant(year, month, day, hour);
 
 /// True when the selected Cairo day is [dayOffset] days from today.
 bool _sameCairoDay(DateTime selected, DateTime today, int dayOffset) {

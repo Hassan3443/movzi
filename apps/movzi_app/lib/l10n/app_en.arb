@@ -192,7 +192,9 @@
   "dayToday": "Today",
   "dayTomorrow": "Tomorrow",
   "slotsTitle": "Pick a time",
-  "slotPastHint": "That time has passed",  "pickTime": "Time",
+
+  "slotGoneNotice": "The time you picked has passed. Everything else is kept.",
+  "takeNearestSlot": "Take {when} instead",  "slotPastHint": "That time has passed",  "pickTime": "Time",
   "scheduledFor": "Scheduled for {when}",
   "@scheduledFor": {
     "placeholders": {
