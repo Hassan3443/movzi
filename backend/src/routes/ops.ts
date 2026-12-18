@@ -186,6 +186,41 @@ export function registerOpsRoutes(app: FastifyInstance, db: DB, auth: ReturnType
     };
   });
 
+  /**
+   * The returns board: moves cancelled after pickup, where the driver is holding
+   * goods that have to go back. A return is exactly what a dispute turns on
+   * later, so ops needs to see, per move, whether the goods came back or the van
+   * is still carrying someone's furniture.
+   */
+  app.get('/ops/returns', { preHandler: [auth.requireRole('ops', 'admin')] }, async () => {
+    const rows = db
+      .prepare(
+        `SELECT j.*,
+                (SELECT MAX(e.at) FROM job_events e WHERE e.job_id = j.id AND e.type = 'returned') AS returned_at
+           FROM jobs j
+          WHERE j.status = 'cancelled' AND COALESCE(j.driver_payout, 0) > 0
+          ORDER BY j.created_at DESC, j.id DESC
+          LIMIT 50`,
+      )
+      .all() as (JobRow & { returned_at: string | null })[];
+    return {
+      returns: rows.map((r) => ({
+        id: r.id,
+        status: r.status,
+        driverId: r.driver_id,
+        driverName:
+          (db.prepare('SELECT name FROM users WHERE id = ?').get(r.driver_id) as { name: string } | undefined)
+            ?.name ?? null,
+        pickupAddress: r.pickup_address,
+        dropoffAddress: r.dropoff_address,
+        cancelledAt: r.cancelled_at ?? null,
+        pickedUpAt: r.picked_up_at ?? null,
+        payout: r.driver_payout,
+        returnedAt: r.returned_at,
+      })),
+    };
+  });
+
   app.post('/ops/jobs/:id/assign', { preHandler: [auth.requireRole('ops', 'admin')] }, async (req) => {
     const { id } = req.params as { id: string };
     const body = parse(AssignBody, req.body);
