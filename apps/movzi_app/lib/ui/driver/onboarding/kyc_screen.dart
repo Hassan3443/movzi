@@ -379,6 +379,52 @@ class _KycScreenState extends ConsumerState<KycScreen> {
               onChanged: (_) => setState(() {}),
             ),
           ),
+          const SizedBox(height: AppSpacing.md),
+          // The review stage: what he is about to send, and why it is asked for.
+          SectionCard(
+            title: l10n.kycReviewTitle,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                DetailRow(
+                  label: l10n.kycIdFront,
+                  value: _idFront == null ? l10n.preflightMissing : l10n.preflightOk,
+                ),
+                DetailRow(
+                  label: l10n.kycIdBack,
+                  value: _idBack == null ? l10n.preflightMissing : l10n.preflightOk,
+                ),
+                DetailRow(
+                  label: l10n.kycLicence,
+                  value: _licence == null ? l10n.preflightMissing : l10n.preflightOk,
+                ),
+                DetailRow(
+                  label: l10n.kycVehicleRegistration,
+                  value: _registration == null ? l10n.preflightMissing : l10n.preflightOk,
+                ),
+                DetailRow(
+                  label: l10n.kycVehiclePhoto,
+                  value: _vehiclePhoto == null ? l10n.preflightMissing : l10n.preflightOk,
+                ),
+                DetailRow(
+                  label: l10n.kycVehicleClass,
+                  value: VehicleCatalog.all
+                      .firstWhere((VehicleClassInfo info) => info.code == _vehicleCode,
+                          orElse: () => VehicleCatalog.all.first)
+                      .name(arabic: l10n.isArabic),
+                ),
+                DetailRow(
+                  label: l10n.kycPlate,
+                  value: _plate.text.trim().isEmpty ? l10n.preflightMissing : _plate.text,
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  l10n.kycReviewNote,
+                  style: theme.textTheme.bodySmall?.copyWith(color: AppColors.inkMuted),
+                ),
+              ],
+            ),
+          ),
           if (_error != null) ...<Widget>[
             const SizedBox(height: AppSpacing.sm),
             Text(

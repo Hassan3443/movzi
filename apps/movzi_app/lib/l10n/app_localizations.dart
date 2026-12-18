@@ -334,6 +334,8 @@ class AppLocalizations {
   String get plateHint => _s("plateHint");
   String get kycSubmit => _s("kycSubmit");
   String kycMissingNext(String items) => _s("kycMissingNext").replaceAll('{items}', items);
+  String get kycReviewTitle => _s("kycReviewTitle");
+  String get kycReviewNote => _s("kycReviewNote");
   String get kycSubmittedTitle => _s("kycSubmittedTitle");
   String get kycSubmittedBody => _s("kycSubmittedBody");
   String get kycPendingTitle => _s("kycPendingTitle");
@@ -608,6 +610,8 @@ class AppLocalizations {
       "nameLabel": "اسمك",
       "nameRequired": "اكتب اسمك، هو اللي العميل هيشوفه",
       "kycMissingNext": "ناقص: {items}",
+      "kycReviewTitle": "المراجعة",
+      "kycReviewNote": "مستنداتك بيشوفها فريق موفزي بس، للتحقق منك قبل ما تستلم نقلات.",
       "nameHint": "محمد عادل",
       "signInAsDriver": "اشتغل كسواق",
       "signInAsShipper": "احجز نقلة",
@@ -1109,6 +1113,8 @@ class AppLocalizations {
       "nameLabel": "Your name",
       "nameRequired": "Enter your name - it is what the customer sees",
       "kycMissingNext": "Missing: {items}",
+      "kycReviewTitle": "Review",
+      "kycReviewNote": "Your documents are seen only by the MOVZI team, to verify you before you can take jobs.",
       "nameHint": "Mohamed Adel",
       "signInAsDriver": "Sign in as a driver",
       "signInAsShipper": "Sign in as a customer",
