@@ -72,7 +72,12 @@ class OpsRepository {
     await _api.post('/ops/kyc/$driverId/approve');
   }
 
-  Future<void> reject(String driverId, String reason) async {
-    await _api.post('/ops/kyc/$driverId/reject', body: <String, Object?>{'reason': reason});
+  /// [paper] names the document the reason is about, so the driver's screen can
+  /// say which one to retake instead of marking all five.
+  Future<void> reject(String driverId, String reason, {String? paper}) async {
+    await _api.post('/ops/kyc/$driverId/reject', body: <String, Object?>{
+      'reason': reason,
+      if (paper != null) 'paper': paper,
+    });
   }
 }

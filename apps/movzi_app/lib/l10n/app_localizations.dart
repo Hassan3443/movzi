@@ -298,6 +298,8 @@ class AppLocalizations {
   String get opsReject => _s("opsReject");
   String get opsRejectTitle => _s("opsRejectTitle");
   String get opsRejectReason => _s("opsRejectReason");
+  String get opsRejectPaper => _s("opsRejectPaper");
+  String get opsRejectAllPapers => _s("opsRejectAllPapers");
   String get opsReasonRequired => _s("opsReasonRequired");
   String get opsDocuments => _s("opsDocuments");
   String get opsPlate => _s("opsPlate");
@@ -377,6 +379,9 @@ class AppLocalizations {
   String get kycPaperPending => _s("kycPaperPending");
   String get kycPaperRejected => _s("kycPaperRejected");
   String get kycPaperKept => _s("kycPaperKept");
+
+  /// This paper has to be photographed again, with the reviewer's reason under it.
+  String get kycPaperRetake => _s("kycPaperRetake");
   String get kycReviewNote => _s("kycReviewNote");
   String get kycSubmittedTitle => _s("kycSubmittedTitle");
   String get kycSubmittedBody => _s("kycSubmittedBody");
@@ -601,6 +606,8 @@ class AppLocalizations {
       "opsReject": "ارفض",
       "opsRejectTitle": "سبب الرفض",
       "opsRejectReason": "اكتب السبب اللي السواق هيشوفه",
+      "opsRejectPaper": "السبب على أنهي ورقة؟",
+      "opsRejectAllPapers": "كل الأوراق",
       "opsReasonRequired": "اكتب سبب واضح، ٣ حروف على الأقل",
       "opsDocuments": "الأوراق",
       "opsPlate": "اللوحة",
@@ -680,6 +687,7 @@ class AppLocalizations {
       "kycPaperApproved": "مقبول",
       "kycPaperPending": "تحت المراجعة",
       "kycPaperRejected": "مرفوض",
+      "kycPaperRetake": "لازم ترفعها تاني",
       "kycPaperKept": "صورة محفوظة عندنا",
       "kycReviewNote": "مستنداتك بيشوفها فريق موفزي بس، للتحقق منك قبل ما تستلم نقلات.",
       "nameHint": "محمد عادل",
@@ -1147,6 +1155,8 @@ class AppLocalizations {
       "opsReject": "Reject",
       "opsRejectTitle": "Why is it rejected",
       "opsRejectReason": "The reason the driver will see",
+      "opsRejectPaper": "Which paper is it about?",
+      "opsRejectAllPapers": "All papers",
       "opsReasonRequired": "Write a clear reason, at least 3 characters",
       "opsDocuments": "Papers",
       "opsPlate": "Plate",
@@ -1228,6 +1238,7 @@ class AppLocalizations {
       "kycPaperPending": "Under review",
       "kycPaperRejected": "Rejected",
       "kycPaperKept": "On file with us",
+      "kycPaperRetake": "Needs a new photo",
       "kycReviewNote": "Your documents are seen only by the MOVZI team, to verify you before you can take jobs.",
       "nameHint": "Mohamed Adel",
       "signInAsDriver": "Sign in as a driver",

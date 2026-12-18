@@ -621,6 +621,11 @@ class _PaperRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     if (path == null && kept) {
+      // A kept paper the reviewer rejected is not kept: it is the one he has to
+      // retake, and the reason belongs on that row. Green here would send him
+      // back with the same unclear photo.
+      final KycPaperState? keptState = state;
+      final bool rejected = keptState?.isRejected ?? false;
       return Row(
         children: <Widget>[
           Container(
@@ -628,30 +633,75 @@ class _PaperRow extends StatelessWidget {
             height: 44,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: AppColors.successTint,
+              color: rejected ? AppColors.dangerTint : AppColors.successTint,
               borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
             ),
-            child: const Icon(Icons.description_outlined, color: AppColors.success, size: 22),
+            child: Icon(
+              rejected ? Icons.error_outline_rounded : Icons.description_outlined,
+              color: rejected ? AppColors.danger : AppColors.success,
+              size: 22,
+            ),
           ),
           const SizedBox(width: AppSpacing.xs),
           Expanded(
-            child: Text(
-              AppLocalizations.of(context).kycPaperKept,
-              style: theme.textTheme.bodyMedium,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  rejected
+                      ? AppLocalizations.of(context).kycPaperRetake
+                      : AppLocalizations.of(context).kycPaperKept,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: rejected ? AppColors.danger : null,
+                    fontWeight: rejected ? FontWeight.w500 : null,
+                  ),
+                ),
+                if (rejected && (keptState?.reason ?? '').trim().isNotEmpty)
+                  Text(
+                    keptState!.reason!.trim(),
+                    style: theme.textTheme.bodySmall?.copyWith(color: AppColors.danger),
+                  ),
+              ],
             ),
           ),
         ],
       );
     }
     if (path == null) {
+      final KycPaperState? emptyState = state;
+      final bool retake = emptyState?.isRejected ?? false;
       return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           // The tile opens the gallery, so it wears the gallery mark: a camera
           // here promised one thing and did another.
-          const Icon(Icons.photo_library_outlined, color: AppColors.greenMid, size: 20),
+          Icon(
+            retake ? Icons.error_outline_rounded : Icons.photo_library_outlined,
+            color: retake ? AppColors.danger : AppColors.greenMid,
+            size: 20,
+          ),
           const SizedBox(width: AppSpacing.xs),
           Expanded(
-            child: Text(hint, style: theme.textTheme.bodyMedium),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                // The reviewer's reason belongs on the paper it is about: the
+                // banner at the top says something is wrong, this row says what
+                // and which one, in the words the reviewer typed.
+                Text(
+                  retake ? AppLocalizations.of(context).kycPaperRetake : hint,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: retake ? AppColors.danger : null,
+                    fontWeight: retake ? FontWeight.w500 : null,
+                  ),
+                ),
+                if (retake && (emptyState?.reason ?? '').trim().isNotEmpty)
+                  Text(
+                    emptyState!.reason!.trim(),
+                    style: theme.textTheme.bodySmall?.copyWith(color: AppColors.danger),
+                  ),
+              ],
+            ),
           ),
         ],
       );

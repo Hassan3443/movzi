@@ -125,7 +125,7 @@ class DriverProfile {
         'kycSubmission': <String, Object?>{
           'documents': <String, Object?>{
             for (final MapEntry<String, KycPaperState> e in papers.entries)
-              e.key: <String, Object?>{'status': e.value.status, 'reason': e.value.reason},
+              paperWireName(e.key): <String, Object?>{'status': e.value.status, 'reason': e.value.reason},
           },
         },
       };
@@ -154,6 +154,24 @@ class DriverProfile {
   }
 }
 
+/// The review names a paper one way (`idFront`) and the upload form and its
+/// stored URLs name it another (`id_front`). One key space, or a paper's state
+/// is looked up under a name it was never filed under and reads as missing.
+const Map<String, String> kPaperWireKeys = <String, String>{
+  'idFront': 'id_front',
+  'idBack': 'id_back',
+  'licence': 'licence',
+  'vehicleRegistration': 'vehicle_registration',
+  'vehiclePhoto': 'vehicle_photo',
+};
+
+String paperWireName(String formKey) {
+  for (final MapEntry<String, String> e in kPaperWireKeys.entries) {
+    if (e.value == formKey) return e.key;
+  }
+  return formKey;
+}
+
 /// Reads `kycSubmission.documents` when the API sends it. Absent means the
 /// submission predates per-paper states, which is not an error.
 Map<String, KycPaperState> _papersFromJson(Object? submission) {
@@ -163,7 +181,7 @@ Map<String, KycPaperState> _papersFromJson(Object? submission) {
   return <String, KycPaperState>{
     for (final MapEntry<String, Object?> e in documents.entries)
       if (e.value is Map<String, Object?>)
-        e.key: KycPaperState.fromJson(e.value! as Map<String, Object?>),
+        kPaperWireKeys[e.key] ?? e.key: KycPaperState.fromJson(e.value! as Map<String, Object?>),
   };
 }
 

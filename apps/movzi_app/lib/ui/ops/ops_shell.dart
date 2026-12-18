@@ -109,8 +109,10 @@ class _OpsShellState extends ConsumerState<OpsShell> {
                                 () => ref.read(opsRepositoryProvider).approve(entry.driverId),
                                 l.opsApprovedToast,
                               ),
-                              onReject: (String reason) => _act(
-                                () => ref.read(opsRepositoryProvider).reject(entry.driverId, reason),
+                              onReject: (String reason, String? paper) => _act(
+                                () => ref
+                                    .read(opsRepositoryProvider)
+                                    .reject(entry.driverId, reason, paper: paper),
                                 l.opsRejectedToast,
                               ),
                             ),
@@ -153,15 +155,25 @@ class OpsReviewScreen extends ConsumerWidget {
   final KycSubmission submission;
   final bool Function() busy;
   final Future<void> Function() onApprove;
-  final Future<void> Function(String reason) onReject;
+  final Future<void> Function(String reason, String? paper) onReject;
 
-  Future<void> _reject(BuildContext context) async {
+  Future<void> _reject(BuildContext context, ThemeData theme) async {
     final AppLocalizations l = AppLocalizations.of(context);
     final TextEditingController controller = TextEditingController();
-    final String? reason = await showDialog<String>(
+    // Which paper the reason is about. The reviewer has just looked at them, so
+    // he is the one who knows; picking none marks the submission as a whole.
+    final List<(String, String?)> papers = <(String, String?)>[
+      (l.docIdFront, 'idFront'),
+      (l.docIdBack, 'idBack'),
+      (l.docLicence, 'licence'),
+      (l.docRegistration, 'vehicleRegistration'),
+      (l.docVehiclePhoto, 'vehiclePhoto'),
+    ];
+    final (String, String?)? answer = await showDialog<(String, String?)>(
       context: context,
       builder: (BuildContext context) {
         String? error;
+        String? paper;
         return StatefulBuilder(
           builder: (BuildContext context, void Function(void Function()) setState) {
             return AlertDialog(
@@ -178,6 +190,26 @@ class OpsReviewScreen extends ConsumerWidget {
                     maxLines: 3,
                     decoration: InputDecoration(errorText: error),
                   ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(l.opsRejectPaper, style: theme.textTheme.bodySmall),
+                  const SizedBox(height: AppSpacing.xxs),
+                  Wrap(
+                    spacing: AppSpacing.xs,
+                    runSpacing: AppSpacing.xxs,
+                    children: <Widget>[
+                      ChoiceChip(
+                        label: Text(l.opsRejectAllPapers),
+                        selected: paper == null,
+                        onSelected: (_) => setState(() => paper = null),
+                      ),
+                      for (final (String label, String? key) in papers)
+                        ChoiceChip(
+                          label: Text(label),
+                          selected: paper == key,
+                          onSelected: (_) => setState(() => paper = key),
+                        ),
+                    ],
+                  ),
                 ],
               ),
               actions: <Widget>[
@@ -193,7 +225,7 @@ class OpsReviewScreen extends ConsumerWidget {
                       setState(() => error = l.opsReasonRequired);
                       return;
                     }
-                    Navigator.of(context).pop(text);
+                    Navigator.of(context).pop((text, paper));
                   },
                   child: Text(l.opsReject),
                 ),
@@ -203,7 +235,7 @@ class OpsReviewScreen extends ConsumerWidget {
         );
       },
     );
-    if (reason != null) await onReject(reason);
+    if (answer != null) await onReject(answer.$1, answer.$2);
   }
 
   @override
@@ -288,7 +320,7 @@ class OpsReviewScreen extends ConsumerWidget {
             Expanded(
               child: OutlinedButton(
                 style: OutlinedButton.styleFrom(foregroundColor: AppColors.danger),
-                onPressed: busy() ? null : () => _reject(context),
+                onPressed: busy() ? null : () => _reject(context, theme),
                 child: Text(l.opsReject),
               ),
             ),

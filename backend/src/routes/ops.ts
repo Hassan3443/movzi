@@ -25,7 +25,13 @@ import {
   remittanceClaims,
 } from '../domain/ledger.js';
 
-const RejectBody = z.object({ reason: z.string().min(3).max(300) });
+const PAPERS = ['idFront', 'idBack', 'licence', 'vehicleRegistration', 'vehiclePhoto'] as const;
+const RejectBody = z.object({
+  reason: z.string().min(3).max(300),
+  // Which paper the reason is about. Without it the driver is told his papers are
+  // wrong but not which one to retake, and he resends the same unclear photo.
+  paper: z.enum(PAPERS).optional(),
+});
 const RemittanceRejectBody = z.object({ reason: z.string().min(3).max(300) });
 const AssignBody = z.object({ driverId: z.string().min(1) });
 const ResolveBody = z.object({
@@ -80,6 +86,7 @@ export function registerOpsRoutes(app: FastifyInstance, db: DB, auth: ReturnType
         plate: r.plate,
         status: r.status,
         reason: r.reason,
+        documentsState: r.documents ? (JSON.parse(r.documents) as Record<string, { status: string; reason?: string }>) : null,
         submittedAt: r.submitted_at,
         reviewedAt: r.reviewed_at,
         fleetName: r.fleet_name,
@@ -129,9 +136,19 @@ export function registerOpsRoutes(app: FastifyInstance, db: DB, auth: ReturnType
     if (!submission) throw notFound('No KYC submission for this driver');
     const at = nowIso();
     const tx = db.transaction(() => {
+      // Every paper is marked, because the driver's screen shows one row per
+      // paper: the one he has to retake says so, the rest stay accepted. Saying
+      // 'submitted' for the rest would send him back to shoot all five again.
+      const documents: Record<string, { status: string; reason?: string }> = {};
+      for (const paper of PAPERS) {
+        documents[paper] =
+          body.paper && body.paper === paper
+            ? { status: 'rejected', reason: body.reason }
+            : { status: 'approved' };
+      }
       db.prepare(
-        "UPDATE kyc_submissions SET status = 'rejected', reason = ?, reviewed_at = ?, reviewed_by = ? WHERE id = ?",
-      ).run(body.reason, at, req.user!.id, submission.id);
+        "UPDATE kyc_submissions SET status = 'rejected', reason = ?, documents = ?, reviewed_at = ?, reviewed_by = ? WHERE id = ?",
+      ).run(body.reason, JSON.stringify(documents), at, req.user!.id, submission.id);
       db.prepare("UPDATE drivers SET kyc_status = 'rejected', kyc_reason = ?, available = 0 WHERE user_id = ?").run(
         body.reason,
         driverId,

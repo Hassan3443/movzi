@@ -527,6 +527,19 @@ export function seed(db: DB): void {
       receiver: { name: 'Nour Ibrahim', phone: '+201000000099' },
       notes: 'One washing machine and two cartons. Ground floor. Nour is taking delivery.',
     },
+    // Every waiting job above prices into ربع نقل, and the driver who is approved
+    // in the demo drives نص نقل - so his feed was empty and "he can take a job"
+    // could not be shown at all. This one is a bigger load out of Giza, which is
+    // where he is.
+    {
+      shipper: 'usr_shp_salma',
+      pickup: 'zn_giza',
+      dropoff: 'zn_dokki',
+      items: [{ category: 'appliance', quantity: 2 }, { category: 'furniture', quantity: 3 }, { category: 'cartons', quantity: 6 }],
+      minutesAgo: 19,
+      receiver: { name: 'Salma Fathy', phone: '+201000000031' },
+      notes: 'غسالة وتلاجة وكنبة واحدة. الدور التاني، الأسانسير شغال.',
+    },
   ];
 
   for (const spec of WAITING_JOBS) {
