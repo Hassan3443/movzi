@@ -464,6 +464,7 @@ class AppLocalizations {
   String get payUnknown => _s("payUnknown");
   String get arrivalDistanceUnknown => _s("arrivalDistanceUnknown");
   String get collectCashTitle => _s("collectCashTitle");
+  String get collectCashCollected => _s("collectCashCollected");
   String get collectPrepaidTitle => _s("collectPrepaidTitle");
   String get collectPrepaidBody => _s("collectPrepaidBody");
   String lastUpdate(String when) => _s("lastUpdate").replaceAll('{when}', when);
@@ -942,6 +943,7 @@ class AppLocalizations {
       "newRequest": "طلب جديد",
       "lastUpdate": "آخر تحديث {when}",
       "collectCashTitle": "هتحصّل من المستلم",
+      "collectCashCollected": "اتحصّل من المستلم",
       "collectPrepaidTitle": "مدفوع",
       "collectPrepaidBody": "مدفوع — مفيش تحصيل كاش",
       "moreMoves": "عرض نقلات أكتر",
@@ -1417,6 +1419,7 @@ class AppLocalizations {
       "newRequest": "New request",
       "lastUpdate": "Updated {when}",
       "collectCashTitle": "Collect from the receiver",
+      "collectCashCollected": "Collected from the receiver",
       "collectPrepaidTitle": "Already paid",
       "collectPrepaidBody": "Paid - nothing to collect in cash",
       "moreMoves": "Load more moves",

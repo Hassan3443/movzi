@@ -103,15 +103,23 @@ class PhotoTile extends StatelessWidget {
             PositionedDirectional(
               top: 0,
               end: 0,
+              // A quiet corner x, not a red badge: on a photo tile a red circle
+              // reads as "this picture failed", not as "remove". The tap target
+              // stays the full driver size.
               child: SizedBox.square(
                   dimension: AppSpacing.driverTouch,
                   child: IconButton(
                     tooltip: AppLocalizations.of(context).remove,
                     onPressed: onRemove,
-                    icon: const CircleAvatar(
-                        radius: 15,
-                        backgroundColor: AppColors.danger,
-                        child: Icon(Icons.close, size: 20, color: AppColors.onDark)),
+                    icon: Container(
+                      width: 24,
+                      height: 24,
+                      decoration: const BoxDecoration(
+                        color: Color(0xCC0B3D2E),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(Icons.close, size: 14, color: AppColors.onDark),
+                    ),
                   )),
             ),
         ],

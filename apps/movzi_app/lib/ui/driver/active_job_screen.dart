@@ -765,6 +765,10 @@ class _CollectCard extends StatelessWidget {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final ThemeData theme = Theme.of(context);
     final bool cash = job.isCashOnDelivery;
+    // Past tense once the trip is done: a driver looking back at a finished job
+    // should not be told he still has money to take off a customer.
+    final bool collected =
+        job.status == JobStatus.delivered || job.status == JobStatus.completed;
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
@@ -785,7 +789,9 @@ class _CollectCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
-                  cash ? l10n.collectCashTitle : l10n.collectPrepaidTitle,
+                  cash
+                      ? (collected ? l10n.collectCashCollected : l10n.collectCashTitle)
+                      : l10n.collectPrepaidTitle,
                   style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.inkMuted),
                 ),
                 if (cash)
