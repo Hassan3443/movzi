@@ -45,6 +45,28 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
 
   _HistoryFilter _filter = _HistoryFilter.all;
 
+  /// Page 11: search by the move number or the address, and the number works
+  /// with or without the # a customer copies from the card.
+  final TextEditingController _query = TextEditingController();
+  String _search = '';
+
+  @override
+  void dispose() {
+    _query.dispose();
+    super.dispose();
+  }
+
+  bool _matchesSearch(Job job) {
+    final String q = _search.trim().toLowerCase().replaceAll('#', '');
+    if (q.isEmpty) return true;
+    final String ref = MoveRef.shortRef(job.id).toLowerCase();
+    if (ref == q || ref.contains(q)) return true;
+    for (final String? address in <String?>[job.pickupAddress, job.dropoffAddress]) {
+      if (address != null && address.toLowerCase().contains(q)) return true;
+    }
+    return false;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -90,7 +112,8 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final JobListState state = ref.watch(shipperJobsProvider);
-    final List<Job> visible = state.jobs.where(_matches).toList(growable: false);
+    final List<Job> visible =
+        state.jobs.where((Job job) => _matches(job) && _matchesSearch(job)).toList(growable: false);
 
     // The chips filter the list, so they belong to the list, on its own
     // leading edge - not floating above both panes aligned to neither.
@@ -112,12 +135,40 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
         ]),
       ),
     );
+    final Widget searchField = Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.screen,
+        AppSpacing.xs,
+        AppSpacing.screen,
+        AppSpacing.xs,
+      ),
+      child: TextField(
+        controller: _query,
+        textInputAction: TextInputAction.search,
+        onChanged: (String value) => setState(() => _search = value),
+        decoration: InputDecoration(
+          hintText: l10n.searchMovesHint,
+          prefixIcon: const Icon(Icons.search_rounded),
+          suffixIcon: _search.isEmpty
+              ? null
+              : IconButton(
+                  tooltip: l10n.searchClear,
+                  icon: const Icon(Icons.close_rounded),
+                  onPressed: () {
+                    _query.clear();
+                    setState(() => _search = '');
+                  },
+                ),
+        ),
+      ),
+    );
     final bool wide = MediaQuery.sizeOf(context).width >= AppBreakpoints.wide;
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.historyTitle)),
       body: Column(
         children: <Widget>[
+          searchField,
           if (!wide) chips,
           if (state.error != null && state.jobs.isNotEmpty)
             ListTile(

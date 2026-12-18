@@ -317,6 +317,8 @@ class AppLocalizations {
   String get backToHome => _s("backToHome");
   String starsLabel(String count) => _s("starsLabel").replaceAll('{count}', count);
   String get historyTitle => _s("historyTitle");
+  String get searchMovesHint => _s("searchMovesHint");
+  String get searchClear => _s("searchClear");
   String get historyEmpty => _s("historyEmpty");
   String get historyEmptyBody => _s("historyEmptyBody");
   String get filterAll => _s("filterAll");
@@ -847,6 +849,8 @@ class AppLocalizations {
       "backToHome": "ارجع للرئيسية",
       "starsLabel": "{count} من 5",
       "historyTitle": "نقلاتك",
+      "searchMovesHint": "دوّر برقم النقلة أو العنوان",
+      "searchClear": "امسح البحث",
       "historyEmpty": "مفيش نقلات حتى الآن",
       "historyEmptyBody": "احجز أول نقلة لمتابعة تفاصيلها هنا",
       "filterAll": "الكل",
@@ -1360,6 +1364,8 @@ class AppLocalizations {
       "backToHome": "Back to home",
       "starsLabel": "{count} out of 5",
       "historyTitle": "Your moves",
+      "searchMovesHint": "Search by move number or address",
+      "searchClear": "Clear search",
       "historyEmpty": "No moves yet",
       "historyEmptyBody": "Book your first move and it will show up here with its price and driver.",
       "filterAll": "All",
