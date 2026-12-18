@@ -284,6 +284,21 @@ CREATE TABLE IF NOT EXISTS ledger_entries (
 );
 CREATE INDEX IF NOT EXISTS ledger_driver_idx ON ledger_entries(driver_id, created_at DESC);
 
+-- A driver asking for their wallet balance. The ledger records the payout that
+-- finally moves the money; this table records the ask, which is what a driver
+-- reads as «مطلوب» or «قيد التنفيذ» until ops pays it.
+CREATE TABLE IF NOT EXISTS payout_requests (
+  id TEXT PRIMARY KEY,
+  driver_id TEXT NOT NULL REFERENCES users(id),
+  amount INTEGER NOT NULL,
+  channel TEXT NOT NULL CHECK (channel IN ('instapay','wallet')),
+  destination TEXT NOT NULL,
+  status TEXT NOT NULL CHECK (status IN ('requested','processing','paid')),
+  requested_at TEXT NOT NULL,
+  paid_at TEXT
+);
+CREATE INDEX IF NOT EXISTS payout_driver_idx ON payout_requests(driver_id, requested_at DESC);
+
 CREATE TABLE IF NOT EXISTS bids (
   id TEXT PRIMARY KEY,
   job_id TEXT NOT NULL REFERENCES jobs(id),

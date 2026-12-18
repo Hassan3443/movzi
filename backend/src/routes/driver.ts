@@ -34,6 +34,20 @@ const RemittanceBody = z.object({
   note: z.string().max(200).optional(),
 });
 
+const PayoutBody = z.object({
+  channel: z.enum(['instapay', 'wallet']),
+  destination: z.string().min(4).max(80),
+});
+
+/// The payout terms, in one place. Hassan set these provisionally and they will
+/// move; nothing below should need editing when they do.
+export const PAYOUT_TERMS = {
+  minAmount: 100,
+  fee: 0,
+  settlement: 'next_business_day',
+  channels: ['instapay', 'wallet'] as const,
+};
+
 const AvailabilityBody = z.object({
   available: zBool(),
   zoneId: z.string().min(1).optional(),
@@ -292,6 +306,86 @@ export function registerDriverRoutes(app: FastifyInstance, db: DB, auth: ReturnT
         commissionOwed: wallet.commissionOwed,
         commissionCap: wallet.commissionCap,
       },
+    };
+  });
+
+  /**
+   * The driver asks for their balance. The ask is its own record: a request that
+   * only existed on the phone would leave the wallet claiming money was on its way
+   * with nothing on the server saying so. Nothing moves in the ledger here; ops
+   * pays, and the payout entry is what moves the money.
+   */
+  app.get('/driver/payouts', { preHandler: [auth.requireRole('driver')] }, async (req) => {
+    const rows = db
+      .prepare(
+        `SELECT id, amount, channel, destination, status, requested_at, paid_at
+           FROM payout_requests WHERE driver_id = ? ORDER BY requested_at DESC LIMIT 20`,
+      )
+      .all(req.user!.id) as {
+      id: string;
+      amount: number;
+      channel: string;
+      destination: string;
+      status: string;
+      requested_at: string;
+      paid_at: string | null;
+    }[];
+    const wallet = walletFor(db, req.user!.id);
+    return {
+      terms: PAYOUT_TERMS,
+      balance: wallet.balance,
+      canRequest: wallet.balance >= PAYOUT_TERMS.minAmount && !rows.some((r) => r.status !== 'paid'),
+      requests: rows.map((r) => ({
+        id: r.id,
+        amount: r.amount,
+        channel: r.channel,
+        destination: r.destination,
+        status: r.status,
+        requestedAt: r.requested_at,
+        paidAt: r.paid_at,
+      })),
+    };
+  });
+
+  app.post('/driver/payouts', { preHandler: [auth.requireRole('driver')] }, async (req) => {
+    const body = parse(PayoutBody, req.body);
+    const wallet = walletFor(db, req.user!.id);
+    if (wallet.balance < PAYOUT_TERMS.minAmount) {
+      throw badRequest(
+        `A payout starts at ${PAYOUT_TERMS.minAmount} EGP. Your balance is ${wallet.balance} EGP.`,
+        'payout_below_minimum',
+      );
+    }
+    const open = db
+      .prepare(
+        `SELECT id, status FROM payout_requests WHERE driver_id = ? AND status != 'paid' LIMIT 1`,
+      )
+      .get(req.user!.id) as { id: string; status: string } | undefined;
+    if (open) {
+      throw conflict(
+        `You already have a payout request (${open.status}). MOVZI pays it before a second one opens.`,
+        'payout_already_open',
+      );
+    }
+    const at = nowIso();
+    const id = newId('por');
+    db.prepare(
+      `INSERT INTO payout_requests (id, driver_id, amount, channel, destination, status, requested_at)
+       VALUES (?, ?, ?, ?, ?, 'requested', ?)`,
+    ).run(id, req.user!.id, wallet.balance, body.channel, body.destination.trim(), at);
+    return {
+      request: {
+        id,
+        amount: wallet.balance,
+        channel: body.channel,
+        destination: body.destination.trim(),
+        status: 'requested',
+        requestedAt: at,
+        paidAt: null,
+      },
+      terms: PAYOUT_TERMS,
+      balance: wallet.balance,
+      message: 'Requested. MOVZI pays out the next business day, with no fee.',
     };
   });
 

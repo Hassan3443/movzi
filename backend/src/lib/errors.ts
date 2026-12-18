@@ -35,6 +35,8 @@ export type ErrorCode =
   | 'dispute_not_allowed'
   | 'already_disputed'
   | 'commission_cap_reached'
+  | 'payout_below_minimum'
+  | 'payout_already_open'
   | 'payload_too_large'
   | 'internal_error';
 
