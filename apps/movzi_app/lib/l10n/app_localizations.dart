@@ -238,6 +238,9 @@ class AppLocalizations {
   String get quoteExpired => _s("quoteExpired");
   String get refreshQuote => _s("refreshQuote");
   String get refresh => _s("refresh");
+  String get itemRemoved => _s("itemRemoved");
+  String get photoRemoved => _s("photoRemoved");
+  String get undo => _s("undo");
   String mapRouteDescription(String from, String to) =>
       _s("mapRouteDescription").replaceAll('{from}', from).replaceAll('{to}', to);
   String get getPrice => _s("getPrice");
@@ -919,6 +922,9 @@ class AppLocalizations {
       "refreshQuote": "احسب السعر تاني",
       "refresh": "حدّث",
       "mapRouteDescription": "خريطة المسار من {from} إلى {to}",
+      "itemRemoved": "شيلنا القطعة",
+      "photoRemoved": "شيلنا الصورة",
+      "undo": "تراجع",
       "getPrice": "احسب التكلفة",
       "returnLegAvailable": "فيه نقلة رجوع متاحة",
       "returnLegNote": "توجد سيارة عائدة في نفس الاتجاه، تقدر تطلب نقلة رجوع بسعر أقل",
@@ -1544,6 +1550,9 @@ class AppLocalizations {
       "refreshQuote": "Get the price again",
       "refresh": "Refresh",
       "mapRouteDescription": "Route map from {from} to {to}",
+      "itemRemoved": "Item removed",
+      "photoRemoved": "Photo removed",
+      "undo": "Undo",
       "getPrice": "Calculate the price",
       "returnLegAvailable": "Return trip available",
       "returnLegNote": "A van is already going back that way. Ask for a return load at a lower price.",

@@ -303,6 +303,15 @@ class RequestFlowController extends StateNotifier<RequestDraft> {
     state = state.copyWith(items: next, clearQuote: true, clearVehicle: true);
   }
 
+  /// Puts a removed item back where it was. Undo restores the row at its own
+  /// index, not at the end: a list that reorders itself on undo is a second
+  /// surprise after the one the customer asked to take back.
+  void insertItem(int index, QuoteItemDraft item) {
+    final int at = index.clamp(0, state.items.length);
+    final List<QuoteItemDraft> next = <QuoteItemDraft>[...state.items]..insert(at, item);
+    state = state.copyWith(items: next, clearQuote: true, clearVehicle: true);
+  }
+
   void removeItem(int index) {
     if (index < 0 || index >= state.items.length) {
       return;

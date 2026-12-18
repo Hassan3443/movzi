@@ -75,7 +75,23 @@ class StepWhat extends ConsumerWidget {
                   label: categoryLabel(l10n, draft.items[i].category),
                   quantity: l10n.itemQuantity,
                   onEdit: () => _openEditor(context, ref, index: i),
-                  onRemove: () => controller.removeItem(i),
+                  onRemove: () {
+                    // Deleting a row is a small thing to want back: the item is
+                    // held, the row goes, and the bar offers the one move that
+                    // puts it back where it was.
+                    final QuoteItemDraft removed = draft.items[i];
+                    controller.removeItem(i);
+                    final AppLocalizations l10n = AppLocalizations.of(context);
+                    ScaffoldMessenger.of(context)
+                      ..hideCurrentSnackBar()
+                      ..showSnackBar(SnackBar(
+                        content: Text(l10n.itemRemoved),
+                        action: SnackBarAction(
+                          label: l10n.undo,
+                          onPressed: () => controller.insertItem(i, removed),
+                        ),
+                      ));
+                  },
                 ),
               const SizedBox(height: AppSpacing.sm),
               if (draft.items.isEmpty)
@@ -127,7 +143,21 @@ class StepWhat extends ConsumerWidget {
                   for (final String path in draft.photoPaths)
                     PhotoTile(
                       path: path,
-                      onRemove: () => controller.removePhoto(path),
+                      onRemove: () {
+                        // A photo is the one thing here the app cannot take
+                        // again by itself, so removing it offers the way back
+                        // before the slot closes.
+                        controller.removePhoto(path);
+                        ScaffoldMessenger.of(context)
+                          ..hideCurrentSnackBar()
+                          ..showSnackBar(SnackBar(
+                            content: Text(l10n.photoRemoved),
+                            action: SnackBarAction(
+                              label: l10n.undo,
+                              onPressed: () => controller.addPhoto(path),
+                            ),
+                          ));
+                      },
                     ),
                   if (draft.photoPaths.length < AppLimits.photos)
                     AddPhotoTile(
