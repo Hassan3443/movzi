@@ -128,7 +128,11 @@
   "whenScheduled": "اختار ميعاد",
   "whenScheduledHint": "النهاردة أو أي يوم في الأسبوعين الجايين",
   "pickDate": "اختار التاريخ",
-  "pickTime": "اختار الساعة",
+
+  "dayToday": "النهاردة",
+  "dayTomorrow": "بكرة",
+  "slotsTitle": "اختار الساعة",
+  "slotPastHint": "الوقت ده عدّى",  "pickTime": "اختار الساعة",
   "scheduledFor": "محدد {when}",
   "priceTitle": "العربية وتكلفة النقلة",
   "priceSubtitle": "السعر ثابت لمدة 15 دقيقة",

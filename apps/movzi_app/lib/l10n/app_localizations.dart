@@ -175,6 +175,10 @@ class AppLocalizations {
   String get whenScheduled => _s("whenScheduled");
   String get whenScheduledHint => _s("whenScheduledHint");
   String get pickDate => _s("pickDate");
+  String get dayToday => _s("dayToday");
+  String get dayTomorrow => _s("dayTomorrow");
+  String get slotsTitle => _s("slotsTitle");
+  String get slotPastHint => _s("slotPastHint");
   String get pickTime => _s("pickTime");
   String scheduledFor(String when) => _s("scheduledFor").replaceAll('{when}', when);
   String get priceTitle => _s("priceTitle");
@@ -626,6 +630,10 @@ class AppLocalizations {
       "whenScheduled": "اختار ميعاد",
       "whenScheduledHint": "النهاردة أو أي يوم في الأسبوعين الجايين",
       "pickDate": "اختار التاريخ",
+      "dayToday": "النهاردة",
+      "dayTomorrow": "بكرة",
+      "slotsTitle": "اختار الساعة",
+      "slotPastHint": "الوقت ده عدّى",
       "pickTime": "اختار الساعة",
       "scheduledFor": "محدد {when}",
       "priceTitle": "العربية وتكلفة النقلة",
@@ -1076,6 +1084,10 @@ class AppLocalizations {
       "whenScheduled": "Pick a time",
       "whenScheduledHint": "Today or any day in the next two weeks",
       "pickDate": "Date",
+      "dayToday": "Today",
+      "dayTomorrow": "Tomorrow",
+      "slotsTitle": "Pick a time",
+      "slotPastHint": "That time has passed",
       "pickTime": "Time",
       "scheduledFor": "Scheduled for {when}",
       "priceTitle": "Your vehicle and price",

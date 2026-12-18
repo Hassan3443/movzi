@@ -188,7 +188,11 @@
   "whenScheduled": "Pick a time",
   "whenScheduledHint": "Today or any day in the next two weeks",
   "pickDate": "Date",
-  "pickTime": "Time",
+
+  "dayToday": "Today",
+  "dayTomorrow": "Tomorrow",
+  "slotsTitle": "Pick a time",
+  "slotPastHint": "That time has passed",  "pickTime": "Time",
   "scheduledFor": "Scheduled for {when}",
   "@scheduledFor": {
     "placeholders": {
