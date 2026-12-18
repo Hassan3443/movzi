@@ -100,7 +100,12 @@ abstract final class CairoDate {
   }
 
   /// `اليوم 3:40 م`, `غدًا 9:00 ص`, `الأحد 14 ديسمبر، 3:40 م`.
-  static String dayOrDate(DateTime instant, {required bool arabic, DateTime? now}) {
+  ///
+  /// `weekday: false` drops the day name from the longer form and keeps the date:
+  /// `14 ديسمبر، 3:40 م`. A narrow row runs out of room before the date does, and
+  /// the date is the fact while the weekday is the courtesy.
+  static String dayOrDate(DateTime instant,
+      {required bool arabic, DateTime? now, bool weekday = true}) {
     final DateTime reference = now ?? DateTime.now();
     final DateTime local = toCairo(instant);
     final DateTime today = toCairo(reference);
@@ -114,6 +119,13 @@ abstract final class CairoDate {
     }
     if (dayDelta == -1) {
       return arabic ? 'أمس $clock' : 'Yesterday $clock';
+    }
+    if (!weekday) {
+      final String month = arabic
+          ? _arabicMonths[local.month - 1]
+          : _englishMonths[local.month - 1];
+      final String joiner = arabic ? '، ' : ', ';
+      return '${local.day} $month$joiner$clock';
     }
     return dateTime(instant, arabic: arabic);
   }

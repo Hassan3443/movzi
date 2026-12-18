@@ -9,6 +9,10 @@ class AppBreakpoints {
   /// Below this the app is a phone screen with bottom tabs.
   static const double wide = 900;
 
+  /// Narrower than any phone the app targets: the width the narrow check runs
+  /// at, where a row has to give something up rather than ellipsise a fact.
+  static const double narrow = 360;
+
   /// The widest a column of text and cards is allowed to get before it reads
   /// as a line that is too long to follow.
   static const double column = 720;

@@ -32,6 +32,7 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
     final l = AppLocalizations.of(context);
     final text = Theme.of(context).textTheme;
     final bool wide = MediaQuery.sizeOf(context).width >= AppBreakpoints.wide;
+    final bool narrow = MediaQuery.sizeOf(context).width < AppBreakpoints.narrow;
     final state = ref.watch(shipperJobsProvider);
     final controller = ref.read(shipperJobsProvider.notifier);
     final List<Job> completedAll =
@@ -219,7 +220,7 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
                                             // the row wider than the screen.
                                             Text(
                                               '${job.paymentMethod == 'cod' ? l.payCash : l.payOnline}'
-                                              ' · ${CairoDate.dayOrDate(job.lastActivityAt, arabic: l.isArabic)}',
+                                              ' · ${CairoDate.dayOrDate(job.lastActivityAt, arabic: l.isArabic, weekday: !narrow)}',
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
                                               style: text.bodySmall
