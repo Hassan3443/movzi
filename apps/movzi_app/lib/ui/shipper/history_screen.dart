@@ -21,6 +21,9 @@ import 'tracking_screen.dart';
 
 enum _HistoryFilter { all, active, completed, cancelled }
 
+/// How far back the list looks.
+enum _DateFilter { all, today, week, month }
+
 /// Every move this customer has made. Filtering happens on the fetched list:
 /// the API filters by one exact status, and a customer's idea of "active"
 /// spans seven of them.
@@ -50,10 +53,42 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   final TextEditingController _query = TextEditingController();
   String _search = '';
 
+  /// Page 11 asks for a date filter beside the status chips: a month of moves is
+  /// not a list anyone reads to the end.
+  _DateFilter _dates = _DateFilter.all;
+
   @override
   void dispose() {
     _query.dispose();
     super.dispose();
+  }
+
+  bool _matchesDate(Job job) {
+    final DateTime now = DateTime.now();
+    final DateTime at = job.scheduledAt ?? job.createdAt;
+    switch (_dates) {
+      case _DateFilter.all:
+        return true;
+      case _DateFilter.today:
+        return at.year == now.year && at.month == now.month && at.day == now.day;
+      case _DateFilter.week:
+        return at.isAfter(now.subtract(const Duration(days: 7)));
+      case _DateFilter.month:
+        return at.year == now.year && at.month == now.month;
+    }
+  }
+
+  String _dateLabel(AppLocalizations l10n, _DateFilter filter) {
+    switch (filter) {
+      case _DateFilter.all:
+        return l10n.dateFilterAll;
+      case _DateFilter.today:
+        return l10n.dateFilterToday;
+      case _DateFilter.week:
+        return l10n.dateFilterWeek;
+      case _DateFilter.month:
+        return l10n.dateFilterMonth;
+    }
   }
 
   bool _matchesSearch(Job job) {
@@ -113,7 +148,9 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final JobListState state = ref.watch(shipperJobsProvider);
     final List<Job> visible =
-        state.jobs.where((Job job) => _matches(job) && _matchesSearch(job)).toList(growable: false);
+        state.jobs
+            .where((Job job) => _matches(job) && _matchesSearch(job) && _matchesDate(job))
+            .toList(growable: false);
 
     // The chips filter the list, so they belong to the list, on its own
     // leading edge - not floating above both panes aligned to neither.
@@ -123,6 +160,26 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screen),
         child: Row(children: <Widget>[
+          // The date menu closes the row: status first, then when.
+          Padding(
+            padding: const EdgeInsetsDirectional.only(end: AppSpacing.xs),
+            child: PopupMenuButton<_DateFilter>(
+              tooltip: l10n.dateFilterTooltip,
+              initialValue: _dates,
+              onSelected: (_DateFilter value) => setState(() => _dates = value),
+              itemBuilder: (BuildContext context) => <PopupMenuEntry<_DateFilter>>[
+                for (final _DateFilter filter in _DateFilter.values)
+                  PopupMenuItem<_DateFilter>(
+                    value: filter,
+                    child: Text(_dateLabel(l10n, filter)),
+                  ),
+              ],
+              child: Chip(
+                avatar: const Icon(Icons.calendar_today_rounded, size: AppSpacing.iconSm),
+                label: Text(_dateLabel(l10n, _dates)),
+              ),
+            ),
+          ),
           for (final _HistoryFilter filter in _HistoryFilter.values)
             Padding(
               padding: const EdgeInsetsDirectional.only(end: AppSpacing.xs),

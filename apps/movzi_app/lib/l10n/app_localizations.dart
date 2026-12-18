@@ -318,6 +318,11 @@ class AppLocalizations {
   String starsLabel(String count) => _s("starsLabel").replaceAll('{count}', count);
   String get historyTitle => _s("historyTitle");
   String get searchMovesHint => _s("searchMovesHint");
+  String get dateFilterAll => _s("dateFilterAll");
+  String get dateFilterToday => _s("dateFilterToday");
+  String get dateFilterWeek => _s("dateFilterWeek");
+  String get dateFilterMonth => _s("dateFilterMonth");
+  String get dateFilterTooltip => _s("dateFilterTooltip");
   String get searchClear => _s("searchClear");
   String get historyEmpty => _s("historyEmpty");
   String get historyEmptyBody => _s("historyEmptyBody");
@@ -850,6 +855,11 @@ class AppLocalizations {
       "starsLabel": "{count} من 5",
       "historyTitle": "نقلاتك",
       "searchMovesHint": "دوّر برقم النقلة أو العنوان",
+      "dateFilterAll": "كل التواريخ",
+      "dateFilterToday": "النهارده",
+      "dateFilterWeek": "آخر ٧ أيام",
+      "dateFilterMonth": "الشهر ده",
+      "dateFilterTooltip": "فلتر التاريخ",
       "searchClear": "امسح البحث",
       "historyEmpty": "مفيش نقلات حتى الآن",
       "historyEmptyBody": "احجز أول نقلة لمتابعة تفاصيلها هنا",
@@ -1365,6 +1375,11 @@ class AppLocalizations {
       "starsLabel": "{count} out of 5",
       "historyTitle": "Your moves",
       "searchMovesHint": "Search by move number or address",
+      "dateFilterAll": "All dates",
+      "dateFilterToday": "Today",
+      "dateFilterWeek": "Last 7 days",
+      "dateFilterMonth": "This month",
+      "dateFilterTooltip": "Filter by date",
       "searchClear": "Clear search",
       "historyEmpty": "No moves yet",
       "historyEmptyBody": "Book your first move and it will show up here with its price and driver.",
