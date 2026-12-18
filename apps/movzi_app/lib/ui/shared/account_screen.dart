@@ -12,6 +12,7 @@ import '../../l10n/app_localizations.dart';
 import 'bidi.dart';
 import 'section_card.dart';
 import 'wide_page.dart';
+import '../driver/onboarding/kyc_screen.dart';
 
 /// The account tab, shared by both apps: who you are, the language switch,
 /// and the way out. Small on purpose.
@@ -148,6 +149,22 @@ class AccountScreen extends ConsumerWidget {
               _ => l10n.kycNotStarted,
             },
           ),
+          // Approved is not final: a licence is renewed, a plate changes, an ID
+          // is lost and replaced. Without this the papers were read-only for the
+          // rest of the driver's life.
+          if (driver != null)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (BuildContext context) => KycScreen(profile: driver),
+                  ),
+                ),
+                icon: const Icon(Icons.badge_outlined),
+                label: Text(l10n.editPapers),
+              ),
+            ),
         ],
       ),
     );

@@ -397,6 +397,8 @@ class AppLocalizations {
   String get podPhotosBody => _s("podPhotosBody");
   String get podPhotoUnavailable => _s("podPhotoUnavailable");
   String get podPhotoFromGallery => _s("podPhotoFromGallery");
+  String get takePhotoWithCamera => _s("takePhotoWithCamera");
+  String get editPapers => _s("editPapers");
   String get podSignatureTitle => _s("podSignatureTitle");
   String get podSignatureBody => _s("podSignatureBody");
   String get podSignatureClear => _s("podSignatureClear");
@@ -817,7 +819,7 @@ class AppLocalizations {
       "kycApprovedTitle": "تمت الموافقة",
       "kycApprovedBody": "فعّل استقبال الطلبات",
       "kycAllRequired": "ضيف الصور الخمس ورقم اللوحة",
-      "kycPhotoHint": "اضغط للتصوير",
+      "kycPhotoHint": "اختار صورة من المعرض",
       "kycRetake": "صوّر تاني",
       "feedTitle": "نقلات قريبة",
       "feedAvailable": "استقبال الطلبات مفعّل",
@@ -874,6 +876,8 @@ class AppLocalizations {
       "podPhotosBody": "ضيف صورة أو أكتر لحد 4 صور توضح البضاعة ومكان التسليم",
       "podPhotoUnavailable": "مقدرناش نفتح الكاميرا ولا الصور. اسمح للكاميرا من إعدادات الموبايل، أو اختار صورة من المعرض.",
       "podPhotoFromGallery": "من المعرض",
+      "takePhotoWithCamera": "صوّر بالكاميرا",
+      "editPapers": "عدّل مستنداتك",
       "podSignatureTitle": "توقيع على الشاشة",
       "podSignatureBody": "اطلب من المستلم التوقيع على الشاشة",
       "podSignatureClear": "امسح",
@@ -1293,7 +1297,7 @@ class AppLocalizations {
       "kycApprovedTitle": "You are approved",
       "kycApprovedBody": "Turn on availability and loads start coming in.",
       "kycAllRequired": "All five photos and the plate are required",
-      "kycPhotoHint": "Tap to photograph",
+      "kycPhotoHint": "Pick the photo from your gallery",
       "kycRetake": "Retake",
       "feedTitle": "Loads near you",
       "feedAvailable": "Taking loads",
@@ -1350,6 +1354,8 @@ class AppLocalizations {
       "podPhotosBody": "One to four. Shoot the load where it was put down, with the building in frame.",
       "podPhotoUnavailable": "The camera and the photo library both failed to open. Allow camera access in settings, or pick a photo from the gallery.",
       "podPhotoFromGallery": "From the gallery",
+      "takePhotoWithCamera": "Take the photo with the camera",
+      "editPapers": "Edit your papers",
       "podSignatureTitle": "Signature on screen",
       "podSignatureBody": "Ask the receiver to sign with a finger.",
       "podSignatureClear": "Clear",

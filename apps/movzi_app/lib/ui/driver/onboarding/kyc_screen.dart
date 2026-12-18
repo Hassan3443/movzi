@@ -49,12 +49,27 @@ class _KycScreenState extends ConsumerState<KycScreen> {
     super.dispose();
   }
 
-  Future<void> _capture(void Function(String path) assign) async {
-    final String? path = await const PhotoPicker().pickFromCamera();
+  // The gallery leads on this screen: nobody photographs an ID card live at a
+  // counter, they pick the picture they already took. The camera is still one
+  // tap away, once, under the grid - not a button on each of the five papers.
+  Future<void> _capture(void Function(String path) assign, {bool fromGallery = true}) async {
+    const PhotoPicker picker = PhotoPicker();
+    final String? path =
+        fromGallery ? await picker.pickFromGallery() : await picker.pickFromCamera();
     if (path == null || !mounted) {
       return;
     }
     setState(() => assign(path));
+  }
+
+  /// The paper the camera control fills: the first one still missing a photo.
+  void Function(String path)? get _firstEmptyPaper {
+    if (_idFront == null) return (String path) => _idFront = path;
+    if (_idBack == null) return (String path) => _idBack = path;
+    if (_licence == null) return (String path) => _licence = path;
+    if (_registration == null) return (String path) => _registration = path;
+    if (_vehiclePhoto == null) return (String path) => _vehiclePhoto = path;
+    return null;
   }
 
   bool get _complete =>
@@ -287,6 +302,20 @@ class _KycScreenState extends ConsumerState<KycScreen> {
             ),
           ],
           ),
+          if (_firstEmptyPaper != null)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                onPressed: () {
+                  final void Function(String path)? slot = _firstEmptyPaper;
+                  if (slot != null) {
+                    _capture(slot, fromGallery: false);
+                  }
+                },
+                icon: const Icon(Icons.photo_camera_rounded),
+                label: Text(l10n.takePhotoWithCamera),
+              ),
+            ),
           const SizedBox(height: AppSpacing.md),
           SectionCard(
             title: l10n.kycVehicleClass,
@@ -360,7 +389,9 @@ class _PaperRow extends StatelessWidget {
     if (path == null) {
       return Row(
         children: <Widget>[
-          const Icon(Icons.photo_camera_rounded, color: AppColors.greenMid, size: 20),
+          // The tile opens the gallery, so it wears the gallery mark: a camera
+          // here promised one thing and did another.
+          const Icon(Icons.photo_library_outlined, color: AppColors.greenMid, size: 20),
           const SizedBox(width: AppSpacing.xs),
           Expanded(
             child: Text(hint, style: theme.textTheme.bodyMedium),
