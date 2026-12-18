@@ -288,6 +288,7 @@ class AppLocalizations {
   String get otpFallback => _s("otpFallback");
   String get deliveryConfirmTitle => _s("deliveryConfirmTitle");
   String get deliveryConfirmBody => _s("deliveryConfirmBody");
+  String get deliveryConfirmBodyWaived => _s("deliveryConfirmBodyWaived");
   String get deliveryConfirmState => _s("deliveryConfirmState");
   String get confirmReceipt => _s("confirmReceipt");
   String get reportProblem => _s("reportProblem");
@@ -778,6 +779,7 @@ class AppLocalizations {
       "otpFallback": "لو المستلم مش قادر يديك الكود، كلّم الدعم وهما يقدرروا يأكدوا الاستلام بدلًا منه.",
       "deliveryConfirmTitle": "استلمت حاجتك كاملة وسليمة؟",
       "deliveryConfirmBody": "راجع الصور وأكّد الاستلام",
+      "deliveryConfirmBodyWaived": "مفيش صور على النقلة دي، أكّد الاستلام وخلاص",
       "deliveryConfirmState": "السائق سجّل التسليم",
       "confirmReceipt": "أكّد الاستلام",
       "reportProblem": "بلّغ عن مشكلة",

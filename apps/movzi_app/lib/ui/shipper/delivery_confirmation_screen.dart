@@ -68,7 +68,12 @@ class DeliveryConfirmationScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: AppSpacing.xxs),
                     Text(
-                      l10n.deliveryConfirmBody,
+                      // The header has to agree with the notice below it: telling
+                      // a customer to review photos on a job that has none is the
+                      // contradiction the waiver note exists to prevent.
+                      proof?.photosWaived == true
+                          ? l10n.deliveryConfirmBodyWaived
+                          : l10n.deliveryConfirmBody,
                       style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.onDarkMuted),
                       textAlign: TextAlign.center,
                     ),

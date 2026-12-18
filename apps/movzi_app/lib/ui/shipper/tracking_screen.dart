@@ -210,7 +210,11 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
                           label: Text(l10n.retry)),
                     ] else if (points.isEmpty && track.isLoading)
                       const LoadingView()
-                    else if (points.isEmpty)
+                    else if (points.isEmpty &&
+                        job.status != JobStatus.delivered &&
+                        job.status != JobStatus.completed)
+                      // Once the trip is closed the driver will never send his
+                      // position again; the line would wait forever.
                       Padding(
                         padding: const EdgeInsets.only(top: AppSpacing.xs),
                         child: Text(l10n.noTrackYet, style: theme.textTheme.bodyMedium),
@@ -347,7 +351,9 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
                         : job.rating == null
                             ? l10n.rateDriver
                             : l10n.deliveryConfirmTitle,
-                    icon: Icons.star_rounded,
+                    // A receipt, not a star: this opens the proof. The star
+                    // promised a rating the customer was not being asked for.
+                    icon: job.proof != null ? Icons.receipt_long_rounded : Icons.star_rounded,
                     height: AppSpacing.driverTouch,
                     onPressed: () => Navigator.of(context).push<void>(
                       MaterialPageRoute<void>(
