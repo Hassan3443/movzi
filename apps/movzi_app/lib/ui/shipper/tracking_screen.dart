@@ -84,12 +84,17 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            // Page 10 asks for the fee here. There is never one to show: the
-            // cancel action is only offered before the goods are loaded
-            // (`isCancellableByShipper` stops at at_pickup), and the backend has
-            // no fee logic either. So the dialog says what is true - cancelling
-            // now is free - rather than a figure nobody can stand behind.
-            Text(l10n.cancelJobBody),
+            // Page 10's fee. Before the load is on the van there is nothing to
+            // charge and the dialog says so. After that the driver has already
+            // driven, and the fee is his full share of the trip - the job's own
+            // payout, the same number the ledger writes - so the dialog names it
+            // as a real amount instead of warning in the abstract.
+            Text(
+              job.status.cancelCarriesDriverFee && job.driverPayout != null
+                  ? l10n.cancelFeeBody(
+                      MoneyFormat.egp(job.driverPayout!, arabic: l10n.isArabic))
+                  : l10n.cancelJobBody,
+            ),
             const SizedBox(height: AppSpacing.md),
             TextField(
               controller: reason,

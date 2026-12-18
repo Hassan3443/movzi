@@ -457,5 +457,8 @@
   "payCashShort": "كاش",
   "payOnlineShort": "أونلاين",
   "deliveryDisputedState": "انت بلّغت عن مشكلة",
-  "deliveryDisputedBody": "النقلة مش هتقفل غير لما الشكوى تتحل"
+  "deliveryDisputedBody": "النقلة مش هتقفل غير لما الشكوى تتحل",
+  "cancelFeeBody": "البضاعة اتحمّلت، فالسايق بياخد {amount} تعويض عن النقلة. ومش هينفع ترجع في الإلغاء.",
+  "driverCancelledTitle": "النقلة اتلغت",
+  "driverCancelledBody": "العميل لغى النقلة بعد التحميل، وتعويضك {amount} اتحوّل لمحفظتك."
 }

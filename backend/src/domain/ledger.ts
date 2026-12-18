@@ -112,6 +112,56 @@ export function writeJobLedger(db: DB, job: JobMoney): LedgerRow[] {
 }
 
 /**
+ * The ledger for a job cancelled after pickup.
+ *
+ * The driver has already driven for this load, so the cancellation is not free: the
+ * shipper pays the driver's full compensation for the trip - the job's own driver_payout,
+ * not a flat charge and not a percentage invented here - and the platform's share of the
+ * charge is the same commission it would have taken had the trip finished. Both sides are
+ * written as their own rows, which is what keeps the per-job invariant true for a job that
+ * never completed.
+ *
+ * A wallet fee is settled at once: the driver is owed it now, not after a payout window.
+ * A cash fee is in the driver's hand, and the platform's share of it becomes commission he
+ * remits with the rest of his cash jobs.
+ */
+export function writeCancellationLedger(db: DB, job: JobMoney, at = new Date().toISOString()): LedgerRow[] {
+  const digital = job.payment_method === 'online';
+  const channel: 'wallet' | 'cash' = digital ? 'wallet' : 'cash';
+  const rows: LedgerRow[] = [
+    {
+      id: newId('led'),
+      job_id: job.id,
+      driver_id: job.driver_id,
+      kind: digital ? 'commission' : 'cash_commission_owed',
+      amount: job.commission,
+      channel,
+      status: digital ? 'settled' : 'pending',
+      note: `Platform share of a trip cancelled after pickup (${job.price_total} EGP charge)`,
+      created_at: at,
+      settled_at: digital ? at : null,
+    },
+    {
+      id: newId('led'),
+      job_id: job.id,
+      driver_id: job.driver_id,
+      kind: 'cancellation_fee',
+      amount: job.driver_payout,
+      channel,
+      status: 'settled',
+      note: digital
+        ? `Compensation for a trip cancelled after pickup, to wallet (${job.driver_payout} EGP)`
+        : `Compensation for a trip cancelled after pickup, collected in cash (${job.driver_payout} EGP)`,
+      created_at: at,
+      settled_at: at,
+    },
+  ];
+  const insert = insertRow(db);
+  db.transaction((list: LedgerRow[]) => list.forEach((r) => insert.run(r)))(rows);
+  return rows;
+}
+
+/**
  * Recovers cash commission owed to MOVZI out of a wallet payout (PRODUCT §3).
  *
  * A driver who paid cash fares owes the platform its commission, and a later digital payout
@@ -504,7 +554,11 @@ export function walletFor(db: DB, driverId: string): Wallet {
         else pendingPayout += r.amount;
       }
     }
-    if ((r.kind === 'reversal' || r.kind === 'cancellation_fee') && r.status === 'settled') balance += r.amount;
+    // A fee collected in cash is already in the driver's hand; only the wallet channel
+    // moves the wallet balance.
+    if ((r.kind === 'reversal' || r.kind === 'cancellation_fee') && r.status === 'settled' && r.channel === 'wallet') {
+      balance += r.amount;
+    }
     if (r.kind === 'deduction' && r.status === 'settled') balance -= r.amount;
     if (
       r.status === 'pending' &&

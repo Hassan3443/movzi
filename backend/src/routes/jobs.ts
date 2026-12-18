@@ -20,7 +20,7 @@ import {
   type Viewer,
 } from '../domain/jobs.js';
 import { TRANSPORT_STATES, isJobState, isLegal, type JobState } from '../domain/stateMachine.js';
-import { walletFor } from '../domain/ledger.js';
+import { walletFor, writeCancellationLedger } from '../domain/ledger.js';
 import { filesFor, readMultipart } from '../lib/multipart.js';
 import { config } from '../config.js';
 import { findZone } from '../domain/zones.js';
@@ -631,6 +631,10 @@ export function registerJobRoutes(
       );
     }
 
+    // Past pickup the driver has already driven, so the cancel carries his compensation.
+    // The fee is the job's own payout - his full share of the trip - and it is written to
+    // the ledger with the platform's side, so a cancelled job still balances.
+    const afterPickup = ['loaded', 'in_transit', 'at_dropoff'].includes(job.status);
     const cancelPair = db.transaction(() => {
       const done = applyTransition(db, job, 'cancelled', actor, {
         actorId: req.user!.id,
@@ -638,6 +642,17 @@ export function registerJobRoutes(
         payload: { reason: body.reason },
       });
       db.prepare('UPDATE jobs SET cancel_reason = ? WHERE id = ?').run(body.reason, job.id);
+      if (afterPickup && job.driver_id) {
+        writeCancellationLedger(db, {
+          id: job.id,
+          driver_id: job.driver_id,
+          price_total: job.price_total,
+          commission: job.commission,
+          driver_payout: job.driver_payout,
+          payment_method: job.payment_method,
+          completed_at: null,
+        });
+      }
       if (child && childLive) {
         applyTransition(db, child, 'cancelled', actor, {
           actorId: req.user!.id,

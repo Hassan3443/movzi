@@ -334,6 +334,10 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
     // the wallet: the per-trip earnings tab already lists them against their trip.
     // In one column with the wallet rows they summed to a number that matched
     // neither the balance nor the earnings, which is the review's complaint.
+    // Except a cancellation fee: that is compensation for a trip the driver had
+    // already loaded and driven, and the wallet is the only place he reads both
+    // that the move was cancelled and what it paid him. Cash or wallet, it stays.
+    if (e.kind == WalletEntryKind.cancellationFee) return true;
     if (e.channel == 'cash') return false;
     if (e.kind == WalletEntryKind.payoutSettled && e.amount == 0) return false;
     if (e.kind == WalletEntryKind.cashCommissionOwed) return false;

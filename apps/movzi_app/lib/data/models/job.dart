@@ -110,12 +110,27 @@ extension JobStatusX on JobStatus {
       // that silently disappears looks like a glitch, not like a review.
       this == JobStatus.disputed;
 
-  /// True when the shipper may still cancel: anything before `loaded`.
+  /// True when the shipper may still cancel: any time before the dropoff.
+  ///
+  /// Past `loaded` the driver is already carrying the load, so the cancel is no
+  /// longer free: it carries his compensation for the trip. That is a reason to
+  /// say the number, not a reason to take the button away - a shipper whose load
+  /// must not move needs a way out that the platform honours.
   bool get isCancellableByShipper =>
       this == JobStatus.requested ||
       this == JobStatus.assigned ||
       this == JobStatus.enRoutePickup ||
-      this == JobStatus.atPickup;
+      this == JobStatus.atPickup ||
+      this == JobStatus.loaded ||
+      this == JobStatus.inTransit ||
+      this == JobStatus.atDropoff;
+
+  /// True once the load is on the van: the cancel now pays the driver his share
+  /// of the trip, and the dialog has to name that number.
+  bool get cancelCarriesDriverFee =>
+      this == JobStatus.loaded ||
+      this == JobStatus.inTransit ||
+      this == JobStatus.atDropoff;
 
   /// The single next transport state the assigned driver may move to, or null
   /// when the next move is not a button (accept, proof of delivery).

@@ -430,6 +430,14 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
                 const SizedBox(height: AppSpacing.sm),
                 _DisputeNotice(dispute: job.dispute!),
               ],
+              // A job cancelled after pickup is not a job that quietly vanished:
+              // the driver has already driven it, and his compensation is the
+              // number he is owed. Saying it here is the difference between a
+              // cancellation and a glitch.
+              if (job.status == JobStatus.cancelled && (job.driverPayout ?? 0) > 0) ...<Widget>[
+                const SizedBox(height: AppSpacing.sm),
+                _CancelledNotice(amount: job.driverPayout!),
+              ],
               if (collecting) ...<Widget>[
                 const SizedBox(height: AppSpacing.sm),
                 _CollectCard(job: job),
@@ -833,6 +841,47 @@ class _DisputeNotice extends StatelessWidget {
             dispute.isOpen ? l10n.disputeUnderReview : (dispute.note ?? ''),
             style: theme.textTheme.bodySmall,
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The move was cancelled after the driver loaded it. He is owed his share of
+/// the trip, and this is where he reads that the money is his and where it went.
+class _CancelledNotice extends StatelessWidget {
+  const _CancelledNotice({required this.amount});
+
+  final int amount;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final ThemeData theme = Theme.of(context);
+    final String money = MoneyFormat.egp(amount, arabic: l10n.isArabic);
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: AppColors.dangerTint,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              const Icon(Icons.cancel_rounded, color: AppColors.danger, size: 20),
+              const SizedBox(width: AppSpacing.xs),
+              Expanded(
+                child: Text(
+                  l10n.driverCancelledTitle,
+                  style: theme.textTheme.titleMedium?.copyWith(color: AppColors.danger),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(l10n.driverCancelledBody(money), style: theme.textTheme.bodyMedium),
         ],
       ),
     );

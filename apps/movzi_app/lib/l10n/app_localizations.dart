@@ -276,6 +276,10 @@ class AppLocalizations {
   String get cancelJob => _s("cancelJob");
   String get cancelJobTitle => _s("cancelJobTitle");
   String get cancelJobBody => _s("cancelJobBody");
+  String cancelFeeBody(String amount) => _s("cancelFeeBody").replaceAll('{amount}', amount);
+  String get driverCancelledTitle => _s("driverCancelledTitle");
+  String driverCancelledBody(String amount) =>
+      _s("driverCancelledBody").replaceAll('{amount}', amount);
   String get cancelReasonLabel => _s("cancelReasonLabel");
   String get keepJob => _s("keepJob");
   String get keepMove => _s("keepMove");
@@ -921,6 +925,9 @@ class AppLocalizations {
       "cancelJob": "إلغاء النقلة",
       "cancelJobTitle": "تأكيد إلغاء النقلة؟",
       "cancelJobBody": "تقدر تلغي مجانًا قبل تحميل البضاعة",
+      "cancelFeeBody": "البضاعة اتحمّلت، فالسايق بياخد {amount} تعويض عن النقلة. ومش هينفع ترجع في الإلغاء.",
+      "driverCancelledTitle": "النقلة اتلغت",
+      "driverCancelledBody": "العميل لغى النقلة بعد التحميل، وتعويضك {amount} اتحوّل لمحفظتك.",
       "cancelReasonLabel": "سبب الإلغاء",
       "keepJob": "سيب النقلة زي ما هي",
       "keepMove": "كمّل النقلة",
@@ -1501,6 +1508,9 @@ class AppLocalizations {
       "cancelJob": "Cancel the move",
       "cancelJobTitle": "Cancel this move?",
       "cancelJobBody": "You can cancel free until the van is loaded. After that the driver is already carrying your load.",
+      "cancelFeeBody": "The load is on the van, so the driver is paid {amount} for the trip. The cancel cannot be undone.",
+      "driverCancelledTitle": "The move was cancelled",
+      "driverCancelledBody": "The customer cancelled after loading. Your compensation of {amount} went to your wallet.",
       "cancelReasonLabel": "Why are you cancelling?",
       "keepJob": "Keep the move",
       "cancelConfirm": "Yes, cancel",

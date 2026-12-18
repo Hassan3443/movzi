@@ -622,5 +622,8 @@
   "payCashShort": "Cash",
   "payOnlineShort": "Online",
   "deliveryDisputedState": "You reported a problem",
-  "deliveryDisputedBody": "This move will not close until the dispute is resolved."
+  "deliveryDisputedBody": "This move will not close until the dispute is resolved.",
+  "cancelFeeBody": "The load is on the van, so the driver is paid {amount} for the trip. The cancel cannot be undone.",
+  "driverCancelledTitle": "The move was cancelled",
+  "driverCancelledBody": "The customer cancelled after loading. Your compensation of {amount} went to your wallet."
 }
