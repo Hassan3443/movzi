@@ -241,6 +241,7 @@
   "cancelReasonLabel": "سبب الإلغاء",
   "keepJob": "سيب النقلة زي ما هي",
   "cancelConfirm": "أكّد الإلغاء",
+  "requestedAt": "طلبت النقلة {when}",
   "trackLastUpdate": "آخر تحديث {when}",
   "awaitingDriver": "بندوّر على سواق قريب",
   "awaitingDriverBody": "نعرض طلبك على السائقين القريبين",

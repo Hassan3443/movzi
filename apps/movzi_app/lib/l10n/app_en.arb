@@ -331,6 +331,7 @@
   "cancelReasonLabel": "Why are you cancelling?",
   "keepJob": "Keep the move",
   "cancelConfirm": "Yes, cancel",
+  "requestedAt": "Requested {when}",
   "trackLastUpdate": "Updated {when}",
   "@trackLastUpdate": {
     "placeholders": {

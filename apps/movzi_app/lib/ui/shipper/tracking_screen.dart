@@ -490,7 +490,14 @@ class _StatusHeader extends StatelessWidget {
                   // A closed move has no heartbeat to report: the last thing
                   // that happened is when it stopped, and that is a time, not
                   // "9 minutes ago" that keeps counting on a dead trip.
-                  job.status == JobStatus.cancelled
+                  // A search that has not found anyone yet has one honest time:
+                  // when the customer asked. «آخر تحديث» beside «بندوّر على سواق
+                  // قريب» reads as how long the search has been running, which is
+                  // a different fact and not one this screen knows.
+                  job.status == JobStatus.requested
+                      ? l10n.requestedAt(
+                          CairoDate.relative(job.createdAt, arabic: l10n.isArabic))
+                      : job.status == JobStatus.cancelled
                       ? l10n.trackCancelledAt(
                           CairoDate.dateTime(job.lastActivityAt, arabic: l10n.isArabic))
                       : job.status == JobStatus.expired

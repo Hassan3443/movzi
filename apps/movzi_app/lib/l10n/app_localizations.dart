@@ -321,6 +321,8 @@ class AppLocalizations {
   String get keepJob => _s("keepJob");
   String get keepMove => _s("keepMove");
   String get cancelConfirm => _s("cancelConfirm");
+  String requestedAt(String when) => _s("requestedAt").replaceAll('{when}', when);
+
   String trackLastUpdate(String when) => _s("trackLastUpdate").replaceAll('{when}', when);
   String get awaitingDriver => _s("awaitingDriver");
   String get awaitingDriverBody => _s("awaitingDriverBody");
@@ -1039,6 +1041,7 @@ class AppLocalizations {
       "keepJob": "سيب النقلة زي ما هي",
       "keepMove": "كمّل النقلة",
       "cancelConfirm": "أكّد الإلغاء",
+      "requestedAt": "طلبت النقلة {when}",
       "trackLastUpdate": "آخر تحديث {when}",
       "awaitingDriver": "بندوّر على سواق قريب",
       "awaitingDriverBody": "نعرض طلبك على السائقين القريبين",
