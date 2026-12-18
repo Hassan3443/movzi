@@ -36,11 +36,25 @@ class _KycScreenState extends ConsumerState<KycScreen> {
   bool _busy = false;
   String? _error;
 
+  /// True when a driver under review opens the papers to redo one.
+  bool _editing = false;
+
   @override
   void initState() {
     super.initState();
     _vehicleCode = widget.profile.vehicleCode ?? 'V1';
     _plate.text = widget.profile.plate ?? '';
+    // The accepted papers come back with the profile, so a retake does not make
+    // him upload four good documents again. A rejected or pending paper is left
+    // empty: that is the one he has to shoot.
+    final Map<String, String> urls = widget.profile.paperUrls;
+    final Map<String, KycPaperState> states = widget.profile.papers;
+    bool accepted(String key) => states[key]?.isApproved ?? true;
+    if (accepted('id_front')) _idFront = urls['id_front'];
+    if (accepted('id_back')) _idBack = urls['id_back'];
+    if (accepted('licence')) _licence = urls['licence'];
+    if (accepted('vehicle_registration')) _registration = urls['vehicle_registration'];
+    if (accepted('vehicle_photo')) _vehiclePhoto = urls['vehicle_photo'];
   }
 
   @override
@@ -127,14 +141,14 @@ class _KycScreenState extends ConsumerState<KycScreen> {
     final int count =
         [_idFront, _idBack, _licence, _registration, _vehiclePhoto].whereType<String>().length;
 
-    if (profile.kycStatus == KycStatus.submitted) {
+    if (profile.kycStatus == KycStatus.submitted && !_editing) {
       return _StatusScaffold(
+        onRetryPaper: (_) => setState(() => _editing = true),
         icon: Icons.hourglass_top_rounded,
         tint: AppColors.warningTint,
         color: AppColors.warning,
         title: l10n.kycPendingTitle,
         body: l10n.kycPendingBody,
-        footnote: l10n.driverKycWaiting,
         papers: profile.papers,
       );
     }
@@ -560,8 +574,8 @@ class _StatusScaffold extends ConsumerWidget {
     required this.color,
     required this.title,
     required this.body,
-    this.footnote,
     this.papers = const <String, KycPaperState>{},
+    this.onRetryPaper,
   });
 
   final IconData icon;
@@ -569,10 +583,11 @@ class _StatusScaffold extends ConsumerWidget {
   final Color color;
   final String title;
   final String body;
-  final String? footnote;
-
   /// Each paper's own state, when the API sends one.
   final Map<String, KycPaperState> papers;
+
+  /// Opens the papers for a retake, from the row that says one is needed.
+  final void Function(String key)? onRetryPaper;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -596,14 +611,6 @@ class _StatusScaffold extends ConsumerWidget {
                 Text(title, style: theme.textTheme.headlineSmall, textAlign: TextAlign.center),
                 const SizedBox(height: AppSpacing.xs),
                 Text(body, style: theme.textTheme.bodyLarge, textAlign: TextAlign.center),
-                if (footnote != null) ...<Widget>[
-                  const SizedBox(height: AppSpacing.sm),
-                  Text(
-                    footnote!,
-                    style: theme.textTheme.bodySmall,
-                    textAlign: TextAlign.center,
-                  ),
-                ],
                 if (papers.isNotEmpty) ...<Widget>[
                   const SizedBox(height: AppSpacing.md),
                   SectionCard(
@@ -612,14 +619,37 @@ class _StatusScaffold extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: <Widget>[
                         for (final MapEntry<String, KycPaperState> e in papers.entries)
-                          DetailRow(
-                            label: _paperLabel(l10n, e.key),
-                            value: e.value.isApproved
-                                ? l10n.kycPaperApproved
-                                : e.value.isRejected
-                                    ? '${l10n.kycPaperRejected} · ${e.value.reason ?? ''}'
-                                    : l10n.kycPaperPending,
-                          ),
+                          if (e.value.isRejected)
+                            Row(
+                              children: <Widget>[
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: <Widget>[
+                                      Text(_paperLabel(l10n, e.key),
+                                          style: theme.textTheme.bodyMedium),
+                                      if (e.value.reason != null)
+                                        Text(e.value.reason!,
+                                            style: theme.textTheme.bodySmall
+                                                ?.copyWith(color: AppColors.danger)),
+                                    ],
+                                  ),
+                                ),
+                                TextButton(
+                                  onPressed: onRetryPaper == null
+                                      ? null
+                                      : () => onRetryPaper!(e.key),
+                                  child: Text(l10n.kycRetake),
+                                ),
+                              ],
+                            )
+                          else
+                            DetailRow(
+                              label: _paperLabel(l10n, e.key),
+                              value: e.value.isApproved
+                                  ? l10n.kycPaperApproved
+                                  : l10n.kycPaperPending,
+                            ),
                       ],
                     ),
                   ),

@@ -27,7 +27,8 @@ export function driverProfileJson(db: DB, userId: string) {
 
   const submission = db
     .prepare(
-      `SELECT id, status, reason, documents, submitted_at, reviewed_at FROM kyc_submissions
+      `SELECT id, status, reason, documents, id_front, id_back, licence, vehicle_registration,
+              vehicle_photo, submitted_at, reviewed_at FROM kyc_submissions
        WHERE driver_id = ? ORDER BY submitted_at DESC LIMIT 1`,
     )
     .get(userId) as
@@ -36,6 +37,11 @@ export function driverProfileJson(db: DB, userId: string) {
         status: string;
         reason: string | null;
         documents: string | null;
+        id_front: string | null;
+        id_back: string | null;
+        licence: string | null;
+        vehicle_registration: string | null;
+        vehicle_photo: string | null;
         submitted_at: string;
         reviewed_at: string | null;
       }
@@ -66,6 +72,13 @@ export function driverProfileJson(db: DB, userId: string) {
                 { status: string; reason?: string }
               >)
             : null,
+          paperUrls: {
+            id_front: submission.id_front,
+            id_back: submission.id_back,
+            licence: submission.licence,
+            vehicle_registration: submission.vehicle_registration,
+            vehicle_photo: submission.vehicle_photo,
+          },
           submittedAt: submission.submitted_at,
           reviewedAt: submission.reviewed_at,
         }

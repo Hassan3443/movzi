@@ -63,6 +63,7 @@ class DriverProfile {
     this.available = false,
     this.zoneId,
     this.papers = const <String, KycPaperState>{},
+    this.paperUrls = const <String, String>{},
   });
 
   final String id;
@@ -81,6 +82,10 @@ class DriverProfile {
   /// Per-paper state, keyed by the wire name of the document.
   final Map<String, KycPaperState> papers;
 
+  /// The papers already submitted, so the form can reopen with the accepted
+  /// ones in place and only the rejected one to redo.
+  final Map<String, String> paperUrls;
+
   bool get canTakeJobs => kycStatus == KycStatus.approved;
 
   factory DriverProfile.fromJson(Map<String, Object?> json) {
@@ -96,6 +101,7 @@ class DriverProfile {
       available: readBool(json['available']),
       zoneId: readStringOrNull(json['zoneId']),
       papers: _papersFromJson(json['kycSubmission']),
+      paperUrls: _paperUrlsFromJson(json['kycSubmission']),
     );
   }
 
@@ -152,5 +158,15 @@ Map<String, KycPaperState> _papersFromJson(Object? submission) {
     for (final MapEntry<String, Object?> e in documents.entries)
       if (e.value is Map<String, Object?>)
         e.key: KycPaperState.fromJson(e.value! as Map<String, Object?>),
+  };
+}
+
+Map<String, String> _paperUrlsFromJson(Object? submission) {
+  if (submission is! Map<String, Object?>) return const <String, String>{};
+  final Object? urls = submission['paperUrls'];
+  if (urls is! Map<String, Object?>) return const <String, String>{};
+  return <String, String>{
+    for (final MapEntry<String, Object?> e in urls.entries)
+      if (e.value is String && (e.value! as String).isNotEmpty) e.key: e.value! as String,
   };
 }
