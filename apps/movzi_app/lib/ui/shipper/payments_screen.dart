@@ -137,6 +137,9 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
                   ),
                   const SizedBox(height: AppSpacing.lg),
                   Text(l.paymentHistory, style: text.titleMedium),
+                  const SizedBox(height: AppSpacing.xxs),
+                  Text(l.paymentHistoryHint, style: text.bodySmall),
+                  const SizedBox(height: AppSpacing.sm),
                   // A month row rather than a menu: the same pattern as the
                   // status chips on the moves list, one tap, and the chosen
                   // period stays visible while the list is read.
@@ -162,9 +165,6 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
                         ],
                       ),
                     ),
-                  const SizedBox(height: AppSpacing.xxs),
-                  Text(l.paymentHistoryHint, style: text.bodySmall),
-                  const SizedBox(height: AppSpacing.md),
                   ],
                   if (state.error != null)
                     ErrorView(

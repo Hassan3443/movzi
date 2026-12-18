@@ -256,6 +256,15 @@ export const JOB_SPECS: JobSpec[] = [
     receiver: { name: 'Ahmed Sherif', phone: '+201000000011' },
     outcome: 'cancelled',
   },
+  // A payment from a previous month: the payments page filters by month and a
+  // demo where every move happened this week can never show that it works.
+  {
+    shipper: 'usr_shp_mona', driver: 'usr_drv_mahmoud', pickup: 'zn_mohandessin', dropoff: 'zn_maadi',
+    items: [{ category: 'appliance', quantity: 1 }],
+    hoursAgo: 40 * 24, payment: 'online', loadingHelp: false, stairs: 0,
+    receiver: { name: 'Mona Hassan', phone: '+201000000010' },
+    outcome: 'completed', stars: 4, tags: ['on_time'],
+  },
 ];
 
 export interface WaitingSpec {
