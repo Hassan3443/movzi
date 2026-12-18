@@ -11,6 +11,7 @@ import '../../../data/models/quote.dart';
 import '../../../data/state/request_flow_controller.dart';
 import '../../../l10n/app_localizations.dart';
 
+import '../../shared/async_state_view.dart';
 import '../../shared/price_breakdown_card.dart';
 import '../../shared/section_card.dart';
 import '../../shared/truck_load_bar.dart';
@@ -70,6 +71,31 @@ class _StepPriceState extends ConsumerState<StepPrice> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
+                // The failure lives where the price would have been, because that
+                // is the space the customer is looking at. It used to sit in the
+                // action bar as a red line under a top strip that said the same
+                // thing, so the same failure was read twice and the page was
+                // still empty in the middle.
+                if (draft.quoteError != null) ...<Widget>[
+                  const Icon(
+                    Icons.cloud_off_rounded,
+                    size: AppSpacing.iconHero,
+                    color: AppColors.warning,
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    l10n.unreachable,
+                    style: theme.textTheme.titleMedium,
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    errorMessage(context, draft.quoteError!),
+                    style: theme.textTheme.bodyMedium,
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                ] else ...<Widget>[
                 const Icon(
                   Icons.calculate_rounded,
                   size: AppSpacing.iconHero,
@@ -84,6 +110,7 @@ class _StepPriceState extends ConsumerState<StepPrice> {
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: AppSpacing.md),
+                ],
                 if (draft.quoteBusy) const LinearProgressIndicator(),
               ],
             ),

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/theme/tokens.dart';
 import 'core/theme/app_theme.dart';
 import 'data/state/providers.dart';
+import 'data/state/request_flow_controller.dart';
 import 'data/state/session_controller.dart';
 import 'l10n/app_localizations.dart';
 import 'ui/driver/driver_shell.dart';
@@ -136,8 +137,14 @@ class _ConnectionFrameState extends ConsumerState<_ConnectionFrame> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final offline = ref.watch(unreachableProvider);
+    // The quote step says the same thing in the space where the price would be,
+    // because that is where the customer is looking. Two copies of one failure
+    // on one screen read as two problems, so the strip stands down while that
+    // screen is explaining it.
+    final RequestDraft draft = ref.watch(requestFlowProvider);
+    final bool explainedInBody = draft.step == RequestDraft.stepCount - 1 && draft.quoteError != null;
     return Column(children: [
-      if (offline)
+      if (offline && !explainedInBody)
         Material(
             color: AppColors.warningTint,
             child: SafeArea(

@@ -269,13 +269,6 @@ class _RequestFlowScreenState extends ConsumerState<RequestFlowScreen> {
         action: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            if (draft.quoteError != null && draft.step == 3) ...<Widget>[
-              Text(
-                errorMessage(context, draft.quoteError!),
-                style: theme.textTheme.bodySmall?.copyWith(color: AppColors.danger),
-              ),
-              const SizedBox(height: AppSpacing.xs),
-            ],
             PrimaryActionButton(
               label: draft.step == RequestDraft.stepCount - 1
                   ? (draft.quote == null
