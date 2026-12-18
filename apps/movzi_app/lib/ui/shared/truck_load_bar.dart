@@ -131,7 +131,10 @@ class TruckLoadBar extends StatelessWidget {
                           ),
                           child: Text(
                             _volumeLabel(),
-                            textDirection: TextDirection.ltr,
+                            // The unit is Arabic: forcing LTR put the superscript
+                            // before the م, so the label read "0.9 ³م".
+                            textDirection:
+                                arabic ? TextDirection.rtl : TextDirection.ltr,
                             style: theme.textTheme.headlineSmall!.copyWith(
                               fontWeight: FontWeight.w800,
                               color: AppColors.ink,
@@ -168,7 +171,9 @@ class _TruckPainter extends CustomPainter {
   static const double canvasWidth = 320;
   static const double canvasHeight = 152;
 
-  static const Rect _box = Rect.fromLTWH(108, 18, 202, 104);
+  /// The bed of the pickup: the side panel seen from the pavement. The load is
+  /// laid out inside this rect, so the fill can never escape the drawing.
+  static const Rect _box = Rect.fromLTWH(120, 60, 192, 60);
 
   /// The cargo box in the widget's pixels, so the load and the volume label can be laid
   /// out as widgets in exactly the place the painter draws the outline.
@@ -186,33 +191,57 @@ class _TruckPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2
       ..color = AppColors.divider;
+    final Paint body = Paint()..color = AppColors.offWhite;
 
-    // The cargo box, drawn empty: the load itself is a widget above this painter, and the
-    // volume is a Text inside it.
-    final RRect box = RRect.fromRectAndRadius(_box, const Radius.circular(5));
-    canvas.drawRRect(box, Paint()..color = AppColors.surface);
-    canvas.drawRRect(box, stroke);
-
-    // Cab and window.
+    // A ربع نقل, drawn from the side: the small flat-bed pickup the light class
+    // actually is, with the cab at the front and an open bed behind it. The
+    // generic box truck that used to be here drew a vehicle the customer never
+    // sees, on the one screen where the drawing has to say "your sofa fits".
     final Path cab = Path()
-      ..moveTo(26, 56)
-      ..lineTo(76, 56)
-      ..lineTo(98, 82)
-      ..lineTo(98, 122)
-      ..lineTo(26, 122)
+      ..moveTo(26, 120)
+      ..lineTo(26, 94)
+      ..lineTo(36, 76)
+      ..lineTo(64, 60)
+      ..lineTo(116, 60)
+      ..lineTo(116, 120)
       ..close();
-    canvas.drawPath(cab, Paint()..color = AppColors.offWhite);
+    canvas.drawPath(cab, body);
     canvas.drawPath(cab, stroke);
-    canvas.drawRect(const Rect.fromLTWH(38, 64, 28, 18), Paint()..color = AppColors.divider);
+
+    // Windscreen and door: the two lines that make the shape read as a cab
+    // rather than as a box with a slope.
+    final Path window = Path()
+      ..moveTo(40, 92)
+      ..lineTo(52, 74)
+      ..lineTo(72, 64)
+      ..lineTo(110, 64)
+      ..lineTo(110, 92)
+      ..close();
+    canvas.drawPath(window, Paint()..color = AppColors.divider);
+    canvas.drawLine(
+      const Offset(86, 94),
+      const Offset(86, 118),
+      Paint()
+        ..color = AppColors.divider
+        ..strokeWidth = 2,
+    );
+
+    // The bed: the load itself is a widget above this painter, and the volume is
+    // a Text inside it.
+    final RRect bed = RRect.fromRectAndRadius(_box, const Radius.circular(4));
+    canvas.drawRRect(bed, Paint()..color = AppColors.surface);
+    canvas.drawRRect(bed, stroke);
 
     // Wheels and ground.
-    final Paint wheel = Paint()..color = AppColors.ink;
-    for (final double cx in <double>[56, 150, 250]) {
-      canvas.drawCircle(Offset(cx, 132), 13, wheel);
+    final Paint tyre = Paint()..color = AppColors.ink;
+    final Paint hub = Paint()..color = AppColors.surface;
+    for (final double cx in <double>[64, 252]) {
+      canvas.drawCircle(Offset(cx, 126), 14, tyre);
+      canvas.drawCircle(Offset(cx, 126), 5, hub);
     }
     canvas.drawLine(
-      const Offset(14, 146),
-      const Offset(312, 146),
+      const Offset(12, 142),
+      const Offset(308, 142),
       Paint()
         ..color = AppColors.divider
         ..strokeWidth = 2
