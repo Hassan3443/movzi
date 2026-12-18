@@ -461,6 +461,9 @@ class AppLocalizations {
   String get vehicleRequired => _s("vehicleRequired");
   String get payUnknown => _s("payUnknown");
   String get arrivalDistanceUnknown => _s("arrivalDistanceUnknown");
+  String get collectCashTitle => _s("collectCashTitle");
+  String get collectPrepaidTitle => _s("collectPrepaidTitle");
+  String get collectPrepaidBody => _s("collectPrepaidBody");
   String lastUpdate(String when) => _s("lastUpdate").replaceAll('{when}', when);
   String get newRequest => _s("newRequest");
   String get moreMoves => _s("moreMoves");
@@ -934,6 +937,9 @@ class AppLocalizations {
       "arrivalDistanceUnknown": "مسافة الوصول للتحميل مش متاحة",
       "newRequest": "طلب جديد",
       "lastUpdate": "آخر تحديث {when}",
+      "collectCashTitle": "هتحصّل من المستلم",
+      "collectPrepaidTitle": "مدفوع",
+      "collectPrepaidBody": "مدفوع — مفيش تحصيل كاش",
       "moreMoves": "عرض نقلات أكتر",
       "noFilterMoves": "مفيش نقلات بالاختيار ده",
       "firstItem": "ابدأ بأكبر قطعة وبعدين ضيف باقي البضاعة",
@@ -1404,6 +1410,9 @@ class AppLocalizations {
       "arrivalDistanceUnknown": "Distance to pickup not available",
       "newRequest": "New request",
       "lastUpdate": "Updated {when}",
+      "collectCashTitle": "Collect from the receiver",
+      "collectPrepaidTitle": "Already paid",
+      "collectPrepaidBody": "Paid - nothing to collect in cash",
       "moreMoves": "Load more moves",
       "noFilterMoves": "No moves match this filter",
       "firstItem": "Start with your largest item. You can add more below.",

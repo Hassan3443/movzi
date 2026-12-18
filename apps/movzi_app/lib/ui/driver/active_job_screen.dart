@@ -389,9 +389,20 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
           final points = track.valueOrNull ?? const <JobLocation>[];
           final AsyncValue<List<Zone>> zones = ref.watch(zonesProvider);
           final LatLng? myPosition = _lastFix == null ? null : LatLng(_lastFix!.lat, _lastFix!.lng);
+          // At the door, the number that matters is the cash in the driver's
+          // hand, not the payout at the end of the week. Page 13 puts it above
+          // everything else from the dropoff on, and leaves the net where it
+          // belongs, in the money card further down.
+          final bool collecting = job.status == JobStatus.atDropoff ||
+              job.status == JobStatus.delivered ||
+              job.status == JobStatus.completed;
           final List<Widget> blocks = <Widget>[
               const OfflineBanner(),
               _BigStatus(status: job.status, waitingSince: _waitingSince(job)),
+              if (collecting) ...<Widget>[
+                const SizedBox(height: AppSpacing.sm),
+                _CollectCard(job: job),
+              ],
               const SizedBox(height: AppSpacing.md),
               if (!queuedCondition &&
                   !job.hasCondition &&
@@ -598,9 +609,12 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
                     ),
                     DetailRow(
                       label: l10n.commissionLabel,
+                      // The commission comes off the fare, so it is shown as a
+                      // deduction: two positive numbers in one column made the
+                      // driver do the subtraction to see whether they added up.
                       value: job.commission == null
                           ? '—'
-                          : MoneyFormat.egp(job.commission!, arabic: l10n.isArabic),
+                          : MoneyFormat.signedEgp(-job.commission!, arabic: l10n.isArabic),
                     ),
                     DetailRow(
                       label: l10n.paymentMethod,
@@ -709,6 +723,61 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
 }
 
 /// Marks where the wide job screen splits into its two panes. Renders nothing.
+/// The amount to take at the door, or the fact that there is nothing to take.
+///
+/// Cash on delivery: the customer's total is what the driver collects, and it is
+/// the largest thing on the screen while they are at the dropoff. Prepaid: the
+/// card says so plainly, so a driver does not stand at a door asking for money
+/// the customer already paid.
+class _CollectCard extends StatelessWidget {
+  const _CollectCard({required this.job});
+
+  final Job job;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final ThemeData theme = Theme.of(context);
+    final bool cash = job.isCashOnDelivery;
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: cash ? AppColors.limeTint : AppColors.surface,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+        border: Border.all(color: cash ? AppColors.deepGreen : AppColors.divider),
+      ),
+      child: Row(
+        children: <Widget>[
+          Icon(
+            cash ? Icons.payments_rounded : Icons.verified_rounded,
+            size: AppSpacing.iconHero,
+            color: cash ? AppColors.deepGreen : AppColors.success,
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  cash ? l10n.collectCashTitle : l10n.collectPrepaidTitle,
+                  style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.inkMuted),
+                ),
+                if (cash)
+                  Text(
+                    MoneyFormat.egp(job.total, arabic: l10n.isArabic),
+                    style: theme.textTheme.displaySmall?.copyWith(color: AppColors.deepGreen),
+                  )
+                else
+                  Text(l10n.collectPrepaidBody, style: theme.textTheme.titleMedium),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _JobSplit extends StatelessWidget {
   const _JobSplit();
 

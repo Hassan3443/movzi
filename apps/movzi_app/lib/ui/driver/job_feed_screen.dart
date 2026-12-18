@@ -266,9 +266,17 @@ class _JobFeedScreenState extends ConsumerState<JobFeedScreen> {
                           ],
                         ),
                       ),
+                      // On is a solid brand-green track with a light knob, off is a
+                      // grey track: a dark knob on a sage track is the inverse of
+                      // every switch a driver has ever used, and it read as a
+                      // decorative pill rather than a live control. Material mirrors
+                      // the whole switch in RTL on its own.
                       Switch.adaptive(
                         value: available,
-                        activeThumbColor: AppColors.deepGreen,
+                        activeTrackColor: AppColors.deepGreen,
+                        activeThumbColor: AppColors.offWhite,
+                        inactiveTrackColor: AppColors.divider,
+                        inactiveThumbColor: AppColors.surface,
                         onChanged: _switching ? null : _toggleAvailability,
                       ),
                     ],
