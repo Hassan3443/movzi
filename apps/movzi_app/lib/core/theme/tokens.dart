@@ -64,9 +64,11 @@ class AppColors {
   static const Color onDarkMuted = Color(0xFFBFD2C9);
 
   /// Status. Kept dark enough for sunlight: every one of these clears 4.5:1
-  /// on off-white, and the driver app uses the *Dark variants as text.
-  static const Color success = Color(0xFF1B7F4B);
-  static const Color warning = Color(0xFF9A6400);
+  /// on off-white *and on its own tint*, which is where a chip puts it. The
+  /// first pair sat at 4.37:1 and 4.43:1 on their tints: just under the floor
+  /// for body text, so both moved one step darker.
+  static const Color success = Color(0xFF17753F);
+  static const Color warning = Color(0xFF8F5C00);
   static const Color danger = Color(0xFFA32020);
   static const Color info = Color(0xFF1B5E8C);
 
@@ -129,6 +131,11 @@ abstract final class AppSpacing {
 
   static const double radiusSm = 8;
   static const double radiusMd = 12;
+
+  /// Content cards. The review asks for 16 to 20; a card and a bottom sheet
+  /// used to share [radiusLg], so the card's corner was 24. The sheet keeps
+  /// the larger corner it needs, the card gets its own.
+  static const double radiusCard = 20;
   static const double radiusLg = 24;
 
   /// Minimum touch targets. Material's floor is 48; the driver app uses 56

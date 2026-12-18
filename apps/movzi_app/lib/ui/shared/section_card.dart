@@ -52,7 +52,7 @@ class SectionCard extends StatelessWidget {
       ),
     );
 
-    final radius = BorderRadius.circular(AppSpacing.radiusLg);
+    final radius = BorderRadius.circular(AppSpacing.radiusCard);
     return Material(
       color: AppColors.surface,
       shape: RoundedRectangleBorder(
