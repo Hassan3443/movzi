@@ -155,11 +155,15 @@ class _KycScreenState extends ConsumerState<KycScreen> {
               ),
               const SizedBox(height: AppSpacing.xs),
             ],
+            // Disabled until the five papers are there, the way «التالي» is
+            // disabled on the proof steps: a submit button is a check, and a
+            // check is shown before it can fail. The counter above and the hint
+            // on each paper say which one is missing.
             PrimaryActionButton(
               label: l10n.kycSubmit,
               icon: Icons.upload_rounded,
               busy: _busy,
-              onPressed: _busy ? null : _submit,
+              onPressed: _busy || !_complete ? null : _submit,
             ),
           ],
         ),
