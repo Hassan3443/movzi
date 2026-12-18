@@ -184,7 +184,7 @@
   "whenTitle": "When should we come?",
   "whenSubtitle": "Now means the driver leaves as soon as one accepts.",
   "whenNow": "Now",
-  "whenNowHint": "As soon as a driver accepts, usually under 10 minutes",
+  "whenNowHint": "We start looking for a driver as soon as you confirm, and tell you when they arrive once they take the job.",
   "whenScheduled": "Pick a time",
   "whenScheduledHint": "Today or any day in the next two weeks",
   "pickDate": "Date",
