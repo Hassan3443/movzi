@@ -13,11 +13,13 @@ import '../../core/theme/tokens.dart';
 import '../../data/models/job.dart';
 import '../../data/models/zone.dart';
 import '../../data/state/jobs_controller.dart';
+import '../../data/state/request_flow_controller.dart';
 import '../../data/state/zones_controller.dart';
 import '../../l10n/app_localizations.dart';
 import '../shared/async_state_view.dart';
 import '../shared/job_status_labels.dart';
 import '../shared/primary_action_button.dart';
+import 'request/request_flow_screen.dart';
 import '../shared/bidi.dart';
 import '../shared/desktop_patterns.dart';
 import '../shared/wide_page.dart';
@@ -90,6 +92,16 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
     if (updated != null) {
       ref.read(shipperJobsProvider.notifier).replace(updated);
     }
+  }
+
+  /// A new booking that starts from this one: same route, same goods, same
+  /// receiver, and a price to earn again.
+  void _rebook(Job job, {int step = 0}) {
+    final List<Zone> zoneList = ref.read(zonesProvider).valueOrNull ?? const <Zone>[];
+    ref.read(requestFlowProvider.notifier).startFromJob(job, zoneList, step: step);
+    Navigator.of(context).push<void>(MaterialPageRoute<void>(
+      builder: (_) => const RequestFlowScreen(fromRebook: true),
+    ));
   }
 
   @override
@@ -265,15 +277,20 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
                   _OtpCard(code: job.otpCode!),
                   const SizedBox(height: AppSpacing.md),
                 ],
-                SectionCard(
-                  title: l10n.statusTimeline,
-                  // Four stages, with the exact state under them: the customer does not
-                  // need at_pickup and loaded as separate steps, the driver does.
-                  child: JobStageTracker(
-                    status: job.status,
-                    arabic: l10n.isArabic,
+                // A cancelled or expired move has no stages ahead of it, so the
+                // four dots were a picture of a trip that will not happen. The
+                // cancellation card below carries what replaced them: why, when,
+                // and what it cost.
+                if (job.status != JobStatus.cancelled && job.status != JobStatus.expired)
+                  SectionCard(
+                    title: l10n.statusTimeline,
+                    // Four stages, with the exact state under them: the customer does not
+                    // need at_pickup and loaded as separate steps, the driver does.
+                    child: JobStageTracker(
+                      status: job.status,
+                      arabic: l10n.isArabic,
+                    ),
                   ),
-                ),
                 const SizedBox(height: AppSpacing.md),
                 SectionCard(
                   title: l10n.summaryTitle,
@@ -399,21 +416,21 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
                     ),
                   ),
                 ],
-                // A cancelled move that had a driver was paid for: the fee went
-                // out of the charge he already made, and the reason he wrote is
-                // the record of why. Both belong on the screen he lands on.
-                if (job.status == JobStatus.cancelled && (job.driverPayout ?? 0) > 0) ...<Widget>[
+                // A cancelled move is the worst moment in the product, and the
+                // screen has to answer three questions in order: what happened
+                // and when, what it cost, and how to move on. The price, the fee
+                // and the money that moved are separate rows, because one number
+                // called "total" would hide which of them the customer still owes.
+                if (job.status == JobStatus.cancelled) ...<Widget>[
                   const SizedBox(height: AppSpacing.md),
                   SectionCard(
-                    title: l10n.shipperCancelledPaidTitle(
-                        MoneyFormat.egp(job.driverPayout!, arabic: l10n.isArabic)),
+                    title: l10n.cancelCardTitle(job.cancelledAt == null
+                        ? CairoDate.dateTime(job.lastActivityAt, arabic: l10n.isArabic)
+                        : CairoDate.dateTime(job.cancelledAt!, arabic: l10n.isArabic)),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: <Widget>[
-                        Text(l10n.shipperCancelledPaidBody,
-                            style: theme.textTheme.bodyMedium),
                         if ((job.cancelReason ?? '').trim().isNotEmpty) ...<Widget>[
-                          const SizedBox(height: AppSpacing.sm),
                           Text(l10n.shipperCancelledReasonLabel,
                               style: theme.textTheme.bodySmall
                                   ?.copyWith(color: AppColors.inkMuted)),
@@ -421,9 +438,66 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
                           Text(job.cancelReason!.trim(),
                               style: theme.textTheme.bodyMedium,
                               textDirection: TextDirection.rtl),
+                          const SizedBox(height: AppSpacing.sm),
                         ],
+                        DetailRow(
+                          label: l10n.summaryTitle,
+                          value: MoneyFormat.egp(job.total, arabic: l10n.isArabic),
+                        ),
+                        // The fee exists only when there was a trip to pay for:
+                        // a cancel before the van was loaded costs nothing, and
+                        // showing the driver's share as a "fee" would invent a
+                        // charge the customer never owed.
+                        DetailRow(
+                          label: l10n.cancelFeeLabel,
+                          value: MoneyFormat.egp(
+                              job.pickedUpAt != null ? (job.driverPayout ?? 0) : 0,
+                              arabic: l10n.isArabic),
+                        ),
+                        if (job.paymentMethod == 'online')
+                          DetailRow(
+                            label: l10n.cancelRefundLabel,
+                            value: MoneyFormat.egp(
+                                (job.total -
+                                        (job.pickedUpAt != null ? (job.driverPayout ?? 0) : 0))
+                                    .clamp(0, job.total),
+                                arabic: l10n.isArabic),
+                          )
+                        else
+                          Padding(
+                            padding: const EdgeInsets.only(top: AppSpacing.xxs),
+                            child: Text(l10n.cancelNothingPaid,
+                                style: theme.textTheme.bodySmall
+                                    ?.copyWith(color: AppColors.inkMuted)),
+                          ),
                       ],
                     ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  PrimaryActionButton(
+                    label: l10n.rebookAction,
+                    icon: Icons.refresh_rounded,
+                    height: AppSpacing.driverTouch,
+                    onPressed: () => _rebook(job),
+                  ),
+                ],
+                // A search that found nobody ends with two ways forward rather
+                // than a dead end: look again on the same route, or pick the
+                // time first. Both are a new booking, and both say where they
+                // came from so the old move is visibly their parent.
+                if (job.status == JobStatus.expired) ...<Widget>[
+                  const SizedBox(height: AppSpacing.md),
+                  PrimaryActionButton(
+                    label: l10n.searchAgainAction,
+                    icon: Icons.search_rounded,
+                    height: AppSpacing.driverTouch,
+                    onPressed: () => _rebook(job, step: 0),
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  OutlinedButton.icon(
+                    onPressed: () => _rebook(job, step: 2),
+                    icon: const Icon(Icons.schedule_rounded, size: AppSpacing.iconMd),
+                    label: Text(l10n.pickTime),
                   ),
                 ],
                 if (job.status.isCancellableByShipper) ...<Widget>[

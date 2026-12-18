@@ -31,7 +31,12 @@ import 'step_when.dart';
 /// price and the booking in one place. The customer answers in that order because that is the order they
 /// think in; the vehicle is chosen by the estimator, never asked for.
 class RequestFlowScreen extends ConsumerStatefulWidget {
-  const RequestFlowScreen({super.key});
+  const RequestFlowScreen({this.fromRebook = false, super.key});
+
+  /// True when the screen was opened on a draft that was filled from a previous
+  /// move. The fresh-start reset would throw that draft away, which is the whole
+  /// point of a re-book.
+  final bool fromRebook;
 
   @override
   ConsumerState<RequestFlowScreen> createState() => _RequestFlowScreenState();
@@ -60,7 +65,9 @@ class _RequestFlowScreenState extends ConsumerState<RequestFlowScreen> {
         });
         return;
       }
-      ref.read(requestFlowProvider.notifier).reset();
+      if (!widget.fromRebook) {
+        ref.read(requestFlowProvider.notifier).reset();
+      }
     });
   }
 
@@ -240,6 +247,15 @@ class _RequestFlowScreenState extends ConsumerState<RequestFlowScreen> {
                     style: theme.textTheme.bodySmall,
                   ),
                 ),
+                if ((draft.rebookedFromRef ?? '').isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.xxs),
+                    child: Text(
+                      l10n.rebookedFrom(draft.rebookedFromRef!),
+                      style: theme.textTheme.bodySmall
+                          ?.copyWith(color: AppColors.inkMuted),
+                    ),
+                  ),
                 const SizedBox(height: AppSpacing.progress),
                 ClipRRect(
                   borderRadius: BorderRadius.circular(AppSpacing.xxs),

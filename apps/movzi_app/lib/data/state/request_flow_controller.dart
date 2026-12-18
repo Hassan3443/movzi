@@ -86,6 +86,7 @@ class RequestDraft {
     this.quoteError,
     this.bookingError,
     this.job,
+    this.rebookedFromRef,
   });
 
   final int step;
@@ -124,6 +125,11 @@ class RequestDraft {
 
   /// Set once the booking succeeds, so the confirm page can move to tracking.
   final Job? job;
+
+  /// The move this booking was started from, when the customer pressed «احجز
+  /// تاني» on a cancelled one. It is shown in the flow so a re-book is visibly
+  /// the child of the move that failed, not a fresh request that lost its past.
+  final String? rebookedFromRef;
 
   /// Four steps, not five: the last look moved into a sheet on the price screen, so the
   /// customer is not sent to a second page to confirm what they just saw.
@@ -191,6 +197,7 @@ class RequestDraft {
     String? paymentMethod,
     bool? quoteBusy,
     bool? bookingBusy,
+    String? rebookedFromRef,
     Object? quoteError,
     Object? bookingError,
     bool clearQuoteError = false,
@@ -220,6 +227,7 @@ class RequestDraft {
       paymentMethod: paymentMethod ?? this.paymentMethod,
       quoteBusy: quoteBusy ?? this.quoteBusy,
       bookingBusy: bookingBusy ?? this.bookingBusy,
+      rebookedFromRef: rebookedFromRef ?? this.rebookedFromRef,
       quoteError: clearQuoteError ? null : (quoteError ?? this.quoteError),
       bookingError: clearBookingError ? null : (bookingError ?? this.bookingError),
       job: job ?? this.job,
@@ -241,6 +249,43 @@ class RequestFlowController extends StateNotifier<RequestDraft> {
   final JobRepository _jobs;
 
   void reset() => state = const RequestDraft();
+
+  /// A re-booking: the same route, the same goods, the same receiver, and a
+  /// fresh price. Nothing is carried that could be stale — the quote, the class
+  /// and the schedule are the customer's to confirm again, because a cancelled
+  /// move's price is a fact about a moment that has passed.
+  void startFromJob(Job job, List<Zone> zones, {int step = 0}) {
+    Zone? zoneById(String? id) {
+      if (id == null) return null;
+      for (final Zone zone in zones) {
+        if (zone.id == id) return zone;
+      }
+      return null;
+    }
+
+    state = RequestDraft(
+      step: step,
+      items: <QuoteItemDraft>[
+        for (final JobItem item in job.items)
+          QuoteItemDraft(
+            category: item.category,
+            quantity: item.quantity,
+            lengthCm: item.lengthCm,
+            widthCm: item.widthCm,
+            heightCm: item.heightCm,
+            weightKg: item.weightKg,
+          ),
+      ],
+      pickupZone: zoneById(job.pickupZoneId),
+      dropoffZone: zoneById(job.dropoffZoneId),
+      pickupAddress: job.pickupAddress ?? '',
+      dropoffAddress: job.dropoffAddress ?? '',
+      receiverName: job.receiverName ?? '',
+      receiverPhone: job.receiverPhone ?? '',
+      notes: job.notes ?? '',
+      rebookedFromRef: job.shortRef,
+    );
+  }
 
   /// Dev-only: opens the flow on [step] with a draft already filled, so the
   /// screenshot harness can photograph steps 2-4. The steps are form-gated, so

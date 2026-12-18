@@ -267,6 +267,9 @@ class Job {
     this.rating,
     this.dispute,
     this.cancelReason,
+    this.cancelledAt,
+    this.pickedUpAt,
+    this.items = const <JobItem>[],
   });
 
   final String id;
@@ -338,6 +341,19 @@ class Job {
   /// back to him: a cancellation whose reason vanished reads like a glitch.
   final String? cancelReason;
 
+  /// When the cancellation happened, from the server. The reason without a time
+  /// leaves «when did this stop» unanswered on the one screen that has to say.
+  final DateTime? cancelledAt;
+
+  /// When the van was loaded, from the server. A cancellation before this point
+  /// is free; after it, the driver is owed his share, and the screen says the
+  /// fee only when there was a trip to be paid for.
+  final DateTime? pickedUpAt;
+
+  /// What was being moved, as booked. Re-booking a cancelled move starts from
+  /// this list instead of an empty form: the customer already told us once.
+  final List<JobItem> items;
+
   /// A cancelled job that still needs the driver's attention: he had loaded it,
   /// so he is owed his share, and he is holding goods that have to go back to
   /// the pickup. It stays on his screen for two days - long enough to read it
@@ -407,6 +423,9 @@ class Job {
       dropoffAddress: readStringOrNull(json['dropoffAddress'] ?? dropoff['address']),
       scheduledAt: readDate(json['scheduledAt'] ?? quote['scheduledAt']),
       cancelReason: readStringOrNull(json['cancelReason']),
+      cancelledAt: readDate(json['cancelledAt']),
+      pickedUpAt: readDate(json['pickedUpAt']),
+      items: readMapList(json['items']).map(JobItem.fromJson).toList(growable: false),
       distanceKm: readDoubleOrNull(json['distanceKm'] ?? quote['distanceKm']),
       vehicleCode: readStringOrNull(json['vehicleCode'] ?? vehicle['code'] ?? quote['vehicleCode']),
       driverId: readStringOrNull(json['driverId'] ?? driver['id']),
@@ -451,6 +470,8 @@ class Job {
         'dropoffAddress': dropoffAddress,
         'scheduledAt': scheduledAt?.toUtc().toIso8601String(),
         'cancelReason': cancelReason,
+        'cancelledAt': cancelledAt?.toIso8601String(),
+        'pickedUpAt': pickedUpAt?.toIso8601String(),
         'distanceKm': distanceKm,
         'vehicleCode': vehicleCode,
         'driverId': driverId,
@@ -555,4 +576,37 @@ class JobDispute {
         note: readStringOrNull(json['note']),
         resolvedAt: readDate(json['resolvedAt']),
       );
+}
+
+
+/// One line of what the move was carrying, as the server stores it. Only what a
+/// re-booking needs: the category the price came from, how many, and the size if
+/// the customer gave one.
+class JobItem {
+  const JobItem({
+    required this.category,
+    required this.quantity,
+    this.lengthCm,
+    this.widthCm,
+    this.heightCm,
+    this.weightKg,
+  });
+
+  final String category;
+  final int quantity;
+  final double? lengthCm;
+  final double? widthCm;
+  final double? heightCm;
+  final double? weightKg;
+
+  factory JobItem.fromJson(Map<String, Object?> json) {
+    return JobItem(
+      category: readString(json['category']),
+      quantity: readInt(json['quantity'] ?? 1),
+      lengthCm: readDoubleOrNull(json['lengthCm']),
+      widthCm: readDoubleOrNull(json['widthCm']),
+      heightCm: readDoubleOrNull(json['heightCm']),
+      weightKg: readDoubleOrNull(json['weightKg']),
+    );
+  }
 }

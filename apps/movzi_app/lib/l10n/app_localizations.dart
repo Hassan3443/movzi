@@ -303,6 +303,14 @@ class AppLocalizations {
   String get callDriver => _s("callDriver");
   String get jobOtpTitle => _s("jobOtpTitle");
   String get jobOtpBody => _s("jobOtpBody");
+  String cancelCardTitle(String when) => _s("cancelCardTitle").replaceAll('{when}', when);
+  String get cancelFeeLabel => _s("cancelFeeLabel");
+  String get cancelPaidLabel => _s("cancelPaidLabel");
+  String get cancelRefundLabel => _s("cancelRefundLabel");
+  String get cancelNothingPaid => _s("cancelNothingPaid");
+  String rebookedFrom(String ref) => _s("rebookedFrom").replaceAll('{ref}', ref);
+  String get rebookAction => _s("rebookAction");
+  String get searchAgainAction => _s("searchAgainAction");
   String get cancelJob => _s("cancelJob");
   String get cancelJobTitle => _s("cancelJobTitle");
   String get cancelJobBody => _s("cancelJobBody");
@@ -1033,6 +1041,14 @@ class AppLocalizations {
       "callDriver": "اتصل بالسائق",
       "jobOtpTitle": "كود الاستلام",
       "jobOtpBody": "يستخدم السائق كود الاستلام لتأكيد التسليم",
+      "cancelCardTitle": "النقلة اتلغت {when}",
+      "cancelFeeLabel": "رسوم الإلغاء",
+      "cancelPaidLabel": "المدفوع",
+      "cancelRefundLabel": "المسترجع",
+      "cancelNothingPaid": "مفيش مبلغ مدفوع، الدفع كان كاش عند التسليم",
+      "rebookedFrom": "جاي من نقلة {ref}",
+      "rebookAction": "احجز تاني",
+      "searchAgainAction": "دوّر تاني",
       "cancelJob": "إلغاء النقلة",
       "cancelJobTitle": "تأكيد إلغاء النقلة؟",
       "cancelJobBody": "تقدر تلغي مجانًا قبل تحميل البضاعة",
@@ -1671,6 +1687,14 @@ class AppLocalizations {
       "callDriver": "Call the driver",
       "jobOtpTitle": "Give this code to the driver",
       "jobOtpBody": "The driver types it at your door. It is how we know the load arrived.",
+      "cancelCardTitle": "Cancelled {when}",
+      "cancelFeeLabel": "Cancellation fee",
+      "cancelPaidLabel": "Paid",
+      "cancelRefundLabel": "Refunded",
+      "cancelNothingPaid": "Nothing was paid — this was cash on delivery",
+      "rebookedFrom": "Started from move {ref}",
+      "rebookAction": "Book it again",
+      "searchAgainAction": "Search again",
       "cancelJob": "Cancel the move",
       "cancelJobTitle": "Cancel this move?",
       "cancelJobBody": "You can cancel free until the van is loaded. After that the driver is already carrying your load.",
