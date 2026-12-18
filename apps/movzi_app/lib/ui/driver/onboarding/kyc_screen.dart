@@ -72,7 +72,10 @@ class _KycScreenState extends ConsumerState<KycScreen> {
     return null;
   }
 
-  /// What is still missing, in the order the papers appear on the screen.
+  /// The single list of what blocks the submit. The button and the line beside
+  /// it both read it, so they cannot disagree: a requirement that holds the
+  /// button down is always named on screen, and the line is empty only when the
+  /// button is live.
   List<String> _missingPapers(AppLocalizations l10n) {
     return <String>[
       if (_idFront == null) l10n.kycIdFront,
@@ -84,17 +87,11 @@ class _KycScreenState extends ConsumerState<KycScreen> {
     ];
   }
 
-  bool get _complete =>
-      _idFront != null &&
-      _idBack != null &&
-      _licence != null &&
-      _registration != null &&
-      _vehiclePhoto != null &&
-      _plate.text.trim().isNotEmpty;
+  bool _complete(AppLocalizations l10n) => _missingPapers(l10n).isEmpty;
 
   Future<void> _submit() async {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    if (!_complete) {
+    if (!_complete(l10n)) {
       setState(() => _error = l10n.kycAllRequired);
       return;
     }
@@ -170,7 +167,7 @@ class _KycScreenState extends ConsumerState<KycScreen> {
             // The page asks for the missing items beside the submit button, not
             // only a greyed control: a disabled button with no list makes the
             // driver scroll the whole form to work out what is left.
-            if (!_complete)
+            if (!_complete(l10n))
               Padding(
                 padding: const EdgeInsets.only(bottom: AppSpacing.xs),
                 child: Text(
@@ -186,7 +183,7 @@ class _KycScreenState extends ConsumerState<KycScreen> {
               label: l10n.kycSubmit,
               icon: Icons.upload_rounded,
               busy: _busy,
-              onPressed: _busy || !_complete ? null : _submit,
+              onPressed: _busy || !_complete(l10n) ? null : _submit,
             ),
           ],
         ),
