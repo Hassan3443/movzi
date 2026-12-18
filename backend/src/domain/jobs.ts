@@ -1,4 +1,5 @@
 import type { DB } from '../db/index.js';
+import { signedFilePath } from '../lib/signed.js';
 import { newId } from '../lib/ids.js';
 import { nowIso } from '../lib/time.js';
 import { findZone } from './zones.js';
@@ -410,7 +411,11 @@ export function serializeJob(
     proof: proof
       ? {
           id: proof.id,
-          photos: JSON.parse(proof.photos),
+          // Signed URLs: an image tag cannot send a bearer token, and these are the
+          // photos a customer has to be able to look at.
+          photos: (JSON.parse(proof.photos) as string[]).map((p) =>
+            p.startsWith('/uploads/') ? signedFilePath(p.slice('/uploads/'.length)) : p,
+          ),
           signatureUrl: proof.signature_path,
           lat: proof.lat,
           lng: proof.lng,

@@ -2,6 +2,7 @@ import 'package:movzi_app/core/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/formatting/cairo_date.dart';
+import '../../core/formatting/money_format.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/api/api_client.dart';
 import '../../data/models/job.dart';
@@ -156,8 +157,11 @@ class DeliveryConfirmationScreen extends ConsumerWidget {
                               ClipRRect(
                                 borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
                                 child: Image.network(
+                                  // Signed URL, no headers: an image tag cannot send a
+                                  // bearer token, and a header would turn this into an
+                                  // XHR the browser blocks cross-origin. The signature
+                                  // is the permission.
                                   api.resolveMediaUrl(url),
-                                  headers: api.authHeaders,
                                   width: AppSpacing.photo,
                                   height: AppSpacing.photo,
                                   fit: BoxFit.cover,
@@ -185,9 +189,18 @@ class DeliveryConfirmationScreen extends ConsumerWidget {
                           ],
                         ),
                       const SizedBox(height: AppSpacing.sm),
+                      // Page 10 asks the receipt to name the driver and the amount
+                      // the driver collected: the customer should not have to go
+                      // back to the tracking screen to check who had their goods.
+                      if (job.driverName != null)
+                        DetailRow(label: l10n.driverLabel, value: job.driverName!),
                       DetailRow(
                         label: l10n.statusDelivered,
                         value: CairoDate.dateTime(proof.capturedAt, arabic: l10n.isArabic),
+                      ),
+                      DetailRow(
+                        label: job.isCashOnDelivery ? l10n.payCash : l10n.payOnline,
+                        value: MoneyFormat.egp(job.total, arabic: l10n.isArabic),
                       ),
                       DetailRow(
                         label: l10n.verificationStatus,
