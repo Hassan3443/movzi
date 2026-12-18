@@ -226,7 +226,13 @@ class _StepConfirmState extends ConsumerState<StepConfirm> {
               ),
               if (_selfReceiver) ...<Widget>[
                 DetailRow(label: l10n.receiverName, value: draft.receiverName),
-                DetailRow(label: l10n.receiverPhone, value: draft.receiverPhone),
+                // The number is LTR inside an Arabic row: without isolation the
+                // leading + jumps to the end and the receiver's number reads
+                // "201000000010+" on the last screen before payment.
+                DetailRow(
+                  label: l10n.receiverPhone,
+                  value: isolateLtr(draft.receiverPhone),
+                ),
               ] else ...<Widget>[
                 TextField(
                   controller: _name,
