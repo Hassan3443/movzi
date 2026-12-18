@@ -81,6 +81,15 @@ abstract final class CairoDate {
     return '${dayMonth(instant, arabic: arabic)}$joiner${time(instant, arabic: arabic)}';
   }
 
+  /// A month and its year, for a period filter: `ديسمبر 2026` / `Dec 2026`.
+  static String monthYear(DateTime instant, {required bool arabic}) {
+    final DateTime local = toCairo(instant);
+    final String month = arabic
+        ? _arabicMonths[local.month - 1]
+        : _englishMonths[local.month - 1];
+    return '$month ${local.year}';
+  }
+
   /// Full date for receipts and invoices: `14 ديسمبر 2026`.
   static String fullDate(DateTime instant, {required bool arabic}) {
     final DateTime local = toCairo(instant);

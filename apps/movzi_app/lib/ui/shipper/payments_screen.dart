@@ -14,17 +14,48 @@ import '../shared/money_text.dart';
 import '../shared/job_card.dart';
 import 'tracking_screen.dart';
 
-class PaymentsScreen extends ConsumerWidget {
+class PaymentsScreen extends ConsumerStatefulWidget {
   const PaymentsScreen({required this.onBook, super.key});
   final VoidCallback onBook;
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<PaymentsScreen> createState() => _PaymentsScreenState();
+}
+
+class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
+  /// Page 11 asks for a month and year filter: a year of payments is not a list
+  /// anyone reads to the end. Null means every month.
+  String? _monthKey;
+
+  @override
+  Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final text = Theme.of(context).textTheme;
     final bool wide = MediaQuery.sizeOf(context).width >= AppBreakpoints.wide;
     final state = ref.watch(shipperJobsProvider);
     final controller = ref.read(shipperJobsProvider.notifier);
-    final completed = state.jobs.where((job) => job.status == JobStatus.completed);
+    final List<Job> completedAll =
+        state.jobs.where((job) => job.status == JobStatus.completed).toList(growable: false);
+    // The months that actually have payments, newest first, so the filter never
+    // offers an empty page.
+    final List<String> months = <String>{
+      for (final Job job in completedAll)
+        '${job.lastActivityAt.year}-${job.lastActivityAt.month.toString().padLeft(2, '0')}',
+    }.toList()
+      ..sort((String a, String b) => b.compareTo(a));
+    String monthLabel(String key) {
+      final List<String> parts = key.split('-');
+      final DateTime at = DateTime(int.parse(parts[0]), int.parse(parts[1]));
+      return CairoDate.monthYear(at, arabic: l.isArabic);
+    }
+
+    final List<Job> completed = _monthKey == null
+        ? completedAll
+        : completedAll
+            .where((Job job) =>
+                '${job.lastActivityAt.year}-${job.lastActivityAt.month.toString().padLeft(2, '0')}' ==
+                _monthKey)
+            .toList(growable: false);
     final int spent = completed.fold<int>(0, (int sum, job) => sum + job.total);
     final int expected = state.jobs
         .where((job) =>
@@ -51,7 +82,7 @@ class PaymentsScreen extends ConsumerWidget {
                     EmptyView(
                         title: l.noPayments,
                         body: l.paymentHistoryHint,
-                        action: ElevatedButton(onPressed: onBook, child: Text(l.newMove)))
+                        action: ElevatedButton(onPressed: widget.onBook, child: Text(l.newMove)))
                   else ...[
                   // One hero. A shipper does not hold a balance in this app, so
                   // the number that leads the screen is what they have actually
@@ -106,6 +137,31 @@ class PaymentsScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: AppSpacing.lg),
                   Text(l.paymentHistory, style: text.titleMedium),
+                  // A month row rather than a menu: the same pattern as the
+                  // status chips on the moves list, one tap, and the chosen
+                  // period stays visible while the list is read.
+                  if (completedAll.isNotEmpty)
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: <Widget>[
+                          ChoiceChip(
+                            label: Text(l.dateFilterAll),
+                            selected: _monthKey == null,
+                            onSelected: (_) => setState(() => _monthKey = null),
+                          ),
+                          for (final String key in months)
+                            Padding(
+                              padding: const EdgeInsetsDirectional.only(start: AppSpacing.xs),
+                              child: ChoiceChip(
+                                label: Text(monthLabel(key)),
+                                selected: _monthKey == key,
+                                onSelected: (_) => setState(() => _monthKey = key),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
                   const SizedBox(height: AppSpacing.xxs),
                   Text(l.paymentHistoryHint, style: text.bodySmall),
                   const SizedBox(height: AppSpacing.md),
