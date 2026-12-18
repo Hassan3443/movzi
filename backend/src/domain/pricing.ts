@@ -57,17 +57,26 @@ export function priceJob(input: PriceInput): PriceBreakdown {
   const lineItems: LineItem[] = [];
 
   lineItems.push({
-    label: `Base fare — ${v.nameEn} (${v.code})`,
-    labelAr: `أجرة أساسية — ${v.name} (${v.code})`,
+    // The row is the vehicle's own base fare, so the vehicle and its code are
+    // already the answer: «أجرة ربع نقل الأساسية» reads as one sentence instead
+    // of a bracket with an internal code in it.
+    label: `${v.nameEn} base fare`,
+    labelAr: `أجرة ${v.name} الأساسية`,
     amount: v.baseFare,
   });
 
-  const distanceAmount = Math.round(v.perKm * distanceKm);
+  const exactDistance = v.perKm * distanceKm;
+  const distanceAmount = Math.round(exactDistance);
+  // When the rate and the distance do not make a whole pound, the row says so.
+  // A line reading «9 كم × 9.5» with 86 beside it looks like arithmetic that does
+  // not add up; «≈» is the one character that makes the rounding honest, and the
+  // amounts below it still add to the total because they are the rounded ones.
+  const rounded = Math.abs(exactDistance - distanceAmount) > 0.004;
   lineItems.push({
     // The row already is the distance line: «مسافة» carried nothing and cost a
     // wrapped line at 320.
-    label: `${distanceKm} km × ${v.perKm} EGP/km`,
-    labelAr: `${distanceKm} كم × ${v.perKm} ج.م/كم`,
+    label: `${distanceKm} km × ${v.perKm} EGP/km${rounded ? ' ≈' : ''}`,
+    labelAr: `${distanceKm} كم × ${v.perKm} ج.م/كم${rounded ? ' ≈' : ''}`,
     amount: distanceAmount,
   });
 
@@ -100,8 +109,10 @@ export function priceJob(input: PriceInput): PriceBreakdown {
 
   if (minimumApplied) {
     lineItems.push({
-      label: `Minimum fare adjustment (${v.minimum} EGP minimum)`,
-      labelAr: `تعديل الحد الأدنى (${v.minimum} ج.م)`,
+      // «تعديل» reads as a change to a number the customer never agreed to;
+      // this is the top-up that brings the total to the minimum fare.
+      label: `Top-up to the ${v.minimum} EGP minimum fare`,
+      labelAr: `تكملة الحد الأدنى للأجرة (${v.minimum} ج.م)`,
       amount: minimumAdjustment,
     });
   }

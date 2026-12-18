@@ -24,8 +24,20 @@ class StepWhat extends ConsumerWidget {
     'other',
   ];
 
+  /// What «أثاث» actually is, asked once, because a sofa and a wardrobe are the
+  /// same price band but not the same job. The API already resolves these words
+  /// to the furniture rule and keeps its own Arabic name for each, so the item
+  /// travels as «كنبة» rather than as a generic piece of furniture.
+  static const List<String> furnitureKinds = <String>['sofa', 'bed', 'wardrobe', 'furniture'];
+
   static String categoryLabel(AppLocalizations l10n, String category) {
     switch (category) {
+      case 'sofa':
+        return l10n.furnitureSofa;
+      case 'bed':
+        return l10n.furnitureBed;
+      case 'wardrobe':
+        return l10n.furnitureWardrobe;
       case 'furniture':
         return l10n.categoryFurniture;
       case 'appliance':
@@ -315,7 +327,16 @@ class _ItemEditorSheet extends StatefulWidget {
 }
 
 class _ItemEditorSheetState extends State<_ItemEditorSheet> {
-  late String _category = widget.initial?.category ?? 'furniture';
+  late String _category = StepWhat.furnitureKinds.contains(widget.initial?.category)
+      ? 'furniture'
+      : (widget.initial?.category ?? 'furniture');
+
+  /// Which piece of furniture, or null while the question is still open. It is
+  /// kept apart from [_category] so opening the sheet on «أثاث» does not claim
+  /// the customer already answered «غير كده».
+  late String? _furnitureKind = StepWhat.furnitureKinds.contains(widget.initial?.category)
+      ? widget.initial!.category
+      : null;
   late int _quantity = widget.initial?.quantity ?? 1;
   late final TextEditingController _length =
       TextEditingController(text: widget.initial?.lengthCm?.toString() ?? '');
@@ -372,6 +393,27 @@ class _ItemEditorSheetState extends State<_ItemEditorSheet> {
                     ),
                 ],
               ),
+              if (_category == 'furniture') ...<Widget>[
+                const SizedBox(height: AppSpacing.sm),
+                Text(l10n.furnitureWhat, style: theme.textTheme.titleSmall),
+                const SizedBox(height: AppSpacing.xs),
+                Wrap(
+                  spacing: AppSpacing.xs,
+                  runSpacing: AppSpacing.xs,
+                  children: <Widget>[
+                    for (final String kind in StepWhat.furnitureKinds)
+                      ChoiceChip(
+                        // The last chip is the way out of the question, not the
+                        // word «أثاث» again.
+                        label: Text(kind == 'furniture'
+                            ? l10n.furnitureOther
+                            : StepWhat.categoryLabel(l10n, kind)),
+                        selected: _furnitureKind == kind,
+                        onSelected: (_) => setState(() => _furnitureKind = kind),
+                      ),
+                  ],
+                ),
+              ],
               const SizedBox(height: AppSpacing.md),
               Row(
                 children: <Widget>[
@@ -417,7 +459,12 @@ class _ItemEditorSheetState extends State<_ItemEditorSheet> {
                       onPressed: () {
                         Navigator.of(context).pop(
                           QuoteItemDraft(
-                            category: _category,
+                            // A named piece of furniture travels as itself: the
+                            // API already prices «كنبة» and «سرير» under the
+                            // furniture rule and keeps its own name for each.
+                            category: _category == 'furniture' && _furnitureKind != null
+                                ? _furnitureKind!
+                                : _category,
                             quantity: _quantity,
                             lengthCm: _parse(_length),
                             widthCm: _parse(_width),

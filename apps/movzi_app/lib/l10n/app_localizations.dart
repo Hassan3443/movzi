@@ -164,6 +164,11 @@ class AppLocalizations {
   String get itemHeight => _s("itemHeight");
   String get itemWeight => _s("itemWeight");
   String get categoryFurniture => _s("categoryFurniture");
+  String get furnitureWhat => _s("furnitureWhat");
+  String get furnitureSofa => _s("furnitureSofa");
+  String get furnitureBed => _s("furnitureBed");
+  String get furnitureWardrobe => _s("furnitureWardrobe");
+  String get furnitureOther => _s("furnitureOther");
   String get categoryAppliance => _s("categoryAppliance");
   String get categoryCartons => _s("categoryCartons");
   String get categoryStock => _s("categoryStock");
@@ -730,7 +735,7 @@ class AppLocalizations {
       "back": "رجوع",
       "cancel": "إلغاء",
       "confirm": "تأكيد",
-      "retry": "جرّب تاني",
+      "retry": "حاول تاني",
       "save": "حفظ",
       "close": "إغلاق",
       "done": "تم",
@@ -815,13 +820,13 @@ class AppLocalizations {
       "stepWhat": "هتنقل إيه؟",
       "stepWhere": "العناوين",
       "stepWhen": "موعد النقل",
-      "stepPrice": "العربية وتكلفة النقلة",
+      "stepPrice": "العربية",
       "vehicleShort": "العربية",
       "stepConfirm": "تأكيد الحجز",
       "whatTitle": "هتنقل إيه؟",
       "whatSubtitle": "ضيف كل نوع على حدة، الصور تساعدنا في تقدير الحجم",
       "itemCategoryLabel": "نوع الحمولة",
-      "addItem": "ضيف أول قطعة",
+      "addItem": "ضيف حاجة",
       "itemQuantity": "العدد",
       "itemCount": "العدد {count}",
       "itemLine": "{category} • {count}",
@@ -851,6 +856,11 @@ class AppLocalizations {
       "itemHeight": "الارتفاع",
       "itemWeight": "الوزن بالكيلو (اختياري)",
       "categoryFurniture": "أثاث",
+      "furnitureWhat": "إيه اللي هتنقله؟",
+      "furnitureSofa": "كنبة",
+      "furnitureBed": "سرير",
+      "furnitureWardrobe": "دواليب",
+      "furnitureOther": "غير كده",
       "categoryAppliance": "أجهزة",
       "categoryCartons": "كراتين",
       "categoryStock": "بضاعة محل",
@@ -882,7 +892,7 @@ class AppLocalizations {
       "whenNow": "دلوقتي",
       "whenNowHint": "هنبدأ ندور على سواق أول ما تأكد الحجز، وهنوضح وقت وصوله لما يقبل النقلة.",
       "whenScheduled": "اختار ميعاد",
-      "whenScheduledHint": "النهاردة أو أي يوم في الأسبوعين الجايين",
+      "whenScheduledHint": "الموعد اللي تختاره هو وقت التحميل، وبنبدأ ندور على سواق قبله.",
       "pickDate": "اختار التاريخ",
       "dayToday": "النهاردة",
       "dayTomorrow": "بكرة",
@@ -892,7 +902,7 @@ class AppLocalizations {
       "slotPastHint": "الوقت ده عدّى",
       "pickTime": "اختار الساعة",
       "scheduledFor": "محدد {when}",
-      "priceTitle": "العربية وتكلفة النقلة",
+      "priceTitle": "العربية",
       "priceSubtitle": "السعر ثابت لمدة 15 دقيقة",
       "recommendedVehicle": "العربية الأنسب لنقلتك",
       "whyThisVehicle": "ليه اخترناها؟",
@@ -1325,7 +1335,7 @@ class AppLocalizations {
       "mapMissing": "موقع النقلة غير متاح دلوقتي",
       "cashEarnings": "صافي الأجر نقدًا",
       "pendingEarnings": "أجر قيد التسوية",
-      "noPayments": "مفيش نقلات مكتملة حتى الآن",
+      "noPayments": "بعد أول نقلة هتلاقي تفاصيل الدفع هنا",
       "otherCharge": "رسوم أخرى",
       "loginCodeError": "راجع كود الدخول أو اطلب كود جديد",
       "unreachable": "مقدرناش نوصل لموفزي",
@@ -1483,6 +1493,11 @@ class AppLocalizations {
       "itemHeight": "Height",
       "itemWeight": "Weight in kg (optional)",
       "categoryFurniture": "Furniture",
+      "furnitureWhat": "What is it?",
+      "furnitureSofa": "Sofa",
+      "furnitureBed": "Bed",
+      "furnitureWardrobe": "Wardrobes",
+      "furnitureOther": "Something else",
       "categoryAppliance": "Appliance",
       "categoryCartons": "Cartons",
       "categoryStock": "Shop stock",
