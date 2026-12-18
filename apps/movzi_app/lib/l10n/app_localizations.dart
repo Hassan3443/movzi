@@ -398,6 +398,13 @@ class AppLocalizations {
   String get filterCancelled => _s("filterCancelled");
   String jobNumber(String id) => _s("jobNumber").replaceAll('{id}', id);
   String get moveRefLabel => _s("moveRefLabel");
+  String get editProfile => _s("editProfile");
+  String get profileNameLabel => _s("profileNameLabel");
+  String get profileEmailLabel => _s("profileEmailLabel");
+  String get profileEmailHint => _s("profileEmailHint");
+  String get profileSave => _s("profileSave");
+  String get profileSaved => _s("profileSaved");
+  String get profileNameRequired => _s("profileNameRequired");
   String get refCopied => _s("refCopied");
   String get repeatJob => _s("repeatJob");
   String get onboardingTitle => _s("onboardingTitle");
@@ -1006,6 +1013,13 @@ class AppLocalizations {
       "filterCancelled": "ملغية",
       "jobNumber": "نقلة {id}",
       "moveRefLabel": "نقلة",
+      "editProfile": "تعديل البيانات",
+      "profileNameLabel": "الاسم",
+      "profileEmailLabel": "البريد الإلكتروني (اختياري)",
+      "profileEmailHint": "بنرد عليه لو محتاجين نتواصل معاك",
+      "profileSave": "حفظ",
+      "profileSaved": "البيانات اتحدّثت",
+      "profileNameRequired": "الاسم لازم حرفين على الأقل",
       "refCopied": "اتنسخ المرجع",
       "repeatJob": "تكرار الحجز",
       "onboardingTitle": "اشتغل مع موفزي",
@@ -1594,6 +1608,13 @@ class AppLocalizations {
       "filterCancelled": "Cancelled",
       "jobNumber": "Job {id}",
       "moveRefLabel": "Move",
+      "editProfile": "Edit details",
+      "profileNameLabel": "Name",
+      "profileEmailLabel": "Email (optional)",
+      "profileEmailHint": "Support replies here when it needs to reach you",
+      "profileSave": "Save",
+      "profileSaved": "Your details were updated",
+      "profileNameRequired": "The name needs at least two letters",
       "refCopied": "Reference copied",
       "repeatJob": "Book it again",
       "onboardingTitle": "Drive with MOVZI",

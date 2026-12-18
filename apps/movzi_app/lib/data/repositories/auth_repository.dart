@@ -62,6 +62,17 @@ class AuthRepository {
     );
   }
 
+  /// The account screen's own facts. Only what is passed is changed, so the
+  /// screen can save a name without touching the email.
+  Future<User> updateProfile({String? name, String? email}) async {
+    final Map<String, Object?> body = await _api.patch('/me', body: <String, Object?>{
+      if (name != null) 'name': name,
+      if (email != null) 'email': email,
+    });
+    final Map<String, Object?> user = body.containsKey('user') ? readMap(body['user']) : body;
+    return User.fromJson(user);
+  }
+
   Future<User> me() async {
     final Map<String, Object?> body = await _api.get('/me');
     // Some builds wrap the user; accept both.

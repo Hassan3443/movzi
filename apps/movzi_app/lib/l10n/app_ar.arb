@@ -471,5 +471,12 @@
   "trackCancelledNoMap": "النقلة اتلغت، ومفيش موقع بيتحدّث بعد كده",
   "trackExpiredNoMap": "النقلة خلصت من غير سائق، فمفيش موقع",
   "trackCancelledAt": "النقلة اتلغت الساعة {time}",
-  "trackExpiredAt": "النقلة خلصت الساعة {time}"
+  "trackExpiredAt": "النقلة خلصت الساعة {time}",
+  "editProfile": "تعديل البيانات",
+  "profileNameLabel": "الاسم",
+  "profileEmailLabel": "البريد الإلكتروني (اختياري)",
+  "profileEmailHint": "بنرد عليه لو محتاجين نتواصل معاك",
+  "profileSave": "حفظ",
+  "profileSaved": "البيانات اتحدّثت",
+  "profileNameRequired": "الاسم لازم حرفين على الأقل"
 }

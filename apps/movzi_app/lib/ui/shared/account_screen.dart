@@ -21,6 +21,90 @@ class AccountScreen extends ConsumerWidget {
 
   final bool isDriver;
 
+
+  /// Editing the two facts this screen owns. The phone is the login and is not
+  /// a field here: changing it needs a fresh verification of the new number,
+  /// which is its own flow.
+  Future<void> _editProfile(
+    BuildContext context,
+    WidgetRef ref,
+    AppLocalizations l10n,
+    User? user,
+  ) async {
+    final TextEditingController name = TextEditingController(text: user?.name ?? '');
+    final TextEditingController email = TextEditingController(text: user?.email ?? '');
+    final bool? save = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext context) {
+        String? error;
+        return StatefulBuilder(
+          builder: (BuildContext context, StateSetter setState) {
+            final bool canSave = name.text.trim().length >= 2;
+            return AlertDialog(
+              title: Text(l10n.editProfile),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  TextField(
+                    controller: name,
+                    autofocus: true,
+                    decoration: InputDecoration(
+                      labelText: l10n.profileNameLabel,
+                      helperText: canSave ? null : l10n.profileNameRequired,
+                      errorText: error,
+                    ),
+                    onChanged: (_) => setState(() {}),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  TextField(
+                    controller: email,
+                    keyboardType: TextInputType.emailAddress,
+                    decoration: InputDecoration(
+                      labelText: l10n.profileEmailLabel,
+                      helperText: l10n.profileEmailHint,
+                    ),
+                  ),
+                ],
+              ),
+              actions: <Widget>[
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(false),
+                  child: Text(l10n.cancel),
+                ),
+                FilledButton(
+                  onPressed: canSave ? () => Navigator.of(context).pop(true) : null,
+                  child: Text(l10n.profileSave),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+    if (save != true) {
+      name.dispose();
+      email.dispose();
+      return;
+    }
+    final Object? failure = await ref.read(sessionProvider.notifier).saveProfile(
+          name: name.text.trim(),
+          email: email.text.trim(),
+        );
+    if (!context.mounted) {
+      name.dispose();
+      email.dispose();
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(failure == null ? l10n.profileSaved : l10n.errUnknown),
+      ),
+    );
+    name.dispose();
+    email.dispose();
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = AppLocalizations.of(context);
@@ -69,8 +153,19 @@ class AccountScreen extends ConsumerWidget {
                   ],
                 ),
                 Text(isolateLtr(user?.phone ?? ''), style: theme.textTheme.bodySmall),
+                if ((user?.email ?? '').trim().isNotEmpty)
+                  Text(isolateLtr(user!.email!.trim()),
+                      style: theme.textTheme.bodySmall
+                          ?.copyWith(color: AppColors.inkMuted)),
               ],
             ),
+          ),
+          // Page 11: the name and the optional email are the customer's own, so
+          // the card that shows them is where they get changed.
+          IconButton(
+            onPressed: () => _editProfile(context, ref, l10n, user),
+            icon: const Icon(Icons.edit_outlined),
+            tooltip: l10n.editProfile,
           ),
         ],
       ),

@@ -22,6 +22,9 @@ export function migrate(db: DB): void {
   // already exists. Additive column changes go here, guarded by PRAGMA table_info.
   addColumnIfMissing(db, 'otp_requests', 'attempts', 'INTEGER NOT NULL DEFAULT 0');
   addColumnIfMissing(db, 'kyc_submissions', 'documents', 'TEXT');
+  // Page 11's account screen: the review asks for an optional email beside the
+  // phone, because support replies to one and the phone is the login.
+  addColumnIfMissing(db, 'users', 'email', 'TEXT');
   // A dispute is a shipper's own sentence plus whatever he photographed, and the
   // person it came from: ops cannot judge a complaint it cannot read or trace.
   addColumnIfMissing(db, 'jobs', 'dispute_photos', 'TEXT');

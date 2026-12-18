@@ -636,5 +636,12 @@
   "trackCancelledNoMap": "This move was cancelled, so there is no live location",
   "trackExpiredNoMap": "No driver took this move, so there is no live location",
   "trackCancelledAt": "Cancelled at {time}",
-  "trackExpiredAt": "Expired at {time}"
+  "trackExpiredAt": "Expired at {time}",
+  "editProfile": "Edit details",
+  "profileNameLabel": "Name",
+  "profileEmailLabel": "Email (optional)",
+  "profileEmailHint": "Support replies here when it needs to reach you",
+  "profileSave": "Save",
+  "profileSaved": "Your details were updated",
+  "profileNameRequired": "The name needs at least two letters"
 }

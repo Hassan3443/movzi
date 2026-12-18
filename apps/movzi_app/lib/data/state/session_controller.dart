@@ -178,6 +178,19 @@ class SessionController extends StateNotifier<SessionState> {
     }
   }
 
+  /// Saves the two facts the account screen owns and keeps the cached user in
+  /// step, so the greeting and the profile card change without a restart.
+  Future<Object?> saveProfile({String? name, String? email}) async {
+    try {
+      final User user = await _auth.updateProfile(name: name, email: email);
+      await _store.saveUser(user.toJson());
+      state = state.copyWith(user: user);
+      return null;
+    } on Object catch (error) {
+      return error;
+    }
+  }
+
   Future<void> signOut() async {
     _holder.clear();
     await _store.clear();

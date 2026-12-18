@@ -28,8 +28,25 @@ function isPrivilegedPhone(db: DB, phone: string): boolean {
   return row?.role === 'ops' || row?.role === 'admin';
 }
 
-function publicUser(row: { id: string; phone: string; name: string; role: string }) {
-  return { id: row.id, phone: row.phone, name: row.name, role: row.role };
+const ProfileBody = z.object({
+  name: z.string().min(2).max(80).optional(),
+  email: z.string().email().max(160).optional().or(z.literal('')),
+});
+
+function publicUser(row: {
+  id: string;
+  phone: string;
+  name: string;
+  role: string;
+  email?: string | null;
+}) {
+  return {
+    id: row.id,
+    phone: row.phone,
+    name: row.name,
+    role: row.role,
+    email: row.email ?? null,
+  };
 }
 
 export function registerAuthRoutes(app: FastifyInstance, db: DB, auth: ReturnType<typeof makeAuth>) {
@@ -239,6 +256,39 @@ export function registerAuthRoutes(app: FastifyInstance, db: DB, auth: ReturnTyp
     db.prepare('INSERT INTO tokens (token_hash, user_id, created_at) VALUES (?, ?, ?)').run(hashToken(token), user.id, at);
     db.prepare('INSERT INTO demo_tokens (token_hash, expires_at, created_at) VALUES (?, ?, ?)').run(hashToken(token), expiresAt, at);
     return { token, user: publicUser(user), expiresAt };
+  });
+
+  /**
+   * The account screen's own facts: the name the app greets you by and the
+   * optional email support replies to. The phone is the login, so changing it
+   * is its own verified flow, not a field on this one.
+   */
+  app.patch('/me', async (req) => {
+    const user = req.user!;
+    const body = parse(ProfileBody, req.body);
+    const row = db.prepare('SELECT * FROM users WHERE id = ?').get(user.id) as {
+      id: string;
+      phone: string;
+      name: string;
+      role: Role;
+      email: string | null;
+      company_name: string | null;
+      is_b2b: number;
+      created_at: string;
+    };
+    if (!row) throw new ApiError(404, 'not_found', 'User not found');
+    const name = body.name === undefined ? row.name : body.name.trim();
+    const email = body.email === undefined ? row.email : body.email.trim() || null;
+    if (name.length < 2) throw new ApiError(400, 'validation_error', 'name: at least 2 characters');
+    db.prepare('UPDATE users SET name = ?, email = ? WHERE id = ?').run(name, email, user.id);
+    return {
+      user: {
+        ...publicUser({ ...row, name, email }),
+        companyName: row.company_name,
+        isB2b: Boolean(row.is_b2b),
+        createdAt: row.created_at,
+      },
+    };
   });
 
   app.get('/me', async (req) => {

@@ -36,12 +36,16 @@ class User {
     required this.phone,
     required this.role,
     this.name,
+    this.email,
     this.driverProfile,
   });
 
   final String id;
   final String phone;
   final String? name;
+
+  /// Optional, and the address support replies to. The phone is the login.
+  final String? email;
   final UserRole role;
 
   /// Present only when the API includes it, which is when the role is driver.
@@ -57,6 +61,7 @@ class User {
       id: readString(json['id']),
       phone: readString(json['phone']),
       name: readStringOrNull(json['name']),
+      email: readStringOrNull(json['email']),
       role: userRoleFromWire(readStringOrNull(json['role'])),
       driverProfile: profile == null ? null : DriverProfile.fromJson(profile),
     );
@@ -66,16 +71,18 @@ class User {
         'id': id,
         'phone': phone,
         'name': name,
+        'email': email,
         'role': userRoleToWire(role),
         if (driverProfile != null) 'driverProfile': driverProfile!.toJson(),
       };
 
-  User copyWith({String? name, DriverProfile? driverProfile}) {
+  User copyWith({String? name, String? email, DriverProfile? driverProfile}) {
     return User(
       id: id,
       phone: phone,
       role: role,
       name: name ?? this.name,
+      email: email ?? this.email,
       driverProfile: driverProfile ?? this.driverProfile,
     );
   }
