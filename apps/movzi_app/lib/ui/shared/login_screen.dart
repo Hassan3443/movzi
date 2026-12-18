@@ -18,9 +18,8 @@ import 'primary_action_button.dart';
 /// Phone plus a six-digit code. No password anywhere in MOVZI: the number is
 /// the identity, and the code is issued by the API.
 class LoginScreen extends ConsumerStatefulWidget {
-  const LoginScreen({required this.isDriver, super.key});
+  const LoginScreen({super.key});
 
-  final bool isDriver;
 
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
@@ -61,7 +60,6 @@ InputDecoration _loginField({
 class _LoginScreenState extends ConsumerState<LoginScreen> {
   final TextEditingController _phone = TextEditingController();
   final TextEditingController _code = TextEditingController();
-  final TextEditingController _name = TextEditingController();
   final GlobalKey<FormState> _phoneForm = GlobalKey<FormState>();
 
   bool _codePhase = false;
@@ -81,19 +79,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   void dispose() {
     _phone.dispose();
     _code.dispose();
-    _name.dispose();
     super.dispose();
   }
 
   Future<void> _requestCode() async {
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    // The name field sits outside the phone form, so it is checked here rather
-    // than by a validator that would never run. An account created without it is
-    // stored as «Driver», and that placeholder is what the customer reads.
-    if (widget.isDriver && _name.text.trim().length < 2) {
-      setState(() => _localError = l10n.nameRequired);
-      return;
-    }
     final FormState? form = _phoneForm.currentState;
     if (form == null || !form.validate()) {
       return;
@@ -133,7 +122,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     });
     final Object? error = await ref
         .read(sessionProvider.notifier)
-        .demoSignIn(widget.isDriver ? '+201000000020' : '+201000000010');
+        .demoSignIn('+201000000010');
     if (!mounted) {
       return;
     }
@@ -164,8 +153,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final bool ok = await ref.read(sessionProvider.notifier).verifyOtp(
           requestId: requestId,
           code: _code.text.trim(),
-          role: widget.isDriver ? UserRole.driver : UserRole.shipper,
-          name: _name.text.trim().isEmpty ? null : _name.text.trim(),
+          // A new number creates a customer account. Drivers and ops accounts
+          // come from the seeded set or from ops, never from a self sign-up.
+          role: UserRole.shipper,
+          name: null,
         );
     if (!mounted) {
       return;
@@ -191,8 +182,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       backgroundColor: AppColors.deepGreen,
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: EdgeInsets.symmetric(
-            horizontal: widget.isDriver ? AppSpacing.driverScreen : AppSpacing.screen,
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.screen,
             vertical: AppSpacing.lg,
           ),
           child: Column(
@@ -218,25 +209,25 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               ]),
               const SizedBox(height: AppSpacing.xl),
               Row(children: <Widget>[
-                Icon(
-                  widget.isDriver ? Icons.local_shipping_rounded : Icons.inventory_2_outlined,
+                const Icon(
+                  Icons.inventory_2_outlined,
                   size: AppSpacing.iconSm,
                   color: AppColors.onDarkMuted,
                 ),
                 const SizedBox(width: AppSpacing.xs),
                 Flexible(
                   child: Text(
-                    widget.isDriver ? l10n.signInAsDriver : l10n.signInAsShipper,
+                    l10n.signInAsShipper,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.labelLarge?.copyWith(color: AppColors.onDarkMuted),
                   ),
                 ),
               ]),
               const SizedBox(height: AppSpacing.xs),
-              Text(widget.isDriver ? l10n.navActive : l10n.moveNow,
+              Text(l10n.moveNow,
                   style: theme.textTheme.headlineLarge?.copyWith(color: AppColors.onDark)),
               const SizedBox(height: AppSpacing.xs),
-              Text(widget.isDriver ? l10n.driverSignInHint : l10n.startHint,
+              Text(l10n.startHint,
                   style: theme.textTheme.bodyLarge?.copyWith(color: AppColors.onDark)),
               const SizedBox(height: AppSpacing.lg),
               // On a wide window the sign-in card keeps the form column's width on
@@ -290,23 +281,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           onFieldSubmitted: (_) => _requestCode(),
                         ),
                       ),
-                      if (widget.isDriver) ...<Widget>[
-                        const SizedBox(height: AppSpacing.md),
-                        TextFormField(
-                          controller: _name,
-                          textInputAction: TextInputAction.done,
-                          decoration: _loginField(
-                            label: l10n.nameLabel,
-                            hint: l10n.nameHint,
-                          ).copyWith(
-                            // A hint has to read as an example, not as a name already
-                            // typed in, so it is lighter than the theme's muted text.
-                            hintStyle: theme.textTheme.bodyMedium?.copyWith(
-                              color: AppColors.inkMuted,
-                            ),
-                          ),
-                        ),
-                      ],
                       const SizedBox(height: AppSpacing.lg),
                       PrimaryActionButton(
                         label: l10n.sendCode,
@@ -405,7 +379,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ),
               ],
               const SizedBox(height: AppSpacing.xl),
-              if (!widget.isDriver) ...[
+              ...[
                 Text(
                   l10n.howItWorksTitle,
                   style: theme.textTheme.titleSmall?.copyWith(color: AppColors.onDarkMuted),
