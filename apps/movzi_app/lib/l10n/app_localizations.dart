@@ -460,6 +460,8 @@ class AppLocalizations {
   String get plateRequired => _s("plateRequired");
   String get vehicleRequired => _s("vehicleRequired");
   String get payUnknown => _s("payUnknown");
+  String get arrivalDistanceUnknown => _s("arrivalDistanceUnknown");
+  String get newRequest => _s("newRequest");
   String get moreMoves => _s("moreMoves");
   String get noFilterMoves => _s("noFilterMoves");
   String get firstItem => _s("firstItem");
@@ -928,6 +930,8 @@ class AppLocalizations {
       "plateRequired": "اكتب رقم اللوحة",
       "vehicleRequired": "اختار فئة السيارة",
       "payUnknown": "صافي الأجر غير متاح",
+      "arrivalDistanceUnknown": "مسافة الوصول للتحميل مش متاحة",
+      "newRequest": "طلب جديد",
       "moreMoves": "عرض نقلات أكتر",
       "noFilterMoves": "مفيش نقلات بالاختيار ده",
       "firstItem": "ابدأ بأكبر قطعة وبعدين ضيف باقي البضاعة",
@@ -1395,6 +1399,8 @@ class AppLocalizations {
       "plateRequired": "Enter the plate number",
       "vehicleRequired": "Choose your vehicle class",
       "payUnknown": "Earnings unavailable",
+      "arrivalDistanceUnknown": "Distance to pickup not available",
+      "newRequest": "New request",
       "moreMoves": "Load more moves",
       "noFilterMoves": "No moves match this filter",
       "firstItem": "Start with your largest item. You can add more below.",

@@ -55,7 +55,16 @@ class JobCard extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             runSpacing: AppSpacing.xxs,
             children: [
-              _StatusChip(status: job.status, label: jobStatusLabel(l10n, job.status)),
+              // On the driver's side an unclaimed job is a new request, not a
+              // search: «بندوّر على سواق قريب» describes the customer's wait, and a
+              // driver reading it on their own card thought the app was telling
+              // them the job already had someone looking.
+              _StatusChip(
+                status: job.status,
+                label: showPayout && job.status == JobStatus.requested
+                    ? l10n.newRequest
+                    : jobStatusLabel(l10n, job.status),
+              ),
               HeroMode(enabled: onTap != null, child: MoveRef(id: job.id)),
             ],
           ),
@@ -84,6 +93,36 @@ class JobCard extends StatelessWidget {
           // What the driver keeps closes the card: state, then where, then the money.
           if (showPayout) ...[
             const SizedBox(height: AppSpacing.xs),
+            // The three facts a driver weighs before committing: what they are
+            // paid, how they are paid, and how far they have to ride to reach the
+            // load. The last one is not in the job payload yet, so the card says
+            // so rather than leaving the driver to assume it is the trip distance.
+            Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.xxs,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: <Widget>[
+                _Fact(
+                  icon: Icons.payments_outlined,
+                  text: job.paymentMethod == 'cod' ? l10n.payCash : l10n.payOnline,
+                  textTheme: text,
+                ),
+                if (job.commission != null)
+                  _Fact(
+                    icon: Icons.percent_rounded,
+                    text:
+                        '${l10n.commissionLabel} ${MoneyFormat.egp(job.commission!, arabic: arabic)}',
+                    textTheme: text,
+                  ),
+                _Fact(
+                  icon: Icons.route_rounded,
+                  text: l10n.arrivalDistanceUnknown,
+                  textTheme: text,
+                  muted: true,
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.xs),
             Text(l10n.driverPayoutLabel,
                 style: text.labelMedium?.copyWith(color: AppColors.inkMuted)),
             if (job.driverPayout == null)
@@ -98,6 +137,34 @@ class JobCard extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+/// One small fact with its icon, sized to sit three to a row on a phone.
+class _Fact extends StatelessWidget {
+  const _Fact({
+    required this.icon,
+    required this.text,
+    required this.textTheme,
+    this.muted = false,
+  });
+
+  final IconData icon;
+  final String text;
+  final TextTheme textTheme;
+  final bool muted;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color ink = muted ? AppColors.inkMuted : AppColors.ink;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Icon(icon, size: AppSpacing.iconSm, color: ink),
+        const SizedBox(width: AppSpacing.xxs),
+        Text(text, style: textTheme.bodySmall?.copyWith(color: ink)),
+      ],
     );
   }
 }
