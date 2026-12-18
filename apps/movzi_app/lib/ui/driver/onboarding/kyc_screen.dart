@@ -32,7 +32,9 @@ class _KycScreenState extends ConsumerState<KycScreen> {
   String? _licence;
   String? _registration;
   String? _vehiclePhoto;
-  String _vehicleCode = 'V1';
+  // Nothing is chosen until the driver chooses: a pre-selected class is the app
+  // answering a question only he can answer.
+  String? _vehicleCode;
   final TextEditingController _plate = TextEditingController();
   bool _busy = false;
   String? _error;
@@ -49,7 +51,7 @@ class _KycScreenState extends ConsumerState<KycScreen> {
   @override
   void initState() {
     super.initState();
-    _vehicleCode = widget.profile.vehicleCode ?? 'V1';
+    _vehicleCode = widget.profile.vehicleCode;
     _plate.text = widget.profile.plate ?? '';
     // The accepted papers come back with the profile, so a retake does not make
     // him upload four good documents again. A rejected or pending paper is left
@@ -102,6 +104,7 @@ class _KycScreenState extends ConsumerState<KycScreen> {
       if (_registration == null && !_kept.contains('vehicle_registration'))
         l10n.kycVehicleRegistration,
       if (_vehiclePhoto == null && !_kept.contains('vehicle_photo')) l10n.kycVehiclePhoto,
+      if (_vehicleCode == null) l10n.kycVehicleClass,
       if (_plate.text.trim().isEmpty || !isValidPlate(_plate.text)) l10n.kycPlate,
     ];
   }
@@ -120,6 +123,7 @@ class _KycScreenState extends ConsumerState<KycScreen> {
       if (_registration == null && !_kept.contains('vehicle_registration'))
         l10n.kycVehicleRegistration,
       if (_vehiclePhoto == null && !_kept.contains('vehicle_photo')) l10n.kycVehiclePhoto,
+      if (_vehicleCode == null) l10n.kycVehicleClass,
       if (_plate.text.trim().isEmpty || !isValidPlate(_plate.text)) l10n.kycPlate,
     ];
     switch (step) {
@@ -148,7 +152,7 @@ class _KycScreenState extends ConsumerState<KycScreen> {
           licencePath: _licence,
           registrationPath: _registration,
           vehiclePhotoPath: _vehiclePhoto,
-          vehicleCode: _vehicleCode,
+          vehicleCode: _vehicleCode!,
           plate: _plate.text.trim(),
         );
     if (!mounted) {
@@ -509,10 +513,10 @@ class _KycScreenState extends ConsumerState<KycScreen> {
                 ),
                 DetailRow(
                   label: l10n.kycVehicleClass,
-                  value: VehicleCatalog.all
-                      .firstWhere((VehicleClassInfo info) => info.code == _vehicleCode,
-                          orElse: () => VehicleCatalog.all.first)
-                      .name(arabic: l10n.isArabic),
+                  value: _vehicleCode == null
+                      ? l10n.preflightMissing
+                      : VehicleCatalog.byCode(_vehicleCode!)?.name(arabic: l10n.isArabic) ??
+                          l10n.preflightMissing,
                 ),
                 DetailRow(
                   label: l10n.kycPlate,
