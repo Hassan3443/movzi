@@ -213,6 +213,9 @@ class AppLocalizations {
   String get priceTitle => _s("priceTitle");
   String get priceSubtitle => _s("priceSubtitle");
   String get recommendedVehicle => _s("recommendedVehicle");
+  String get nearCeilingTitle => _s("nearCeilingTitle");
+  String get nearCeilingBody => _s("nearCeilingBody");
+  String get nearCeilingAction => _s("nearCeilingAction");
   String get whyThisVehicle => _s("whyThisVehicle");
   String whyThisVehicleBody(String capacity, String payload, String vehicle, String volume, String weight) => _s("whyThisVehicleBody").replaceAll('{capacity}', capacity).replaceAll('{payload}', payload).replaceAll('{vehicle}', vehicle).replaceAll('{volume}', volume).replaceAll('{weight}', weight);
   String get changeVehicle => _s("changeVehicle");
@@ -910,6 +913,9 @@ class AppLocalizations {
       "priceTitle": "العربية",
       "priceSubtitle": "السعر ثابت لمدة 15 دقيقة",
       "recommendedVehicle": "العربية الأنسب لنقلتك",
+      "nearCeilingTitle": "الحمولة قريبة من آخر العربية",
+      "nearCeilingBody": "اكتب مقاس أكبر قطعة قبل ما تأكد، عشان نتأكد إن العربية دي هي الصح.",
+      "nearCeilingAction": "اكتب المقاس",
       "whyThisVehicle": "ليه اخترناها؟",
       "whyThisVehicleBody": "حجم البضاعة نحو {volume} م³ ووزنها {weight} كجم، وسعة {vehicle} تصل إلى {capacity} م³ بحمولة {payload} كجم",
       "changeVehicle": "غيّر السيارة",

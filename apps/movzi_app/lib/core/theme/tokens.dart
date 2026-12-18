@@ -264,6 +264,11 @@ abstract final class AppContent {
       // gap between pings, it is a position that has stopped being current, and
       // the tracker says so instead of showing it as where the van is.
       trackStaleAfter = Duration(minutes: 3),
+      // How close a load may come to the vehicle's ceiling before the app asks
+      // for a real measurement. One number, here, because it is a judgement and
+      // not a law: 15% below the ceiling is close enough that a sofa described
+      // from memory could be the piece that needs the next class up.
+      classCeilingMargin = 0.15,
       expiryMargin = Duration(milliseconds: 10);
 }
 

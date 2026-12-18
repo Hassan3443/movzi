@@ -220,6 +220,32 @@ class _StepPriceState extends ConsumerState<StepPrice> {
             l10n.sizeDecidesClass,
             style: theme.textTheme.bodySmall?.copyWith(color: AppColors.inkMuted),
           ),
+          // Close to the ceiling, the class is a guess made from a category and a
+          // count. Asking for one measurement here is cheap; discovering at the
+          // door that the sofa does not fit is not.
+          if (chosen != null &&
+              ((chosen.volumeM3 > 0 &&
+                      quote.volumeM3 >= chosen.volumeM3 * (1 - AppContent.classCeilingMargin)) ||
+                  (chosen.payloadKg > 0 &&
+                      quote.weightKg >=
+                          chosen.payloadKg * (1 - AppContent.classCeilingMargin)))) ...<Widget>[
+            const SizedBox(height: AppSpacing.sm),
+            SectionCard(
+              title: l10n.nearCeilingTitle,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Text(l10n.nearCeilingBody, style: theme.textTheme.bodyMedium),
+                  const SizedBox(height: AppSpacing.xs),
+                  OutlinedButton.icon(
+                    onPressed: () => controller.goToStep(0),
+                    icon: const Icon(Icons.straighten_rounded, size: AppSpacing.iconMd),
+                    label: Text(l10n.nearCeilingAction),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ],
         const SizedBox(height: AppSpacing.md),
         if (!comparing)

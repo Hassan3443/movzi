@@ -210,6 +210,9 @@
   "priceTitle": "Your vehicle and price",
   "priceSubtitle": "One price, no haggling. It holds for 15 minutes.",
   "recommendedVehicle": "We recommend",
+  "nearCeilingTitle": "The load is close to this vehicle's ceiling",
+  "nearCeilingBody": "Add the size of the biggest piece before you confirm, so the class is the right one.",
+  "nearCeilingAction": "Add the size",
   "whyThisVehicle": "Why this one",
   "whyThisVehicleBody": "Your load is about {volume} m³ and {weight} kg. A {vehicle} carries up to {capacity} m³ and {payload} kg, so it fits.",
   "@whyThisVehicleBody": {
