@@ -39,6 +39,7 @@ class TrackingMap extends StatelessWidget {
     this.dropoff,
     this.height = 240,
     this.driverPosition,
+    this.semanticLabel,
     super.key,
   });
 
@@ -47,6 +48,12 @@ class TrackingMap extends StatelessWidget {
   final LatLng? dropoff;
   final LatLng? driverPosition;
   final double height;
+
+  /// What the map shows, in words. A map is a picture to a screen reader, and a
+  /// picture of a route with no description leaves the one thing the screen is
+  /// about unread. The caller knows the two addresses; this widget only knows
+  /// two points.
+  final String? semanticLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -82,7 +89,10 @@ class TrackingMap extends StatelessWidget {
         height: height,
         child: Stack(
           children: <Widget>[
-            FlutterMap(
+            Semantics(
+              image: true,
+              label: semanticLabel,
+              child: FlutterMap(
               // Keyed on the stops, not on the live bounds. The old key was
               // (bounds.southWest, bounds.northEast), and the driver's track is part of
               // those bounds, so every GPS poll changed the key: FlutterMap was torn down
@@ -211,6 +221,7 @@ class TrackingMap extends StatelessWidget {
                   ],
                 ),
               ],
+            ),
             ),
           ],
         ),

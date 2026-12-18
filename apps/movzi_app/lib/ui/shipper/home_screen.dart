@@ -241,7 +241,10 @@ class _ShipperHomeScreenState extends ConsumerState<ShipperHomeScreen> {
                           for (final job in recent) ...[
                             InkWell(
                                 onTap: () => _track(job),
-                                child: Padding(
+                                child: Container(
+                                    // Two lines of text came to 43: a row the thumb
+                                    // aims at is held at 48 like every other control.
+                                    constraints: const BoxConstraints(minHeight: 48),
                                     padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
                                     child: Column(
                                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -343,7 +346,12 @@ class _RoutePreview extends ConsumerWidget {
               track: points ?? const [],
               pickup: pickup,
               dropoff: dropoff,
-              height: mapHeight)),
+              height: mapHeight,
+              semanticLabel: (job.pickupAddress?.trim().isNotEmpty ?? false) &&
+                      (job.dropoffAddress?.trim().isNotEmpty ?? false)
+                  ? l.mapRouteDescription(
+                      job.pickupAddress!.trim(), job.dropoffAddress!.trim())
+                  : null)),
       const SizedBox(height: AppSpacing.xs),
       Row(children: <Widget>[
         const Icon(Icons.route_rounded, size: AppSpacing.iconSm, color: AppColors.onDarkMuted),
@@ -363,20 +371,31 @@ class _HeaderAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return Material(
-      color: Colors.transparent,
-      shape: StadiumBorder(side: BorderSide(color: AppColors.onDark.withAlpha(70))),
-      child: InkWell(
-        onTap: onPressed,
-        customBorder: const StadiumBorder(),
-        child: Padding(
-          padding:
-              const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: AppSpacing.xs),
-          child: Row(mainAxisSize: MainAxisSize.min, children: <Widget>[
-            const Icon(Icons.add_rounded, size: AppSpacing.iconSm, color: AppColors.onDark),
-            const SizedBox(width: AppSpacing.xxs),
-            Text(label, style: text.labelLarge?.copyWith(color: AppColors.onDark)),
-          ]),
+    // The pill's own height came out at 38: a label and a 16pt mark with a
+    // little air. The touch target is the thing a thumb has to find, so the
+    // pill is held at the 48 the accessibility pass asks for and the label
+    // centres inside it.
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+      child: Material(
+        color: Colors.transparent,
+        shape: StadiumBorder(side: BorderSide(color: AppColors.onDark.withAlpha(70))),
+        child: InkWell(
+          onTap: onPressed,
+          customBorder: const StadiumBorder(),
+          child: Padding(
+            padding:
+                const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: AppSpacing.xs),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: <Widget>[
+                const Icon(Icons.add_rounded, size: AppSpacing.iconSm, color: AppColors.onDark),
+                const SizedBox(width: AppSpacing.xxs),
+                Text(label, style: text.labelLarge?.copyWith(color: AppColors.onDark)),
+              ],
+            ),
+          ),
         ),
       ),
     );

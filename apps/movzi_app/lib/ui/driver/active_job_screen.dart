@@ -629,7 +629,12 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
                       track: points,
                       pickup: job.pickupPoint(zones.valueOrNull),
                       dropoff: job.dropoffPoint(zones.valueOrNull),
-                      driverPosition: myPosition),
+                      driverPosition: myPosition,
+                      semanticLabel: (job.pickupAddress?.trim().isNotEmpty ?? false) &&
+                              (job.dropoffAddress?.trim().isNotEmpty ?? false)
+                          ? l10n.mapRouteDescription(
+                              job.pickupAddress!.trim(), job.dropoffAddress!.trim())
+                          : null),
                   const SizedBox(height: AppSpacing.sm),
                   // The position also goes out on its own every 30 seconds. This button
                   // is for the browser, which only grants location from a tap, and for a

@@ -62,12 +62,15 @@ class SectionCard extends StatelessWidget {
           width: highlighted ? 1.6 : 1,
         ),
       ),
+      // A card that can be tapped is a control, so it is held at the 48 a thumb
+      // needs: a dense history row measured 43 and read as a small target.
       child: onTap == null
           ? content
           : InkWell(
               onTap: onTap,
               borderRadius: radius,
-              child: content,
+              child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48), child: content),
             ),
     );
   }

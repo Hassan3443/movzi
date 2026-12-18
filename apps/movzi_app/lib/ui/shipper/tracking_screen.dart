@@ -164,7 +164,15 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
                         pickup: job.pickupPoint(zones.valueOrNull),
                         dropoff: job.dropoffPoint(zones.valueOrNull),
                         driverPosition:
-                            points.isEmpty ? null : LatLng(points.last.lat, points.last.lng)),
+                            points.isEmpty ? null : LatLng(points.last.lat, points.last.lng),
+                        // A map is a picture to a screen reader. The two
+                        // addresses are what the picture is of, so they are the
+                        // description.
+                        semanticLabel: (job.pickupAddress?.trim().isNotEmpty ?? false) &&
+                                (job.dropoffAddress?.trim().isNotEmpty ?? false)
+                            ? l10n.mapRouteDescription(
+                                job.pickupAddress!.trim(), job.dropoffAddress!.trim())
+                            : null),
                     const SizedBox(height: AppSpacing.xs),
                     Row(children: <Widget>[
                       const Icon(Icons.route_rounded,

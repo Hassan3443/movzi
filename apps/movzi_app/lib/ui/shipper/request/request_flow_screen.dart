@@ -231,9 +231,14 @@ class _RequestFlowScreenState extends ConsumerState<RequestFlowScreen> {
               children: <Widget>[
                 // Only the counter here: the step's name is already the app bar title, and
                 // repeating it in this row printed the same words twice on one screen.
-                Text(
-                  l10n.stepOf('${draft.step + 1}', '${RequestDraft.stepCount}'),
-                  style: theme.textTheme.bodySmall,
+                // It is a live region so a screen reader hears the step change once,
+                // instead of the counter being re-read every time anything repaints.
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    l10n.stepOf('${draft.step + 1}', '${RequestDraft.stepCount}'),
+                    style: theme.textTheme.bodySmall,
+                  ),
                 ),
                 const SizedBox(height: AppSpacing.progress),
                 ClipRRect(

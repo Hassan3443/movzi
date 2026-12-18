@@ -66,6 +66,11 @@ abstract final class AppTheme {
       scaffoldBackgroundColor: AppColors.offWhite,
       textTheme: themed,
       visualDensity: VisualDensity.standard,
+      // Padded, not the platform default: on web and desktop Material shrinks
+      // chips and other compact controls to their visual box, which measured 40
+      // tall for the category chips and 38 for the header pill. A thumb needs
+      // 48 whatever the app is running on.
+      materialTapTargetSize: MaterialTapTargetSize.padded,
       splashFactory: InkRipple.splashFactory,
       appBarTheme: AppBarTheme(
         backgroundColor: AppColors.offWhite,
