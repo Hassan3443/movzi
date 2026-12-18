@@ -293,6 +293,9 @@ class AppLocalizations {
   String get deliveryConfirmBodyWaived => _s("deliveryConfirmBodyWaived");
   String get deliveryConfirmState => _s("deliveryConfirmState");
   String get confirmReceipt => _s("confirmReceipt");
+  String get receiptQuestion => _s("receiptQuestion");
+  String get receiptConfirmBody => _s("receiptConfirmBody");
+  String get receiptConfirmYes => _s("receiptConfirmYes");
   String get reportProblem => _s("reportProblem");
   String get proofPhotos => _s("proofPhotos");
   String deliveredAt(String when) => _s("deliveredAt").replaceAll('{when}', when);
@@ -818,6 +821,9 @@ class AppLocalizations {
       "deliveryConfirmBodyWaived": "مفيش صور على النقلة دي، أكّد الاستلام وخلاص",
       "deliveryConfirmState": "السائق سجّل التسليم",
       "confirmReceipt": "أكّد الاستلام",
+      "receiptQuestion": "استلمت حاجتك كاملة وسليمة؟",
+      "receiptConfirmBody": "التأكيد بيقفل النقلة. لو فيه حاجة ناقصة أو تالفة، قولنا الأول من «فيه مشكلة».",
+      "receiptConfirmYes": "أيوه، استلمتها كاملة",
       "reportProblem": "بلّغ عن مشكلة",
       "proofPhotos": "صور التسليم",
       "deliveredAt": "تم التسليم {when}",

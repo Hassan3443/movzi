@@ -22,6 +22,33 @@ class DeliveryConfirmationScreen extends ConsumerWidget {
 
   final String jobId;
 
+  /// A last look before the move closes: the confirmation names what it costs,
+  /// and the way back is the quiet button.
+  Future<void> _confirmReceipt(
+      BuildContext context, AppLocalizations l10n, String jobId) async {
+    final bool? sure = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext context) => AlertDialog(
+        title: Text(l10n.receiptQuestion),
+        content: Text(l10n.receiptConfirmBody),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.back),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.receiptConfirmYes),
+          ),
+        ],
+      ),
+    );
+    if (sure != true || !context.mounted) return;
+    await Navigator.of(context).pushReplacement<void, void>(
+      MaterialPageRoute<void>(builder: (_) => RatingScreen(jobId: jobId)),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = AppLocalizations.of(context);
@@ -185,15 +212,22 @@ class DeliveryConfirmationScreen extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
+              // Page 10: ask the question, and confirm before closing. The button
+              // used to say «أكّد الاستلام» and go straight to the rating, so a
+              // customer with a missing box had no moment to say so.
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+                child: Text(
+                  l10n.receiptQuestion,
+                  style: theme.textTheme.titleMedium,
+                  textAlign: TextAlign.center,
+                ),
+              ),
               PrimaryActionButton(
                 label: l10n.confirmReceipt,
                 icon: Icons.check_rounded,
                 height: AppSpacing.touchLarge,
-                onPressed: () => Navigator.of(context).pushReplacement<void, void>(
-                  MaterialPageRoute<void>(
-                    builder: (_) => RatingScreen(jobId: job.id),
-                  ),
-                ),
+                onPressed: () => _confirmReceipt(context, l10n, job.id),
               ),
               const SizedBox(height: AppSpacing.sm),
               PrimaryActionButton(
