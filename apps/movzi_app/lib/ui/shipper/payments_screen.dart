@@ -1,8 +1,10 @@
 import 'package:movzi_app/core/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../shared/wide_page.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/config/env.dart';
 import '../../core/formatting/cairo_date.dart';
 import '../../core/formatting/money_format.dart';
 import '../../core/theme/tokens.dart';
@@ -230,6 +232,20 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
                                     ),
                                     const SizedBox(width: AppSpacing.sm),
                                     MoveRef(id: job.id),
+                                    // The receipt is a page the shipper can send on, so
+                                    // it opens in the browser rather than as a file in
+                                    // the app: he can forward the link or save it as a
+                                    // PDF from the print command.
+                                    if (job.trackingToken != null)
+                                      IconButton(
+                                        tooltip: l.receiptOpen,
+                                        icon: const Icon(Icons.receipt_long_rounded,
+                                            size: AppSpacing.iconMd),
+                                        onPressed: () => launchUrl(
+                                          Uri.parse('${Env.webBaseUrl}/receipt/${job.trackingToken}'),
+                                          mode: LaunchMode.externalApplication,
+                                        ),
+                                      ),
                                   ]))),
                     const Divider(),
                   ],

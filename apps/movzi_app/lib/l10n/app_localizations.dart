@@ -293,6 +293,7 @@ class AppLocalizations {
   String get deliveryConfirmBodyWaived => _s("deliveryConfirmBodyWaived");
   String get deliveryConfirmState => _s("deliveryConfirmState");
   String get confirmReceipt => _s("confirmReceipt");
+  String get receiptOpen => _s("receiptOpen");
   String get receiptQuestion => _s("receiptQuestion");
   String get receiptConfirmBody => _s("receiptConfirmBody");
   String get receiptConfirmYes => _s("receiptConfirmYes");
@@ -831,6 +832,7 @@ class AppLocalizations {
       "deliveryConfirmBodyWaived": "مفيش صور على النقلة دي، أكّد الاستلام وخلاص",
       "deliveryConfirmState": "السائق سجّل التسليم",
       "confirmReceipt": "أكّد الاستلام",
+      "receiptOpen": "افتح الإيصال",
       "receiptQuestion": "استلمت حاجتك كاملة وسليمة؟",
       "receiptConfirmBody": "التأكيد بيقفل النقلة. لو فيه حاجة ناقصة أو تالفة، قولنا الأول من «فيه مشكلة».",
       "receiptConfirmYes": "أيوه، استلمتها كاملة",
@@ -1102,6 +1104,7 @@ class AppLocalizations {
     'en': <String, String>{
       "appName": "MOVZI",
       "appTagline": "You Book. We Move.",
+      "receiptOpen": "Open receipt",
       "roleShipper": "I'm sending something",
       "roleDriver": "I'm a driver",
       "continueLabel": "Continue",

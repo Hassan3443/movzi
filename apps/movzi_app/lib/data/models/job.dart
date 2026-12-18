@@ -233,6 +233,7 @@ class Job {
     this.driverId,
     this.driverName,
     this.driverPhone,
+    this.trackingToken,
     this.driverRating,
     this.receiverName,
     this.receiverPhone,
@@ -282,6 +283,10 @@ class Job {
   final String? driverId;
   final String? driverName;
   final String? driverPhone;
+
+  /// The job's tracking token, which is also the credential for its receipt page.
+  /// Only the owning shipper and ops receive it.
+  final String? trackingToken;
   final double? driverRating;
 
   final String? receiverName;
@@ -341,6 +346,7 @@ class Job {
       id: readString(json['id']),
       status: jobStatusFromWire(readStringOrNull(json['status'])),
       createdAt: readDateOr(json['createdAt'], DateTime.now().toUtc()),
+      trackingToken: readStringOrNull(json['trackingToken']),
       quoteId: readStringOrNull(json['quoteId'] ?? quote['quoteId']),
       hasCondition: json['condition'] != null || json['hasCondition'] == true,
       pickupLat: readDoubleOrNull(pickup['lat'] ?? json['pickupLat']),
@@ -457,6 +463,7 @@ class Job {
       driverId: driverId ?? this.driverId,
       driverName: driverName ?? this.driverName,
       driverPhone: driverPhone ?? this.driverPhone,
+      trackingToken: trackingToken,
       driverRating: driverRating ?? this.driverRating,
       receiverName: receiverName,
       receiverPhone: receiverPhone,
