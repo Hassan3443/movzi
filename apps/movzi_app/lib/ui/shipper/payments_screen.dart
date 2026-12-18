@@ -56,7 +56,11 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
                 '${job.lastActivityAt.year}-${job.lastActivityAt.month.toString().padLeft(2, '0')}' ==
                 _monthKey)
             .toList(growable: false);
-    final int spent = completed.fold<int>(0, (int sum, job) => sum + job.total);
+    // The card is a total, so it stays a total: the month filter below changes
+    // which payments are listed, never what was spent. A total that moves when
+    // you filter is not a total, and a card where one number follows the filter
+    // and the other does not is worse than either.
+    final int spent = completedAll.fold<int>(0, (int sum, job) => sum + job.total);
     final int expected = state.jobs
         .where((job) =>
             job.status != JobStatus.completed &&
@@ -121,7 +125,7 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
                             Expanded(
                                 child: _Stat(
                                     label: l.shipperCompletedMoves,
-                                    value: '${completed.length}')),
+                                    value: '${completedAll.length}')),
                             const VerticalDivider(
                                 color: AppColors.onDarkMuted,
                                 width: AppSpacing.lg,
