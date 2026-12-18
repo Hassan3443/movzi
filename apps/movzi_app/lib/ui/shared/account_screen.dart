@@ -6,9 +6,11 @@ import '../../core/config/vehicle_classes.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/api/api_exception.dart';
 import '../../data/models/driver_profile.dart';
+import '../../data/models/job.dart';
 import '../../data/models/user.dart';
 import '../../data/models/wallet.dart';
 import '../../data/state/driver_controller.dart';
+import '../../data/state/jobs_controller.dart';
 import '../../data/state/providers.dart';
 import '../../data/state/session_controller.dart';
 import '../../l10n/app_localizations.dart';
@@ -46,7 +48,28 @@ class AccountScreen extends ConsumerWidget {
     WidgetRef ref,
     AppLocalizations l10n,
   ) async {
-    String? error;
+    // What the client already knows, so the button never invites a tap the app
+    // is about to refuse. The API stays the authority: if it refuses anyway,
+    // the same sentence appears and the button goes dead.
+    const Set<JobStatus> finished = <JobStatus>{
+      JobStatus.completed,
+      JobStatus.cancelled,
+      JobStatus.expired,
+    };
+    final List<Job> mine = <Job>[
+      ...ref.read(shipperJobsProvider).jobs,
+      if (isDriver) ...ref.read(activeJobsProvider).jobs,
+    ];
+    final bool openMove = mine.any((Job job) => !finished.contains(job.status));
+    final Wallet? walletNow = isDriver ? ref.read(walletProvider).valueOrNull : null;
+    final bool owesMoney =
+        walletNow != null && (walletNow.pendingPayout > 0 || walletNow.commissionOwed > 0);
+    String? error = openMove
+        ? l10n.accountDeleteBlockedMove
+        : owesMoney
+            ? l10n.accountDeleteBlockedMoney
+            : null;
+    bool blocked = error != null;
     await showDialog<bool>(
       context: context,
       builder: (BuildContext context) {
@@ -60,6 +83,7 @@ class AccountScreen extends ConsumerWidget {
                 return;
               }
               setState(() {
+                blocked = true;
                 error = failure is ApiException && failure.code == 'open_move'
                     ? l10n.accountDeleteBlockedMove
                     : failure is ApiException && failure.code == 'money_owed'
@@ -92,7 +116,7 @@ class AccountScreen extends ConsumerWidget {
                 ),
                 FilledButton(
                   style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
-                  onPressed: close,
+                  onPressed: blocked ? null : close,
                   child: Text(l10n.accountDeleteConfirm),
                 ),
               ],
@@ -445,26 +469,13 @@ class AccountScreen extends ConsumerWidget {
               Expanded(child: Text(l10n.payCod, style: theme.textTheme.bodyLarge)),
             ],
           ),
-          const SizedBox(height: AppSpacing.sm),
-          Row(
-            children: <Widget>[
-              const Icon(Icons.credit_card_outlined, size: AppSpacing.iconMd, color: AppColors.deepGreen),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(l10n.payOnlineAtBooking, style: theme.textTheme.bodyLarge),
-                    // Said out loud: the app takes cash at the door today, and
-                    // card payment is not live yet. A method listed without
-                    // that would be a promise the checkout cannot keep.
-                    Text(l10n.payOnlineHint,
-                        style: theme.textTheme.bodySmall
-                            ?.copyWith(color: AppColors.inkMuted)),
-                  ],
-                ),
-              ),
-            ],
+          // One method, because one method is what the app can take: cash at the
+          // door. Card payment is not live, and the booking screen says so; a
+          // card that listed online beside that line would contradict it.
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: AppSpacing.iconMd + AppSpacing.sm),
+            child: Text(l10n.payOnlineHint,
+                style: theme.textTheme.bodySmall?.copyWith(color: AppColors.inkMuted)),
           ),
           const SizedBox(height: AppSpacing.sm),
           Text(l10n.payUpdates,

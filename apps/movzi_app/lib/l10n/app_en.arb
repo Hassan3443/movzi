@@ -661,6 +661,5 @@
   "payTitle": "Payment",
   "payCod": "Cash on delivery",
   "payUpdates": "Move updates reach you here in the app.",
-  "walletStatement": "Wallet and what is owed",
-  "payOnlineAtBooking": "Online at booking"
+  "walletStatement": "Wallet and what is owed"
 }

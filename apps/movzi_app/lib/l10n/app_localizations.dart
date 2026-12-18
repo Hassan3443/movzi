@@ -510,7 +510,6 @@ class AppLocalizations {
   String get accountDeleteConfirm => _s("accountDeleteConfirm");
   String get payTitle => _s("payTitle");
   String get payCod => _s("payCod");
-  String get payOnlineAtBooking => _s("payOnlineAtBooking");
   String get payUpdates => _s("payUpdates");
   String get walletStatement => _s("walletStatement");
   String get phoneChangeTitle => _s("phoneChangeTitle");
@@ -1130,7 +1129,6 @@ class AppLocalizations {
       "accountDeleteConfirm": "احذف الحساب",
       "payTitle": "الدفع",
       "payCod": "كاش عند التسليم",
-      "payOnlineAtBooking": "أونلاين وقت الحجز",
       "payUpdates": "تحديثات النقلة بتوصلك هنا في التطبيق.",
       "walletStatement": "كشف المحفظة والمستحقات",
       "phoneChangeTitle": "تغيير رقم الموبايل",
@@ -1744,7 +1742,6 @@ class AppLocalizations {
       "accountDeleteConfirm": "Delete account",
       "payTitle": "Payment",
       "payCod": "Cash on delivery",
-      "payOnlineAtBooking": "Online at booking",
       "payUpdates": "Move updates reach you here in the app.",
       "walletStatement": "Wallet and what is owed",
       "phoneChangeTitle": "Change your phone",
