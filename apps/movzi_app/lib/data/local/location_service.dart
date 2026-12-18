@@ -63,6 +63,23 @@ class LocationService {
     }
   }
 
+  /// The control behind a location error: an error that names a fix should be
+  /// able to open the setting it names. Best effort - a platform that cannot
+  /// answer leaves the driver with the instruction, which is where he started.
+  Future<void> openSettings() async {
+    try {
+      await Geolocator.openLocationSettings();
+      return;
+    } on Object {
+      // fall through to the app's own page
+    }
+    try {
+      await Geolocator.openAppSettings();
+    } on Object {
+      // nothing more to offer
+    }
+  }
+
   Future<LocationFix?> current() async {
     final LocationPermissionState state = await ensurePermission();
     if (state != LocationPermissionState.granted) {

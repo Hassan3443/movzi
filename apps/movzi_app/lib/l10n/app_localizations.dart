@@ -411,6 +411,15 @@ class AppLocalizations {
   String get proofWaivedCaptureFailed => _s("proofWaivedCaptureFailed");
   String get proofWaivedNote => _s("proofWaivedNote");
   String get reviewProof => _s("reviewProof");
+  String get preflightTitle => _s("preflightTitle");
+  String get preflightCondition => _s("preflightCondition");
+  String get preflightLocation => _s("preflightLocation");
+  String get preflightCode => _s("preflightCode");
+  String get preflightOk => _s("preflightOk");
+  String get preflightMissing => _s("preflightMissing");
+  String get preflightChecking => _s("preflightChecking");
+  String get preflightCodeHint => _s("preflightCodeHint");
+  String get openLocationSettings => _s("openLocationSettings");
   String get podSignatureTitle => _s("podSignatureTitle");
   String get podSignatureBody => _s("podSignatureBody");
   String get podSignatureClear => _s("podSignatureClear");
@@ -902,6 +911,15 @@ class AppLocalizations {
       "proofWaivedCaptureFailed": "محاولة التصوير فشلت",
       "proofWaivedNote": "السواق أكّد إنه مقدرش ياخد صورة، والتسليم اتسجل من غيرها.",
       "reviewProof": "راجع إثبات التسليم",
+      "preflightTitle": "قبل ما تبدأ",
+      "preflightCondition": "صور حالة البضاعة",
+      "preflightLocation": "الموقع",
+      "preflightCode": "رمز المستلم",
+      "preflightOk": "تمام",
+      "preflightMissing": "ناقصة",
+      "preflightChecking": "بنتأكد…",
+      "preflightCodeHint": "هتجيبه من المستلم",
+      "openLocationSettings": "افتح إعدادات الموقع",
       "podSignatureTitle": "توقيع على الشاشة",
       "podSignatureBody": "اطلب من المستلم التوقيع على الشاشة",
       "podSignatureClear": "امسح",
@@ -1391,6 +1409,15 @@ class AppLocalizations {
       "proofWaivedCaptureFailed": "The capture failed",
       "proofWaivedNote": "The driver confirmed he could not take a photo, and the delivery was recorded without one.",
       "reviewProof": "Review the proof of delivery",
+      "preflightTitle": "Before you start",
+      "preflightCondition": "Pickup condition photos",
+      "preflightLocation": "Location",
+      "preflightCode": "Receiver code",
+      "preflightOk": "Ready",
+      "preflightMissing": "Missing",
+      "preflightChecking": "Checking…",
+      "preflightCodeHint": "The receiver gives it to you",
+      "openLocationSettings": "Open location settings",
       "podSignatureTitle": "Signature on screen",
       "podSignatureBody": "Ask the receiver to sign with a finger.",
       "podSignatureClear": "Clear",

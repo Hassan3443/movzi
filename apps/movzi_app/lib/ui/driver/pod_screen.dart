@@ -59,6 +59,25 @@ class _PodScreenState extends ConsumerState<PodScreen> {
   bool _queued = false;
   double? _distanceMeters;
 
+  /// What the pre-flight found. Null until the location check answers, so the
+  /// card never claims a fix it has not got.
+  bool? _hasFix;
+
+  @override
+  void initState() {
+    super.initState();
+    // Asked when the flow opens, not when the driver submits: the door is the
+    // worst place to learn the job was never closeable.
+    _checkPreflight();
+  }
+
+  Future<void> _checkPreflight() async {
+    final LocationFix? fix = await ref.read(locationServiceProvider).current();
+    if (mounted) {
+      setState(() => _hasFix = fix != null);
+    }
+  }
+
   @override
   void dispose() {
     _code.dispose();
@@ -371,6 +390,14 @@ class _PodScreenState extends ConsumerState<PodScreen> {
               AppSpacing.xxl,
             ),
             children: <Widget>[
+              if (_step == 0) ...<Widget>[
+                _PreflightCard(
+                  hasCondition: job.hasCondition,
+                  hasFix: _hasFix,
+                  onOpenSettings: () => ref.read(locationServiceProvider).openSettings(),
+                ),
+                const SizedBox(height: AppSpacing.md),
+              ],
               if (_queued) ...<Widget>[
                 _Notice(text: _notice ?? l10n.podOfflineQueued, tone: AppColors.warning),
                 const SizedBox(height: AppSpacing.md),
@@ -613,6 +640,76 @@ class _EmptyPhotoSlot extends StatelessWidget {
         color: AppColors.greenTint.withValues(alpha: 0.45),
         borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
         border: Border.all(color: AppColors.divider),
+      ),
+    );
+  }
+}
+
+/// What this job needs before it can be closed, shown before anything can fail.
+class _PreflightCard extends StatelessWidget {
+  const _PreflightCard({
+    required this.hasCondition,
+    required this.hasFix,
+    required this.onOpenSettings,
+  });
+
+  final bool hasCondition;
+  final bool? hasFix;
+  final VoidCallback onOpenSettings;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final ThemeData theme = Theme.of(context);
+
+    Widget row(String label, Widget trailing) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.micro),
+          child: Row(
+            children: <Widget>[
+              Expanded(child: Text(label, style: theme.textTheme.bodyMedium)),
+              trailing,
+            ],
+          ),
+        );
+
+    Widget state(bool ok, String text) => Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Icon(ok ? Icons.check_circle_rounded : Icons.error_outline_rounded,
+                size: AppSpacing.iconSm,
+                color: ok ? AppColors.success : AppColors.danger),
+            const SizedBox(width: AppSpacing.micro),
+            Text(text,
+                style: theme.textTheme.bodySmall
+                    ?.copyWith(color: ok ? AppColors.success : AppColors.danger)),
+          ],
+        );
+
+    return SectionCard(
+      title: l10n.preflightTitle,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          row(
+            l10n.preflightCondition,
+            state(hasCondition, hasCondition ? l10n.preflightOk : l10n.preflightMissing),
+          ),
+          row(
+            l10n.preflightLocation,
+            hasFix == null
+                ? Text(l10n.preflightChecking, style: theme.textTheme.bodySmall)
+                : hasFix!
+                    ? state(true, l10n.preflightOk)
+                    : TextButton(
+                        onPressed: onOpenSettings,
+                        child: Text(l10n.openLocationSettings),
+                      ),
+          ),
+          row(
+            l10n.preflightCode,
+            Text(l10n.preflightCodeHint, style: theme.textTheme.bodySmall),
+          ),
+        ],
       ),
     );
   }
