@@ -440,10 +440,9 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
                               textDirection: TextDirection.rtl),
                           const SizedBox(height: AppSpacing.sm),
                         ],
-                        DetailRow(
-                          label: l10n.summaryTitle,
-                          value: MoneyFormat.egp(job.total, arabic: l10n.isArabic),
-                        ),
+                        // The price is in the summary card above; repeating it here
+                        // made this a second receipt. The cancellation card carries
+                        // only what the cancellation itself cost.
                         // The fee exists only when there was a trip to pay for:
                         // a cancel before the van was loaded costs nothing, and
                         // showing the driver's share as a "fee" would invent a

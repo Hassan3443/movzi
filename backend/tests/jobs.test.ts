@@ -70,7 +70,10 @@ describe('quoting and booking', () => {
     });
     expect(first.statusCode).toBe(200);
     expect(first.json().status).toBe('requested');
-    expect(first.json().podOtp).toMatch(/^\d{4}$/);
+    // The dropoff code is not handed out at booking any more: a customer who
+    // has it before anything was delivered learns to read it out at the door.
+    // It is issued when the van is at the dropoff.
+    expect(first.json().podOtp).toBeUndefined();
     expect(
       first
         .json()
@@ -112,7 +115,9 @@ describe('job lifecycle', () => {
 
     const shipperView = await h.app.inject({ method: 'GET', url: `/api/v1/jobs/${job.id}`, headers: auth(shipper) });
     expect(shipperView.json().dropoff.address).toContain('Heliopolis');
-    expect(shipperView.json().podOtp).toMatch(/^\d{4}$/);
+    // The shipper sees the code at the dropoff, not before: same rule as above,
+    // from the other side of the same door.
+    expect(shipperView.json().podOtp).toBeUndefined();
 
     await h.app.inject({ method: 'POST', url: `/api/v1/jobs/${job.id}/accept`, headers: auth(driver) });
     const assigned = await h.app.inject({ method: 'GET', url: `/api/v1/jobs/${job.id}`, headers: auth(driver) });
@@ -193,9 +198,15 @@ describe('job lifecycle', () => {
       headers: auth(shipper),
       payload: { reason: 'Too late' },
     });
-    expect(res.statusCode).toBe(409);
-    expect(res.json().error.message).toContain('"loaded"');
-    expect(res.json().error.message).toContain('ops, admin');
+    // A cancel after pickup is allowed on purpose: the customer is not trapped
+    // in a move he no longer wants. It stops being free - the driver is owed his
+    // share - and the driver is left holding goods that have to go back, which
+    // is the return this response has to make visible.
+    expect(res.statusCode).toBe(200);
+    expect(res.json().status).toBe('cancelled');
+    expect(res.json().cancelReason).toBe('Too late');
+    expect(res.json().pickedUpAt).toBeTruthy();
+    expect(res.json().pricing.driverPayout).toBeGreaterThan(0);
   });
 
   it('records driver location pings and returns them in order', async () => {

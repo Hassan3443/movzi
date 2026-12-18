@@ -656,8 +656,11 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
               const SizedBox(height: AppSpacing.md),
               SectionCard(
                 // The card carries a number and a call button as well as the name, so
-                // its title names the person, not one field.
-                title: l10n.receiverTitle,
+                // its title names the person, not one field. On a return it is the
+                // sender: telling a driver to take the load back to one address and
+                // call the receiver of a delivery that will not happen about it was
+                // two different people in one screen.
+                title: job.status == JobStatus.cancelled ? l10n.senderTitle : l10n.receiverTitle,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
@@ -668,19 +671,30 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: <Widget>[
                               Text(
-                                job.receiverName == null ? l10n.shipperLabel : job.receiverName!,
+                                job.status == JobStatus.cancelled
+                                    ? (job.shipperName ?? l10n.shipperLabel)
+                                    : (job.receiverName ?? l10n.shipperLabel),
                                 style: theme.textTheme.titleMedium,
                               ),
-                              if (job.receiverPhone != null)
-                                Text(isolateLtr(job.receiverPhone!),
+                              if (job.status == JobStatus.cancelled
+                                  ? job.shipperPhone != null
+                                  : job.receiverPhone != null)
+                                Text(
+                                    isolateLtr(job.status == JobStatus.cancelled
+                                        ? job.shipperPhone!
+                                        : job.receiverPhone!),
                                     style: theme.textTheme.bodyMedium),
                             ],
                           ),
                         ),
                         const SizedBox(width: AppSpacing.sm),
                         IconButton.filled(
-                          onPressed: job.receiverPhone?.trim().isNotEmpty == true
-                              ? () => _call(job.receiverPhone)
+                          onPressed: (job.status == JobStatus.cancelled
+                                  ? job.shipperPhone?.trim().isNotEmpty == true
+                                  : job.receiverPhone?.trim().isNotEmpty == true)
+                              ? () => _call(job.status == JobStatus.cancelled
+                                  ? job.shipperPhone
+                                  : job.receiverPhone)
                               : null,
                           style: IconButton.styleFrom(
                             backgroundColor: AppColors.deepGreen,

@@ -267,6 +267,8 @@ class Job {
     this.rating,
     this.dispute,
     this.cancelReason,
+    this.shipperName,
+    this.shipperPhone,
     this.cancelledAt,
     this.pickedUpAt,
     this.items = const <JobItem>[],
@@ -340,6 +342,12 @@ class Job {
   /// The shipper's own words when he cancelled. The cancelled screen shows them
   /// back to him: a cancellation whose reason vanished reads like a glitch.
   final String? cancelReason;
+
+  /// The customer's name and number, when the server shares them with the
+  /// assigned driver. On a cancelled-after-pickup move this is the person the
+  /// goods go back to.
+  final String? shipperName;
+  final String? shipperPhone;
 
   /// When the cancellation happened, from the server. The reason without a time
   /// leaves «when did this stop» unanswered on the one screen that has to say.
@@ -423,6 +431,8 @@ class Job {
       dropoffAddress: readStringOrNull(json['dropoffAddress'] ?? dropoff['address']),
       scheduledAt: readDate(json['scheduledAt'] ?? quote['scheduledAt']),
       cancelReason: readStringOrNull(json['cancelReason']),
+      shipperName: readStringOrNull(readMap(json['shipper'])['name']),
+      shipperPhone: readStringOrNull(readMap(json['shipper'])['phone']),
       cancelledAt: readDate(json['cancelledAt']),
       pickedUpAt: readDate(json['pickedUpAt']),
       items: readMapList(json['items']).map(JobItem.fromJson).toList(growable: false),

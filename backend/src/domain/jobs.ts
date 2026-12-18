@@ -316,8 +316,13 @@ export function serializeJob(
    * gone once the move is delivered, and it never reaches the public tracking link.
    */
   const CALLABLE = new Set(['assigned', 'en_route_pickup', 'at_pickup', 'loaded', 'in_transit', 'at_dropoff']);
+  // A cancellation after pickup leaves the driver holding goods that have to go
+  // back to the sender, so the sender's phone stays reachable for exactly that
+  // case. It is the same exception the driver's screen makes: the delivery is
+  // over, but the return is not, and a driver with someone's sofa needs a number.
+  const returning = job.status === 'cancelled' && (job.driver_payout ?? 0) > 0;
   const shipperContact =
-    viewer.role === 'driver' && isAssignedDriver && CALLABLE.has(job.status)
+    viewer.role === 'driver' && isAssignedDriver && (CALLABLE.has(job.status) || returning)
       ? (db.prepare('SELECT name, phone FROM users WHERE id = ?').get(job.shipper_id) as
           | { name: string; phone: string }
           | undefined)

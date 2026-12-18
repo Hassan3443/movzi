@@ -267,6 +267,7 @@ class AppLocalizations {
   String get payOnlineHint => _s("payOnlineHint");
   String get payOnlineUnavailable => _s("payOnlineUnavailable");
   String get receiverName => _s("receiverName");
+  String get senderTitle => _s("senderTitle");
   String get receiverTitle => _s("receiverTitle");
   String get receiverPhone => _s("receiverPhone");
   String get receiverNameRow => _s("receiverNameRow");
@@ -981,6 +982,7 @@ class AppLocalizations {
       "payOnlineHint": "الدفع بالبطاقة غير متاح دلوقتي",
       "payOnlineUnavailable": "اختار الدفع كاش عند التسليم",
       "receiverName": "اسم المستلم",
+      "senderTitle": "صاحب الشحنة — بترجع له",
       "receiverTitle": "مين هيستلم النقلة؟",
       "receiverPhone": "موبايل المستلم",
       "receiverNameRow": "الاسم",

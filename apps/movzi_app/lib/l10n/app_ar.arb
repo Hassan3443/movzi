@@ -202,6 +202,7 @@
   "payOnlineHint": "الدفع بالبطاقة غير متاح دلوقتي",
   "payOnlineUnavailable": "اختار الدفع كاش عند التسليم",
   "receiverName": "اسم المستلم",
+  "senderTitle": "صاحب الشحنة — بترجع له",
   "receiverTitle": "مين هيستلم النقلة؟",
   "receiverPhone": "موبايل المستلم",
   "receiverNameRow": "الاسم",

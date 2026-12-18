@@ -47,9 +47,10 @@ describe('the driver feed', () => {
     const ids = (await feed(v1Driver)).map((j) => j.id);
     expect(ids).toContain(light.id);
     expect(ids).not.toContain(jumbo.id);
-    // The seeded move waiting in Nasr City is there too: this is the exact case the
-    // walkthrough reported as missing.
-    expect(ids).toContain('job_seed_13');
+    // The seeded moves still waiting for a driver are there too: this is the exact
+    // case the walkthrough reported as missing. The seeds are the demo data, so the
+    // ids move with it - these two are the unassigned ones in the current seed.
+    expect(ids).toContain('job_seed_16');
   });
 
   it('shows the same job to every driver whose class matches, and only while unassigned', async () => {

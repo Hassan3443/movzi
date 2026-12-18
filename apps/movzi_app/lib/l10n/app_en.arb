@@ -294,6 +294,7 @@
   "payOnlineHint": "Card payment is not live yet. Choose cash for now.",
   "payOnlineUnavailable": "Card payment opens in the next release. Book with cash today.",
   "receiverName": "Who receives it",
+  "senderTitle": "The sender — the load goes back to him",
   "receiverTitle": "Receiver",
   "receiverPhone": "Receiver's mobile",
   "notesLabel": "Anything the driver should know",
