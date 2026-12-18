@@ -319,7 +319,7 @@
   "statusDelivered": "Delivered",
   "statusCompleted": "Completed",
   "statusCancelled": "Cancelled",
-  "statusExpired": "Expired",
+  "statusExpired": "No driver found nearby",
   "statusDisputed": "Under review",
   "driverLabel": "Driver",
   "callDriver": "Call the driver",
