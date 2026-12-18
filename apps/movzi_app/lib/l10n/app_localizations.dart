@@ -503,6 +503,15 @@ class AppLocalizations {
   String get podPhotoFromGallery => _s("podPhotoFromGallery");
   String get takePhotoWithCamera => _s("takePhotoWithCamera");
   String get editPapers => _s("editPapers");
+  String get phoneChangeTitle => _s("phoneChangeTitle");
+  String get phoneChangeBody => _s("phoneChangeBody");
+  String get phoneChangeNew => _s("phoneChangeNew");
+  String get phoneChangeSend => _s("phoneChangeSend");
+  String get phoneChangeCode => _s("phoneChangeCode");
+  String get phoneChangeConfirm => _s("phoneChangeConfirm");
+  String get phoneChanged => _s("phoneChanged");
+  String get phoneChangeLabel => _s("phoneChangeLabel");
+  String get phoneChangeTaken => _s("phoneChangeTaken");
   String get podWaivePhotos => _s("podWaivePhotos");
   String get podWaiveTitle => _s("podWaiveTitle");
   String get podWaiveBody => _s("podWaiveBody");
@@ -1104,6 +1113,15 @@ class AppLocalizations {
       "podPhotoFromGallery": "من المعرض",
       "takePhotoWithCamera": "صوّر بالكاميرا",
       "editPapers": "عدّل مستنداتك",
+      "phoneChangeTitle": "تغيير رقم الموبايل",
+      "phoneChangeBody": "هنبعت كود على الرقم الجديد. رقمك الحالي هيفضل شغال لحد ما تأكّد.",
+      "phoneChangeNew": "الرقم الجديد",
+      "phoneChangeSend": "ابعت الكود",
+      "phoneChangeCode": "الكود اللي وصلك",
+      "phoneChangeConfirm": "تأكيد الرقم",
+      "phoneChanged": "رقمك اتغيّر",
+      "phoneChangeLabel": "رقم الموبايل",
+      "phoneChangeTaken": "الرقم ده عليه حساب بالفعل، جرّب رقم تاني",
       "podWaivePhotos": "مفيش كاميرا؟ كمّل من غير صور",
       "podWaiveTitle": "تسليم من غير صور؟",
       "podWaiveBody": "هنكمّل التسليم من غير صور البضاعة، وهنسجّل على النقلة إن التسليم تم من غير صور. المكتب والعميل هيشوفوا كده.",
@@ -1699,6 +1717,15 @@ class AppLocalizations {
       "podPhotoFromGallery": "From the gallery",
       "takePhotoWithCamera": "Take the photo with the camera",
       "editPapers": "Edit your papers",
+      "phoneChangeTitle": "Change your phone",
+      "phoneChangeBody": "We will send a code to the new number. Your current number keeps working until you confirm.",
+      "phoneChangeNew": "The new number",
+      "phoneChangeSend": "Send the code",
+      "phoneChangeCode": "The code you got",
+      "phoneChangeConfirm": "Confirm the number",
+      "phoneChanged": "Your number was changed",
+      "phoneChangeLabel": "Phone number",
+      "phoneChangeTaken": "That number already has an account",
       "podWaivePhotos": "No camera? Finish without photos",
       "podWaiveTitle": "Deliver without photos?",
       "podWaiveBody": "The delivery will be completed without photos of the goods, and the job will record that it was closed without them. The office and the customer will see it.",

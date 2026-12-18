@@ -3,12 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/config/vehicle_classes.dart';
 import '../../core/theme/tokens.dart';
+import '../../data/api/api_exception.dart';
 import '../../data/models/driver_profile.dart';
 import '../../data/models/user.dart';
 import '../../data/state/driver_controller.dart';
 import '../../data/state/providers.dart';
 import '../../data/state/session_controller.dart';
 import '../../l10n/app_localizations.dart';
+import 'async_state_view.dart';
 import 'bidi.dart';
 import 'section_card.dart';
 import 'wide_page.dart';
@@ -21,6 +23,110 @@ class AccountScreen extends ConsumerWidget {
 
   final bool isDriver;
 
+
+
+  /// A taken number is the common failure here, and it is the one the API
+  /// reports as a bare conflict: say what happened in the user's language
+  /// instead of showing the exception.
+  String _phoneError(BuildContext context, AppLocalizations l10n, Object error) {
+    if (error is ApiException && error.failure == ApiFailure.conflict) {
+      return l10n.phoneChangeTaken;
+    }
+    return errorMessage(context, error);
+  }
+
+  /// Two steps: a code to the new number, then the number itself. The old one
+  /// keeps working until the code comes back, which is the point of verifying
+  /// the number being added rather than the one being replaced.
+  Future<void> _changePhone(
+    BuildContext context,
+    WidgetRef ref,
+    AppLocalizations l10n,
+    User? user,
+  ) async {
+    final TextEditingController phone = TextEditingController();
+    final TextEditingController code = TextEditingController();
+    String? requestId;
+    String? error;
+    final bool? done = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext context) {
+        return StatefulBuilder(
+          builder: (BuildContext context, StateSetter setState) {
+            Future<void> send() async {
+              setState(() => error = null);
+              try {
+                final Map<String, Object?> result =
+                    await ref.read(sessionProvider.notifier).requestPhoneChange(phone.text.trim());
+                setState(() => requestId = result['requestId'] as String?);
+              } on Object catch (e) {
+                setState(() => error = _phoneError(context, l10n, e));
+              }
+            }
+
+            Future<void> confirm() async {
+              if (requestId == null) return;
+              final Object? failure = await ref
+                  .read(sessionProvider.notifier)
+                  .verifyPhoneChange(requestId!, code.text.trim());
+              if (failure != null) {
+                setState(() => error = _phoneError(context, l10n, failure));
+                return;
+              }
+              if (context.mounted) Navigator.of(context).pop(true);
+            }
+
+            return AlertDialog(
+              title: Text(l10n.phoneChangeTitle),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Text(l10n.phoneChangeBody, style: Theme.of(context).textTheme.bodySmall),
+                  const SizedBox(height: AppSpacing.sm),
+                  TextField(
+                    controller: phone,
+                    keyboardType: TextInputType.phone,
+                    enabled: requestId == null,
+                    decoration: InputDecoration(labelText: l10n.phoneChangeNew),
+                  ),
+                  if (requestId != null) ...<Widget>[
+                    const SizedBox(height: AppSpacing.sm),
+                    TextField(
+                      controller: code,
+                      keyboardType: TextInputType.number,
+                      autofocus: true,
+                      decoration: InputDecoration(labelText: l10n.phoneChangeCode),
+                    ),
+                  ],
+                  if (error != null) ...<Widget>[
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(error!, style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: AppColors.danger)),
+                  ],
+                ],
+              ),
+              actions: <Widget>[
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(false),
+                  child: Text(l10n.cancel),
+                ),
+                FilledButton(
+                  onPressed: requestId == null ? send : confirm,
+                  child: Text(requestId == null ? l10n.phoneChangeSend : l10n.phoneChangeConfirm),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+    phone.dispose();
+    code.dispose();
+    if (done == true && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.phoneChanged)));
+    }
+  }
 
   /// Editing the two facts this screen owns. The phone is the login and is not
   /// a field here: changing it needs a fresh verification of the new number,
@@ -157,6 +263,18 @@ class AccountScreen extends ConsumerWidget {
                   Text(isolateLtr(user!.email!.trim()),
                       style: theme.textTheme.bodySmall
                           ?.copyWith(color: AppColors.inkMuted)),
+                // The number is the login, so it is changed through a code sent
+                // to the new one rather than typed over the old one.
+                TextButton(
+                  onPressed: () => _changePhone(context, ref, l10n, user),
+                  style: TextButton.styleFrom(
+                    padding: EdgeInsets.zero,
+                    minimumSize: const Size(0, AppSpacing.md),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    alignment: AlignmentDirectional.centerStart,
+                  ),
+                  child: Text(l10n.phoneChangeTitle, style: theme.textTheme.labelSmall),
+                ),
               ],
             ),
           ),

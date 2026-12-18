@@ -73,6 +73,18 @@ class AuthRepository {
     return User.fromJson(user);
   }
 
+  /// Sends a code to the number being added and returns the request to verify.
+  Future<Map<String, Object?>> requestPhoneChange(String phone) async {
+    return _api.post('/me/phone/request', body: <String, Object?>{'phone': phone});
+  }
+
+  Future<User> verifyPhoneChange(String requestId, String code) async {
+    final Map<String, Object?> body = await _api.post('/me/phone/verify',
+        body: <String, Object?>{'requestId': requestId, 'code': code});
+    final Map<String, Object?> user = body.containsKey('user') ? readMap(body['user']) : body;
+    return User.fromJson(user);
+  }
+
   Future<User> me() async {
     final Map<String, Object?> body = await _api.get('/me');
     // Some builds wrap the user; accept both.

@@ -162,6 +162,15 @@ abstract final class AppTheme {
         contentTextStyle: themed.bodyMedium?.copyWith(color: AppColors.onDark),
         actionTextColor: AppColors.onDark,
         behavior: SnackBarBehavior.floating,
+        // The bottom bar is the shell's own widget, not the Scaffold's
+        // bottomNavigationBar, so a floating snack bar lands on top of it and
+        // hides the tabs the person is about to use. The inset lifts every toast
+        // clear of the bar, once, for the whole app.
+        insetPadding: const EdgeInsets.only(
+          left: AppSpacing.md,
+          right: AppSpacing.md,
+          bottom: AppSpacing.navBarHeight + AppSpacing.sm,
+        ),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
         ),

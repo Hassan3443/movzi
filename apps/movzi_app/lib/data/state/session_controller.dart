@@ -191,6 +191,22 @@ class SessionController extends StateNotifier<SessionState> {
     }
   }
 
+  Future<Map<String, Object?>> requestPhoneChange(String phone) =>
+      _auth.requestPhoneChange(phone);
+
+  /// The number is the login, so the cache follows it: the profile card and the
+  /// stored session both carry the new one from here on.
+  Future<Object?> verifyPhoneChange(String requestId, String code) async {
+    try {
+      final User user = await _auth.verifyPhoneChange(requestId, code);
+      await _store.saveUser(user.toJson());
+      state = state.copyWith(user: user);
+      return null;
+    } on Object catch (error) {
+      return error;
+    }
+  }
+
   Future<void> signOut() async {
     _holder.clear();
     await _store.clear();

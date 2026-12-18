@@ -25,6 +25,10 @@ export function migrate(db: DB): void {
   // Page 11's account screen: the review asks for an optional email beside the
   // phone, because support replies to one and the phone is the login.
   addColumnIfMissing(db, 'users', 'email', 'TEXT');
+  // A code is not always a sign-in: changing the phone on an existing account
+  // sends one to the new number, and the row has to say which account asked.
+  addColumnIfMissing(db, 'otp_requests', 'purpose', 'TEXT');
+  addColumnIfMissing(db, 'otp_requests', 'user_id', 'TEXT');
   // A dispute is a shipper's own sentence plus whatever he photographed, and the
   // person it came from: ops cannot judge a complaint it cannot read or trace.
   addColumnIfMissing(db, 'jobs', 'dispute_photos', 'TEXT');

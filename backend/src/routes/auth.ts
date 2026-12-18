@@ -28,6 +28,10 @@ function isPrivilegedPhone(db: DB, phone: string): boolean {
   return row?.role === 'ops' || row?.role === 'admin';
 }
 
+const PhoneChangeBody = z.object({
+  phone: z.string().min(6).max(30),
+});
+
 const ProfileBody = z.object({
   name: z.string().min(2).max(80).optional(),
   email: z.string().email().max(160).optional().or(z.literal('')),
@@ -287,6 +291,93 @@ export function registerAuthRoutes(app: FastifyInstance, db: DB, auth: ReturnTyp
         companyName: row.company_name,
         isB2b: Boolean(row.is_b2b),
         createdAt: row.created_at,
+      },
+    };
+  });
+
+  /**
+   * Changing the phone is changing the login, so it is verified against the new
+   * number: a code goes to the number being added, and the account only moves
+   * once that code comes back. The old number keeps working until then.
+   */
+  app.post('/me/phone/request', async (req, reply) => {
+    const user = req.user!;
+    const body = parse(PhoneChangeBody, req.body);
+    const phone = normalizePhone(body.phone);
+    if (!phone) {
+      throw new ApiError(
+        400,
+        'validation_error',
+        'phone: must be an Egyptian mobile number, for example +201000000001 or 01000000001',
+      );
+    }
+    if (phone === user.phone) {
+      throw new ApiError(400, 'validation_error', 'phone: that is already your number');
+    }
+    const taken = db.prepare('SELECT id FROM users WHERE phone = ?').get(phone) as
+      | { id: string }
+      | undefined;
+    if (taken) throw new ApiError(409, 'conflict', 'That number already has an account');
+    enforceLimit(reply, [[`otp:phone-change:${user.id}`, config.otpRequestPerPhone]]);
+    const requestId = newId('otp');
+    const code = newLoginOtp();
+    const expiresAt = isoFromNow(config.otpTtlSeconds * 1000);
+    db.prepare(
+      `INSERT INTO otp_requests (id, phone, code, role, name, purpose, user_id, expires_at, consumed_at, created_at)
+       VALUES (?, ?, ?, NULL, NULL, 'phone_change', ?, ?, NULL, ?)`,
+    ).run(requestId, phone, code, user.id, expiresAt, nowIso());
+    return {
+      requestId,
+      expiresAt,
+      phone,
+      ...(config.dev ? { devCode: code } : {}),
+    };
+  });
+
+  app.post('/me/phone/verify', async (req) => {
+    const user = req.user!;
+    const body = parse(VerifyBody, req.body);
+    const row = db
+      .prepare(
+        "SELECT * FROM otp_requests WHERE id = ? AND purpose = 'phone_change' AND user_id = ?",
+      )
+      .get(body.requestId, user.id) as
+      | { id: string; phone: string; code: string; expires_at: string; consumed_at: string | null }
+      | undefined;
+    if (!row) throw unauthorized('Unknown verification request. Send a new code.');
+    if (row.consumed_at) throw new ApiError(409, 'conflict', 'That code was already used');
+    if (new Date(row.expires_at).getTime() < Date.now()) {
+      throw new ApiError(400, 'validation_error', 'That code has expired. Send a new one.');
+    }
+    if (row.code !== body.code.trim()) {
+      throw new ApiError(400, 'validation_error', 'That code is not right');
+    }
+    const taken = db.prepare('SELECT id FROM users WHERE phone = ?').get(row.phone) as
+      | { id: string }
+      | undefined;
+    if (taken && taken.id !== user.id) {
+      throw new ApiError(409, 'conflict', 'That number already has an account');
+    }
+    db.transaction(() => {
+      db.prepare('UPDATE users SET phone = ? WHERE id = ?').run(row.phone, user.id);
+      db.prepare('UPDATE otp_requests SET consumed_at = ? WHERE id = ?').run(nowIso(), row.id);
+    })();
+    const fresh = db.prepare('SELECT * FROM users WHERE id = ?').get(user.id) as {
+      id: string;
+      phone: string;
+      name: string;
+      role: Role;
+      email: string | null;
+      company_name: string | null;
+      is_b2b: number;
+      created_at: string;
+    };
+    return {
+      user: {
+        ...publicUser(fresh),
+        companyName: fresh.company_name,
+        isB2b: Boolean(fresh.is_b2b),
+        createdAt: fresh.created_at,
       },
     };
   });
