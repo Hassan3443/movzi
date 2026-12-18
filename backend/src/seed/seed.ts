@@ -80,9 +80,14 @@ export function seed(db: DB): void {
   // ---- KYC submissions (2 open, 3 approved history) -------------------------
   const docStmt = db.prepare(
     `INSERT INTO kyc_submissions (id, driver_id, vehicle_code, plate, id_front, id_back, licence,
-       vehicle_registration, vehicle_photo, status, reason, submitted_at, reviewed_at, reviewed_by)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       vehicle_registration, vehicle_photo, status, reason, submitted_at, reviewed_at, reviewed_by,
+       documents)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
+  // One open submission carries a rejected paper, so the demo can show what a
+  // driver is told: four accepted, the licence back for a retake with the reason.
+  // Written by the seed because there is no ops screen to write it.
+  let rejectedPaperSeeded = false;
   const tints: [number, number, number][] = [
     [11, 61, 46],
     [200, 240, 75],
@@ -111,6 +116,29 @@ export function seed(db: DB): void {
       submittedAt,
       d.kyc === 'approved' ? iso(now - 29 * 24 * HOUR) : null,
       d.kyc === 'approved' ? OPS_ID : null,
+      d.kyc === 'approved'
+        ? JSON.stringify({
+            id_front: { status: 'approved' },
+            id_back: { status: 'approved' },
+            licence: { status: 'approved' },
+            vehicle_registration: { status: 'approved' },
+            vehicle_photo: { status: 'approved' },
+          })
+        : !rejectedPaperSeeded
+            ? (() => {
+                rejectedPaperSeeded = true;
+                return JSON.stringify({
+                  id_front: { status: 'approved' },
+                  id_back: { status: 'approved' },
+                  licence: {
+                    status: 'rejected',
+                    reason: 'رقم الرخصة مش واضح، صوّرها تاني في إضاءة أحسن',
+                  },
+                  vehicle_registration: { status: 'approved' },
+                  vehicle_photo: { status: 'pending' },
+                });
+              })()
+            : null,
     );
   }
 

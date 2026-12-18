@@ -66,6 +66,9 @@ CREATE TABLE IF NOT EXISTS kyc_submissions (
   vehicle_photo TEXT,
   status TEXT NOT NULL CHECK (status IN ('submitted','approved','rejected')),
   reason TEXT,
+  -- Per-paper state, as JSON. The submission status is the roll-up; this is what
+  -- the driver is told about each paper.
+  documents TEXT,
   submitted_at TEXT NOT NULL,
   reviewed_at TEXT,
   reviewed_by TEXT
