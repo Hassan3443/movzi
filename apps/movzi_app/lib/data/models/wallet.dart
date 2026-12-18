@@ -152,6 +152,7 @@ class EarningsRow {
     required this.commission,
     required this.payout,
     this.vehicleCode,
+    this.paymentMethod,
   });
 
   final String jobId;
@@ -161,6 +162,10 @@ class EarningsRow {
   final int payout;
   final String? vehicleCode;
 
+  /// How the move was paid. Cash means the driver already holds that money, so
+  /// it is earnings but not wallet balance, and the screen has to say which.
+  final String? paymentMethod;
+
   factory EarningsRow.fromJson(Map<String, Object?> json) {
     return EarningsRow(
       jobId: readString(json['jobId'] ?? json['id']),
@@ -169,6 +174,7 @@ class EarningsRow {
       commission: readInt(json['commission']),
       payout: readInt(json['payout'] ?? json['driverPayout']),
       vehicleCode: readStringOrNull(json['vehicleCode']),
+      paymentMethod: readStringOrNull(json['paymentMethod']),
     );
   }
 
@@ -179,6 +185,7 @@ class EarningsRow {
         'commission': commission,
         'payout': payout,
         'vehicleCode': vehicleCode,
+        'paymentMethod': paymentMethod,
       };
 }
 

@@ -82,6 +82,11 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
               value: walletAsync,
               onRetry: () => ref.invalidate(walletProvider),
               builder: (BuildContext context, Wallet wallet) {
+                // Cash the driver already holds: the payouts of moves paid on
+                // delivery, taken from the earnings rows of the chosen period.
+                final int cashCollected = (earningsAsync.valueOrNull?.rows ?? const <EarningsRow>[])
+                    .where((EarningsRow row) => row.paymentMethod == 'cod')
+                    .fold(0, (int sum, EarningsRow row) => sum + row.payout);
                 final List<Widget> blocks = <Widget>[
                     Container(
                       padding: const EdgeInsets.all(AppSpacing.md),
@@ -145,6 +150,21 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                               ),
                             ],
                           )),
+                          const SizedBox(height: AppSpacing.sm),
+                          // Cash he took at the door is earnings but not balance,
+                          // and the hero was the one place the two were never
+                          // separated. It comes from the earnings rows, where the
+                          // payment method of each move is known.
+                          Row(
+                            children: <Widget>[
+                              Expanded(
+                                child: _MiniStat(
+                                  label: l10n.isArabic ? 'كاش حصّلته' : 'Cash collected',
+                                  value: MoneyFormat.egp(cashCollected, arabic: l10n.isArabic),
+                                ),
+                              ),
+                            ],
+                          ),
                         ],
                       ),
                     ),
@@ -218,6 +238,14 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                                 return Column(
                                   crossAxisAlignment: CrossAxisAlignment.stretch,
                                   children: <Widget>[
+                                    // The fee before the platform's cut, then the cut,
+                                    // then what landed. Without the first line the
+                                    // commission read as a charge out of nowhere.
+                                    DetailRow(
+                                      label: l10n.isArabic ? 'الأجر قبل العمولة' : 'Fee before commission',
+                                      value: MoneyFormat.egp(data.total + data.commission.abs(),
+                                          arabic: l10n.isArabic),
+                                    ),
                                     DetailRow(
                                       label: l10n.driverPayoutLabel,
                                       value: MoneyFormat.egp(data.total, arabic: l10n.isArabic),
@@ -242,6 +270,9 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                                           label:
                                               l10n.jobNumber(MoveRef.shortRef(row.jobId).toUpperCase()),
                                           value: CairoDate.dateTime(row.at, arabic: l10n.isArabic)),
+                                      DetailRow(
+                                          label: l10n.isArabic ? 'الأجر قبل العمولة' : 'Fee before commission',
+                                          value: MoneyFormat.egp(row.gross, arabic: l10n.isArabic)),
                                       DetailRow(
                                           label: l10n.commissionLabel,
                                           value: MoneyFormat.signedEgp(-row.commission.abs(),
@@ -370,7 +401,26 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
               alignment: WrapAlignment.spaceBetween,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Text(_entryLabel(l, entry), style: text.titleSmall),
+                Wrap(
+                  spacing: AppSpacing.xs,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: <Widget>[
+                    Text(_entryLabel(l, entry), style: text.titleSmall),
+                    // A cash row is money he took at the door: it belongs in the
+                    // log because the move happened, but it is not in the balance
+                    // above, and an unmarked row reads as if it were.
+                    if (entry.channel == 'cash')
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.xs, vertical: 1),
+                        decoration: BoxDecoration(
+                          color: AppColors.inkMuted.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                        ),
+                        child: Text(l.isArabic ? 'كاش' : 'cash', style: text.labelSmall),
+                      ),
+                  ],
+                ),
                 // A settled payout still moved money: the tick says how, the
                 // amount says how much. A tick alone read as a row with none.
                 if (marker) ...<Widget>[
