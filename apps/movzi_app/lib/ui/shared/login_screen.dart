@@ -66,10 +66,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   bool _codePhase = false;
 
-  /// The digit count this server issued, taken from its own answer. The field and
-  /// the guard both follow it, so a server that issues four digits is not refused
-  /// by a client that expects six.
-  int _codeLength = AppLimits.loginDigits;
+  /// The digit count this server issued, taken from its own answer, or 0 when the
+  /// server did not say (an older build). The field and the guard both follow it:
+  /// a four-digit server is not refused by a client that expects six, and a server
+  /// that says nothing is given the benefit of the doubt between four and eight.
+  int _codeLength = 0;
   String? _requestId;
   String? _devCode;
   String? _localError;
@@ -148,7 +149,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   Future<void> _verify() async {
     final String? requestId = _requestId;
-    if (requestId == null || _code.text.trim().length != _codeLength) {
+    final int typed = _code.text.trim().length;
+    final bool codeOk = _codeLength > 0
+        ? typed == _codeLength
+        : typed >= 4 && typed <= 8;
+    if (requestId == null || !codeOk) {
       setState(() => _localError = AppLocalizations.of(context).loginCodeError);
       return;
     }
@@ -323,13 +328,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         controller: _code,
                         keyboardType: TextInputType.number,
                         textAlign: TextAlign.center,
-                        maxLength: _codeLength,
+                        maxLength: _codeLength > 0 ? _codeLength : 8,
                         textDirection: TextDirection.ltr,
                         style: theme.textTheme.headlineMedium
                             ?.copyWith(letterSpacing: AppSpacing.codeTracking),
                         inputFormatters: <TextInputFormatter>[
                           FilteringTextInputFormatter.digitsOnly,
-                          LengthLimitingTextInputFormatter(_codeLength),
+                          LengthLimitingTextInputFormatter(_codeLength > 0 ? _codeLength : 8),
                         ],
                         decoration: _loginField(
                           label: l10n.otpLabel,
