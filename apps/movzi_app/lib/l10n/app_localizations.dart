@@ -612,7 +612,7 @@ class AppLocalizations {
       "opsWaiting": "مستني مراجعة",
       "docIdFront": "البطاقة (وش)",
       "docIdBack": "البطاقة (ضهر)",
-      "docLicence": "الرخصة",
+      "docLicence": "رخصة القيادة",
       "docRegistration": "رخصة السيارة",
       "docVehiclePhoto": "صورة السيارة",
       "roleShipper": "عميل",

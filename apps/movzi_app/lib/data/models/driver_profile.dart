@@ -54,6 +54,7 @@ class DriverProfile {
   const DriverProfile({
     required this.id,
     required this.kycStatus,
+    this.kycReason,
     this.vehicleCode,
     this.plate,
     this.photoUrl,
@@ -68,6 +69,10 @@ class DriverProfile {
 
   final String id;
   final KycStatus kycStatus;
+
+  /// What the reviewer wrote when he rejected the papers. The driver reads it:
+  /// a rejection with no reason is a wall, not a next step.
+  final String? kycReason;
   final String? vehicleCode;
   final String? plate;
   final String? photoUrl;
@@ -92,6 +97,7 @@ class DriverProfile {
     return DriverProfile(
       id: readString(json['id'] ?? json['driverId']),
       kycStatus: kycStatusFromWire(readStringOrNull(json['kycStatus'])),
+      kycReason: readStringOrNull(json['kycReason']),
       vehicleCode: readStringOrNull(json['vehicleCode']),
       plate: readStringOrNull(json['plate']),
       photoUrl: readStringOrNull(json['photoUrl'] ?? json['photo']),

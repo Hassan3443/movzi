@@ -306,6 +306,16 @@ class _KycScreenState extends ConsumerState<KycScreen> {
                     l10n.kycRejectedBody,
                     style: theme.textTheme.bodySmall,
                   ),
+                  // The reviewer's own sentence, not a generic one: he typed it
+                  // for this driver, and a rejection he cannot read is a wall.
+                  if ((profile.kycReason ?? '').trim().isNotEmpty) ...<Widget>[
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(
+                      profile.kycReason!.trim(),
+                      style: theme.textTheme.bodyMedium
+                          ?.copyWith(color: AppColors.danger, fontWeight: FontWeight.w500),
+                    ),
+                  ],
                 ],
               ),
             ),

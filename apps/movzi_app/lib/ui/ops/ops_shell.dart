@@ -227,8 +227,8 @@ class OpsReviewScreen extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text(submission.name, style: theme.textTheme.titleLarge),
-                const SizedBox(height: AppSpacing.xxs),
+                // The name is in the bar above; the card starts with the facts
+                // the bar does not carry.
                 Text(isolateLtr(submission.phone), style: theme.textTheme.bodyMedium),
                 const SizedBox(height: AppSpacing.xs),
                 Text('${l.opsPlate}: ${isolateLtr(submission.plate)} · ${l.opsClass}: ${_className(submission.vehicleCode)}',
