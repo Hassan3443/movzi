@@ -140,6 +140,15 @@ class AppLocalizations {
   String get piecesOne => _s("piecesOne");
   String get piecesTwo => _s("piecesTwo");
   String piecesCount(String count) => _s("piecesCount").replaceAll('{count}', count);
+  String get unitFurnitureOne => _s("unitFurnitureOne");
+  String get unitFurnitureTwo => _s("unitFurnitureTwo");
+  String unitFurnitureMany(String count) => _s("unitFurnitureMany").replaceAll('{count}', count);
+  String get unitApplianceOne => _s("unitApplianceOne");
+  String get unitApplianceTwo => _s("unitApplianceTwo");
+  String unitApplianceMany(String count) => _s("unitApplianceMany").replaceAll('{count}', count);
+  String get unitCartonOne => _s("unitCartonOne");
+  String get unitCartonTwo => _s("unitCartonTwo");
+  String unitCartonMany(String count) => _s("unitCartonMany").replaceAll('{count}', count);
   String get iamReceiver => _s("iamReceiver");
   String get iamReceiverHint => _s("iamReceiverHint");
   String get receiverElseHint => _s("receiverElseHint");
@@ -799,6 +808,15 @@ class AppLocalizations {
       "piecesOne": "قطعة واحدة",
       "piecesTwo": "قطعتين",
       "piecesCount": "{count} قطع",
+      "unitFurnitureOne": "قطعة أثاث واحدة",
+      "unitFurnitureTwo": "قطعتين أثاث",
+      "unitFurnitureMany": "{count} قطع أثاث",
+      "unitApplianceOne": "جهاز واحد",
+      "unitApplianceTwo": "جهازين",
+      "unitApplianceMany": "{count} أجهزة",
+      "unitCartonOne": "كرتونة واحدة",
+      "unitCartonTwo": "كرتونتين",
+      "unitCartonMany": "{count} كراتين",
       "iamReceiver": "أنا المستلم",
       "iamReceiverHint": "هيستلم البضاعة على نفس الرقم اللي بتحجز منه.",
       "receiverElseHint": "اكتب اسم ورقم اللي هيستلم البضاعة.",
