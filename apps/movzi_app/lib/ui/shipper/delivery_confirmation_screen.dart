@@ -82,6 +82,39 @@ class DeliveryConfirmationScreen extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
+                      // A delivery closed without a photo says so, with the reason
+                      // the app observed. An empty grid would let the customer
+                      // assume evidence exists and find nothing when they look.
+                      if (proof.photosWaived)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                          child: Container(
+                            padding: const EdgeInsets.all(AppSpacing.sm),
+                            decoration: BoxDecoration(
+                              color: AppColors.warningTint,
+                              borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                              border: Border.all(color: AppColors.warning),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                Text(l10n.proofPhotosWaived,
+                                    style: theme.textTheme.titleSmall),
+                                const SizedBox(height: AppSpacing.micro),
+                                Text(
+                                  switch (proof.photosWaivedReason) {
+                                    'permission_denied' => l10n.proofWaivedPermission,
+                                    'capture_failed' => l10n.proofWaivedCaptureFailed,
+                                    _ => l10n.proofWaivedNoCamera,
+                                  },
+                                  style: theme.textTheme.bodySmall,
+                                ),
+                                const SizedBox(height: AppSpacing.micro),
+                                Text(l10n.proofWaivedNote, style: theme.textTheme.bodySmall),
+                              ],
+                            ),
+                          ),
+                        ),
                       if (proof.photoUrls.isNotEmpty)
                         Wrap(
                           spacing: AppSpacing.xs,

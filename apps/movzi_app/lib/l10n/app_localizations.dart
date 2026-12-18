@@ -409,6 +409,7 @@ class AppLocalizations {
   String get proofWaivedPermission => _s("proofWaivedPermission");
   String get proofWaivedCaptureFailed => _s("proofWaivedCaptureFailed");
   String get proofWaivedNote => _s("proofWaivedNote");
+  String get reviewProof => _s("reviewProof");
   String get podSignatureTitle => _s("podSignatureTitle");
   String get podSignatureBody => _s("podSignatureBody");
   String get podSignatureClear => _s("podSignatureClear");
@@ -898,6 +899,7 @@ class AppLocalizations {
       "proofWaivedPermission": "إذن الكاميرا مرفوض على الموبايل",
       "proofWaivedCaptureFailed": "محاولة التصوير فشلت",
       "proofWaivedNote": "السواق أكّد إنه مقدرش ياخد صورة، والتسليم اتسجل من غيرها.",
+      "reviewProof": "راجع إثبات التسليم",
       "podSignatureTitle": "توقيع على الشاشة",
       "podSignatureBody": "اطلب من المستلم التوقيع على الشاشة",
       "podSignatureClear": "امسح",
@@ -1386,6 +1388,7 @@ class AppLocalizations {
       "proofWaivedPermission": "Camera permission was denied on the phone",
       "proofWaivedCaptureFailed": "The capture failed",
       "proofWaivedNote": "The driver confirmed he could not take a photo, and the delivery was recorded without one.",
+      "reviewProof": "Review the proof of delivery",
       "podSignatureTitle": "Signature on screen",
       "podSignatureBody": "Ask the receiver to sign with a finger.",
       "podSignatureClear": "Clear",

@@ -339,7 +339,14 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
                     job.status == JobStatus.completed) ...<Widget>[
                   const SizedBox(height: AppSpacing.md),
                   PrimaryActionButton(
-                    label: job.rating == null ? l10n.rateDriver : l10n.deliveryConfirmTitle,
+                    // The same button opens the proof and the rating screen. When
+                    // there is a proof to read, say so: «قيّم السائق» hid the one
+                    // place a shipper can see what happened to a delivered job.
+                    label: job.proof != null
+                        ? l10n.reviewProof
+                        : job.rating == null
+                            ? l10n.rateDriver
+                            : l10n.deliveryConfirmTitle,
                     icon: Icons.star_rounded,
                     height: AppSpacing.driverTouch,
                     onPressed: () => Navigator.of(context).push<void>(
