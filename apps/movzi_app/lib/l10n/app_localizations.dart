@@ -503,6 +503,16 @@ class AppLocalizations {
   String get podPhotoFromGallery => _s("podPhotoFromGallery");
   String get takePhotoWithCamera => _s("takePhotoWithCamera");
   String get editPapers => _s("editPapers");
+  String get accountDelete => _s("accountDelete");
+  String get accountDeleteBody => _s("accountDeleteBody");
+  String get accountDeleteBlockedMove => _s("accountDeleteBlockedMove");
+  String get accountDeleteBlockedMoney => _s("accountDeleteBlockedMoney");
+  String get accountDeleteConfirm => _s("accountDeleteConfirm");
+  String get payTitle => _s("payTitle");
+  String get payCod => _s("payCod");
+  String get payOnlineAtBooking => _s("payOnlineAtBooking");
+  String get payUpdates => _s("payUpdates");
+  String get walletStatement => _s("walletStatement");
   String get phoneChangeTitle => _s("phoneChangeTitle");
   String get phoneChangeBody => _s("phoneChangeBody");
   String get phoneChangeNew => _s("phoneChangeNew");
@@ -1113,6 +1123,16 @@ class AppLocalizations {
       "podPhotoFromGallery": "من المعرض",
       "takePhotoWithCamera": "صوّر بالكاميرا",
       "editPapers": "عدّل مستنداتك",
+      "accountDelete": "حذف الحساب",
+      "accountDeleteBody": "هيتقفل حسابك ومش هتقدر تدخل بيه تاني. النقلات اللي خلصت بتفضل في سجل الطرف التاني.",
+      "accountDeleteBlockedMove": "عندك نقلة لسه مخلصتش. خلّصها أو الغيها الأول، وبعدين ارجع احذف الحساب.",
+      "accountDeleteBlockedMoney": "لسه عليك فلوس في المحفظة. سدّدها الأول وبعدين ارجع احذف الحساب.",
+      "accountDeleteConfirm": "احذف الحساب",
+      "payTitle": "الدفع",
+      "payCod": "كاش عند التسليم",
+      "payOnlineAtBooking": "أونلاين وقت الحجز",
+      "payUpdates": "تحديثات النقلة بتوصلك هنا في التطبيق.",
+      "walletStatement": "كشف المحفظة والمستحقات",
       "phoneChangeTitle": "تغيير رقم الموبايل",
       "phoneChangeBody": "هنبعت كود على الرقم الجديد. رقمك الحالي هيفضل شغال لحد ما تأكّد.",
       "phoneChangeNew": "الرقم الجديد",
@@ -1717,6 +1737,16 @@ class AppLocalizations {
       "podPhotoFromGallery": "From the gallery",
       "takePhotoWithCamera": "Take the photo with the camera",
       "editPapers": "Edit your papers",
+      "accountDelete": "Delete account",
+      "accountDeleteBody": "Your account closes and this number can no longer sign in. Completed moves stay in the other side's history.",
+      "accountDeleteBlockedMove": "You have a move that has not finished. Finish or cancel it first, then come back to close the account.",
+      "accountDeleteBlockedMoney": "You still owe money on the wallet. Settle it first, then come back to close the account.",
+      "accountDeleteConfirm": "Delete account",
+      "payTitle": "Payment",
+      "payCod": "Cash on delivery",
+      "payOnlineAtBooking": "Online at booking",
+      "payUpdates": "Move updates reach you here in the app.",
+      "walletStatement": "Wallet and what is owed",
       "phoneChangeTitle": "Change your phone",
       "phoneChangeBody": "We will send a code to the new number. Your current number keeps working until you confirm.",
       "phoneChangeNew": "The new number",

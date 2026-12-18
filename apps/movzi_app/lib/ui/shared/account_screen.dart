@@ -1,4 +1,5 @@
 import 'package:movzi_app/core/material.dart';
+import 'package:movzi_app/core/formatting/money_format.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/config/vehicle_classes.dart';
@@ -6,6 +7,7 @@ import '../../core/theme/tokens.dart';
 import '../../data/api/api_exception.dart';
 import '../../data/models/driver_profile.dart';
 import '../../data/models/user.dart';
+import '../../data/models/wallet.dart';
 import '../../data/state/driver_controller.dart';
 import '../../data/state/providers.dart';
 import '../../data/state/session_controller.dart';
@@ -15,6 +17,7 @@ import 'bidi.dart';
 import 'section_card.dart';
 import 'wide_page.dart';
 import '../driver/onboarding/kyc_screen.dart';
+import '../driver/wallet_screen.dart';
 
 /// The account tab, shared by both apps: who you are, the language switch,
 /// and the way out. Small on purpose.
@@ -33,6 +36,71 @@ class AccountScreen extends ConsumerWidget {
       return l10n.phoneChangeTaken;
     }
     return errorMessage(context, error);
+  }
+
+  /// Closing the account. Signing out is leaving the app; this is giving it up,
+  /// and the two blockers are the ones that would leave someone else stranded:
+  /// a move that has not finished, and money still owed.
+  Future<void> _deleteAccount(
+    BuildContext context,
+    WidgetRef ref,
+    AppLocalizations l10n,
+  ) async {
+    String? error;
+    await showDialog<bool>(
+      context: context,
+      builder: (BuildContext context) {
+        return StatefulBuilder(
+          builder: (BuildContext context, StateSetter setState) {
+            Future<void> close() async {
+              setState(() => error = null);
+              final Object? failure = await ref.read(sessionProvider.notifier).closeAccount();
+              if (failure == null) {
+                if (context.mounted) Navigator.of(context).pop(true);
+                return;
+              }
+              setState(() {
+                error = failure is ApiException && failure.code == 'open_move'
+                    ? l10n.accountDeleteBlockedMove
+                    : failure is ApiException && failure.code == 'money_owed'
+                        ? l10n.accountDeleteBlockedMoney
+                        : errorMessage(context, failure);
+              });
+            }
+
+            return AlertDialog(
+              title: Text(l10n.accountDelete),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Text(l10n.accountDeleteBody, style: Theme.of(context).textTheme.bodySmall),
+                  if (error != null) ...<Widget>[
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(error!,
+                        style: Theme.of(context)
+                            .textTheme
+                            .bodySmall
+                            ?.copyWith(color: AppColors.danger)),
+                  ],
+                ],
+              ),
+              actions: <Widget>[
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(false),
+                  child: Text(l10n.cancel),
+                ),
+                FilledButton(
+                  style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+                  onPressed: close,
+                  child: Text(l10n.accountDeleteConfirm),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
   }
 
   /// Two steps: a code to the new number, then the number itself. The old one
@@ -309,28 +377,116 @@ class AccountScreen extends ConsumerWidget {
       ),
     );
 
-    // One border: the card is the frame and the row is a row, not a button in a
-    // box inside a box.
+    // Two ways out, kept apart: signing out is leaving the app, closing the
+    // account is giving it up. They used to be one row, which is how someone
+    // signs out to "delete" and comes back to everything still there.
     final Widget session = SectionCard(
-      child: InkWell(
-        onTap: () async {
-          await ref.read(sessionProvider.notifier).signOut();
-        },
-        borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-          child: Row(
+      child: Column(
+        children: <Widget>[
+          InkWell(
+            onTap: () async {
+              await ref.read(sessionProvider.notifier).signOut();
+            },
+            borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+              child: Row(
+                children: <Widget>[
+                  const Icon(Icons.logout_rounded,
+                      size: AppSpacing.iconMd, color: AppColors.danger),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: Text(l10n.logout,
+                        style: theme.textTheme.bodyLarge?.copyWith(color: AppColors.danger)),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const Divider(height: AppSpacing.md),
+          InkWell(
+            onTap: () => _deleteAccount(context, ref, l10n),
+            borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+              child: Row(
+                children: <Widget>[
+                  const Icon(Icons.person_off_outlined,
+                      size: AppSpacing.iconMd, color: AppColors.inkMuted),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: Text(l10n.accountDelete,
+                        style: theme.textTheme.bodyLarge
+                            ?.copyWith(color: AppColors.inkMuted)),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    final Wallet? wallet = isDriver ? ref.watch(walletProvider).valueOrNull : null;
+
+    // What paying means here, said once. There is no card on file and no
+    // provider behind this app yet, so the page states the two methods that do
+    // exist instead of offering toggles that would control nothing. A driver
+    // also gets the wallet, because that is where their money actually is.
+    final Widget payment = SectionCard(
+      title: l10n.payTitle,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Row(
             children: <Widget>[
-              const Icon(Icons.logout_rounded,
-                  size: AppSpacing.iconMd, color: AppColors.danger),
+              const Icon(Icons.payments_outlined, size: AppSpacing.iconMd, color: AppColors.deepGreen),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(child: Text(l10n.payCod, style: theme.textTheme.bodyLarge)),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Row(
+            children: <Widget>[
+              const Icon(Icons.credit_card_outlined, size: AppSpacing.iconMd, color: AppColors.deepGreen),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
-                child: Text(l10n.logout,
-                    style: theme.textTheme.bodyLarge?.copyWith(color: AppColors.danger)),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(l10n.payOnlineAtBooking, style: theme.textTheme.bodyLarge),
+                    // Said out loud: the app takes cash at the door today, and
+                    // card payment is not live yet. A method listed without
+                    // that would be a promise the checkout cannot keep.
+                    Text(l10n.payOnlineHint,
+                        style: theme.textTheme.bodySmall
+                            ?.copyWith(color: AppColors.inkMuted)),
+                  ],
+                ),
               ),
             ],
           ),
-        ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(l10n.payUpdates,
+              style: theme.textTheme.bodySmall?.copyWith(color: AppColors.inkMuted)),
+          if (isDriver) ...<Widget>[
+            const SizedBox(height: AppSpacing.sm),
+            DetailRow(
+              label: l10n.walletBalance,
+              value: wallet == null ? '—' : MoneyFormat.egp(wallet.balance, arabic: arabic),
+            ),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (BuildContext context) => const WalletScreen()),
+                ),
+                icon: const Icon(Icons.account_balance_wallet_outlined),
+                label: Text(l10n.walletStatement),
+              ),
+            ),
+          ],
+        ],
       ),
     );
 
@@ -405,6 +561,8 @@ class AccountScreen extends ConsumerWidget {
                     child: Column(children: <Widget>[
                       profile,
                       const SizedBox(height: AppSpacing.md),
+                      payment,
+                      const SizedBox(height: AppSpacing.md),
                       session,
                     ]),
                   ),
@@ -422,6 +580,8 @@ class AccountScreen extends ConsumerWidget {
               )
             else ...<Widget>[
               profile,
+              const SizedBox(height: AppSpacing.md),
+              payment,
               const SizedBox(height: AppSpacing.md),
               language,
               if (isDriver) ...<Widget>[

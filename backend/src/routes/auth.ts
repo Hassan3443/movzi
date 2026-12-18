@@ -188,6 +188,16 @@ export function registerAuthRoutes(app: FastifyInstance, db: DB, auth: ReturnTyp
       );
     }
 
+    // A closed account keeps its row for the other side of its moves, but the
+    // number is no longer a way in. Saying so is better than a silent new
+    // account appearing on the same number.
+    const existing = db.prepare('SELECT closed_at FROM users WHERE phone = ?').get(row.phone) as
+      | { closed_at: string | null }
+      | undefined;
+    if (existing?.closed_at) {
+      throw new ApiError(403, 'account_closed', 'This account is closed');
+    }
+
     let user = db
       .prepare('SELECT id, phone, name, role FROM users WHERE phone = ?')
       .get(row.phone) as { id: string; phone: string; name: string; role: Role } | undefined;
@@ -293,6 +303,39 @@ export function registerAuthRoutes(app: FastifyInstance, db: DB, auth: ReturnTyp
         createdAt: row.created_at,
       },
     };
+  });
+
+  /**
+   * Closing the account, not erasing it. Two things block it: a move that has
+   * not finished (the other side is still waiting on it, and a driver mid-trip
+   * cannot vanish) and, for a driver, money still owed on the ledger. When it
+   * does close, the row stays so completed moves keep their other half, the
+   * tokens die, and the number can no longer sign in.
+   */
+  app.post('/me/close', async (req) => {
+    const user = req.user!;
+    const open = db
+      .prepare(
+        `SELECT COUNT(*) AS n FROM jobs
+          WHERE (shipper_id = ? OR driver_id = ?)
+            AND status NOT IN ('completed','cancelled','expired')`,
+      )
+      .get(user.id, user.id) as { n: number };
+    if (open.n > 0) {
+      throw new ApiError(409, 'open_move', 'There is a move that has not finished');
+    }
+    if (user.role === 'driver') {
+      const owed = db
+        .prepare("SELECT COUNT(*) AS n FROM ledger_entries WHERE driver_id = ? AND status = 'pending'")
+        .get(user.id) as { n: number };
+      if (owed.n > 0) {
+        throw new ApiError(409, 'money_owed', 'There is money still owed on this account');
+      }
+    }
+    const at = nowIso();
+    db.prepare('UPDATE users SET closed_at = ? WHERE id = ?').run(at, user.id);
+    db.prepare('DELETE FROM tokens WHERE user_id = ?').run(user.id);
+    return { closed: true, closedAt: at };
   });
 
   /**

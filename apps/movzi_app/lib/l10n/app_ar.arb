@@ -487,5 +487,15 @@
   "phoneChangeConfirm": "تأكيد الرقم",
   "phoneChanged": "رقمك اتغيّر",
   "phoneChangeLabel": "رقم الموبايل",
-  "phoneChangeTaken": "الرقم ده عليه حساب بالفعل، جرّب رقم تاني"
+  "phoneChangeTaken": "الرقم ده عليه حساب بالفعل، جرّب رقم تاني",
+  "accountDelete": "حذف الحساب",
+  "accountDeleteBody": "هيتقفل حسابك ومش هتقدر تدخل بيه تاني. النقلات اللي خلصت بتفضل في سجل الطرف التاني.",
+  "accountDeleteBlockedMove": "عندك نقلة لسه مخلصتش. خلّصها أو الغيها الأول، وبعدين ارجع احذف الحساب.",
+  "accountDeleteBlockedMoney": "لسه عليك فلوس في المحفظة. سدّدها الأول وبعدين ارجع احذف الحساب.",
+  "accountDeleteConfirm": "احذف الحساب",
+  "payTitle": "الدفع",
+  "payCod": "كاش عند التسليم",
+  "payUpdates": "تحديثات النقلة بتوصلك هنا في التطبيق.",
+  "walletStatement": "كشف المحفظة والمستحقات",
+  "payOnlineAtBooking": "أونلاين وقت الحجز"
 }

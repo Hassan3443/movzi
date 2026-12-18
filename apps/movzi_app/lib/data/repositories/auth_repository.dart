@@ -85,6 +85,12 @@ class AuthRepository {
     return User.fromJson(user);
   }
 
+  /// Closing the account. The API refuses while a move is open or money is
+  /// owed, and answers with a code this app turns into a sentence.
+  Future<void> closeAccount() async {
+    await _api.post('/me/close');
+  }
+
   Future<User> me() async {
     final Map<String, Object?> body = await _api.get('/me');
     // Some builds wrap the user; accept both.

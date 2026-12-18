@@ -207,6 +207,18 @@ class SessionController extends StateNotifier<SessionState> {
     }
   }
 
+  /// Close the account, then leave it. A refusal comes back as the error so
+  /// the dialog can say which blocker it hit instead of a code.
+  Future<Object?> closeAccount() async {
+    try {
+      await _auth.closeAccount();
+      await signOut();
+      return null;
+    } on Object catch (error) {
+      return error;
+    }
+  }
+
   Future<void> signOut() async {
     _holder.clear();
     await _store.clear();

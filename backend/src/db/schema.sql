@@ -13,6 +13,10 @@ CREATE TABLE IF NOT EXISTS users (
   role TEXT NOT NULL CHECK (role IN ('shipper','driver','ops','admin')),
   company_name TEXT,
   is_b2b INTEGER NOT NULL DEFAULT 0,
+  email TEXT,
+  -- Set when the account is closed. The row stays: the other side of a move
+  -- still needs the name and the history after this user has gone.
+  closed_at TEXT,
   created_at TEXT NOT NULL
 );
 

@@ -278,7 +278,7 @@
   "paymentMethod": "How you pay",
   "payCash": "Cash on delivery",
   "payCashHint": "Pay the driver when the load arrives. MOVZI takes its commission from the driver.",
-  "payOnline": "Pay now by card",
+  "payOnline": "Online at booking",
   "payOnlineHint": "Card payment is not live yet. Choose cash for now.",
   "payOnlineUnavailable": "Card payment opens in the next release. Book with cash today.",
   "receiverName": "Who receives it",
@@ -652,5 +652,15 @@
   "phoneChangeConfirm": "Confirm the number",
   "phoneChanged": "Your number was changed",
   "phoneChangeLabel": "Phone number",
-  "phoneChangeTaken": "That number already has an account"
+  "phoneChangeTaken": "That number already has an account",
+  "accountDelete": "Delete account",
+  "accountDeleteBody": "Your account closes and this number can no longer sign in. Completed moves stay in the other side's history.",
+  "accountDeleteBlockedMove": "You have a move that has not finished. Finish or cancel it first, then come back to close the account.",
+  "accountDeleteBlockedMoney": "You still owe money on the wallet. Settle it first, then come back to close the account.",
+  "accountDeleteConfirm": "Delete account",
+  "payTitle": "Payment",
+  "payCod": "Cash on delivery",
+  "payUpdates": "Move updates reach you here in the app.",
+  "walletStatement": "Wallet and what is owed",
+  "payOnlineAtBooking": "Online at booking"
 }
