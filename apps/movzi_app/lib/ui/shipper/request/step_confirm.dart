@@ -228,12 +228,15 @@ class _StepConfirmState extends ConsumerState<StepConfirm> {
                 ),
               ),
               if (_selfReceiver) ...<Widget>[
-                DetailRow(label: l10n.receiverName, value: draft.receiverName),
+                // The card is already titled «اسم المستلم», so the rows inside
+                // it name the field in one word: at 320 the longer labels wrapped
+                // onto two lines beside a one-line value.
+                DetailRow(label: l10n.receiverNameRow, value: draft.receiverName),
                 // The number is LTR inside an Arabic row: without isolation the
                 // leading + jumps to the end and the receiver's number reads
                 // "201000000010+" on the last screen before payment.
                 DetailRow(
-                  label: l10n.receiverPhone,
+                  label: l10n.receiverPhoneRow,
                   value: isolateLtr(draft.receiverPhone),
                 ),
               ] else ...<Widget>[

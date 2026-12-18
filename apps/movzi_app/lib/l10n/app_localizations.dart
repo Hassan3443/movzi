@@ -251,6 +251,8 @@ class AppLocalizations {
   String get receiverName => _s("receiverName");
   String get receiverTitle => _s("receiverTitle");
   String get receiverPhone => _s("receiverPhone");
+  String get receiverNameRow => _s("receiverNameRow");
+  String get receiverPhoneRow => _s("receiverPhoneRow");
   String get notesLabel => _s("notesLabel");
   String get notesHint => _s("notesHint");
   String get summaryTitle => _s("summaryTitle");
@@ -921,6 +923,8 @@ class AppLocalizations {
       "receiverName": "اسم المستلم",
       "receiverTitle": "مين هيستلم النقلة؟",
       "receiverPhone": "موبايل المستلم",
+      "receiverNameRow": "الاسم",
+      "receiverPhoneRow": "الموبايل",
       "notesLabel": "ملاحظات للسائق",
       "notesHint": "رمز البوابة، أي مدخل، قابل للكسر، اتصل قبل ما توصل",
       "summaryTitle": "الملخص",

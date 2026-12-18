@@ -354,7 +354,9 @@ class AccountScreen extends ConsumerWidget {
                 ),
                 Text(isolateLtr(user?.phone ?? ''), style: theme.textTheme.bodySmall),
                 if ((user?.email ?? '').trim().isNotEmpty)
-                  Text(isolateLtr(user!.email!.trim()),
+                  // A zero-width space after the @ lets a narrow card break the
+                  // address there instead of mid-domain ("example.c / om").
+                  Text(isolateLtr(user!.email!.trim().replaceFirst('@', '@\u200B')),
                       style: theme.textTheme.bodySmall
                           ?.copyWith(color: AppColors.inkMuted)),
                 // The number is the login, so it is changed through a code sent

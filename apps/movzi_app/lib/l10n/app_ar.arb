@@ -192,6 +192,8 @@
   "receiverName": "اسم المستلم",
   "receiverTitle": "مين هيستلم النقلة؟",
   "receiverPhone": "موبايل المستلم",
+  "receiverNameRow": "الاسم",
+  "receiverPhoneRow": "الموبايل",
   "notesLabel": "ملاحظات للسائق",
   "notesHint": "رمز البوابة، أي مدخل، قابل للكسر، اتصل قبل ما توصل",
   "summaryTitle": "الملخص",

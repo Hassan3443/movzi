@@ -196,8 +196,8 @@ abstract final class AppTypography {
     final TextStyle display = s(32, FontWeight.w700, height: 1.6);
     final TextStyle title = s(24, FontWeight.w700, height: 1.6);
     final TextStyle heading = s(19, FontWeight.w600, height: 1.6);
-    final TextStyle body = s(15, FontWeight.w400, height: 1.6);
-    final TextStyle label = s(13, FontWeight.w500, height: 1.6);
+    final TextStyle body = s(16, FontWeight.w400, height: 1.6);
+    final TextStyle label = s(14, FontWeight.w500, height: 1.6);
     final TextStyle caption = s(12, FontWeight.w400, height: 1.6);
 
     return TextTheme(
