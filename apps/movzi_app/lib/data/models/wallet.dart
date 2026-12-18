@@ -231,3 +231,65 @@ class Earnings {
         'to': to?.toUtc().toIso8601String(),
       };
 }
+
+
+/// A driver asking for their balance, and the terms they are asking under.
+/// The terms come from the server so the screen never states a rule the payout
+/// run does not follow.
+class PayoutRequest {
+  const PayoutRequest({
+    required this.id,
+    required this.amount,
+    required this.channel,
+    required this.status,
+    required this.requestedAt,
+    this.paidAt,
+  });
+
+  final String id;
+  final int amount;
+  final String channel;
+  final String status;
+  final DateTime requestedAt;
+  final DateTime? paidAt;
+
+  factory PayoutRequest.fromJson(Map<String, Object?> json) {
+    return PayoutRequest(
+      id: readString(json['id']),
+      amount: readInt(json['amount']),
+      channel: readString(json['channel']),
+      status: readString(json['status']),
+      requestedAt: readDateOr(json['requestedAt'], DateTime.now().toUtc()),
+      paidAt: json['paidAt'] == null ? null : readDateOr(json['paidAt'], DateTime.now().toUtc()),
+    );
+  }
+}
+
+class PayoutInfo {
+  const PayoutInfo({
+    required this.minAmount,
+    required this.fee,
+    required this.balance,
+    required this.canRequest,
+    required this.requests,
+  });
+
+  final int minAmount;
+  final int fee;
+  final int balance;
+  final bool canRequest;
+  final List<PayoutRequest> requests;
+
+  factory PayoutInfo.fromJson(Map<String, Object?> json) {
+    final Map<String, Object?> terms = readMap(json['terms']);
+    return PayoutInfo(
+      minAmount: readInt(terms['minAmount']),
+      fee: readInt(terms['fee']),
+      balance: readInt(json['balance']),
+      canRequest: json['canRequest'] == true,
+      requests: readMapList(json['requests'])
+          .map(PayoutRequest.fromJson)
+          .toList(growable: false),
+    );
+  }
+}

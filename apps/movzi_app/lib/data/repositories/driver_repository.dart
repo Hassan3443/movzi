@@ -73,6 +73,29 @@ class DriverRepository {
     return Wallet.fromJson(body);
   }
 
+  Future<PayoutInfo> payouts() async {
+    final Map<String, Object?> body = await _api.get('/driver/payouts');
+    return PayoutInfo.fromJson(body);
+  }
+
+  Future<PayoutInfo> requestPayout({
+    required String channel,
+    required String destination,
+  }) async {
+    final Map<String, Object?> body = await _api.post('/driver/payouts', body: <String, Object?>{
+      'channel': channel,
+      'destination': destination,
+    });
+    // The POST answers with the request it made; the screen wants the list.
+    await payouts();
+    return PayoutInfo.fromJson(<String, Object?>{
+      'terms': body['terms'],
+      'balance': body['balance'],
+      'canRequest': false,
+      'requests': <Object?>[body['request']],
+    });
+  }
+
   Future<Earnings> earnings({DateTime? from, DateTime? to}) async {
     final Map<String, Object?> body = await _api.get(
       '/driver/earnings',

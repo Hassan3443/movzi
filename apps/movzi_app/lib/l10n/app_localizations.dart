@@ -629,6 +629,30 @@ class AppLocalizations {
   String get walletCommissionOwed => _s("walletCommissionOwed");
   String get walletEntries => _s("walletEntries");
   String get walletEmpty => _s("walletEmpty");
+  String get payoutTitle => _s("payoutTitle");
+  String payoutTerms(String min, String fee) => _s("payoutTerms").replaceAll('{min}', min).replaceAll('{fee}', fee);
+  String get payoutRequest => _s("payoutRequest");
+  String payoutSheetBody(String amount) => _s("payoutSheetBody").replaceAll('{amount}', amount);
+  String get payoutInstapay => _s("payoutInstapay");
+  String get payoutWallet => _s("payoutWallet");
+  String get payoutInstapayHandle => _s("payoutInstapayHandle");
+  String get payoutWalletNumber => _s("payoutWalletNumber");
+  String get payoutConfirm => _s("payoutConfirm");
+  String payoutBelowMinimum(String min) => _s("payoutBelowMinimum").replaceAll('{min}', min);
+  String payoutState(String status) {
+    switch (status) {
+      case 'processing':
+        return _s("payoutStateProcessing");
+      case 'paid':
+        return _s("payoutStatePaid");
+      default:
+        return _s("payoutStateRequested");
+    }
+  }
+
+  String payoutRequestedOn(String at) => _s("payoutRequestedOn").replaceAll('{at}', at);
+  String payoutPaidOn(String at) => _s("payoutPaidOn").replaceAll('{at}', at);
+
   String walletBalanceAround(String before, String after) => _s("walletBalanceAround").replaceAll('{before}', before).replaceAll('{after}', after);
   String get walletEmptyBody => _s("walletEmptyBody");
   String get earningsToday => _s("earningsToday");
@@ -1320,7 +1344,22 @@ class AppLocalizations {
       "walletCommissionOwed": "عمولة مستحقة عليك",
       "walletEntries": "كشف الحساب",
       "walletBalanceAround": "الرصيد قبلها {before} · بعدها {after}",
+      "payoutStateRequested": "مطلوب",
+      "payoutStateProcessing": "قيد التنفيذ",
+      "payoutStatePaid": "اتم",
+      "payoutRequestedOn": "اتطلب {at}",
+      "payoutPaidOn": "اتدفع {at}",
       "walletEmpty": "مفيش حركات حتى الآن",
+      "payoutTitle": "سحب الرصيد",
+      "payoutTerms": "بيتحوّل على إنستاباي أو محفظة موبايل، من {min}، والرسوم {fee}، ويوصل تاني يوم عمل.",
+      "payoutRequest": "اطلب سحب",
+      "payoutSheetBody": "هيتبعت {amount} كامل. اختار فين يتحوّل.",
+      "payoutInstapay": "إنستاباي",
+      "payoutWallet": "محفظة موبايل",
+      "payoutInstapayHandle": "عنوان إنستاباي",
+      "payoutWalletNumber": "رقم المحفظة",
+      "payoutConfirm": "أكّد الطلب",
+      "payoutBelowMinimum": "الحد الأدنى للسحب {min}.",
       "walletEmptyBody": "ستظهر تفاصيل الأجر والعمولة بعد إتمام أول نقلة",
       "earningsToday": "اليوم",
       "earningsWeek": "آخر 7 أيام",
@@ -1986,7 +2025,22 @@ class AppLocalizations {
       "walletCommissionOwed": "Commission you owe",
       "walletEntries": "Statement",
       "walletBalanceAround": "Before {before} · after {after}",
+      "payoutStateRequested": "Requested",
+      "payoutStateProcessing": "In progress",
+      "payoutStatePaid": "Paid",
+      "payoutRequestedOn": "Asked {at}",
+      "payoutPaidOn": "Paid {at}",
       "walletEmpty": "Nothing in the wallet yet",
+      "payoutTitle": "Withdraw",
+      "payoutTerms": "Paid to InstaPay or a mobile wallet, from {min}. Fee {fee}. Next business day.",
+      "payoutRequest": "Request a payout",
+      "payoutSheetBody": "The whole {amount} goes. Where should it land?",
+      "payoutInstapay": "InstaPay",
+      "payoutWallet": "Mobile wallet",
+      "payoutInstapayHandle": "InstaPay handle",
+      "payoutWalletNumber": "Wallet number",
+      "payoutConfirm": "Confirm the request",
+      "payoutBelowMinimum": "Payouts start at {min}.",
       "walletEmptyBody": "Your first completed load puts money here.",
       "earningsToday": "Today",
       "earningsWeek": "Last 7 days",

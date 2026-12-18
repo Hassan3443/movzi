@@ -1,4 +1,5 @@
 import '../shared/bidi.dart';
+import '../shared/primary_action_button.dart';
 import 'package:movzi_app/core/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -7,6 +8,7 @@ import '../../core/formatting/money_format.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/models/wallet.dart';
 import '../../data/state/driver_controller.dart';
+import '../../data/state/providers.dart';
 import '../../l10n/app_localizations.dart';
 import '../shared/async_state_view.dart';
 import '../shared/wide_page.dart';
@@ -194,6 +196,13 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                     // the last settled payout, and that is the ledger's own first
                     // row. Printing it twice on one screen is the duplication the
                     // list already avoids.
+                    const SizedBox(height: AppSpacing.md),
+                    _PayoutCard(
+                      onRequested: () {
+                        ref.invalidate(payoutsProvider);
+                        ref.invalidate(walletProvider);
+                      },
+                    ),
                     const _WalletSplit(),
                     const SizedBox(height: AppSpacing.md),
                     Wrap(spacing: AppSpacing.xs, children: [
@@ -550,5 +559,158 @@ class _MiniStat extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+
+/// Asking for the balance. The terms sit above the button, not after it: a
+/// driver who taps first and reads second has already agreed to something.
+class _PayoutCard extends ConsumerWidget {
+  const _PayoutCard({required this.onRequested});
+
+  final VoidCallback onRequested;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final TextTheme text = Theme.of(context).textTheme;
+    final AsyncValue<PayoutInfo> infoAsync = ref.watch(payoutsProvider);
+    return infoAsync.when(
+      loading: () => const SectionCard(child: LoadingView()),
+      error: (Object e, StackTrace s) => const SizedBox.shrink(),
+      data: (PayoutInfo info) {
+        return SectionCard(
+          title: l10n.payoutTitle,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Text(
+                l10n.payoutTerms(
+                  MoneyFormat.egp(info.minAmount, arabic: l10n.isArabic),
+                  MoneyFormat.egp(info.fee, arabic: l10n.isArabic),
+                ),
+                style: text.bodySmall,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              for (final PayoutRequest r in info.requests)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: <Widget>[
+                          Text(l10n.payoutState(r.status), style: text.titleSmall),
+                          Text(MoneyFormat.egp(r.amount, arabic: l10n.isArabic),
+                              style: text.titleSmall),
+                        ],
+                      ),
+                      Text(
+                        [
+                          l10n.payoutRequestedOn(
+                              CairoDate.dateTime(r.requestedAt, arabic: l10n.isArabic)),
+                          if (r.paidAt != null)
+                            l10n.payoutPaidOn(
+                                CairoDate.dateTime(r.paidAt!, arabic: l10n.isArabic)),
+                        ].join('  '),
+                        style: text.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+              if (info.canRequest)
+                PrimaryActionButton(
+                  label: l10n.payoutRequest,
+                  icon: Icons.account_balance_outlined,
+                  onPressed: () => _request(context, ref, info),
+                )
+              else if (info.requests.every((PayoutRequest r) => r.status == 'paid'))
+                Text(l10n.payoutBelowMinimum(MoneyFormat.egp(info.minAmount, arabic: l10n.isArabic)),
+                    style: text.bodySmall),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _request(BuildContext context, WidgetRef ref, PayoutInfo info) async {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    String channel = 'instapay';
+    final TextEditingController destination = TextEditingController();
+    final bool? sent = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (BuildContext sheet) => StatefulBuilder(
+        builder: (BuildContext sheet, StateSetter setSheet) => Padding(
+          padding: EdgeInsets.fromLTRB(
+            AppSpacing.md,
+            AppSpacing.none,
+            AppSpacing.md,
+            MediaQuery.viewInsetsOf(sheet).bottom + AppSpacing.md,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Text(l10n.payoutTitle, style: Theme.of(sheet).textTheme.titleLarge),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                  l10n.payoutSheetBody(
+                      MoneyFormat.egp(info.balance, arabic: l10n.isArabic)),
+                  style: Theme.of(sheet).textTheme.bodyMedium),
+              const SizedBox(height: AppSpacing.sm),
+              Row(children: <Widget>[
+                Expanded(
+                  child: ChoiceChip(
+                    label: Text(l10n.payoutInstapay),
+                    selected: channel == 'instapay',
+                    onSelected: (_) => setSheet(() => channel = 'instapay'),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.xs),
+                Expanded(
+                  child: ChoiceChip(
+                    label: Text(l10n.payoutWallet),
+                    selected: channel == 'wallet',
+                    onSelected: (_) => setSheet(() => channel = 'wallet'),
+                  ),
+                ),
+              ]),
+              const SizedBox(height: AppSpacing.sm),
+              TextField(
+                controller: destination,
+                textDirection: TextDirection.ltr,
+                decoration: InputDecoration(
+                  labelText: channel == 'instapay' ? l10n.payoutInstapayHandle : l10n.payoutWalletNumber,
+                ),
+                onChanged: (_) => setSheet(() {}),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              PrimaryActionButton(
+                label: l10n.payoutConfirm,
+                onPressed: destination.text.trim().length < 4
+                    ? null
+                    : () => Navigator.of(sheet).pop(true),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (sent != true) return;
+    try {
+      await ref.read(driverRepositoryProvider).requestPayout(
+            channel: channel,
+            destination: destination.text.trim(),
+          );
+      onRequested();
+    } on Object {
+      // The card reloads either way; a refusal (below the floor, a request
+      // already open) is the server's sentence and the reload shows its state.
+      onRequested();
+    }
   }
 }

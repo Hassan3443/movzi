@@ -92,6 +92,10 @@ final StateNotifierProvider<DriverProfileController, AsyncValue<DriverProfile>>
   return DriverProfileController(ref.watch(driverRepositoryProvider));
 });
 
+final FutureProvider<PayoutInfo> payoutsProvider = FutureProvider<PayoutInfo>((Ref ref) async {
+  return ref.watch(driverRepositoryProvider).payouts();
+});
+
 final FutureProvider<Wallet> walletProvider = FutureProvider<Wallet>((Ref ref) async {
   return ref.watch(driverRepositoryProvider).wallet();
 });
