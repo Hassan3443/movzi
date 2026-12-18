@@ -30,6 +30,63 @@ export const SEED_ACCOUNTS: SeedAccount[] = [
     note: 'Light truck · approved KYC · Nile Transport',
     noteAr: 'ربع نقل · توثيق مقبول · نيل ترانسبورت',
   },
+  // Hassan's own demo logins: three customers and three drivers he can hand to
+  // anyone. They exist in the seed, not only through the API, because the hosted
+  // demo re-seeds on a cold start and anything written over HTTP is gone with it.
+  {
+    phone: '+201000000031',
+    name: 'Salma Fathy',
+    role: 'shipper',
+    label: 'Shipper',
+    labelAr: 'عميلة',
+    note: 'Individual customer · Maadi',
+    noteAr: 'عميلة فردية · المعادي',
+  },
+  {
+    phone: '+201000000032',
+    name: 'Karim Adel',
+    role: 'shipper',
+    label: 'Shipper',
+    labelAr: 'عميل',
+    note: 'Individual customer · Heliopolis',
+    noteAr: 'عميل فردي · مصر الجديدة',
+  },
+  {
+    phone: '+201000000033',
+    name: 'Yasmine Hosny',
+    role: 'shipper',
+    label: 'Shipper',
+    labelAr: 'عميلة',
+    note: 'Individual customer · New Cairo',
+    noteAr: 'عميلة فردية · القاهرة الجديدة',
+  },
+  {
+    phone: '+201000000041',
+    name: 'Tarek Sobhy',
+    role: 'driver',
+    label: 'Driver',
+    labelAr: 'سائق',
+    note: 'Light truck · approved KYC',
+    noteAr: 'ربع نقل · توثيق مقبول',
+  },
+  {
+    phone: '+201000000042',
+    name: 'Amr Gamal',
+    role: 'driver',
+    label: 'Driver',
+    labelAr: 'سائق',
+    note: 'Light truck · approved KYC',
+    noteAr: 'ربع نقل · توثيق مقبول',
+  },
+  {
+    phone: '+201000000043',
+    name: 'Hossam Nabil',
+    role: 'driver',
+    label: 'Driver',
+    labelAr: 'سائق',
+    note: 'Light truck · approved KYC',
+    noteAr: 'ربع نقل · توثيق مقبول',
+  },
   {
     phone: '+201000000001',
     name: 'Nour El-Sayed',
@@ -63,6 +120,11 @@ export const DRIVERS: DriverSeed[] = [
   { id: 'usr_drv_hany', name: 'Hany Fouad', phone: '+201000000023', vehicle: 'V1', plate: 'TWN 9087', kyc: 'submitted', available: false, zone: 'zn_new_cairo', fleet: null },
   { id: 'usr_drv_sayed', name: 'Sayed Ibrahim', phone: '+201000000024', vehicle: 'V2', plate: 'GIZ 5561', kyc: 'submitted', available: false, zone: 'zn_giza', fleet: null },
   { id: 'usr_drv_omar', name: 'Omar Nabil', phone: '+201000000025', vehicle: 'V3', plate: 'HLW 3319', kyc: 'pending_kyc', available: false, zone: 'zn_heliopolis', fleet: null },
+  // Demo logins for Hassan: approved and available, so they can take a job the
+  // moment he signs in. Plates are unique and do not collide with the six above.
+  { id: 'usr_drv_tarek_sobhy', name: 'Tarek Sobhy', phone: '+201000000041', vehicle: 'V1', plate: 'SLM 6142', kyc: 'approved', available: true, zone: 'zn_nasr_city', fleet: 'flt_nile' },
+  { id: 'usr_drv_amr_gamal', name: 'Amr Gamal', phone: '+201000000042', vehicle: 'V2', plate: 'DOK 2870', kyc: 'approved', available: true, zone: 'zn_maadi', fleet: 'flt_nile' },
+  { id: 'usr_drv_hossam_nabil', name: 'Hossam Nabil', phone: '+201000000043', vehicle: 'V3', plate: 'ZAG 5507', kyc: 'approved', available: true, zone: 'zn_new_cairo', fleet: null },
 ];
 
 export interface ShipperSeed {
@@ -77,6 +139,9 @@ export const SHIPPERS: ShipperSeed[] = [
   { id: 'usr_shp_mona', name: 'Mona Hassan', phone: '+201000000010', company: null, b2b: false },
   { id: 'usr_shp_ahmed', name: 'Ahmed Sherif', phone: '+201000000011', company: null, b2b: false },
   { id: 'usr_shp_cairokitchen', name: 'Cairo Kitchen Supplies', phone: '+201000000012', company: 'Cairo Kitchen Supplies LLC', b2b: true },
+  { id: 'usr_shp_salma', name: 'Salma Fathy', phone: '+201000000031', company: null, b2b: false },
+  { id: 'usr_shp_karim', name: 'Karim Adel', phone: '+201000000032', company: null, b2b: false },
+  { id: 'usr_shp_yasmine', name: 'Yasmine Hosny', phone: '+201000000033', company: null, b2b: false },
 ];
 
 export interface JobSpec {
