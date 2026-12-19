@@ -1720,7 +1720,7 @@ class AppLocalizations {
       "nameHint": "Mohamed Adel",
       "signInAsDriver": "Sign in as a driver",
       "signInAsShipper": "Sign in as a customer",
-      "driverSignInHint": "Driver accounts need an approved licence and vehicle papers.",
+      "driverSignInHint": "Follow your move, record the delivery and review your dues.",
       "shipperHomeTitle": "What are you moving today?",
       "shipperGreeting": "Hello, {name}",
       "newMove": "New move",

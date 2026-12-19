@@ -64,6 +64,11 @@ abstract final class AppTheme {
       useMaterial3: true,
       colorScheme: scheme,
       scaffoldBackgroundColor: AppColors.offWhite,
+      // The family on the theme, not only on the styles above: a widget that
+      // asks Material for a text style we do not define still has to come back
+      // in Tajawal, or Android fills the gap with Roboto and one screen ends up
+      // in a different face from the one next to it.
+      fontFamily: AppTypography.family,
       textTheme: themed,
       visualDensity: VisualDensity.standard,
       // Padded, not the platform default: on web and desktop Material shrinks
