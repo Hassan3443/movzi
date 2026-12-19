@@ -425,6 +425,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
     // Two errands, two targets: a driver pasting a reference into a chat with
     // support should not lose the page he was reading.
     return InkWell(
+      key: ValueKey<String>('wallet-row-${entry.jobId ?? entry.id}'),
       onTap: entry.jobId == null
           ? null
           : () => Navigator.of(context).push(

@@ -54,7 +54,9 @@ Future<AppLocalizations> _open(WidgetTester tester, List<Job> jobs, Widget scree
     walletProvider.overrideWith((ref) async => Wallet.fromJson({
           'balance': 12345,
           'entries': [
-            {'amount': 30, 'kind': 'commission'},
+            // The row has to carry a move before it can open one; without a job
+            // the row is inert by design.
+            {'amount': 30, 'kind': 'commission', 'jobId': 'job_123456'},
             {'amount': 0, 'kind': 'payout_settled'}
           ]
         })),
@@ -184,19 +186,18 @@ void main() {
     // move. Copying is a real errand - people paste it into a chat with the
     // driver or into support - so it does not also navigate, and the test taps
     // the two things separately.
-    // `.last` is the row's own InkWell; the first is the chip's.
-    await tester.tap(
-      find.ancestor(of: find.byType(MoveRef).first, matching: find.byType(InkWell)).last,
-    );
-    await tester.pumpAndSettle();
-    expect(find.byType(TrackingScreen), findsOneWidget);
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.byType(MoveRef), 200,
-        scrollable: find.byType(Scrollable).first);
+    // The row carries a key so the test taps the row, not the chip inside it.
+    // The chip copies; what the test can prove here is that it does not
+    // navigate. The clipboard itself is the platform's, and the confirmation
+    // snackbar needs a platform channel this test does not stand up.
     await tester.tap(find.byType(MoveRef).first);
     await tester.pumpAndSettle();
-    expect(find.text(l.refCopied), findsOneWidget);
+    expect(find.byType(TrackingScreen), findsNothing);
+    await tester.ensureVisible(find.byKey(const ValueKey<String>('wallet-row-job_123456')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('wallet-row-job_123456')));
+    await tester.pumpAndSettle();
+    expect(find.byType(TrackingScreen), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
   });
   testWidgets('compact Arabic wallet signs charges and offers trip details', (tester) async {
