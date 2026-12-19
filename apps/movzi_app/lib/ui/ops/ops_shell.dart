@@ -159,13 +159,24 @@ class _OpsShellState extends ConsumerState<OpsShell> with SingleTickerProviderSt
               ),
             );
           }
-          return ListView.separated(
-            padding: const EdgeInsets.all(AppSpacing.screen),
+          // Headers, because four columns of values do not say what they are.
+          final bool wideQueue = MediaQuery.sizeOf(context).width >= AppBreakpoints.wide;
+          final Widget rows = ListView.separated(
+            padding: EdgeInsets.fromLTRB(
+              AppSpacing.screen,
+              wideQueue ? AppSpacing.xs : AppSpacing.screen,
+              AppSpacing.screen,
+              AppSpacing.screen,
+            ),
             itemCount: queue.length,
             separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.sm),
             itemBuilder: (BuildContext context, int index) {
               final KycSubmission entry = queue[index];
               return SectionCard(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md,
+                  vertical: AppSpacing.sm,
+                ),
                 onTap: _busy
                     ? null
                     : () => Navigator.of(context).push(
@@ -256,6 +267,33 @@ class _OpsShellState extends ConsumerState<OpsShell> with SingleTickerProviderSt
                       ),
               );
             },
+          );
+          if (!wideQueue) return rows;
+          final TextStyle headerStyle = theme.textTheme.labelSmall!.copyWith(
+            color: AppColors.inkMuted,
+            fontWeight: FontWeight.w700,
+          );
+          Widget head(String text, int flex) =>
+              Expanded(flex: flex, child: Text(text, style: headerStyle));
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.screen + AppSpacing.md,
+                  AppSpacing.md,
+                  AppSpacing.screen + AppSpacing.md,
+                  AppSpacing.xs,
+                ),
+                child: Row(children: <Widget>[
+                  head(l.opsColName, 4),
+                  head(l.opsColVehicle, 3),
+                  head(l.opsColSubmitted, 3),
+                  head(l.opsColState, 2),
+                ]),
+              ),
+              Expanded(child: rows),
+            ],
           );
         },
       );
