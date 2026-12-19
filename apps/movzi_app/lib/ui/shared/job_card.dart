@@ -105,6 +105,10 @@ class JobCard extends StatelessWidget {
           if (showPayout) ...[
             const SizedBox(height: AppSpacing.xs),
             _Fact(
+              // The label beside it already says «كاش عند التسليم» or «مدفوع
+              // أونلاين», so the glyph is decoration: a screen reader that read
+              // it too would say the payment twice.
+              excludeIconFromSemantics: true,
               icon: job.paymentMethod == 'cod'
                   ? Icons.payments_outlined
                   : Icons.credit_card_rounded,
@@ -208,11 +212,13 @@ class _Fact extends StatelessWidget {
     required this.icon,
     required this.text,
     required this.textTheme,
+    this.excludeIconFromSemantics = false,
   });
 
   final IconData icon;
   final String text;
   final TextTheme textTheme;
+  final bool excludeIconFromSemantics;
 
   @override
   Widget build(BuildContext context) {
@@ -220,7 +226,10 @@ class _Fact extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        Icon(icon, size: AppSpacing.iconSm, color: ink),
+        if (excludeIconFromSemantics)
+          ExcludeSemantics(child: Icon(icon, size: AppSpacing.iconSm, color: ink))
+        else
+          Icon(icon, size: AppSpacing.iconSm, color: ink),
         const SizedBox(width: AppSpacing.xxs),
         Flexible(
           child: Text(text, style: textTheme.bodySmall?.copyWith(color: ink)),
