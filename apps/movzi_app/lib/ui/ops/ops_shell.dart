@@ -14,6 +14,7 @@ import '../shared/bidi.dart';
 import '../shared/primary_action_button.dart';
 import '../shared/job_card.dart';
 import '../shared/section_card.dart';
+import '../shared/responsive_sheet.dart';
 
 /// The class the way a driver reads it: V1 is «ربع نقل» to everyone who books
 /// one, and a reviewer should not have to hold a code table in his head.
@@ -247,11 +248,14 @@ class _OpsShellState extends ConsumerState<OpsShell> with SingleTickerProviderSt
             // is now the move and the first words of the complaint, which is
             // what the reviewer is deciding about.
             final String moveRef = MoveRef.shortRef(row.jobId).toUpperCase();
-            final String brief = row.reason.length <= 44
-                ? row.reason
-                : '${row.reason.substring(0, 44).trimRight()}…';
+            // A short title: the move and what kind of complaint it is. The
+            // sentence itself needs room, and a card edge is not room - it was
+            // cut mid-word and then printed again in full one tap away.
+            final String kind = row.stars != null
+                ? l.opsDisputeKindRating('${row.stars}')
+                : l.opsDisputeKindShipment;
             return SectionCard(
-              title: l.opsDisputeCardTitle(moveRef, brief),
+              title: l.opsDisputeCardTitle(moveRef, kind),
               trailing: Text(
                 row.open ? l.opsDisputeOpen : l.opsDisputeResolved,
                 style: theme.textTheme.bodySmall?.copyWith(
@@ -267,13 +271,29 @@ class _OpsShellState extends ConsumerState<OpsShell> with SingleTickerProviderSt
                   // tap away, in the review sheet.
                   const SizedBox(height: AppSpacing.micro),
                   Text(
-                    <String>[
-                      if (row.shipper != null) row.shipper!,
-                      if (row.driver != null) row.driver!,
-                      MoneyFormat.egp(row.amount, arabic: l.isArabic),
-                    ].join(' · '),
+                    row.reason,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium,
+                    textDirection: TextDirection.rtl,
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  // The money is Arabic and the names are Latin. In one run the
+                  // direction flipped mid-line and the amount landed between two
+                  // names that read as one phrase. Money on its own line, each
+                  // name in its own isolated run.
+                  Text(
+                    l.opsDisputeAmount(MoneyFormat.egp(row.amount, arabic: l.isArabic)),
                     style: theme.textTheme.bodySmall?.copyWith(color: AppColors.inkMuted),
                   ),
+                  if (row.shipper != null || row.driver != null)
+                    Text(
+                      <String>[
+                        if (row.shipper != null) isolateLtr(row.shipper!),
+                        if (row.driver != null) isolateLtr(row.driver!),
+                      ].join('  ·  '),
+                      style: theme.textTheme.bodySmall?.copyWith(color: AppColors.inkMuted),
+                    ),
                   if (row.photos.isNotEmpty) ...<Widget>[
                     const SizedBox(height: AppSpacing.xs),
                     Text(l.opsDisputePhotos, style: theme.textTheme.bodySmall),
@@ -333,8 +353,8 @@ class _OpsShellState extends ConsumerState<OpsShell> with SingleTickerProviderSt
 
   /// The complaint, read on its own, with the decision one tap further on.
   Future<void> _review(BuildContext context, AppLocalizations l, DisputeRow row) async {
-    final bool? decide = await showModalBottomSheet<bool>(
-      context: context,
+    final bool? decide = await showSheet<bool>(
+      context,
       isScrollControlled: true,
       showDragHandle: true,
       builder: (BuildContext sheet) {
@@ -358,13 +378,17 @@ class _OpsShellState extends ConsumerState<OpsShell> with SingleTickerProviderSt
                 Text(row.reason, style: text.bodyMedium, textDirection: TextDirection.rtl),
                 const SizedBox(height: AppSpacing.sm),
                 Text(
-                  <String>[
-                    if (row.shipper != null) row.shipper!,
-                    if (row.driver != null) row.driver!,
-                    MoneyFormat.egp(row.amount, arabic: l.isArabic),
-                  ].join(' · '),
+                  l.opsDisputeAmount(MoneyFormat.egp(row.amount, arabic: l.isArabic)),
                   style: text.bodySmall?.copyWith(color: AppColors.inkMuted),
                 ),
+                if (row.shipper != null || row.driver != null)
+                  Text(
+                    <String>[
+                      if (row.shipper != null) isolateLtr(row.shipper!),
+                      if (row.driver != null) isolateLtr(row.driver!),
+                    ].join('  ·  '),
+                    style: text.bodySmall?.copyWith(color: AppColors.inkMuted),
+                  ),
                 if (row.photos.isNotEmpty) ...<Widget>[
                   const SizedBox(height: AppSpacing.sm),
                   Text(l.opsDisputePhotos, style: text.bodySmall),

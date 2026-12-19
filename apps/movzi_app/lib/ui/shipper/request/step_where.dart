@@ -11,6 +11,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../shared/async_state_view.dart';
 import '../../shared/section_card.dart';
 import '../../shared/tracking_map.dart';
+import '../../shared/responsive_sheet.dart';
 
 /// Step 2: the two areas and the two addresses.
 ///
@@ -44,8 +45,8 @@ class _StepWhereState extends ConsumerState<StepWhere> {
   }
 
   Future<void> _chooseZone({required bool isPickup}) async {
-    final Zone? zone = await showModalBottomSheet<Zone>(
-      context: context,
+    final Zone? zone = await showSheet<Zone>(
+      context,
       isScrollControlled: true,
       builder: (BuildContext context) => const _ZonePickerSheet(),
     );

@@ -24,6 +24,7 @@ import '../shared/photo_picker.dart';
 import '../shared/primary_action_button.dart';
 import '../shared/section_card.dart';
 import '../shared/signature_pad.dart';
+import '../shared/responsive_sheet.dart';
 
 /// Proof of delivery, in the order the server checks it: the receiver's code,
 /// then photos, then a signature on the screen, all taken where the drop-off
@@ -261,8 +262,8 @@ class _PodScreenState extends ConsumerState<PodScreen> {
   Future<void> _problemSheet(Job job) async {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final String? phone = job.shipperPhone;
-    await showModalBottomSheet<void>(
-      context: context,
+    await showSheet<void>(
+      context,
       showDragHandle: true,
       builder: (BuildContext sheet) => SafeArea(
         child: Padding(

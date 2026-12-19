@@ -7,6 +7,7 @@ import '../../../data/state/request_flow_controller.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../shared/photo_picker.dart';
 import '../../shared/section_card.dart';
+import '../../shared/responsive_sheet.dart';
 
 /// Step 1: what is being moved, and a photo of it.
 ///
@@ -250,8 +251,8 @@ class StepWhat extends ConsumerWidget {
   Future<void> _openEditor(BuildContext context, WidgetRef ref, {int? index}) async {
     final RequestDraft draft = ref.read(requestFlowProvider);
     final QuoteItemDraft? existing = index == null ? null : draft.items[index];
-    final QuoteItemDraft? result = await showModalBottomSheet<QuoteItemDraft>(
-      context: context,
+    final QuoteItemDraft? result = await showSheet<QuoteItemDraft>(
+      context,
       isScrollControlled: true,
       builder: (BuildContext context) => _ItemEditorSheet(initial: existing),
     );

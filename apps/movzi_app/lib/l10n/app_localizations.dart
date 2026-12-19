@@ -415,7 +415,10 @@ class AppLocalizations {
   String get opsDisputeResolved => _s("opsDisputeResolved");
   String get opsDisputeResolve => _s("opsDisputeResolve");
   String get opsDisputeReview => _s("opsDisputeReview");
-  String opsDisputeCardTitle(String ref, String reason) => _s("opsDisputeCardTitle").replaceAll('{ref}', ref).replaceAll('{reason}', reason);
+  String opsDisputeCardTitle(String ref, String kind) => _s("opsDisputeCardTitle").replaceAll('{ref}', ref).replaceAll('{kind}', kind);
+  String opsDisputeKindRating(String stars) => _s("opsDisputeKindRating").replaceAll('{stars}', stars);
+  String get opsDisputeKindShipment => _s("opsDisputeKindShipment");
+  String opsDisputeAmount(String amount) => _s("opsDisputeAmount").replaceAll('{amount}', amount);
   String opsDisputeReviewTitle(String ref) => _s("opsDisputeReviewTitle").replaceAll('{ref}', ref);
   String get opsDisputeOutcome => _s("opsDisputeOutcome");
   String get opsDisputeOutcomeHint => _s("opsDisputeOutcomeHint");
@@ -1085,7 +1088,10 @@ class AppLocalizations {
       "opsDisputeResolved": "اتحلت",
       "opsDisputeResolve": "حل الشكوى",
       "opsDisputeReview": "راجع الشكوى",
-      "opsDisputeCardTitle": "شكوى على نقلة {ref} · {reason}",
+      "opsDisputeCardTitle": "شكوى على نقلة {ref} · {kind}",
+      "opsDisputeKindRating": "تقييم {stars} من 5",
+      "opsDisputeKindShipment": "شكوى على الشحنة",
+      "opsDisputeAmount": "المبلغ {amount}",
       "opsDisputeReviewTitle": "الشكوى على نقلة {ref}",
       "opsDisputeOutcome": "نتيجة المراجعة",
       "opsDisputeOutcomeHint": "اكتب اللي اتعمل في الشكوى",

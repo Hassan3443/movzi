@@ -26,6 +26,7 @@ import 'step_price.dart';
 import 'step_what.dart';
 import 'step_where.dart';
 import 'step_when.dart';
+import '../../shared/responsive_sheet.dart';
 
 /// The four-step request flow: what, from where, to where, when, then the
 /// price and the booking in one place. The customer answers in that order because that is the order they
@@ -138,8 +139,8 @@ class _RequestFlowScreenState extends ConsumerState<RequestFlowScreen> {
       return;
     }
     final RequestFlowController controller = ref.read(requestFlowProvider.notifier);
-    final Job? job = await showModalBottomSheet<Job>(
-      context: context,
+    final Job? job = await showSheet<Job>(
+      context,
       isScrollControlled: true,
       backgroundColor: AppColors.offWhite,
       shape: const RoundedRectangleBorder(

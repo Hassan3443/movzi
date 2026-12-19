@@ -16,6 +16,7 @@ import '../shared/job_card.dart';
 import '../shared/money_text.dart';
 import '../shared/offline_banner.dart';
 import '../shared/section_card.dart';
+import '../shared/responsive_sheet.dart';
 
 /// The wallet: what is available, what is on the way, what the driver owes in
 /// commission, and the movements that produced those three numbers.
@@ -660,8 +661,8 @@ class _PayoutCard extends ConsumerWidget {
     final AppLocalizations l10n = AppLocalizations.of(context);
     String channel = 'instapay';
     final TextEditingController destination = TextEditingController();
-    final bool? sent = await showModalBottomSheet<bool>(
-      context: context,
+    final bool? sent = await showSheet<bool>(
+      context,
       isScrollControlled: true,
       showDragHandle: true,
       builder: (BuildContext sheet) => StatefulBuilder(
