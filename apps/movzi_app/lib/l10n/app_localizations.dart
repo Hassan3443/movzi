@@ -93,6 +93,8 @@ class AppLocalizations {
   String get phoneHint => _s("phoneHint");
   String get sendCode => _s("sendCode");
   String get otpTitle => _s("otpTitle");
+  String get handoverCode => _s("handoverCode");
+  String liveMovesCount(String count) => _s("liveMovesCount").replaceAll('{count}', count);
   String otpSubtitle(String phone) => _s("otpSubtitle").replaceAll('{phone}', phone);
   String get otpLabel => _s("otpLabel");
   String get conditionTitle => _s("conditionTitle");
@@ -966,6 +968,8 @@ class AppLocalizations {
       "phoneLabel": "رقم الموبايل",
       "phoneHint": "01012345678",
       "sendCode": "ابعت كود الدخول",
+      "handoverCode": "كود التسليم لصاحب الصلاحية",
+      "liveMovesCount": "عندك {count} نقلات جارية",
       "otpTitle": "اكتب كود الدخول",
       "otpSubtitle": "أرسلنا الكود إلى {phone}",
       "otpLabel": "كود الدخول",
@@ -1697,6 +1701,8 @@ class AppLocalizations {
       "phoneLabel": "Mobile number",
       "phoneHint": "01012345678",
       "sendCode": "Send the code",
+      "handoverCode": "Handover code for the receiver",
+      "liveMovesCount": "You have {count} moves running",
       "otpTitle": "Enter the code",
       "otpSubtitle": "Sent to {phone}",
       "otpLabel": "4-digit code",

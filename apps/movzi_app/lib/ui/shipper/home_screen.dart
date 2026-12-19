@@ -4,6 +4,7 @@ import 'package:movzi_app/core/material.dart';
 
 import '../shared/wide_page.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme/tokens.dart';
 import '../../data/models/job.dart';
@@ -190,6 +191,12 @@ class _ShipperHomeScreenState extends ConsumerState<ShipperHomeScreen> {
                                             ?.copyWith(color: AppColors.onDarkMuted)),
                                   ],
                                   const SizedBox(height: AppSpacing.md),
+                                  // The map is a fact about a driver on the road. While
+                                  // the move is still looking for one it drew a band that
+                                  // took most of the phone and pushed the one fact that
+                                  // matters - that the request is waiting - off screen
+                                  // (audit page 3). The card leads while searching; the
+                                  // map joins it once somebody is driving.
                                   if (wide)
                                     Row(
                                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -200,16 +207,34 @@ class _ShipperHomeScreenState extends ConsumerState<ShipperHomeScreen> {
                                                   crossAxisAlignment: CrossAxisAlignment.stretch,
                                                   children: _moveCard(
                                                       context, l, current, text))),
-                                          const SizedBox(width: AppSpacing.lg),
-                                          Expanded(
-                                              flex: 6,
-                                              child: _RoutePreview(
-                                                  job: current, mapHeight: AppWide.map)),
+                                          if (current.hasDriver) ...[
+                                            const SizedBox(width: AppSpacing.lg),
+                                            Expanded(
+                                                flex: 6,
+                                                child: _RoutePreview(
+                                                    job: current, mapHeight: AppWide.map)),
+                                          ],
                                         ])
                                   else ...[
-                                    _RoutePreview(job: current),
-                                    const SizedBox(height: AppSpacing.md),
                                     ..._moveCard(context, l, current, text),
+                                    if (current.hasDriver) ...[
+                                      const SizedBox(height: AppSpacing.md),
+                                      _RoutePreview(job: current),
+                                    ],
+                                  ],
+                                  // A second live move is a fact, not a row in the
+                                  // history: say how many are running and let the tap
+                                  // open the live list.
+                                  if (jobs.active.length + jobs.offered.length > 1) ...[
+                                    const SizedBox(height: AppSpacing.sm),
+                                    TextButton(
+                                      onPressed: widget.onOpenHistory,
+                                      child: Text(
+                                        l.liveMovesCount(
+                                            '${jobs.active.length + jobs.offered.length}'),
+                                        style: text.bodySmall?.copyWith(color: AppColors.lime),
+                                      ),
+                                    ),
                                   ],
                                 ] else if (jobs.loadedOnce) ...[
                                   const Row(children: [
@@ -306,15 +331,44 @@ class _ShipperHomeScreenState extends ConsumerState<ShipperHomeScreen> {
       // much, and how it is paid.
       _HeroFacts(job: current),
       const SizedBox(height: AppSpacing.md),
-      Row(children: [
-        const Icon(Icons.person_outline_rounded, color: AppColors.onDarkMuted),
-        const SizedBox(width: AppSpacing.xs),
-        Expanded(
-            child: Text(
-                current.driverName ??
-                    (current.hasDriver ? l.driverLabel : l.awaitingDriver),
-                style: text.bodyLarge?.copyWith(color: AppColors.onDark)))
-      ]),
+      // No driver yet means no driver row: an empty "the driver will appear here" line
+      // reads as a loading failure and takes the room the price and the two addresses
+      // need. The waiting sentence is in the eyebrow above instead.
+      if (current.hasDriver)
+        Row(children: [
+          const Icon(Icons.person_outline_rounded, color: AppColors.onDarkMuted),
+          const SizedBox(width: AppSpacing.xs),
+          Expanded(
+              child: Text(current.driverName ?? l.driverLabel,
+                  style: text.bodyLarge?.copyWith(color: AppColors.onDark))),
+          if ((current.driverPhone ?? '').isNotEmpty)
+            IconButton(
+              tooltip: l.callDriver,
+              onPressed: () => launchUrl(Uri.parse('tel:${current.driverPhone}')),
+              icon: const Icon(Icons.call_rounded, color: AppColors.lime),
+            ),
+        ]),
+      // At the door the number the shipper needs is the code the receiver reads out.
+      if (current.otpCode != null && current.otpCode!.isNotEmpty) ...[
+        const SizedBox(height: AppSpacing.sm),
+        Container(
+          padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.sm, vertical: AppSpacing.xs),
+          decoration: BoxDecoration(
+            color: AppColors.onDark.withValues(alpha: 0.08),
+            borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+          ),
+          child: Row(children: [
+            const Icon(Icons.pin_outlined, color: AppColors.lime),
+            const SizedBox(width: AppSpacing.xs),
+            Expanded(
+                child: Text(l.handoverCode,
+                    style: text.bodySmall?.copyWith(color: AppColors.onDarkMuted))),
+            Text(isolateValue(current.otpCode!),
+                style: text.titleLarge?.copyWith(color: AppColors.onDark, letterSpacing: 4)),
+          ]),
+        ),
+      ],
       const SizedBox(height: AppSpacing.md),
       PrimaryActionButton(
           label: l.viewTracking,
