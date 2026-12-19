@@ -13,6 +13,12 @@ export interface PodInput {
   photoCount: number;
   /** Photos of the goods at pickup, captured before loading: the baseline for a dispute. */
   conditionPhotoCount: number;
+  /**
+   * The driver confirmed he cannot take a delivery photo - camera denied, held by
+   * another app, broken lens. A device fault must not trap a delivery, so the
+   * check passes and the job records that it was waived.
+   */
+  photosWaived?: boolean;
   signature: string | null | undefined;
   point: { lat: number; lng: number };
   dropoffZone: Zone;
@@ -53,7 +59,7 @@ export function validateProof(input: PodInput): PodCheck {
     };
   }
 
-  if (!Number.isFinite(input.photoCount) || input.photoCount < 1) {
+  if (!input.photosWaived && (!Number.isFinite(input.photoCount) || input.photoCount < 1)) {
     return {
       ok: false,
       code: 'pod_photos',

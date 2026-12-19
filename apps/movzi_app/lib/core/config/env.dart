@@ -12,6 +12,12 @@ abstract final class Env {
     defaultValue: 'http://10.0.2.2:4000/api/v1',
   );
 
+  /// The same host without the `/api/v1` suffix: the origin that serves the
+  /// receipt pages and the demo site. Derived, so one build-time value sets both.
+  static final String webBaseUrl = apiBaseUrl.endsWith('/api/v1')
+      ? apiBaseUrl.substring(0, apiBaseUrl.length - '/api/v1'.length)
+      : apiBaseUrl;
+
   /// True against a backend started with MOVZI_DEV=1. In that mode the OTP
   /// endpoint returns `devCode`, and the sign-in screen fills it in so a
   /// reviewer can get in without an SMS gateway.

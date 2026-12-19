@@ -104,14 +104,33 @@ extension JobStatusX on JobStatus {
       this == JobStatus.loaded ||
       this == JobStatus.inTransit ||
       this == JobStatus.atDropoff ||
-      this == JobStatus.delivered;
+      this == JobStatus.delivered ||
+      // A disputed job is not finished and not his to advance: it stays on the
+      // driver's screen with the shipper's words and no action, because a job
+      // that silently disappears looks like a glitch, not like a review.
+      this == JobStatus.disputed;
 
-  /// True when the shipper may still cancel: anything before `loaded`.
+  /// True when the shipper may still cancel: any time before the dropoff.
+  ///
+  /// Past `loaded` the driver is already carrying the load, so the cancel is no
+  /// longer free: it carries his compensation for the trip. That is a reason to
+  /// say the number, not a reason to take the button away - a shipper whose load
+  /// must not move needs a way out that the platform honours.
   bool get isCancellableByShipper =>
       this == JobStatus.requested ||
       this == JobStatus.assigned ||
       this == JobStatus.enRoutePickup ||
-      this == JobStatus.atPickup;
+      this == JobStatus.atPickup ||
+      this == JobStatus.loaded ||
+      this == JobStatus.inTransit ||
+      this == JobStatus.atDropoff;
+
+  /// True once the load is on the van: the cancel now pays the driver his share
+  /// of the trip, and the dialog has to name that number.
+  bool get cancelCarriesDriverFee =>
+      this == JobStatus.loaded ||
+      this == JobStatus.inTransit ||
+      this == JobStatus.atDropoff;
 
   /// The single next transport state the assigned driver may move to, or null
   /// when the next move is not a button (accept, proof of delivery).
@@ -233,6 +252,8 @@ class Job {
     this.driverId,
     this.driverName,
     this.driverPhone,
+    this.trackingToken,
+    this.receiptToken,
     this.driverRating,
     this.receiverName,
     this.receiverPhone,
@@ -245,6 +266,13 @@ class Job {
     this.events = const <JobEvent>[],
     this.proof,
     this.rating,
+    this.dispute,
+    this.cancelReason,
+    this.shipperName,
+    this.shipperPhone,
+    this.cancelledAt,
+    this.pickedUpAt,
+    this.items = const <JobItem>[],
   });
 
   final String id;
@@ -282,6 +310,15 @@ class Job {
   final String? driverId;
   final String? driverName;
   final String? driverPhone;
+
+  /// The job's tracking token: the credential for the public tracking link the
+  /// receiver holds. Only the owning shipper and ops receive it.
+  final String? trackingToken;
+
+  /// The receipt's own credential. The tracking token goes to the receiver and
+  /// gets forwarded, and a receipt names both parties and both addresses, so the
+  /// two links are not the same link.
+  final String? receiptToken;
   final double? driverRating;
 
   final String? receiverName;
@@ -302,6 +339,44 @@ class Job {
   final List<JobEvent> events;
   final JobProof? proof;
   final JobRating? rating;
+
+  /// What the shipper said went wrong, when he said it. Both sides read this:
+  /// a job under dispute looks disputed to the driver as well as to the person
+  /// who raised it, or he carries on as if nothing happened.
+  final JobDispute? dispute;
+
+  /// The shipper's own words when he cancelled. The cancelled screen shows them
+  /// back to him: a cancellation whose reason vanished reads like a glitch.
+  final String? cancelReason;
+
+  /// The customer's name and number, when the server shares them with the
+  /// assigned driver. On a cancelled-after-pickup move this is the person the
+  /// goods go back to.
+  final String? shipperName;
+  final String? shipperPhone;
+
+  /// When the cancellation happened, from the server. The reason without a time
+  /// leaves «when did this stop» unanswered on the one screen that has to say.
+  final DateTime? cancelledAt;
+
+  /// When the van was loaded, from the server. A cancellation before this point
+  /// is free; after it, the driver is owed his share, and the screen says the
+  /// fee only when there was a trip to be paid for.
+  final DateTime? pickedUpAt;
+
+  /// What was being moved, as booked. Re-booking a cancelled move starts from
+  /// this list instead of an empty form: the customer already told us once.
+  final List<JobItem> items;
+
+  /// A cancelled job that still needs the driver's attention: he had loaded it,
+  /// so he is owed his share, and he is holding goods that have to go back to
+  /// the pickup. It stays on his screen for two days - long enough to read it
+  /// and act, short enough that his list does not fill with old cancellations.
+  bool get staysForCancelledDriver {
+    if (status != JobStatus.cancelled) return false;
+    if ((driverPayout ?? 0) <= 0) return false;
+    return DateTime.now().difference(createdAt).inHours < 48;
+  }
 
   bool get isCashOnDelivery => paymentMethod == 'cod';
   bool get hasDriver => driverId != null && driverId!.isNotEmpty;
@@ -341,6 +416,8 @@ class Job {
       id: readString(json['id']),
       status: jobStatusFromWire(readStringOrNull(json['status'])),
       createdAt: readDateOr(json['createdAt'], DateTime.now().toUtc()),
+      trackingToken: readStringOrNull(json['trackingToken']),
+      receiptToken: readStringOrNull(json['receiptToken']),
       quoteId: readStringOrNull(json['quoteId'] ?? quote['quoteId']),
       hasCondition: json['condition'] != null || json['hasCondition'] == true,
       pickupLat: readDoubleOrNull(pickup['lat'] ?? json['pickupLat']),
@@ -360,6 +437,12 @@ class Job {
       pickupAddress: readStringOrNull(json['pickupAddress'] ?? pickup['address']),
       dropoffAddress: readStringOrNull(json['dropoffAddress'] ?? dropoff['address']),
       scheduledAt: readDate(json['scheduledAt'] ?? quote['scheduledAt']),
+      cancelReason: readStringOrNull(json['cancelReason']),
+      shipperName: readStringOrNull(readMap(json['shipper'])['name']),
+      shipperPhone: readStringOrNull(readMap(json['shipper'])['phone']),
+      cancelledAt: readDate(json['cancelledAt']),
+      pickedUpAt: readDate(json['pickedUpAt']),
+      items: readMapList(json['items']).map(JobItem.fromJson).toList(growable: false),
       distanceKm: readDoubleOrNull(json['distanceKm'] ?? quote['distanceKm']),
       vehicleCode: readStringOrNull(json['vehicleCode'] ?? vehicle['code'] ?? quote['vehicleCode']),
       driverId: readStringOrNull(json['driverId'] ?? driver['id']),
@@ -380,6 +463,7 @@ class Job {
       events: readMapList(json['events']).map(JobEvent.fromJson).toList(growable: false),
       proof: json['proof'] == null ? null : JobProof.fromJson(readMap(json['proof'])),
       rating: json['rating'] == null ? null : JobRating.fromJson(readMap(json['rating'])),
+      dispute: json['dispute'] == null ? null : JobDispute.fromJson(readMap(json['dispute'])),
     );
   }
 
@@ -402,6 +486,9 @@ class Job {
         'pickupAddress': pickupAddress,
         'dropoffAddress': dropoffAddress,
         'scheduledAt': scheduledAt?.toUtc().toIso8601String(),
+        'cancelReason': cancelReason,
+        'cancelledAt': cancelledAt?.toIso8601String(),
+        'pickedUpAt': pickedUpAt?.toIso8601String(),
         'distanceKm': distanceKm,
         'vehicleCode': vehicleCode,
         'driverId': driverId,
@@ -457,6 +544,8 @@ class Job {
       driverId: driverId ?? this.driverId,
       driverName: driverName ?? this.driverName,
       driverPhone: driverPhone ?? this.driverPhone,
+      trackingToken: trackingToken,
+      receiptToken: receiptToken,
       driverRating: driverRating ?? this.driverRating,
       receiverName: receiverName,
       receiverPhone: receiverPhone,
@@ -471,6 +560,71 @@ class Job {
       events: events ?? this.events,
       proof: proof ?? this.proof,
       rating: rating ?? this.rating,
+    );
+  }
+}
+
+/// A dispute on a job: the shipper's sentence, the photos he attached, and what
+/// MOVZI ops decided. The reason is required by the API, so it is never blank
+/// here; the photos are optional, so the list can be empty.
+class JobDispute {
+  const JobDispute({
+    required this.reason,
+    this.photos = const <String>[],
+    this.raisedAt,
+    this.outcome,
+    this.note,
+    this.resolvedAt,
+  });
+
+  final String reason;
+  final List<String> photos;
+  final DateTime? raisedAt;
+  final String? outcome;
+  final String? note;
+  final DateTime? resolvedAt;
+
+  bool get isOpen => resolvedAt == null;
+
+  factory JobDispute.fromJson(Map<String, Object?> json) => JobDispute(
+        reason: readStringOrNull(json['reason']) ?? '',
+        photos: readStringList(json['photos']),
+        raisedAt: readDate(json['raisedAt']),
+        outcome: readStringOrNull(json['outcome']),
+        note: readStringOrNull(json['note']),
+        resolvedAt: readDate(json['resolvedAt']),
+      );
+}
+
+
+/// One line of what the move was carrying, as the server stores it. Only what a
+/// re-booking needs: the category the price came from, how many, and the size if
+/// the customer gave one.
+class JobItem {
+  const JobItem({
+    required this.category,
+    required this.quantity,
+    this.lengthCm,
+    this.widthCm,
+    this.heightCm,
+    this.weightKg,
+  });
+
+  final String category;
+  final int quantity;
+  final double? lengthCm;
+  final double? widthCm;
+  final double? heightCm;
+  final double? weightKg;
+
+  factory JobItem.fromJson(Map<String, Object?> json) {
+    return JobItem(
+      category: readString(json['category']),
+      quantity: readInt(json['quantity'] ?? 1),
+      lengthCm: readDoubleOrNull(json['lengthCm']),
+      widthCm: readDoubleOrNull(json['widthCm']),
+      heightCm: readDoubleOrNull(json['heightCm']),
+      weightKg: readDoubleOrNull(json['weightKg']),
     );
   }
 }

@@ -24,6 +24,14 @@ const RatingBody = z.object({
 });
 
 const ON_TIME_GRACE_MINUTES = 60;
+/**
+ * Why the phone could not take the picture. A closed set the app observes, never
+ * a menu the driver picks: if he can choose his reason it is a free skip, and the
+ * value of the field is knowing which devices fail in the field.
+ */
+const WAIVER_REASONS = ['no_camera', 'permission_denied', 'capture_failed'] as const;
+type WaiverReason = (typeof WAIVER_REASONS)[number];
+
 /** Wrong receiver codes allowed per job before the code is locked. */
 const OTP_MAX_ATTEMPTS = 5;
 /** How long an offline-captured proof may sit in the device queue and still replay. */
@@ -232,6 +240,19 @@ export function registerPodRoutes(app: FastifyInstance, db: DB, auth: ReturnType
       );
     }
     const photos = filesFor(body, 'photos');
+    // A delivery with no photo is a waiver the driver confirmed, and the job
+    // records why the phone could not take one. The customer sees the same
+    // waiver: a proof that can be skipped silently is worse than no proof.
+    const photosWaived = body.fields.waivedPhotos === 'true';
+    const rawWaiverReason = String(body.fields.waiverReason ?? '');
+    if (photosWaived && !WAIVER_REASONS.includes(rawWaiverReason as WaiverReason)) {
+      throw new ApiError(
+        400,
+        'validation_error',
+        `waiverReason: must be one of ${WAIVER_REASONS.join(', ')} - the app records what it observed, the driver does not choose it.`,
+      );
+    }
+    const waiverReason = photosWaived ? (rawWaiverReason as WaiverReason) : null;
     const lateConditionPhotos = filesFor(body, 'conditionPhotos');
     if (lateConditionPhotos.length) {
       throw new ApiError(
@@ -261,6 +282,7 @@ export function registerPodRoutes(app: FastifyInstance, db: DB, auth: ReturnType
       photoCount: photos.length,
       // The baseline comes from the pickup capture, never from this request.
       conditionPhotoCount: baselinePhotos.length,
+      photosWaived,
       signature: signatureValue,
       point: { lat, lng },
       dropoffZone,
@@ -276,6 +298,16 @@ export function registerPodRoutes(app: FastifyInstance, db: DB, auth: ReturnType
         payload: { check: check.code, reason: check.reason, distanceM: check.distanceM },
       });
       throw new ApiError(422, check.code, check.reason);
+    }
+
+    if (photosWaived) {
+      recordEvent(db, {
+        jobId: job.id,
+        type: 'pod_photos_waived',
+        actorId: req.user!.id,
+        actorRole: 'driver',
+        payload: { reason: waiverReason, distanceM: check.distanceM },
+      });
     }
 
     fs.mkdirSync(config.uploadsDir, { recursive: true });

@@ -29,7 +29,14 @@ export type ErrorCode =
   | 'return_leg_corridor'
   | 'return_leg_in_flight'
   | 'kyc_required'
+  | 'account_closed'
+  | 'open_move'
+  | 'money_owed'
+  | 'dispute_not_allowed'
+  | 'already_disputed'
   | 'commission_cap_reached'
+  | 'payout_below_minimum'
+  | 'payout_already_open'
   | 'payload_too_large'
   | 'internal_error';
 

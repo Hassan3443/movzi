@@ -1,8 +1,10 @@
+import 'package:flutter/semantics.dart';
 import 'package:movzi_app/core/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/tokens.dart';
 import '../../data/api/api_exception.dart';
+import '../../data/state/session_controller.dart';
 import '../../l10n/app_localizations.dart';
 
 /// Renders the four states every screen in this app must have: loading,
@@ -47,12 +49,27 @@ class AsyncStateView<T> extends StatelessWidget {
       error: (Object error, StackTrace stack) => ErrorView(
         message: errorMessage(context, error),
         onRetry: onRetry,
+        // An auth failure is terminal: retrying it forever is the dead end a
+        // signed-in driver hit tonight. Those states get a way out of the session.
+        terminal: error is ApiException &&
+            (error.failure == ApiFailure.unauthorized || error.failure == ApiFailure.forbidden),
       ),
     );
   }
 }
 
 /// Map failures to localized copy without exposing exception strings.
+/// Says the message out loud, instead of leaving it to be heard only if focus
+/// happens to sit in the field that failed. A validation message that is drawn
+/// but not announced is a message a screen-reader user never gets.
+void announceError(BuildContext context, String message) {
+  SemanticsService.sendAnnouncement(
+    View.of(context),
+    message,
+    Directionality.of(context),
+  );
+}
+
 String errorMessage(BuildContext context, Object error) {
   final AppLocalizations l10n = AppLocalizations.of(context);
   if (error is! ApiException) return l10n.errUnknown;
@@ -73,9 +90,14 @@ String errorMessage(BuildContext context, Object error) {
 }
 
 class LoadingView extends StatelessWidget {
-  const LoadingView({this.label, super.key});
+  const LoadingView({this.label, this.rows = 3, super.key});
 
   final String? label;
+
+  /// How many greyed rows to show. A list screen passes the number of rows it
+  /// expects, so the loading state is the shape of what is coming rather than a
+  /// single bar in the middle of the screen.
+  final int rows;
 
   @override
   Widget build(BuildContext context) {
@@ -86,7 +108,7 @@ class LoadingView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            const SkeletonList(rows: 1),
+            SkeletonList(rows: rows),
             Text(
               label ?? l10n.loading,
               style: Theme.of(context).textTheme.bodyMedium,
@@ -99,14 +121,20 @@ class LoadingView extends StatelessWidget {
   }
 }
 
-class ErrorView extends StatelessWidget {
-  const ErrorView({required this.message, required this.onRetry, super.key});
+class ErrorView extends ConsumerWidget {
+  const ErrorView(
+      {required this.message, required this.onRetry, this.terminal = false, super.key});
 
   final String message;
   final VoidCallback onRetry;
 
+  /// A failure the person cannot fix by retrying: an expired session, or an
+  /// account the server refuses. Those screens offer a way out of the session,
+  /// not just the same button again.
+  final bool terminal;
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     return Center(
       child: SingleChildScrollView(
@@ -135,6 +163,14 @@ class ErrorView extends StatelessWidget {
               onPressed: onRetry,
               child: Text(l10n.retry),
             ),
+            if (terminal) ...<Widget>[
+              const SizedBox(height: AppSpacing.xs),
+              TextButton.icon(
+                onPressed: () => ref.read(sessionProvider.notifier).signOut(),
+                icon: const Icon(Icons.logout_rounded, size: AppSpacing.iconMd),
+                label: Text(l10n.logout),
+              ),
+            ],
           ],
         ),
       ),

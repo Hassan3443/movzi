@@ -5,6 +5,7 @@ import { config } from '../config.js';
 import { badRequest, conflict, forbidden, notFound } from '../lib/errors.js';
 import { nowIso, startOfCairoDay } from '../lib/time.js';
 import { parse } from '../lib/validate.js';
+import { signedFilePath } from '../lib/signed.js';
 import { encodeCursor, keyset, parsePaging } from '../lib/http.js';
 import { makeAuth } from '../lib/auth.js';
 import {
@@ -24,7 +25,13 @@ import {
   remittanceClaims,
 } from '../domain/ledger.js';
 
-const RejectBody = z.object({ reason: z.string().min(3).max(300) });
+const PAPERS = ['idFront', 'idBack', 'licence', 'vehicleRegistration', 'vehiclePhoto'] as const;
+const RejectBody = z.object({
+  reason: z.string().min(3).max(300),
+  // Which paper the reason is about. Without it the driver is told his papers are
+  // wrong but not which one to retake, and he resends the same unclear photo.
+  paper: z.enum(PAPERS).optional(),
+});
 const RemittanceRejectBody = z.object({ reason: z.string().min(3).max(300) });
 const AssignBody = z.object({ driverId: z.string().min(1) });
 const ResolveBody = z.object({
@@ -41,6 +48,9 @@ const OPS_ACTIVE = [
   'in_transit',
   'at_dropoff',
 ];
+
+const sign = (path: string | null): string | null =>
+  path && path.startsWith('/uploads/') ? signedFilePath(path.slice('/uploads/'.length)) : path;
 
 export function registerOpsRoutes(app: FastifyInstance, db: DB, auth: ReturnType<typeof makeAuth>) {
   app.get('/ops/kyc', { preHandler: [auth.requireRole('ops', 'admin')] }, async (req) => {
@@ -76,16 +86,20 @@ export function registerOpsRoutes(app: FastifyInstance, db: DB, auth: ReturnType
         plate: r.plate,
         status: r.status,
         reason: r.reason,
+        documentsState: r.documents ? (JSON.parse(r.documents) as Record<string, { status: string; reason?: string }>) : null,
         submittedAt: r.submitted_at,
         reviewedAt: r.reviewed_at,
         fleetName: r.fleet_name,
         rating: r.rating_count ? Math.round((r.rating_sum / r.rating_count) * 10) / 10 : null,
+        // Signed, because the reviewer has to look at five papers in an <img>
+        // tag and an image tag cannot carry a bearer token. Same rule as the
+        // proof photos: the URL proves itself and expires in an hour.
         documents: {
-          idFront: r.id_front,
-          idBack: r.id_back,
-          licence: r.licence,
-          vehicleRegistration: r.vehicle_registration,
-          vehiclePhoto: r.vehicle_photo,
+          idFront: sign(r.id_front),
+          idBack: sign(r.id_back),
+          licence: sign(r.licence),
+          vehicleRegistration: sign(r.vehicle_registration),
+          vehiclePhoto: sign(r.vehicle_photo),
         },
       })),
       nextCursor:
@@ -122,9 +136,19 @@ export function registerOpsRoutes(app: FastifyInstance, db: DB, auth: ReturnType
     if (!submission) throw notFound('No KYC submission for this driver');
     const at = nowIso();
     const tx = db.transaction(() => {
+      // Every paper is marked, because the driver's screen shows one row per
+      // paper: the one he has to retake says so, the rest stay accepted. Saying
+      // 'submitted' for the rest would send him back to shoot all five again.
+      const documents: Record<string, { status: string; reason?: string }> = {};
+      for (const paper of PAPERS) {
+        documents[paper] =
+          body.paper && body.paper === paper
+            ? { status: 'rejected', reason: body.reason }
+            : { status: 'approved' };
+      }
       db.prepare(
-        "UPDATE kyc_submissions SET status = 'rejected', reason = ?, reviewed_at = ?, reviewed_by = ? WHERE id = ?",
-      ).run(body.reason, at, req.user!.id, submission.id);
+        "UPDATE kyc_submissions SET status = 'rejected', reason = ?, documents = ?, reviewed_at = ?, reviewed_by = ? WHERE id = ?",
+      ).run(body.reason, JSON.stringify(documents), at, req.user!.id, submission.id);
       db.prepare("UPDATE drivers SET kyc_status = 'rejected', kyc_reason = ?, available = 0 WHERE user_id = ?").run(
         body.reason,
         driverId,
@@ -159,6 +183,41 @@ export function registerOpsRoutes(app: FastifyInstance, db: DB, auth: ReturnType
         rows.length > limit
           ? encodeCursor(pageRows[pageRows.length - 1].created_at, pageRows[pageRows.length - 1].id)
           : null,
+    };
+  });
+
+  /**
+   * The returns board: moves cancelled after pickup, where the driver is holding
+   * goods that have to go back. A return is exactly what a dispute turns on
+   * later, so ops needs to see, per move, whether the goods came back or the van
+   * is still carrying someone's furniture.
+   */
+  app.get('/ops/returns', { preHandler: [auth.requireRole('ops', 'admin')] }, async () => {
+    const rows = db
+      .prepare(
+        `SELECT j.*,
+                (SELECT MAX(e.at) FROM job_events e WHERE e.job_id = j.id AND e.type = 'returned') AS returned_at
+           FROM jobs j
+          WHERE j.status = 'cancelled' AND COALESCE(j.driver_payout, 0) > 0
+          ORDER BY j.created_at DESC, j.id DESC
+          LIMIT 50`,
+      )
+      .all() as (JobRow & { returned_at: string | null })[];
+    return {
+      returns: rows.map((r) => ({
+        id: r.id,
+        status: r.status,
+        driverId: r.driver_id,
+        driverName:
+          (db.prepare('SELECT name FROM users WHERE id = ?').get(r.driver_id) as { name: string } | undefined)
+            ?.name ?? null,
+        pickupAddress: r.pickup_address,
+        dropoffAddress: r.dropoff_address,
+        cancelledAt: r.cancelled_at ?? null,
+        pickedUpAt: r.picked_up_at ?? null,
+        payout: r.driver_payout,
+        returnedAt: r.returned_at,
+      })),
     };
   });
 
@@ -252,21 +311,31 @@ export function registerOpsRoutes(app: FastifyInstance, db: DB, auth: ReturnType
     const page = keyset(cursor, 'j');
     const rows = db
       .prepare(
-        `SELECT j.*, r.stars, r.comment, su.name AS shipper_name, du.name AS driver_name
+        `SELECT j.*, r.stars, r.comment, su.name AS shipper_name, du.name AS driver_name,
+                pz.name AS pickup_name, pz.name_ar AS pickup_name_ar,
+                dz.name AS dropoff_name, dz.name_ar AS dropoff_name_ar
          FROM jobs j
          LEFT JOIN ratings r ON r.job_id = j.id
          LEFT JOIN users su ON su.id = j.shipper_id
          LEFT JOIN users du ON du.id = j.driver_id
+         LEFT JOIN zones pz ON pz.id = j.pickup_zone_id
+         LEFT JOIN zones dz ON dz.id = j.dropoff_zone_id
          WHERE (j.dispute_flagged = 1 OR j.status = 'disputed')${page.sql}
-         ORDER BY j.created_at DESC, j.id DESC LIMIT ?`,
+         ORDER BY (j.resolved_at IS NULL) DESC, j.created_at DESC, j.id DESC LIMIT ?`,
       )
       .all(...page.params, limit + 1) as any[];
     const pageRows = rows.slice(0, limit);
     return {
       disputes: pageRows.map((r) => ({
         jobId: r.id,
+        // What a reviewer calls the move: the route, not the row id.
+        pickup: r.pickup_name_ar ?? r.pickup_name,
+        dropoff: r.dropoff_name_ar ?? r.dropoff_name,
         status: r.status,
         reason: r.dispute_reason,
+        photos: r.dispute_photos ? (JSON.parse(r.dispute_photos) as string[]).map(sign) : [],
+        raisedBy: r.dispute_raised_by,
+        raisedAt: r.dispute_raised_at,
         stars: r.stars ?? null,
         comment: r.comment ?? null,
         shipper: r.shipper_name,

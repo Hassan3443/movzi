@@ -9,6 +9,7 @@ import { newId } from '../lib/ids.js';
 import { nowIso } from '../lib/time.js';
 import { IsoDate, parse, zBool, zNum } from '../lib/validate.js';
 import { filesFor, readMultipart } from '../lib/multipart.js';
+import { isValidPlate, normalisePlate } from '../domain/plates.js';
 import { makeAuth } from '../lib/auth.js';
 import { driverProfileJson } from '../domain/drivers.js';
 import {
@@ -32,6 +33,20 @@ const RemittanceBody = z.object({
   reference: z.string().max(80).optional(),
   note: z.string().max(200).optional(),
 });
+
+const PayoutBody = z.object({
+  channel: z.enum(['instapay', 'wallet']),
+  destination: z.string().min(4).max(80),
+});
+
+/// The payout terms, in one place. Hassan set these provisionally and they will
+/// move; nothing below should need editing when they do.
+export const PAYOUT_TERMS = {
+  minAmount: 100,
+  fee: 0,
+  settlement: 'next_business_day',
+  channels: ['instapay', 'wallet'] as const,
+};
 
 const AvailabilityBody = z.object({
   available: zBool(),
@@ -122,6 +137,9 @@ export function registerDriverRoutes(app: FastifyInstance, db: DB, auth: ReturnT
       throw badRequest('vehicleCode: required, one of V1, V2, V3');
     }
     if (!plate || plate.trim().length < 3) throw badRequest('plate: required');
+    if (!isValidPlate(plate)) {
+      throw badRequest('plate: letters and digits, for example «س ط ع 1234»');
+    }
 
     const pick = (name: string) => filesFor(body, name)[0];
     const idFront = pick('idFront');
@@ -129,23 +147,55 @@ export function registerDriverRoutes(app: FastifyInstance, db: DB, auth: ReturnT
     const licence = pick('licence');
     const vehicleRegistration = pick('vehicleRegistration');
     const vehiclePhoto = pick('vehiclePhoto');
+
+    // A retake sends only the paper that has to be redone. The rest are carried
+    // over from the last submission, so a driver never re-uploads a document we
+    // already accepted. `keepExisting` is what makes a missing file legal.
+    const keepExisting = body.fields.keepExisting === 'true';
+    const previous = keepExisting
+      ? (db
+          .prepare(
+            `SELECT id_front, id_back, licence, vehicle_registration, vehicle_photo
+             FROM kyc_submissions WHERE driver_id = ? ORDER BY submitted_at DESC LIMIT 1`,
+          )
+          .get(req.user!.id) as
+          | {
+              id_front: string | null;
+              id_back: string | null;
+              licence: string | null;
+              vehicle_registration: string | null;
+              vehicle_photo: string | null;
+            }
+          | undefined)
+      : undefined;
+
+    const carry = {
+      idFront: previous?.id_front ?? null,
+      idBack: previous?.id_back ?? null,
+      licence: previous?.licence ?? null,
+      vehicleRegistration: previous?.vehicle_registration ?? null,
+      vehiclePhoto: previous?.vehicle_photo ?? null,
+    };
+
     const missing = [
-      ['idFront', idFront],
-      ['idBack', idBack],
-      ['licence', licence],
-      ['vehicleRegistration', vehicleRegistration],
-      ['vehiclePhoto', vehiclePhoto],
+      ['idFront', idFront, carry.idFront],
+      ['idBack', idBack, carry.idBack],
+      ['licence', licence, carry.licence],
+      ['vehicleRegistration', vehicleRegistration, carry.vehicleRegistration],
+      ['vehiclePhoto', vehiclePhoto, carry.vehiclePhoto],
     ]
-      .filter(([, f]) => !f)
+      .filter(([, f, kept]) => !f && !kept)
       .map(([n]) => n);
     if (missing.length) throw badRequest(`Missing KYC documents: ${missing.join(', ')}`);
 
     const urls = {
-      idFront: saveUpload(idFront!, 'kyc'),
-      idBack: saveUpload(idBack!, 'kyc'),
-      licence: saveUpload(licence!, 'kyc'),
-      vehicleRegistration: saveUpload(vehicleRegistration!, 'kyc'),
-      vehiclePhoto: saveUpload(vehiclePhoto!, 'kyc'),
+      idFront: idFront ? saveUpload(idFront, 'kyc') : carry.idFront!,
+      idBack: idBack ? saveUpload(idBack, 'kyc') : carry.idBack!,
+      licence: licence ? saveUpload(licence, 'kyc') : carry.licence!,
+      vehicleRegistration: vehicleRegistration
+        ? saveUpload(vehicleRegistration, 'kyc')
+        : carry.vehicleRegistration!,
+      vehiclePhoto: vehiclePhoto ? saveUpload(vehiclePhoto, 'kyc') : carry.vehiclePhoto!,
     };
 
     const submissionId = newId('kyc');
@@ -159,7 +209,7 @@ export function registerDriverRoutes(app: FastifyInstance, db: DB, auth: ReturnT
         submissionId,
         req.user!.id,
         vehicleCode,
-        plate.toUpperCase(),
+        normalisePlate(plate),
         urls.idFront,
         urls.idBack,
         urls.licence,
@@ -169,7 +219,7 @@ export function registerDriverRoutes(app: FastifyInstance, db: DB, auth: ReturnT
       );
       db.prepare(
         "UPDATE drivers SET kyc_status = 'submitted', kyc_reason = NULL, vehicle_code = ?, plate = ? WHERE user_id = ?",
-      ).run(vehicleCode, plate.toUpperCase(), req.user!.id);
+      ).run(vehicleCode, normalisePlate(plate), req.user!.id);
     });
     tx();
 
@@ -256,6 +306,86 @@ export function registerDriverRoutes(app: FastifyInstance, db: DB, auth: ReturnT
         commissionOwed: wallet.commissionOwed,
         commissionCap: wallet.commissionCap,
       },
+    };
+  });
+
+  /**
+   * The driver asks for their balance. The ask is its own record: a request that
+   * only existed on the phone would leave the wallet claiming money was on its way
+   * with nothing on the server saying so. Nothing moves in the ledger here; ops
+   * pays, and the payout entry is what moves the money.
+   */
+  app.get('/driver/payouts', { preHandler: [auth.requireRole('driver')] }, async (req) => {
+    const rows = db
+      .prepare(
+        `SELECT id, amount, channel, destination, status, requested_at, paid_at
+           FROM payout_requests WHERE driver_id = ? ORDER BY requested_at DESC LIMIT 20`,
+      )
+      .all(req.user!.id) as {
+      id: string;
+      amount: number;
+      channel: string;
+      destination: string;
+      status: string;
+      requested_at: string;
+      paid_at: string | null;
+    }[];
+    const wallet = walletFor(db, req.user!.id);
+    return {
+      terms: PAYOUT_TERMS,
+      balance: wallet.balance,
+      canRequest: wallet.balance >= PAYOUT_TERMS.minAmount && !rows.some((r) => r.status !== 'paid'),
+      requests: rows.map((r) => ({
+        id: r.id,
+        amount: r.amount,
+        channel: r.channel,
+        destination: r.destination,
+        status: r.status,
+        requestedAt: r.requested_at,
+        paidAt: r.paid_at,
+      })),
+    };
+  });
+
+  app.post('/driver/payouts', { preHandler: [auth.requireRole('driver')] }, async (req) => {
+    const body = parse(PayoutBody, req.body);
+    const wallet = walletFor(db, req.user!.id);
+    if (wallet.balance < PAYOUT_TERMS.minAmount) {
+      throw badRequest(
+        `A payout starts at ${PAYOUT_TERMS.minAmount} EGP. Your balance is ${wallet.balance} EGP.`,
+        'payout_below_minimum',
+      );
+    }
+    const open = db
+      .prepare(
+        `SELECT id, status FROM payout_requests WHERE driver_id = ? AND status != 'paid' LIMIT 1`,
+      )
+      .get(req.user!.id) as { id: string; status: string } | undefined;
+    if (open) {
+      throw conflict(
+        `You already have a payout request (${open.status}). MOVZI pays it before a second one opens.`,
+        'payout_already_open',
+      );
+    }
+    const at = nowIso();
+    const id = newId('por');
+    db.prepare(
+      `INSERT INTO payout_requests (id, driver_id, amount, channel, destination, status, requested_at)
+       VALUES (?, ?, ?, ?, ?, 'requested', ?)`,
+    ).run(id, req.user!.id, wallet.balance, body.channel, body.destination.trim(), at);
+    return {
+      request: {
+        id,
+        amount: wallet.balance,
+        channel: body.channel,
+        destination: body.destination.trim(),
+        status: 'requested',
+        requestedAt: at,
+        paidAt: null,
+      },
+      terms: PAYOUT_TERMS,
+      balance: wallet.balance,
+      message: 'Requested. MOVZI pays out the next business day, with no fee.',
     };
   });
 

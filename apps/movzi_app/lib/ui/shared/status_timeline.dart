@@ -122,7 +122,10 @@ class _TimelineRow extends StatelessWidget {
                   width: dense ? 20 : 24,
                   height: dense ? 20 : 24,
                   decoration: BoxDecoration(
-                    color: current ? AppColors.lime : dotColor,
+                    // Current is the same green family as done, ringed, so the
+                    // timeline and the stage tracker do not use two different
+                    // inks for "you are here".
+                    color: current ? AppColors.greenMid : dotColor,
                     shape: BoxShape.circle,
                     border: Border.all(color: dotColor, width: 2),
                   ),

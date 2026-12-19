@@ -21,7 +21,10 @@ class RatingScreen extends ConsumerStatefulWidget {
 }
 
 class _RatingScreenState extends ConsumerState<RatingScreen> {
-  int _stars = AppLimits.ratingMax;
+  // Page 10: the five stars arrive pre-selected, so a customer can send a five
+  // without choosing one. Nothing is selected until they pick, and the button
+  // waits for a pick - a rating nobody gave is worse than no rating.
+  int _stars = 0;
   final Set<String> _tags = <String>{};
   final TextEditingController _comment = TextEditingController();
   bool _busy = false;
@@ -122,12 +125,15 @@ class _RatingScreenState extends ConsumerState<RatingScreen> {
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.ratingTitle)),
-      body: ListView(
+      body: Column(
+        children: <Widget>[
+          Expanded(
+            child: ListView(
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.screen,
           AppSpacing.md,
           AppSpacing.screen,
-          AppSpacing.xxl,
+          AppSpacing.md,
         ),
         children: <Widget>[
           Text(l10n.ratingSubtitle, style: theme.textTheme.bodyMedium),
@@ -151,10 +157,14 @@ class _RatingScreenState extends ConsumerState<RatingScreen> {
                   ],
                 ),
                 Text(
-                  l10n.starsLabel('$_stars'),
-                  style: theme.textTheme.titleSmall,
+                  _stars == 0 ? l10n.pickStars : l10n.starsLabel('$_stars'),
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: _stars == 0 ? AppColors.inkMuted : null,
+                  ),
                 ),
-                if (_stars < AppLimits.reviewThreshold) ...<Widget>[
+                // The low-rating warning belongs to a rating that exists: at zero
+                // stars there is nothing to warn about yet, only a choice to make.
+                if (_stars > 0 && _stars < AppLimits.reviewThreshold) ...<Widget>[
                   const SizedBox(height: AppSpacing.sm),
                   Text(
                     l10n.lowRatingHint,
@@ -203,10 +213,27 @@ class _RatingScreenState extends ConsumerState<RatingScreen> {
               minLines: AppContent.reviewMin,
               maxLines: AppContent.reviewLines,
               maxLength: AppLimits.reviewLength,
-              decoration: InputDecoration(hintText: l10n.ratingCommentHint),
+              // The card title already says "add a comment"; the field hints at what to
+              // write instead of saying the same words again.
+              decoration: InputDecoration(hintText: l10n.ratingCommentFieldHint),
             ),
           ),
-          const SizedBox(height: AppSpacing.lg),
+        ],
+            ),
+          ),
+          // The one action on this screen stays within thumb reach instead of floating
+          // halfway up a page that ends in blank space.
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.screen,
+              AppSpacing.sm,
+              AppSpacing.screen,
+              AppSpacing.lg,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
           if (_failed)
             Semantics(
                 liveRegion: true,
@@ -219,7 +246,10 @@ class _RatingScreenState extends ConsumerState<RatingScreen> {
             icon: Icons.send_rounded,
             height: AppSpacing.touchLarge,
             busy: _busy,
-            onPressed: _busy ? null : _submit,
+            onPressed: _busy || _stars == 0 ? null : _submit,
+          ),
+              ],
+            ),
           ),
         ],
       ),

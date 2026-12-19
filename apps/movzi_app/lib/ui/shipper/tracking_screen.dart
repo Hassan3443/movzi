@@ -13,12 +13,16 @@ import '../../core/theme/tokens.dart';
 import '../../data/models/job.dart';
 import '../../data/models/zone.dart';
 import '../../data/state/jobs_controller.dart';
+import '../../data/state/request_flow_controller.dart';
 import '../../data/state/zones_controller.dart';
 import '../../l10n/app_localizations.dart';
 import '../shared/async_state_view.dart';
 import '../shared/job_status_labels.dart';
 import '../shared/primary_action_button.dart';
+import 'request/request_flow_screen.dart';
 import '../shared/bidi.dart';
+import '../shared/desktop_patterns.dart';
+import '../shared/wide_page.dart';
 import '../shared/zone_label.dart';
 import '../shared/section_card.dart';
 import '../shared/stage_tracker.dart';
@@ -71,48 +75,33 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
     }
   }
 
+  /// Cancelling is the one action here that cannot be undone, so the dialog
+  /// asks for the reason the driver will read and refuses to confirm without
+  /// one - the same rule as the dispute, for the same reason: someone acts on
+  /// what is written there.
   Future<void> _cancel(Job job) async {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final TextEditingController reason = TextEditingController();
-    final bool? confirmed = await showDialog<bool>(
+    final String? reason = await showDialog<String>(
       context: context,
-      builder: (BuildContext context) => AlertDialog(
-        title: Text(l10n.cancelJobTitle),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Text(l10n.cancelJobBody),
-            const SizedBox(height: AppSpacing.md),
-            TextField(
-              controller: reason,
-              decoration: InputDecoration(labelText: l10n.cancelReasonLabel),
-            ),
-          ],
-        ),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(l10n.keepJob),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(l10n.cancelConfirm),
-          ),
-        ],
-      ),
+      builder: (BuildContext context) => _CancelDialog(job: job, l10n: l10n),
     );
-    if (confirmed != true) {
-      reason.dispose();
-      return;
-    }
+    if (reason == null || !mounted) return;
     final Job? updated = await ref
         .read(jobDetailProvider(widget.jobId).notifier)
-        .cancel(reason.text.trim().isEmpty ? l10n.cancelJob : reason.text.trim());
-    reason.dispose();
+        .cancel(reason);
     if (updated != null) {
       ref.read(shipperJobsProvider.notifier).replace(updated);
     }
+  }
+
+  /// A new booking that starts from this one: same route, same goods, same
+  /// receiver, and a price to earn again.
+  void _rebook(Job job, {int step = 0}) {
+    final List<Zone> zoneList = ref.read(zonesProvider).valueOrNull ?? const <Zone>[];
+    ref.read(requestFlowProvider.notifier).startFromJob(job, zoneList, step: step);
+    Navigator.of(context).push<void>(MaterialPageRoute<void>(
+      builder: (_) => const RequestFlowScreen(fromRebook: true),
+    ));
   }
 
   @override
@@ -120,6 +109,7 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final ThemeData theme = Theme.of(context);
     final AsyncValue<Job> jobAsync = ref.watch(jobDetailProvider(widget.jobId));
+    final bool wide = MediaQuery.sizeOf(context).width >= AppBreakpoints.wide;
 
     return Scaffold(
       appBar: AppBar(
@@ -146,103 +136,175 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
         onRetry: () => ref.read(jobDetailProvider(widget.jobId).notifier).refresh(),
         builder: (BuildContext context, Job job) {
           final AsyncValue<List<JobLocation>> track = ref.watch(jobTrackProvider(widget.jobId));
+          // The last refresh failed, so what is below is the last confirmed state,
+          // not the current one.
+          final DateTime? stale =
+              ref.watch(jobDetailProvider(widget.jobId).notifier).staleSince;
+          void refreshAll() {
+            ref.read(jobDetailProvider(widget.jobId).notifier).refresh();
+            ref.invalidate(jobTrackProvider(widget.jobId));
+          }
+
+          // The summary is the receipt for the move: an address, a time, a way to
+          // pay, a price. Half of it filled in reads as a bug in the booking, so a
+          // missing core fact gets said out loud with a way to fetch it again
+          // instead of leaving empty rows to be guessed at.
+          // The price has its own state in the card's trailing slot ("still being
+          // worked out" instead of a confident zero), so this covers the facts
+          // that would otherwise leave an empty row: where from, where to, when.
+          final bool detailsComplete =
+              (job.pickupAddress?.trim().isNotEmpty ?? false) &&
+                  (job.dropoffAddress?.trim().isNotEmpty ?? false);
           final AsyncValue<List<Zone>> zones = ref.watch(zonesProvider);
           final List<JobLocation> points = track.valueOrNull ?? const <JobLocation>[];
+          // Three different facts, kept apart: when the order last changed
+          // (the header), where the driver was last seen (below), and whether
+          // this screen is still hearing from the server (the sync line).
+          final DateTime? lastSync =
+              ref.watch(jobDetailProvider(widget.jobId).notifier).lastSyncAt;
+          final bool positionOld = points.isNotEmpty &&
+              DateTime.now().difference(points.last.at) > AppContent.trackStaleAfter;
 
-          return RefreshIndicator(
-            color: AppColors.deepGreen,
-            onRefresh: () async {
-              await ref.read(jobDetailProvider(widget.jobId).notifier).refresh();
-              ref.invalidate(jobTrackProvider(widget.jobId));
-            },
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.screen,
-                AppSpacing.md,
-                AppSpacing.screen,
-                AppSpacing.xxl,
-              ),
-              children: <Widget>[
+          final List<Widget> blocks = <Widget>[
                 _StatusHeader(job: job),
                 const SizedBox(height: AppSpacing.sm),
+                // The card is the map; its heading said "تابع النقلة", which is
+                // what the screen is already called. The caption under the map
+                // does the identifying, and the lines below it say what state
+                // the driver's position is in.
                 SectionCard(
-                  title: l10n.viewTracking,
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     TrackingMap(
+                        // Wide, the map is the screen: it takes the window's
+                        // height beside the status column instead of sitting in a
+                        // 240 band with dead space under it.
+                        height: wide ? 460 : 240,
                         track: points,
                         pickup: job.pickupPoint(zones.valueOrNull),
                         dropoff: job.dropoffPoint(zones.valueOrNull),
                         driverPosition:
-                            points.isEmpty ? null : LatLng(points.last.lat, points.last.lng)),
-                    Text(l10n.routeHint, style: theme.textTheme.bodySmall),
+                            points.isEmpty ? null : LatLng(points.last.lat, points.last.lng),
+                        // A map is a picture to a screen reader. The two
+                        // addresses are what the picture is of, so they are the
+                        // description.
+                        semanticLabel: (job.pickupAddress?.trim().isNotEmpty ?? false) &&
+                                (job.dropoffAddress?.trim().isNotEmpty ?? false)
+                            ? l10n.mapRouteDescription(
+                                job.pickupAddress!.trim(), job.dropoffAddress!.trim())
+                            : null),
+                    const SizedBox(height: AppSpacing.xs),
+                    Row(children: <Widget>[
+                      const Icon(Icons.route_rounded,
+                          size: AppSpacing.iconSm, color: AppColors.inkMuted),
+                      const SizedBox(width: AppSpacing.xxs),
+                      Expanded(
+                        child: Text(l10n.routeHint,
+                            style: theme.textTheme.bodySmall
+                                ?.copyWith(color: AppColors.inkMuted)),
+                      ),
+                    ]),
                     if (track.hasError) ...[
                       Text(l10n.trackFailed,
                           style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.danger)),
                       TextButton.icon(
                           onPressed: () => ref.invalidate(jobTrackProvider(widget.jobId)),
-                          icon: const Icon(Icons.refresh),
+                          icon: const Icon(Icons.refresh_rounded),
                           label: Text(l10n.retry)),
                     ] else if (points.isEmpty && track.isLoading)
                       const LoadingView()
-                    else if (points.isEmpty)
-                      Text(l10n.noTrackYet, style: theme.textTheme.bodyMedium),
+                    else if (points.isEmpty &&
+                        job.status != JobStatus.delivered &&
+                        job.status != JobStatus.completed)
+                      // Once the trip is closed the driver will never send his
+                      // position again; the line would wait forever. A cancelled
+                      // or expired move says that it stopped, because "the driver
+                      // has not sent his location yet" describes a live trip.
+                      Padding(
+                        padding: const EdgeInsets.only(top: AppSpacing.xs),
+                        child: Text(
+                          job.status == JobStatus.cancelled
+                              ? l10n.trackCancelledNoMap
+                              : job.status == JobStatus.expired
+                                  ? l10n.trackExpiredNoMap
+                                  // A search with no driver on it must not say the
+                                  // driver has not sent his location: that sentence
+                                  // invents a driver and makes the customer wait for
+                                  // a ping from someone who does not exist yet.
+                                  : job.hasDriver
+                                      ? l10n.noTrackYet
+                                      : l10n.trackAwaitingDriver,
+                          style: theme.textTheme.bodyMedium,
+                        ),
+                      ),
                     if (points.isNotEmpty) ...[
                       const SizedBox(height: AppSpacing.xs),
-                      Text(
-                          '${l10n.lastPosition} · ${CairoDate.dateTime(points.last.at, arabic: l10n.isArabic)}',
-                          style: theme.textTheme.bodySmall),
+                      Row(children: <Widget>[
+                        Expanded(
+                          child: Text(
+                              l10n.lastPositionFrom(
+                                  CairoDate.relative(points.last.at, arabic: l10n.isArabic)),
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                // A position from an hour ago is not the van's
+                                // place now, and it should not read like one.
+                                color: positionOld ? AppColors.danger : null,
+                                fontWeight: positionOld ? FontWeight.w700 : null,
+                              )),
+                        ),
+                        if (positionOld)
+                          TextButton.icon(
+                            onPressed: () => ref.invalidate(jobTrackProvider(widget.jobId)),
+                            icon: const Icon(Icons.refresh_rounded, size: AppSpacing.iconSm),
+                            label: Text(l10n.trackPositionOld),
+                          ),
+                      ]),
                     ],
                   ]),
                 ),
+                // Wide layout split: everything above stays beside the map,
+                // everything below goes into the column next to it.
+                const _PaneSplit(),
                 const SizedBox(height: AppSpacing.md),
-                if (job.status == JobStatus.requested) ...<Widget>[
-                  SectionCard(
-                    child: Row(
-                      children: <Widget>[
-                        const SizedBox(
-                          width: AppSpacing.iconAction,
-                          height: AppSpacing.iconAction,
-                          child: Icon(Icons.schedule_rounded),
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: <Widget>[
-                              Text(l10n.awaitingDriver, style: theme.textTheme.titleSmall),
-                              Text(l10n.awaitingDriverBody, style: theme.textTheme.bodySmall),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                ],
                 if (job.hasDriver) ...<Widget>[
                   _DriverCard(job: job, onCall: () => _call(job.driverPhone ?? '')),
                   const SizedBox(height: AppSpacing.md),
                 ],
-                if (job.otpCode != null && !job.status.isTerminal) ...<Widget>[
+                // Only when the van is at the door: the code proves the goods arrived,
+                // so showing it at booking taught the customer to read it out before
+                // anything was delivered.
+                if (job.otpCode != null &&
+                    !job.status.isTerminal &&
+                    job.status.index >= JobStatus.atDropoff.index) ...<Widget>[
                   _OtpCard(code: job.otpCode!),
                   const SizedBox(height: AppSpacing.md),
                 ],
-                SectionCard(
-                  title: l10n.statusTimeline,
-                  // Four stages, with the exact state under them: the customer does not
-                  // need at_pickup and loaded as separate steps, the driver does.
-                  child: JobStageTracker(
-                    status: job.status,
-                    arabic: l10n.isArabic,
+                // A cancelled or expired move has no stages ahead of it, so the
+                // four dots were a picture of a trip that will not happen. The
+                // cancellation card below carries what replaced them: why, when,
+                // and what it cost.
+                if (job.status != JobStatus.cancelled && job.status != JobStatus.expired)
+                  SectionCard(
+                    title: l10n.statusTimeline,
+                    // Four stages, with the exact state under them: the customer does not
+                    // need at_pickup and loaded as separate steps, the driver does.
+                    child: JobStageTracker(
+                      status: job.status,
+                      arabic: l10n.isArabic,
+                    ),
                   ),
-                ),
                 const SizedBox(height: AppSpacing.md),
                 SectionCard(
                   title: l10n.summaryTitle,
-                  trailing: Text(
-                    MoneyFormat.egp(job.total, arabic: l10n.isArabic),
-                    style: theme.textTheme.titleMedium,
-                  ),
+                  // A job whose price has not been settled shows no amount at
+                  // all rather than a confident zero: "0 ج.م" beside a live move
+                  // reads as a free trip.
+                  trailing: job.total > 0
+                      ? Text(
+                          MoneyFormat.egp(job.total, arabic: l10n.isArabic),
+                          style: theme.textTheme.titleMedium,
+                        )
+                      : Text(l10n.pricePending,
+                          style: theme.textTheme.bodySmall
+                              ?.copyWith(color: AppColors.inkMuted)),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
@@ -272,21 +334,169 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
                       ),
                       if (job.receiverName != null)
                         DetailRow(label: l10n.receiverName, value: job.receiverName!),
+                      if (!detailsComplete)
+                        Padding(
+                          padding: const EdgeInsets.only(top: AppSpacing.xs),
+                          child: Row(
+                            children: <Widget>[
+                              const Icon(Icons.error_outline_rounded,
+                                  size: AppSpacing.iconSm, color: AppColors.danger),
+                              const SizedBox(width: AppSpacing.xxs),
+                              Expanded(
+                                child: Text(
+                                  l10n.detailsUnavailable,
+                                  style: theme.textTheme.bodySmall
+                                      ?.copyWith(color: AppColors.danger),
+                                ),
+                              ),
+                              TextButton(onPressed: refreshAll, child: Text(l10n.retry)),
+                            ],
+                          ),
+                        ),
                     ],
                   ),
                 ),
+                // A dropped connection must not turn the last confirmed price into
+                // a silent one: the amount above stands, and this says how old it is.
+                if (stale == null && lastSync != null) ...<Widget>[
+                  const SizedBox(height: AppSpacing.xxs),
+                  Row(children: <Widget>[
+                    const Icon(Icons.cloud_done_rounded,
+                        size: AppSpacing.iconSm, color: AppColors.inkMuted),
+                    const SizedBox(width: AppSpacing.xxs),
+                    Expanded(
+                      child: Text(
+                        l10n.lastSyncAt(
+                            CairoDate.relative(lastSync, arabic: l10n.isArabic)),
+                        style: theme.textTheme.bodySmall
+                            ?.copyWith(color: AppColors.inkMuted),
+                      ),
+                    ),
+                  ]),
+                ],
+                if (stale != null) ...<Widget>[
+                  const SizedBox(height: AppSpacing.xs),
+                  Row(
+                    children: <Widget>[
+                      const Icon(Icons.cloud_off_rounded,
+                          size: AppSpacing.iconSm, color: AppColors.inkMuted),
+                      const SizedBox(width: AppSpacing.xxs),
+                      Expanded(
+                        child: Text(
+                          l10n.staleSummary(
+                              CairoDate.relative(stale, arabic: l10n.isArabic)),
+                          style: theme.textTheme.bodySmall
+                              ?.copyWith(color: AppColors.inkMuted),
+                        ),
+                      ),
+                      TextButton(onPressed: refreshAll, child: Text(l10n.retry)),
+                    ],
+                  ),
+                ],
                 if (job.status == JobStatus.delivered ||
                     job.status == JobStatus.completed) ...<Widget>[
                   const SizedBox(height: AppSpacing.md),
                   PrimaryActionButton(
-                    label: job.rating == null ? l10n.rateDriver : l10n.deliveryConfirmTitle,
-                    icon: Icons.star_rounded,
+                    // The same button opens the proof and the rating screen. When
+                    // there is a proof to read, say so: «قيّم السائق» hid the one
+                    // place a shipper can see what happened to a delivered job.
+                    label: job.proof != null
+                        ? l10n.reviewProof
+                        : job.rating == null
+                            ? l10n.rateDriver
+                            : l10n.deliveryConfirmTitle,
+                    // A receipt, not a star: this opens the proof. The star
+                    // promised a rating the customer was not being asked for.
+                    icon: job.proof != null ? Icons.receipt_long_rounded : Icons.star_rounded,
                     height: AppSpacing.driverTouch,
                     onPressed: () => Navigator.of(context).push<void>(
                       MaterialPageRoute<void>(
                         builder: (_) => DeliveryConfirmationScreen(jobId: job.id),
                       ),
                     ),
+                  ),
+                ],
+                // A cancelled move is the worst moment in the product, and the
+                // screen has to answer three questions in order: what happened
+                // and when, what it cost, and how to move on. The price, the fee
+                // and the money that moved are separate rows, because one number
+                // called "total" would hide which of them the customer still owes.
+                if (job.status == JobStatus.cancelled) ...<Widget>[
+                  const SizedBox(height: AppSpacing.md),
+                  SectionCard(
+                    title: l10n.cancelCardTitle(job.cancelledAt == null
+                        ? CairoDate.dateTime(job.lastActivityAt, arabic: l10n.isArabic)
+                        : CairoDate.dateTime(job.cancelledAt!, arabic: l10n.isArabic)),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        if ((job.cancelReason ?? '').trim().isNotEmpty) ...<Widget>[
+                          Text(l10n.shipperCancelledReasonLabel,
+                              style: theme.textTheme.bodySmall
+                                  ?.copyWith(color: AppColors.inkMuted)),
+                          const SizedBox(height: AppSpacing.xxs),
+                          Text(job.cancelReason!.trim(),
+                              style: theme.textTheme.bodyMedium,
+                              textDirection: TextDirection.rtl),
+                          const SizedBox(height: AppSpacing.sm),
+                        ],
+                        // The price is in the summary card above; repeating it here
+                        // made this a second receipt. The cancellation card carries
+                        // only what the cancellation itself cost.
+                        // The fee exists only when there was a trip to pay for:
+                        // a cancel before the van was loaded costs nothing, and
+                        // showing the driver's share as a "fee" would invent a
+                        // charge the customer never owed.
+                        DetailRow(
+                          label: l10n.cancelFeeLabel,
+                          value: MoneyFormat.egp(
+                              job.pickedUpAt != null ? (job.driverPayout ?? 0) : 0,
+                              arabic: l10n.isArabic),
+                        ),
+                        if (job.paymentMethod == 'online')
+                          DetailRow(
+                            label: l10n.cancelRefundLabel,
+                            value: MoneyFormat.egp(
+                                (job.total -
+                                        (job.pickedUpAt != null ? (job.driverPayout ?? 0) : 0))
+                                    .clamp(0, job.total),
+                                arabic: l10n.isArabic),
+                          )
+                        else
+                          Padding(
+                            padding: const EdgeInsets.only(top: AppSpacing.xxs),
+                            child: Text(l10n.cancelNothingPaid,
+                                style: theme.textTheme.bodySmall
+                                    ?.copyWith(color: AppColors.inkMuted)),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  PrimaryActionButton(
+                    label: l10n.rebookAction,
+                    icon: Icons.refresh_rounded,
+                    height: AppSpacing.driverTouch,
+                    onPressed: () => _rebook(job),
+                  ),
+                ],
+                // A search that found nobody ends with two ways forward rather
+                // than a dead end: look again on the same route, or pick the
+                // time first. Both are a new booking, and both say where they
+                // came from so the old move is visibly their parent.
+                if (job.status == JobStatus.expired) ...<Widget>[
+                  const SizedBox(height: AppSpacing.md),
+                  PrimaryActionButton(
+                    label: l10n.searchAgainAction,
+                    icon: Icons.search_rounded,
+                    height: AppSpacing.driverTouch,
+                    onPressed: () => _rebook(job, step: 0),
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  OutlinedButton.icon(
+                    onPressed: () => _rebook(job, step: 2),
+                    icon: const Icon(Icons.schedule_rounded, size: AppSpacing.iconMd),
+                    label: Text(l10n.pickTime),
                   ),
                 ],
                 if (job.status.isCancellableByShipper) ...<Widget>[
@@ -298,13 +508,63 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
                     onPressed: () => _cancel(job),
                   ),
                 ],
-              ],
+          ];
+
+          // Phone: one scrolling column, as before. Wide: the map and the
+          // status banner take the window, and the driver, the door code, the
+          // timeline, the facts and the way out sit in a fixed column beside
+          // them, so the shipper can read state and map together.
+          if (!wide) {
+            return RefreshIndicator(
+              color: AppColors.deepGreen,
+              onRefresh: () async {
+                await ref.read(jobDetailProvider(widget.jobId).notifier).refresh();
+                ref.invalidate(jobTrackProvider(widget.jobId));
+              },
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.screen,
+                  AppSpacing.md,
+                  AppSpacing.screen,
+                  AppSpacing.xxl,
+                ),
+                children: blocks.where((Widget w) => w is! _PaneSplit).toList(),
+              ),
+            );
+          }
+          final int split = blocks.indexWhere((Widget w) => w is _PaneSplit);
+          final List<Widget> mainPane =
+              split < 0 ? blocks : blocks.sublist(0, split);
+          final List<Widget> sidePane = split < 0
+              ? const <Widget>[]
+              : blocks.sublist(split + 1).where((Widget w) => w is! _PaneSplit).toList();
+          // On the page grid: the map is big, but it is placed on the same
+          // 1240 column as every other screen, not run to the window edges.
+          return WidePage(
+            padding: EdgeInsets.zero,
+            child: TwoPanePage(
+            list: ListView(
+              padding: const EdgeInsets.fromLTRB(AppSpacing.screen, AppSpacing.md, 0, AppSpacing.xxl),
+              children: sidePane,
+            ),
+            detail: ListView(
+              padding: const EdgeInsets.fromLTRB(0, AppSpacing.md, AppSpacing.screen, AppSpacing.xxl),
+              children: mainPane,
+            ),
             ),
           );
         },
       ),
     );
   }
+}
+
+/// Marks where the wide layout splits into its two panes. It renders nothing.
+class _PaneSplit extends StatelessWidget {
+  const _PaneSplit();
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
 }
 
 class _StatusHeader extends StatelessWidget {
@@ -338,11 +598,31 @@ class _StatusHeader extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  l10n.trackLastUpdate(
-                    CairoDate.relative(job.lastActivityAt, arabic: l10n.isArabic),
-                  ),
+                  // A closed move has no heartbeat to report: the last thing
+                  // that happened is when it stopped, and that is a time, not
+                  // "9 minutes ago" that keeps counting on a dead trip.
+                  // A search that has not found anyone yet has one honest time:
+                  // when the customer asked. «آخر تحديث» beside «بندوّر على سواق
+                  // قريب» reads as how long the search has been running, which is
+                  // a different fact and not one this screen knows.
+                  job.status == JobStatus.requested
+                      ? l10n.requestedAt(
+                          CairoDate.relative(job.createdAt, arabic: l10n.isArabic))
+                      : job.status == JobStatus.cancelled
+                      ? l10n.trackCancelledAt(
+                          CairoDate.dateTime(job.lastActivityAt, arabic: l10n.isArabic))
+                      : job.status == JobStatus.expired
+                          ? l10n.trackExpiredAt(
+                              CairoDate.dateTime(job.lastActivityAt, arabic: l10n.isArabic))
+                          : l10n.trackLastUpdate(
+                              CairoDate.relative(job.lastActivityAt, arabic: l10n.isArabic),
+                            ),
                   style: theme.textTheme.bodySmall,
                 ),
+                // The state is said once, here. The request line only adds what
+                // the customer is waiting for, not a second copy of the status.
+                if (job.status == JobStatus.requested)
+                  Text(l10n.awaitingDriverBody, style: theme.textTheme.bodySmall),
               ],
             ),
           ),
@@ -403,8 +683,8 @@ class _DriverCard extends StatelessWidget {
           ),
           IconButton.filled(
             onPressed: onCall,
-            style: IconButton.styleFrom(backgroundColor: AppColors.lime),
-            icon: const Icon(Icons.call_rounded, color: AppColors.deepGreen),
+            style: IconButton.styleFrom(backgroundColor: AppColors.deepGreen),
+            icon: const Icon(Icons.call_rounded, color: AppColors.onDark),
             tooltip: l10n.callDriver,
           ),
         ],
@@ -434,7 +714,7 @@ class _OtpCard extends StatelessWidget {
           Row(
             children: <Widget>[
               const Icon(Icons.lock_outline_rounded,
-                  color: AppColors.lime, size: AppSpacing.iconMd),
+                  color: AppColors.onDarkMuted, size: AppSpacing.iconMd),
               const SizedBox(width: AppSpacing.xs),
               Expanded(
                 child: Text(
@@ -458,7 +738,7 @@ class _OtpCard extends StatelessWidget {
             textAlign: TextAlign.center,
             textDirection: TextDirection.ltr,
             style: theme.textTheme.displaySmall?.copyWith(
-              color: AppColors.lime,
+              color: AppColors.onDark,
               letterSpacing: AppSpacing.progress,
             ),
           ),
@@ -469,10 +749,103 @@ class _OtpCard extends StatelessWidget {
           ),
           Text(
             l10n.otpShareHint,
-            style: theme.textTheme.bodySmall?.copyWith(color: AppColors.lime),
+            style: theme.textTheme.bodySmall?.copyWith(color: AppColors.onDarkMuted),
+          ),
+          // The review asked for a way through when the code cannot be produced. Support
+          // can always read it out (ops sees it at any status), so the card says so
+          // rather than leaving the customer stuck at the door.
+          Text(
+            l10n.otpFallback,
+            style: theme.textTheme.bodySmall?.copyWith(color: AppColors.onDarkMuted),
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The cancel dialog: what it costs, why, and a confirm that only lights up
+/// once the reason is written.
+class _CancelDialog extends StatefulWidget {
+  const _CancelDialog({required this.job, required this.l10n});
+
+  final Job job;
+  final AppLocalizations l10n;
+
+  @override
+  State<_CancelDialog> createState() => _CancelDialogState();
+}
+
+class _CancelDialogState extends State<_CancelDialog> {
+  final TextEditingController _reason = TextEditingController();
+
+  static const int _minReason = 3;
+
+  bool get _canConfirm => _reason.text.trim().length >= _minReason;
+
+  @override
+  void initState() {
+    super.initState();
+    _reason.addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _reason.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = widget.l10n;
+    final Job job = widget.job;
+    return AlertDialog(
+      title: Text(l10n.cancelJobTitle),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          // Page 10's fee. Before the load is on the van there is nothing to
+          // charge and the dialog says so. After that the driver has already
+          // driven, and the fee is his full share of the trip - the job's own
+          // payout, the same number the ledger writes - so the dialog names it
+          // as a real amount instead of warning in the abstract.
+          Text(
+            job.status.cancelCarriesDriverFee && job.driverPayout != null
+                ? l10n.cancelFeeBody(
+                    MoneyFormat.egp(job.driverPayout!, arabic: l10n.isArabic))
+                : l10n.cancelJobBody,
+          ),
+          const SizedBox(height: AppSpacing.md),
+          TextField(
+            controller: _reason,
+            autofocus: true,
+            decoration: InputDecoration(
+              labelText: l10n.cancelReasonLabel,
+              helperText: _canConfirm ? null : l10n.cancelReasonRequired,
+            ),
+          ),
+        ],
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          // The page's wording: the way out of a cancel is to carry on.
+          child: Text(l10n.keepMove),
+        ),
+        // The one action in the app that cannot be undone wears the filled
+        // destructive button, the way the rest of the app marks that class of
+        // action, and it stays dark until there is a reason to act on.
+        FilledButton(
+          onPressed: _canConfirm ? () => Navigator.of(context).pop(_reason.text.trim()) : null,
+          style: FilledButton.styleFrom(
+            backgroundColor: AppColors.danger,
+            foregroundColor: AppColors.onDark,
+            disabledBackgroundColor: AppColors.danger.withValues(alpha: 0.3),
+          ),
+          child: Text(l10n.cancelConfirm),
+        ),
+      ],
     );
   }
 }

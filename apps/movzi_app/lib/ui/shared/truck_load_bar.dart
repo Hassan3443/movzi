@@ -13,6 +13,7 @@ class TruckLoadBar extends StatelessWidget {
     required this.volumePct,
     required this.weightPct,
     required this.volumeM3,
+    required this.volumeCapacityM3,
     required this.weightKg,
     required this.payloadKg,
     required this.over,
@@ -24,6 +25,7 @@ class TruckLoadBar extends StatelessWidget {
   final double volumePct;
   final double weightPct;
   final double volumeM3;
+  final double volumeCapacityM3;
   final double weightKg;
   final double payloadKg;
   final bool over;
@@ -44,38 +46,38 @@ class TruckLoadBar extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: Text(
-                  caption ?? '',
-                  style: theme.textTheme.labelMedium?.copyWith(color: AppColors.inkMuted),
-                ),
+          if (caption != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+              child: Text(
+                caption!,
+                style: theme.textTheme.labelMedium?.copyWith(color: AppColors.inkMuted),
               ),
-              Text(
-                '${volumePct.round()}%',
-                style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
-              ),
-            ],
+            ),
+          // Two measurements, two bars, each with its own label and its own
+          // reading. One bar with a percentage and the weight as a line under it
+          // let a customer think 60% was the whole load, and the weight - the
+          // number that decides whether the van is overloaded - had no bar at all.
+          _LoadMeter(
+            label: arabic ? 'الحجم' : 'Volume',
+            value: arabic
+                ? '${_n(volumeM3)} من ${_n(volumeCapacityM3)} م³'
+                : '${_n(volumeM3)} of ${_n(volumeCapacityM3)} m³',
+            pct: volumePct,
+            arabic: arabic,
+            theme: theme,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          _LoadMeter(
+            label: arabic ? 'الوزن' : 'Weight',
+            value: arabic
+                ? '${weightKg.round()} من ${payloadKg.round()} كجم'
+                : '${weightKg.round()} of ${payloadKg.round()} kg',
+            pct: weightPct,
+            arabic: arabic,
+            theme: theme,
           ),
           const SizedBox(height: AppSpacing.xs),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(99),
-            child: LinearProgressIndicator(
-              value: (weightPct.clamp(0, 100).toDouble()) / 100,
-              minHeight: 6,
-              backgroundColor: AppColors.divider,
-              valueColor: const AlwaysStoppedAnimation<Color>(AppColors.deepGreen),
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            arabic
-                ? 'الوزن ${weightKg.round()} / ${payloadKg.round()} كجم'
-                : 'Weight ${weightKg.round()} / ${payloadKg.round()} kg',
-            style: theme.textTheme.bodySmall?.copyWith(color: AppColors.inkMuted),
-            textAlign: TextAlign.start,
-          ),
           AspectRatio(
             aspectRatio: 320 / 152,
             // The load is a widget laid out inside the cargo box's own rect, not a fill
@@ -107,7 +109,7 @@ class TruckLoadBar extends StatelessWidget {
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(3 * sx),
                         child: ColoredBox(
-                          color: over ? AppColors.danger.withAlpha(120) : AppColors.lime,
+                          color: over ? AppColors.danger.withAlpha(120) : AppColors.deepGreen,
                         ),
                       ),
                     ),
@@ -117,12 +119,26 @@ class TruckLoadBar extends StatelessWidget {
                       width: box.width,
                       height: box.height,
                       child: Center(
-                        child: Text(
-                          _volumeLabel(),
-                          textDirection: TextDirection.ltr,
-                          style: theme.textTheme.headlineSmall!.copyWith(
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.ink,
+                        // The label sits across the cargo block, which is part
+                        // dark and part light: a plate behind the number keeps
+                        // the one figure the diagram exists to show legible on
+                        // both.
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: AppColors.surface.withValues(alpha: 0.88),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            _volumeLabel(),
+                            // The unit is Arabic: forcing LTR put the superscript
+                            // before the م, so the label read "0.9 ³م".
+                            textDirection:
+                                arabic ? TextDirection.rtl : TextDirection.ltr,
+                            style: theme.textTheme.headlineSmall!.copyWith(
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.ink,
+                            ),
                           ),
                         ),
                       ),
@@ -155,7 +171,9 @@ class _TruckPainter extends CustomPainter {
   static const double canvasWidth = 320;
   static const double canvasHeight = 152;
 
-  static const Rect _box = Rect.fromLTWH(108, 18, 202, 104);
+  /// The bed of the pickup: the side panel seen from the pavement. The load is
+  /// laid out inside this rect, so the fill can never escape the drawing.
+  static const Rect _box = Rect.fromLTWH(120, 60, 192, 60);
 
   /// The cargo box in the widget's pixels, so the load and the volume label can be laid
   /// out as widgets in exactly the place the painter draws the outline.
@@ -173,33 +191,57 @@ class _TruckPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2
       ..color = AppColors.divider;
+    final Paint body = Paint()..color = AppColors.offWhite;
 
-    // The cargo box, drawn empty: the load itself is a widget above this painter, and the
-    // volume is a Text inside it.
-    final RRect box = RRect.fromRectAndRadius(_box, const Radius.circular(5));
-    canvas.drawRRect(box, Paint()..color = AppColors.surface);
-    canvas.drawRRect(box, stroke);
-
-    // Cab and window.
+    // A ربع نقل, drawn from the side: the small flat-bed pickup the light class
+    // actually is, with the cab at the front and an open bed behind it. The
+    // generic box truck that used to be here drew a vehicle the customer never
+    // sees, on the one screen where the drawing has to say "your sofa fits".
     final Path cab = Path()
-      ..moveTo(26, 56)
-      ..lineTo(76, 56)
-      ..lineTo(98, 82)
-      ..lineTo(98, 122)
-      ..lineTo(26, 122)
+      ..moveTo(26, 120)
+      ..lineTo(26, 94)
+      ..lineTo(36, 76)
+      ..lineTo(64, 60)
+      ..lineTo(116, 60)
+      ..lineTo(116, 120)
       ..close();
-    canvas.drawPath(cab, Paint()..color = AppColors.offWhite);
+    canvas.drawPath(cab, body);
     canvas.drawPath(cab, stroke);
-    canvas.drawRect(const Rect.fromLTWH(38, 64, 28, 18), Paint()..color = AppColors.divider);
+
+    // Windscreen and door: the two lines that make the shape read as a cab
+    // rather than as a box with a slope.
+    final Path window = Path()
+      ..moveTo(40, 92)
+      ..lineTo(52, 74)
+      ..lineTo(72, 64)
+      ..lineTo(110, 64)
+      ..lineTo(110, 92)
+      ..close();
+    canvas.drawPath(window, Paint()..color = AppColors.divider);
+    canvas.drawLine(
+      const Offset(86, 94),
+      const Offset(86, 118),
+      Paint()
+        ..color = AppColors.divider
+        ..strokeWidth = 2,
+    );
+
+    // The bed: the load itself is a widget above this painter, and the volume is
+    // a Text inside it.
+    final RRect bed = RRect.fromRectAndRadius(_box, const Radius.circular(4));
+    canvas.drawRRect(bed, Paint()..color = AppColors.surface);
+    canvas.drawRRect(bed, stroke);
 
     // Wheels and ground.
-    final Paint wheel = Paint()..color = AppColors.ink;
-    for (final double cx in <double>[56, 150, 250]) {
-      canvas.drawCircle(Offset(cx, 132), 13, wheel);
+    final Paint tyre = Paint()..color = AppColors.ink;
+    final Paint hub = Paint()..color = AppColors.surface;
+    for (final double cx in <double>[64, 252]) {
+      canvas.drawCircle(Offset(cx, 126), 14, tyre);
+      canvas.drawCircle(Offset(cx, 126), 5, hub);
     }
     canvas.drawLine(
-      const Offset(14, 146),
-      const Offset(312, 146),
+      const Offset(12, 142),
+      const Offset(308, 142),
       Paint()
         ..color = AppColors.divider
         ..strokeWidth = 2
@@ -211,4 +253,78 @@ class _TruckPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_TruckPainter old) => old.over != over;
+}
+
+/// One measurement: what it is, what it reads, and how full it is. The two
+/// meters in the card are deliberately identical in shape so the volume and the
+/// weight can be compared at a glance instead of one being a bar and the other a
+/// sentence.
+class _LoadMeter extends StatelessWidget {
+  const _LoadMeter({
+    required this.label,
+    required this.value,
+    required this.pct,
+    required this.arabic,
+    required this.theme,
+  });
+
+  final String label;
+  final String value;
+  final double pct;
+  final bool arabic;
+  final ThemeData theme;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool over = pct > 100;
+    final Color ink = over ? AppColors.danger : AppColors.deepGreen;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Row(
+          children: <Widget>[
+            Text(label,
+                style: theme.textTheme.labelMedium?.copyWith(color: AppColors.inkMuted)),
+            const SizedBox(width: AppSpacing.xs),
+            Expanded(
+              child: Text(value,
+                  style: theme.textTheme.bodySmall?.copyWith(color: AppColors.inkMuted)),
+            ),
+            Text(
+              _reading(),
+              style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w800, color: ink),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(99),
+          child: LinearProgressIndicator(
+            value: (pct.clamp(0, 100).toDouble()) / 100,
+            minHeight: 6,
+            backgroundColor: AppColors.divider,
+            valueColor: AlwaysStoppedAnimation<Color>(ink),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+String _n(double v) => v == v.roundToDouble() ? '${v.round()}' : v.toStringAsFixed(1);
+
+extension on _LoadMeter {
+  /// The share of the capacity this measurement uses. A whole number is printed
+  /// whole (60%); anything else keeps one decimal and is marked approximate
+  /// (10.7% تقريبًا), because rounding 10.7 up to 11 would overstate a load the
+  /// class was chosen to carry.
+  String _reading() {
+    final double rounded = pct.roundToDouble();
+    if ((pct - rounded).abs() < 0.05) {
+      return '${rounded.toInt()}%';
+    }
+    final String shown = '${pct.toStringAsFixed(1)}%';
+    return arabic ? '$shown تقريبًا' : 'about $shown';
+  }
 }

@@ -28,8 +28,29 @@ function isPrivilegedPhone(db: DB, phone: string): boolean {
   return row?.role === 'ops' || row?.role === 'admin';
 }
 
-function publicUser(row: { id: string; phone: string; name: string; role: string }) {
-  return { id: row.id, phone: row.phone, name: row.name, role: row.role };
+const PhoneChangeBody = z.object({
+  phone: z.string().min(6).max(30),
+});
+
+const ProfileBody = z.object({
+  name: z.string().min(2).max(80).optional(),
+  email: z.string().email().max(160).optional().or(z.literal('')),
+});
+
+function publicUser(row: {
+  id: string;
+  phone: string;
+  name: string;
+  role: string;
+  email?: string | null;
+}) {
+  return {
+    id: row.id,
+    phone: row.phone,
+    name: row.name,
+    role: row.role,
+    email: row.email ?? null,
+  };
 }
 
 export function registerAuthRoutes(app: FastifyInstance, db: DB, auth: ReturnType<typeof makeAuth>) {
@@ -61,6 +82,9 @@ export function registerAuthRoutes(app: FastifyInstance, db: DB, auth: ReturnTyp
     return {
       requestId,
       expiresAt,
+      // The length travels with the request so the client never hard-codes a
+      // number the server can change: the two agree because the server says it.
+      codeLength: code.length,
       // Only in dev: the demo has no SMS gateway. Production sends the code by SMS.
       ...(config.dev ? { devCode: code } : {}),
     };
@@ -167,6 +191,16 @@ export function registerAuthRoutes(app: FastifyInstance, db: DB, auth: ReturnTyp
       );
     }
 
+    // A closed account keeps its row for the other side of its moves, but the
+    // number is no longer a way in. Saying so is better than a silent new
+    // account appearing on the same number.
+    const existing = db.prepare('SELECT closed_at FROM users WHERE phone = ?').get(row.phone) as
+      | { closed_at: string | null }
+      | undefined;
+    if (existing?.closed_at) {
+      throw new ApiError(403, 'account_closed', 'This account is closed');
+    }
+
     let user = db
       .prepare('SELECT id, phone, name, role FROM users WHERE phone = ?')
       .get(row.phone) as { id: string; phone: string; name: string; role: Role } | undefined;
@@ -239,6 +273,160 @@ export function registerAuthRoutes(app: FastifyInstance, db: DB, auth: ReturnTyp
     db.prepare('INSERT INTO tokens (token_hash, user_id, created_at) VALUES (?, ?, ?)').run(hashToken(token), user.id, at);
     db.prepare('INSERT INTO demo_tokens (token_hash, expires_at, created_at) VALUES (?, ?, ?)').run(hashToken(token), expiresAt, at);
     return { token, user: publicUser(user), expiresAt };
+  });
+
+  /**
+   * The account screen's own facts: the name the app greets you by and the
+   * optional email support replies to. The phone is the login, so changing it
+   * is its own verified flow, not a field on this one.
+   */
+  app.patch('/me', async (req) => {
+    const user = req.user!;
+    const body = parse(ProfileBody, req.body);
+    const row = db.prepare('SELECT * FROM users WHERE id = ?').get(user.id) as {
+      id: string;
+      phone: string;
+      name: string;
+      role: Role;
+      email: string | null;
+      company_name: string | null;
+      is_b2b: number;
+      created_at: string;
+    };
+    if (!row) throw new ApiError(404, 'not_found', 'User not found');
+    const name = body.name === undefined ? row.name : body.name.trim();
+    const email = body.email === undefined ? row.email : body.email.trim() || null;
+    if (name.length < 2) throw new ApiError(400, 'validation_error', 'name: at least 2 characters');
+    db.prepare('UPDATE users SET name = ?, email = ? WHERE id = ?').run(name, email, user.id);
+    return {
+      user: {
+        ...publicUser({ ...row, name, email }),
+        companyName: row.company_name,
+        isB2b: Boolean(row.is_b2b),
+        createdAt: row.created_at,
+      },
+    };
+  });
+
+  /**
+   * Closing the account, not erasing it. Two things block it: a move that has
+   * not finished (the other side is still waiting on it, and a driver mid-trip
+   * cannot vanish) and, for a driver, money still owed on the ledger. When it
+   * does close, the row stays so completed moves keep their other half, the
+   * tokens die, and the number can no longer sign in.
+   */
+  app.post('/me/close', async (req) => {
+    const user = req.user!;
+    const open = db
+      .prepare(
+        `SELECT COUNT(*) AS n FROM jobs
+          WHERE (shipper_id = ? OR driver_id = ?)
+            AND status NOT IN ('completed','cancelled','expired')`,
+      )
+      .get(user.id, user.id) as { n: number };
+    if (open.n > 0) {
+      throw new ApiError(409, 'open_move', 'There is a move that has not finished');
+    }
+    if (user.role === 'driver') {
+      const owed = db
+        .prepare("SELECT COUNT(*) AS n FROM ledger_entries WHERE driver_id = ? AND status = 'pending'")
+        .get(user.id) as { n: number };
+      if (owed.n > 0) {
+        throw new ApiError(409, 'money_owed', 'There is money still owed on this account');
+      }
+    }
+    const at = nowIso();
+    db.prepare('UPDATE users SET closed_at = ? WHERE id = ?').run(at, user.id);
+    db.prepare('DELETE FROM tokens WHERE user_id = ?').run(user.id);
+    return { closed: true, closedAt: at };
+  });
+
+  /**
+   * Changing the phone is changing the login, so it is verified against the new
+   * number: a code goes to the number being added, and the account only moves
+   * once that code comes back. The old number keeps working until then.
+   */
+  app.post('/me/phone/request', async (req, reply) => {
+    const user = req.user!;
+    const body = parse(PhoneChangeBody, req.body);
+    const phone = normalizePhone(body.phone);
+    if (!phone) {
+      throw new ApiError(
+        400,
+        'validation_error',
+        'phone: must be an Egyptian mobile number, for example +201000000001 or 01000000001',
+      );
+    }
+    if (phone === user.phone) {
+      throw new ApiError(400, 'validation_error', 'phone: that is already your number');
+    }
+    const taken = db.prepare('SELECT id FROM users WHERE phone = ?').get(phone) as
+      | { id: string }
+      | undefined;
+    if (taken) throw new ApiError(409, 'conflict', 'That number already has an account');
+    enforceLimit(reply, [[`otp:phone-change:${user.id}`, config.otpRequestPerPhone]]);
+    const requestId = newId('otp');
+    const code = newLoginOtp();
+    const expiresAt = isoFromNow(config.otpTtlSeconds * 1000);
+    db.prepare(
+      `INSERT INTO otp_requests (id, phone, code, role, name, purpose, user_id, expires_at, consumed_at, created_at)
+       VALUES (?, ?, ?, NULL, NULL, 'phone_change', ?, ?, NULL, ?)`,
+    ).run(requestId, phone, code, user.id, expiresAt, nowIso());
+    return {
+      requestId,
+      expiresAt,
+      phone,
+      codeLength: code.length,
+      ...(config.dev ? { devCode: code } : {}),
+    };
+  });
+
+  app.post('/me/phone/verify', async (req) => {
+    const user = req.user!;
+    const body = parse(VerifyBody, req.body);
+    const row = db
+      .prepare(
+        "SELECT * FROM otp_requests WHERE id = ? AND purpose = 'phone_change' AND user_id = ?",
+      )
+      .get(body.requestId, user.id) as
+      | { id: string; phone: string; code: string; expires_at: string; consumed_at: string | null }
+      | undefined;
+    if (!row) throw unauthorized('Unknown verification request. Send a new code.');
+    if (row.consumed_at) throw new ApiError(409, 'conflict', 'That code was already used');
+    if (new Date(row.expires_at).getTime() < Date.now()) {
+      throw new ApiError(400, 'validation_error', 'That code has expired. Send a new one.');
+    }
+    if (row.code !== body.code.trim()) {
+      throw new ApiError(400, 'validation_error', 'That code is not right');
+    }
+    const taken = db.prepare('SELECT id FROM users WHERE phone = ?').get(row.phone) as
+      | { id: string }
+      | undefined;
+    if (taken && taken.id !== user.id) {
+      throw new ApiError(409, 'conflict', 'That number already has an account');
+    }
+    db.transaction(() => {
+      db.prepare('UPDATE users SET phone = ? WHERE id = ?').run(row.phone, user.id);
+      db.prepare('UPDATE otp_requests SET consumed_at = ? WHERE id = ?').run(nowIso(), row.id);
+    })();
+    const fresh = db.prepare('SELECT * FROM users WHERE id = ?').get(user.id) as {
+      id: string;
+      phone: string;
+      name: string;
+      role: Role;
+      email: string | null;
+      company_name: string | null;
+      is_b2b: number;
+      created_at: string;
+    };
+    return {
+      user: {
+        ...publicUser(fresh),
+        companyName: fresh.company_name,
+        isB2b: Boolean(fresh.is_b2b),
+        createdAt: fresh.created_at,
+      },
+    };
   });
 
   app.get('/me', async (req) => {

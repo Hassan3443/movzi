@@ -75,16 +75,18 @@ export const TRANSITIONS: TransitionRule[] = [
   // proof is accepted and the ledger is written, never by a user asking for it.
   T('delivered', 'completed', ['system'], 'proof accepted, ledger written'),
 
-  // Cancellation. Shipper: any time before loaded. Ops: any time before delivered.
+  // Cancellation. A shipper can cancel up to the dropoff, but after pickup the driver
+  // has already driven for him: that cancel carries the driver's compensation and the
+  // route writes it (see writeCancellationLedger).
   T('draft', 'cancelled', ['shipper', 'ops', 'admin'], 'shipper or ops cancels'),
   T('quoted', 'cancelled', ['shipper', 'ops', 'admin'], 'shipper or ops cancels'),
   T('requested', 'cancelled', ['shipper', 'ops', 'admin'], 'shipper or ops cancels'),
   T('assigned', 'cancelled', ['shipper', 'ops', 'admin'], 'shipper or ops cancels'),
   T('en_route_pickup', 'cancelled', ['shipper', 'ops', 'admin'], 'shipper or ops cancels'),
   T('at_pickup', 'cancelled', ['shipper', 'ops', 'admin'], 'shipper or ops cancels'),
-  T('loaded', 'cancelled', ['ops', 'admin'], 'ops cancels after loading'),
-  T('in_transit', 'cancelled', ['ops', 'admin'], 'ops cancels in transit'),
-  T('at_dropoff', 'cancelled', ['ops', 'admin'], 'ops cancels at the dropoff'),
+  T('loaded', 'cancelled', ['shipper', 'ops', 'admin'], 'cancelled after loading'),
+  T('in_transit', 'cancelled', ['shipper', 'ops', 'admin'], 'cancelled in transit'),
+  T('at_dropoff', 'cancelled', ['shipper', 'ops', 'admin'], 'cancelled at the dropoff'),
 
   // Expiry when no driver takes the job.
   T('quoted', 'expired', ['system'], 'quote expired'),

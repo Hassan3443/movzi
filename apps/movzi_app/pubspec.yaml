@@ -46,7 +46,6 @@ dependencies:
   # per-platform setup, which fits v1 where real map keys are out of scope.
   flutter_map: ^7.0.2
   latlong2: ^0.9.1
-
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -55,6 +54,12 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   generate: true
+
+  # The brand's own artwork. The mark is drawn from these files rather than
+  # traced in a painter, so what the header shows is exactly what the designer
+  # delivered.
+  assets:
+    - assets/brand/
 
   fonts:
     - family: Tajawal

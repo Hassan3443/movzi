@@ -39,6 +39,7 @@ class TrackingMap extends StatelessWidget {
     this.dropoff,
     this.height = 240,
     this.driverPosition,
+    this.semanticLabel,
     super.key,
   });
 
@@ -47,6 +48,12 @@ class TrackingMap extends StatelessWidget {
   final LatLng? dropoff;
   final LatLng? driverPosition;
   final double height;
+
+  /// What the map shows, in words. A map is a picture to a screen reader, and a
+  /// picture of a route with no description leaves the one thing the screen is
+  /// about unread. The caller knows the two addresses; this widget only knows
+  /// two points.
+  final String? semanticLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -67,14 +74,33 @@ class TrackingMap extends StatelessWidget {
 
     if (points.isEmpty) return Text(AppLocalizations.of(context).mapMissing);
     final bounds = LatLngBounds.fromPoints(points);
+
+    // Pins and route are drawn against the card, not the screen. A 34pt pin is a
+    // quarter of the short home card and only a sixth of the tall tracking map,
+    // so the eye went to the pin instead of the trip. Both scale with the map's
+    // own height, which the caller already sets.
+    final double pin = (height * 0.13).clamp(20.0, 34.0);
+    final double routeWidth = (pin * 0.16).clamp(2.5, 5.0);
+    final double routeBorder = (pin * 0.06).clamp(1.0, 2.0);
+    final double pinIcon = pin * 0.52;
     return ClipRRect(
       borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
       child: SizedBox(
         height: height,
         child: Stack(
           children: <Widget>[
-            FlutterMap(
-              key: ValueKey((bounds.southWest, bounds.northEast)),
+            Semantics(
+              image: true,
+              label: semanticLabel,
+              child: FlutterMap(
+              // Keyed on the stops, not on the live bounds. The old key was
+              // (bounds.southWest, bounds.northEast), and the driver's track is part of
+              // those bounds, so every GPS poll changed the key: FlutterMap was torn down
+              // and rebuilt, its camera re-fitted and its tiles re-requested, several
+              // times a minute on a moving job. Keyed on the two stops, the map is built
+              // once per job and the camera fits once; the track and the driver marker
+              // are layers inside it, which is what makes them move smoothly.
+              key: ValueKey((pickup, dropoff)),
               options: MapOptions(
                 initialCenter: driver ?? points.first,
                 initialZoom: 12.5,
@@ -84,8 +110,13 @@ class TrackingMap extends StatelessWidget {
                     ? CameraFit.bounds(
                         bounds: bounds,
                         maxZoom: 15,
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.iconHero, vertical: AppSpacing.driverTouch),
+                        // The fit padding is part of the frame, so it scales with
+                        // the card too. Fixed 40/56 padding on a 132pt card left
+                        // almost no viewport to fit into, and the camera answered
+                        // by zooming out until the two stops sat on top of each
+                        // other near the middle of a half-country view.
+                        padding: EdgeInsets.symmetric(
+                            horizontal: pin * 1.6, vertical: pin * 1.4),
                       )
                     : null,
                 interactionOptions: const InteractionOptions(
@@ -96,50 +127,75 @@ class TrackingMap extends StatelessWidget {
               ),
               children: <Widget>[
                 const _StreetTiles(),
-                if (pickup != null && dropoff != null && pickup != dropoff)
-                  PolylineLayer(polylines: [
-                    Polyline(
-                        points: [pickup!, dropoff!],
-                        strokeWidth: 5,
-                        color: AppColors.greenMid,
-                        borderStrokeWidth: 2,
-                        borderColor: AppColors.surface)
-                  ]),
+                // No line between the two stops. This app has no road route: the
+                // line was a straight chord between two pins, which a customer reads
+                // as the way the van will drive and which says nothing true about
+                // distance, time or streets. Two pins and the driver's own track,
+                // which is a path someone actually walked, are what this map knows.
                 if (line.length > 1)
                   PolylineLayer(
                     polylines: <Polyline>[
                       Polyline(
                         points: line,
                         borderColor: AppColors.deepGreen,
-                        borderStrokeWidth: 2,
-                        strokeWidth: 4,
-                        color: AppColors.lime,
+                        borderStrokeWidth: routeBorder,
+                        strokeWidth: routeWidth,
+                        color: AppColors.ink,
                       ),
                     ],
                   ),
+                Align(
+                    // Inset from the corner: flush against the edge the credit's end ran
+                    // into a pickup pin that landed low in the frame.
+                    alignment: Alignment.bottomLeft,
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 6, bottom: 6),
+                    child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Material(
+                            // Behind the markers and slightly translucent: the
+                            // credit stays readable without cutting a pin in half
+                            // when a stop lands near the bottom of the card.
+                            color: AppColors.surface.withValues(alpha: 0.82),
+                            child: InkWell(
+                                onTap: () => launchUrl(
+                                    Uri.parse('https://www.openstreetmap.org/copyright'),
+                                    mode: LaunchMode.externalApplication),
+                                child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: AppSpacing.xs, vertical: AppSpacing.xxs),
+                                    // Mark and a word, not the full sentence: the long
+                                    // form reached across the card into the pin.
+                                    child: Text('© OpenStreetMap',
+                                        textDirection: TextDirection.ltr,
+                                        style: Theme.of(context).textTheme.bodySmall))))))),
                 MarkerLayer(
                   markers: <Marker>[
                     if (pickup != null)
                       Marker(
                         point: pickup!,
                         alignment: pickup == dropoff ? Alignment.centerLeft : Alignment.center,
-                        width: 34,
-                        height: 34,
-                        child: const _Pin(
+                        width: pin,
+                        height: pin,
+                        child: _Pin(
                           icon: Icons.trip_origin_rounded,
                           color: AppColors.deepGreen,
+                          iconSize: pinIcon,
+                          border: routeBorder,
                         ),
                       ),
                     if (dropoff != null)
                       Marker(
                         point: dropoff!,
                         alignment: pickup == dropoff ? Alignment.centerRight : Alignment.center,
-                        width: 34,
-                        height: 34,
-                        child: const _Pin(
+                        width: pin,
+                        height: pin,
+                        child: _Pin(
                           icon: Icons.place_rounded,
                           color: AppColors.deepGreen,
                           filled: true,
+                          iconSize: pinIcon,
+                          border: routeBorder,
                         ),
                       ),
                     if (driver != null)
@@ -148,33 +204,20 @@ class TrackingMap extends StatelessWidget {
                         alignment: driver == pickup || driver == dropoff
                             ? Alignment.topCenter
                             : Alignment.center,
-                        width: 38,
-                        height: 38,
-                        child: const _Pin(
+                        width: pin * 1.12,
+                        height: pin * 1.12,
+                        child: _Pin(
                           icon: Icons.local_shipping_rounded,
                           color: AppColors.deepGreen,
                           filled: true,
+                          iconSize: pinIcon,
+                          border: routeBorder,
                         ),
                       ),
                   ],
                 ),
-                Align(
-                    alignment: Alignment.bottomLeft,
-                    child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Material(
-                            color: AppColors.surface,
-                            child: InkWell(
-                                onTap: () => launchUrl(
-                                    Uri.parse('https://www.openstreetmap.org/copyright'),
-                                    mode: LaunchMode.externalApplication),
-                                child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: AppSpacing.xs, vertical: AppSpacing.xxs),
-                                    child: Text('© OpenStreetMap contributors',
-                                        textDirection: TextDirection.ltr,
-                                        style: Theme.of(context).textTheme.bodySmall)))))),
               ],
+            ),
             ),
           ],
         ),
@@ -184,11 +227,22 @@ class TrackingMap extends StatelessWidget {
 }
 
 class _Pin extends StatelessWidget {
-  const _Pin({required this.icon, required this.color, this.filled = false});
+  const _Pin({
+    required this.icon,
+    required this.color,
+    required this.iconSize,
+    required this.border,
+    this.filled = false,
+  });
 
   final IconData icon;
   final Color color;
   final bool filled;
+
+  /// Both come from the map's height, so a pin keeps the same weight relative
+  /// to the card whatever the card's size.
+  final double iconSize;
+  final double border;
 
   @override
   Widget build(BuildContext context) {
@@ -196,12 +250,12 @@ class _Pin extends StatelessWidget {
       decoration: BoxDecoration(
         color: filled ? color : AppColors.surface,
         shape: BoxShape.circle,
-        border: Border.all(color: color, width: 2),
+        border: Border.all(color: color, width: border),
         boxShadow: const <BoxShadow>[
           BoxShadow(color: Color(0x220B3D2E), blurRadius: 6, offset: Offset(0, 2)),
         ],
       ),
-      child: Icon(icon, size: 18, color: filled ? AppColors.lime : color),
+      child: Icon(icon, size: iconSize, color: filled ? AppColors.onDark : color),
     );
   }
 }
@@ -239,7 +293,7 @@ class _StreetTilesState extends State<_StreetTiles> {
                           generation = UniqueKey();
                           failed = false;
                         }),
-                    icon: const Icon(Icons.cloud_off),
+                    icon: const Icon(Icons.cloud_off_rounded),
                     tooltip: AppLocalizations.of(context).reloadMap)))
     ]);
   }

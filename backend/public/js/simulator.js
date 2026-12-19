@@ -354,15 +354,53 @@ async function bookJob() {
   ui.toast(t('book'), 'ok');
 }
 
+/** A demo token outlives its TTL. Re-mint it instead of turning the demo into a 401. */
+async function refreshDriverToken() {
+  const phone = state.driverPhone || DRIVER_BY_CLASS[state.job?.vehicle?.code || ''];
+  if (!phone) throw new Error('No seeded driver for this vehicle');
+  const out = await tokenFor(phone);
+  state.tokens.driver = out.token;
+  state.driverPhone = phone;
+  state.driverUserId = out.user.id;
+  state.driverName = out.user.name;
+  return state.tokens.driver;
+}
+
+/** Run a driver call with the current token, and once more with a fresh one after a 401. */
+async function asDriver(call) {
+  try {
+    return await call(state.tokens.driver);
+  } catch (err) {
+    if (!err || err.status !== 401) throw err;
+    const token = await refreshDriverToken();
+    return await call(token);
+  }
+}
+
 async function acceptJob() {
-  await api(`/jobs/${state.jobId}/accept`, { method: 'POST', body: {}, token: state.tokens.driver });
+  await asDriver((token) => api(`/jobs/${state.jobId}/accept`, { method: 'POST', body: {}, token }));
   await refresh();
   ui.toast(t('accept'), 'ok');
 }
 
 async function advanceJob(to) {
-  await api(`/jobs/${state.jobId}/advance`, { method: 'POST', body: { to }, token: state.tokens.driver });
+  const job = state.job;
+  // The baseline is the goods as they were handed over, so it is captured while the job is
+  // still at the pickup and before it is loaded. Proof of delivery is judged against it, and
+  // a job that reaches the dropoff without one cannot be delivered at all.
+  if (to === 'loaded' && job) await captureCondition(job);
+  await asDriver((token) => api(`/jobs/${state.jobId}/advance`, { method: 'POST', body: { to }, token }));
   await refresh();
+}
+
+/** Pickup condition: the baseline the delivery is checked against. */
+async function captureCondition(job) {
+  const form = new FormData();
+  form.append('photos', await demoPhoto('MOVZI · pickup condition'));
+  form.append('lat', job.pickup.lat);
+  form.append('lng', job.pickup.lng);
+  form.append('capturedAt', new Date().toISOString());
+  await asDriver((token) => api(`/jobs/${job.id}/condition`, { method: 'POST', form, token }));
 }
 
 /** A photo the demo can hand to the POD endpoint: a drawn parcel, not a stock image. */
@@ -410,15 +448,16 @@ function demoSignature() {
 
 async function submitPod() {
   const job = state.job;
-  const token = state.tokens.driver;
-  await api(`/jobs/${job.id}/pod/otp`, { method: 'POST', body: { code: job.podOtp }, token });
+  await asDriver((token) =>
+    api(`/jobs/${job.id}/pod/otp`, { method: 'POST', body: { code: job.podOtp }, token }));
   const form = new FormData();
   form.append('photos', await demoPhoto('MOVZI · proof of delivery'));
-  form.append('conditionPhotos', await demoPhoto('MOVZI · pickup condition'));
+  // No conditionPhotos here: that baseline belongs to the pickup, and the endpoint refuses
+  // it at the door. It was captured on the way to loaded.
   form.append('signature', demoSignature());
   form.append('lat', job.dropoff.lat);
   form.append('lng', job.dropoff.lng);
-  await api(`/jobs/${job.id}/pod`, { method: 'POST', form, token });
+  await asDriver((t2) => api(`/jobs/${job.id}/pod`, { method: 'POST', form, token: t2 }));
   await refresh();
   ui.toast(t('simPod'), 'ok');
 }
@@ -433,8 +472,11 @@ async function refresh() {
     let job = null;
     try {
       job = await api(`/jobs/${id}`, { token: state.tokens.shipper });
-    } catch {
-      job = null;
+    } catch (err) {
+      // "There is no job" and "I could not ask" are different answers. A 404 clears the pane;
+      // a blip keeps the last state on screen instead of claiming the move disappeared.
+      if (err && err.status === 404) job = null;
+      else job = state.job;
     }
     if (seq !== state.refreshSeq || state.jobId !== id) return;
     state.job = job;

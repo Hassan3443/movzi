@@ -214,17 +214,33 @@ class AvailabilityBody {
 
 /// The OTP request response, which carries `devCode` only on a dev backend.
 class OtpRequestResult {
-  const OtpRequestResult({required this.requestId, required this.expiresAt, this.devCode});
+  const OtpRequestResult({
+    required this.requestId,
+    required this.expiresAt,
+    this.devCode,
+    this.codeLength = 0,
+  });
 
   final String requestId;
   final DateTime expiresAt;
   final String? devCode;
 
+  /// How many digits this server issues, or 0 when it did not say. It travels
+  /// with the request so the field and the guard follow the server instead of a
+  /// constant that can drift from it: a six-digit client against a four-digit
+  /// server refuses every code before it is even sent.
+  final int codeLength;
+
   factory OtpRequestResult.fromJson(Map<String, Object?> json) {
+    final Object? raw = json['codeLength'];
+    final int length = raw is num ? raw.toInt() : int.tryParse('${raw ?? ''}') ?? 0;
     return OtpRequestResult(
       requestId: readString(json['requestId']),
       expiresAt: readDateOr(json['expiresAt'], DateTime.now().toUtc().add(const Duration(minutes: 5))),
       devCode: readStringOrNull(json['devCode']),
+      // 0 means this server did not say. The screen then accepts any sane
+      // length instead of guessing a number and refusing a valid code.
+      codeLength: length == 0 ? 0 : length.clamp(4, 8),
     );
   }
 }

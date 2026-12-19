@@ -11,6 +11,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../shared/async_state_view.dart';
 import '../../shared/section_card.dart';
 import '../../shared/tracking_map.dart';
+import '../../shared/responsive_sheet.dart';
 
 /// Step 2: the two areas and the two addresses.
 ///
@@ -44,8 +45,8 @@ class _StepWhereState extends ConsumerState<StepWhere> {
   }
 
   Future<void> _chooseZone({required bool isPickup}) async {
-    final Zone? zone = await showModalBottomSheet<Zone>(
-      context: context,
+    final Zone? zone = await showSheet<Zone>(
+      context,
       isScrollControlled: true,
       builder: (BuildContext context) => const _ZonePickerSheet(),
     );
@@ -170,7 +171,10 @@ class _StepWhereState extends ConsumerState<StepWhere> {
             track: const <JobLocation>[],
             pickup: pickupPoint,
             dropoff: dropoffPoint,
-            height: AppSpacing.mapPreview,
+            // Context for the two stops, not the point of the step: at the
+            // preview height the map was cut by the fold and its caption fell
+            // off the screen, so the step never looked finished.
+            height: AppSpacing.mapHero,
           ),
           if (pickupPoint != null && dropoffPoint != null)
             Text(l10n.routeHint, style: theme.textTheme.bodySmall),
@@ -319,7 +323,10 @@ class _ZonePickerSheetState extends ConsumerState<_ZonePickerSheet> {
                         return ListTile(
                           contentPadding: EdgeInsets.zero,
                           title: Text(zone.displayName(l10n.isArabic)),
-                          subtitle: Text(zone.city),
+                          // The city is stored in Latin. An Arabic screen that prints
+                          // "Cairo" under "المعادي" is mixing scripts in one row, and the
+                          // zone name already carries the city, so Arabic drops it.
+                          subtitle: l10n.isArabic ? null : Text(zone.city),
                           // chevron_right mirrors itself in a right-to-left layout, so
                           // one icon points the right way in both: forward is right in
                           // English and left in Arabic. A fixed chevron_left pointed

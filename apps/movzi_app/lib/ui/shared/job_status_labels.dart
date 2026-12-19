@@ -5,7 +5,11 @@ import '../../data/models/job.dart';
 import '../../l10n/app_localizations.dart';
 
 /// One place that turns a job state into the words and colour a person sees.
-String jobStatusLabel(AppLocalizations l10n, JobStatus status) {
+///
+/// `asDriver` matters for one state: «تم تعيين سائق» is the shipper reading a
+/// notification about somebody else. The driver is that somebody, so the same
+/// state has to read as his own: the job is his to run.
+String jobStatusLabel(AppLocalizations l10n, JobStatus status, {bool asDriver = false}) {
   switch (status) {
     case JobStatus.draft:
       return l10n.statusDraft;
@@ -14,7 +18,7 @@ String jobStatusLabel(AppLocalizations l10n, JobStatus status) {
     case JobStatus.requested:
       return l10n.statusRequested;
     case JobStatus.assigned:
-      return l10n.statusAssigned;
+      return asDriver ? l10n.statusAssignedToMe : l10n.statusAssigned;
     case JobStatus.enRoutePickup:
       return l10n.statusEnRoutePickup;
     case JobStatus.atPickup:
@@ -24,7 +28,11 @@ String jobStatusLabel(AppLocalizations l10n, JobStatus status) {
     case JobStatus.inTransit:
       return l10n.statusInTransit;
     case JobStatus.atDropoff:
-      return l10n.statusAtDropoff;
+      // The customer reads «السواق وصل». The driver is the driver, and telling
+      // him that the driver arrived, in the third person, about himself, is the
+      // kind of sentence that makes an app feel written about him rather than
+      // for him.
+      return asDriver ? l10n.statusArrivedMyself : l10n.statusAtDropoff;
     case JobStatus.delivered:
       return l10n.statusDelivered;
     case JobStatus.completed:

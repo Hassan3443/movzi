@@ -72,10 +72,41 @@ class JobRepository {
     return Job.fromJson(_unwrapJob(body));
   }
 
+  /// Records that the goods went back to the pickup after a cancellation.
+  Future<Job> recordReturn(String jobId, {String? note}) async {
+    final Map<String, Object?> body = await _api.post(
+      '/jobs/$jobId/return',
+      body: <String, Object?>{if (note != null && note.trim().isNotEmpty) 'note': note.trim()},
+      idempotencyKey: ApiClient.newIdempotencyKey(),
+    );
+    return Job.fromJson(_unwrapJob(body));
+  }
+
   Future<Job> cancel(String jobId, String reason) async {
     final Map<String, Object?> body = await _api.post(
       '/jobs/$jobId/cancel',
       body: CancelBody(reason: reason).toJson(),
+      idempotencyKey: ApiClient.newIdempotencyKey(),
+    );
+    return Job.fromJson(_unwrapJob(body));
+  }
+
+  /// Raises a dispute: the shipper's sentence is required, the photos are not.
+  /// The job moves to `disputed` server-side, so both sides stop treating it as
+  /// a normal move until ops resolves it.
+  Future<Job> raiseDispute({
+    required String jobId,
+    required String reason,
+    List<String> photoPaths = const <String>[],
+  }) async {
+    final List<http.MultipartFile> files = <http.MultipartFile>[
+      for (int i = 0; i < photoPaths.length; i++)
+        await _api.file('photos', photoPaths[i], filename: 'dispute-$i.jpg'),
+    ];
+    final Map<String, Object?> body = await _api.postMultipart(
+      '/jobs/$jobId/dispute',
+      fields: <String, String>{'reason': reason},
+      files: files,
       idempotencyKey: ApiClient.newIdempotencyKey(),
     );
     return Job.fromJson(_unwrapJob(body));
@@ -120,6 +151,8 @@ class JobRepository {
     required double lat,
     required double lng,
     required DateTime capturedAt,
+    bool photosWaived = false,
+    String? waiverReason,
     String? idempotencyKey,
   }) async {
     final List<http.MultipartFile> files = <http.MultipartFile>[];
@@ -137,6 +170,10 @@ class JobRepository {
         // The moment of capture, not the moment of upload: the API refuses a
         // replayed proof that arrives more than two hours after capture.
         'capturedAt': capturedAt.toUtc().toIso8601String(),
+        // The driver's own statement that this phone cannot take the picture.
+        // The server records it on the job rather than accepting a silent gap.
+        if (photosWaived) 'waivedPhotos': 'true',
+        if (photosWaived && waiverReason != null) 'waiverReason': waiverReason,
       },
       files: files,
       idempotencyKey: idempotencyKey ?? ApiClient.newIdempotencyKey(),

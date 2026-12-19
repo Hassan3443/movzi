@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:movzi_app/core/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/formatting/cairo_date.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/models/driver_profile.dart';
 import '../../data/models/job.dart';
@@ -12,6 +15,7 @@ import '../../l10n/app_localizations.dart';
 import '../shared/account_screen.dart';
 import '../shared/async_state_view.dart';
 import '../shared/job_card.dart';
+import '../shared/wide_page.dart';
 import '../shared/offline_banner.dart';
 import '../shared/primary_action_button.dart';
 import '../shared/section_card.dart';
@@ -22,6 +26,14 @@ import 'active_job_screen.dart';
 ///
 /// Everything here is a large target. The accept button is the width of the
 /// card and 64 tall, because it is pressed with a thumb while the driver is
+/// Marks where the wide feed splits into its two columns. Renders nothing.
+class _FeedSplit extends StatelessWidget {
+  const _FeedSplit();
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
+}
+
 /// standing next to a van, not sitting at a desk.
 class JobFeedScreen extends ConsumerStatefulWidget {
   const JobFeedScreen({super.key});
@@ -33,6 +45,7 @@ class JobFeedScreen extends ConsumerStatefulWidget {
 class _JobFeedScreenState extends ConsumerState<JobFeedScreen> {
   String? _accepting;
   bool _switching = false;
+  Timer? _poll;
 
   @override
   void initState() {
@@ -40,6 +53,21 @@ class _JobFeedScreenState extends ConsumerState<JobFeedScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(driverJobsProvider.notifier).refresh(status: 'requested');
     });
+    // The list refreshes itself while a driver is on it. Pulling down is a
+    // gesture nobody makes while standing next to a van with gloves on, and a
+    // feed that only moves when touched looks dead.
+    _poll = Timer.periodic(AppContent.feedPoll, (_) {
+      if (!mounted) return;
+      final DriverProfile? profile = ref.read(driverProfileProvider).valueOrNull;
+      if (profile?.available != true) return;
+      ref.read(driverJobsProvider.notifier).refresh(status: 'requested');
+    });
+  }
+
+  @override
+  void dispose() {
+    _poll?.cancel();
+    super.dispose();
   }
 
   Future<void> _toggleAvailability(bool value) async {
@@ -134,6 +162,7 @@ class _JobFeedScreenState extends ConsumerState<JobFeedScreen> {
                         final parsed = int.tryParse(amount.trim());
                         if (parsed == null || parsed <= 0) {
                           update(() => error = l10n.bidInvalid);
+                          announceError(context, l10n.bidInvalid);
                           return;
                         }
                         update(() {
@@ -147,6 +176,7 @@ class _JobFeedScreenState extends ConsumerState<JobFeedScreen> {
                           update(() {
                             busy = false;
                             error = l10n.bidFailed;
+                            announceError(context, l10n.bidFailed);
                           });
                         } else {
                           Navigator.pop(dialog, true);
@@ -190,26 +220,22 @@ class _JobFeedScreenState extends ConsumerState<JobFeedScreen> {
           ),
         ],
       ),
-      body: RefreshIndicator(
-        color: AppColors.deepGreen,
-        onRefresh: () => ref.read(driverJobsProvider.notifier).refresh(status: 'requested'),
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.driverScreen,
-            AppSpacing.xs,
-            AppSpacing.driverScreen,
-            AppSpacing.xxl,
-          ),
-          children: <Widget>[
+      body: LayoutBuilder(builder: (BuildContext context, BoxConstraints page) {
+        // Wide: whether you are taking work and which zone you are in is a
+        // standing state, so it sits in its own column beside the offers
+        // instead of stacking above them and pushing them down the page.
+        final bool wide = page.maxWidth >= AppBreakpoints.wide;
+        final List<Widget> blocks = <Widget>[
             const OfflineBanner(),
             Container(
               padding: const EdgeInsets.all(AppSpacing.md),
               decoration: BoxDecoration(
-                color: available ? AppColors.deepGreen : AppColors.surface,
+                // Availability is a state, not an announcement: a tinted surface keeps
+                // the list of available moves as the loudest thing on the screen.
+                color: available ? AppColors.greenTint : AppColors.surface,
                 borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
                 border: Border.all(
-                  color: available ? AppColors.deepGreen : AppColors.divider,
+                  color: available ? AppColors.greenMid : AppColors.divider,
                 ),
               ),
               child: Column(
@@ -219,7 +245,7 @@ class _JobFeedScreenState extends ConsumerState<JobFeedScreen> {
                     children: <Widget>[
                       Icon(
                         available ? Icons.wifi_tethering_rounded : Icons.wifi_tethering_off_rounded,
-                        color: available ? AppColors.lime : AppColors.inkMuted,
+                        color: available ? AppColors.deepGreen : AppColors.inkMuted,
                         size: AppSpacing.iconLg,
                       ),
                       const SizedBox(width: AppSpacing.sm),
@@ -230,21 +256,29 @@ class _JobFeedScreenState extends ConsumerState<JobFeedScreen> {
                             Text(
                               available ? l10n.feedAvailable : l10n.feedUnavailable,
                               style: theme.textTheme.titleLarge?.copyWith(
-                                color: available ? AppColors.onDark : AppColors.ink,
+                                color: AppColors.ink,
                               ),
                             ),
                             Text(
                               _zoneLabel(l10n, available, zone),
                               style: theme.textTheme.bodySmall?.copyWith(
-                                color: available ? AppColors.onDarkMuted : AppColors.inkMuted,
+                                color: AppColors.inkMuted,
                               ),
                             ),
                           ],
                         ),
                       ),
+                      // On is a solid brand-green track with a light knob, off is a
+                      // grey track: a dark knob on a sage track is the inverse of
+                      // every switch a driver has ever used, and it read as a
+                      // decorative pill rather than a live control. Material mirrors
+                      // the whole switch in RTL on its own.
                       Switch.adaptive(
                         value: available,
-                        activeThumbColor: AppColors.lime,
+                        activeTrackColor: AppColors.deepGreen,
+                        activeThumbColor: AppColors.offWhite,
+                        inactiveTrackColor: AppColors.divider,
+                        inactiveThumbColor: AppColors.surface,
                         onChanged: _switching ? null : _toggleAvailability,
                       ),
                     ],
@@ -252,12 +286,19 @@ class _JobFeedScreenState extends ConsumerState<JobFeedScreen> {
                 ],
               ),
             ),
+            const _FeedSplit(),
             const SizedBox(height: AppSpacing.md),
             Row(
               children: <Widget>[
                 Expanded(
                   child: Text(l10n.offeredJobs, style: theme.textTheme.titleMedium),
                 ),
+                if (jobs.lastLoadedAt != null)
+                  Text(
+                    l10n.lastUpdate(
+                        CairoDate.relative(jobs.lastLoadedAt!, arabic: l10n.isArabic)),
+                    style: theme.textTheme.bodySmall?.copyWith(color: AppColors.inkMuted),
+                  ),
                 if (jobs.loading)
                   const SizedBox(
                     width: AppSpacing.md,
@@ -288,7 +329,11 @@ class _JobFeedScreenState extends ConsumerState<JobFeedScreen> {
               SectionCard(
                   child: EmptyView(
                 icon: available ? Icons.local_shipping_outlined : Icons.wifi_tethering_off_rounded,
-                title: available ? l10n.feedEmpty : l10n.feedUnavailable,
+                // The header above already says the intake is paused; saying it
+                // twice on one screen made the second one read as a second
+                // problem. Offline, this empty state says what it means for him:
+                // no moves are coming through.
+                title: available ? l10n.feedEmpty : l10n.feedOfflineTitle,
                 body: available ? l10n.feedEmptyBody : l10n.feedUnavailableBody,
                 action: TextButton(
                     onPressed: _switching
@@ -306,6 +351,7 @@ class _JobFeedScreenState extends ConsumerState<JobFeedScreen> {
                     job: job,
                     arabic: l10n.isArabic,
                     showPayout: true,
+                    intakePaused: !available,
                     trailing: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: <Widget>[
@@ -338,9 +384,56 @@ class _JobFeedScreenState extends ConsumerState<JobFeedScreen> {
                 onPressed: () => ref.read(driverJobsProvider.notifier).loadMore(),
                 child: Text(l10n.moreOffers),
               ),
-          ],
-        ),
-      ),
+        ];
+        final int split = blocks.indexWhere((Widget w) => w is _FeedSplit);
+        final List<Widget> top = split < 0 ? blocks : blocks.sublist(0, split);
+        final List<Widget> list = split < 0
+            ? const <Widget>[]
+            : blocks.sublist(split + 1).where((Widget w) => w is! _FeedSplit).toList();
+        const EdgeInsets pad = EdgeInsets.fromLTRB(
+          AppSpacing.driverScreen,
+          AppSpacing.xs,
+          AppSpacing.driverScreen,
+          AppSpacing.xxl,
+        );
+        if (!wide) {
+          return RefreshIndicator(
+            color: AppColors.deepGreen,
+            onRefresh: () => ref.read(driverJobsProvider.notifier).refresh(status: 'requested'),
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: pad,
+              children: <Widget>[...top, ...list],
+            ),
+          );
+        }
+        return WidePage(
+          padding: EdgeInsets.zero,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              SizedBox(
+                width: AppWide.listPane,
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.md, AppSpacing.xs, 0, AppSpacing.xxl),
+                  children: top,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.lg),
+              Expanded(
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(
+                      0, AppSpacing.xs, AppSpacing.md, AppSpacing.xxl),
+                  children: list,
+                ),
+              ),
+            ],
+          ),
+        );
+      }),
     );
   }
 

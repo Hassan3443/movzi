@@ -13,6 +13,11 @@ import 'local_image.dart';
 class PhotoPicker {
   const PhotoPicker();
 
+  /// What the last attempt observed, in the closed set the API accepts. The
+  /// driver never chooses this; it is recorded so the waiver stays auditable and
+  /// so a field failure tells us which devices are broken.
+  static String? lastFailure;
+
   static const int _maxWidth = 1600;
   static const int _quality = 80;
 
@@ -29,9 +34,16 @@ class PhotoPicker {
         imageQuality: _quality,
       );
       return file?.path;
-    } on Object {
+    } on Object catch (error) {
       // A denied permission or a cancelled picker both land here; the caller
-      // treats null as "nothing was captured" and keeps the screen usable.
+      // treats null as "nothing was captured" and keeps the screen usable. The
+      // reason is kept because a waiver has to say what the phone did.
+      final String text = error.toString();
+      lastFailure = text.contains('access_denied') || text.contains('Permission')
+          ? 'permission_denied'
+          : text.contains('camera') || text.contains('Camera')
+              ? 'no_camera'
+              : 'capture_failed';
       return null;
     }
   }
@@ -73,8 +85,14 @@ class PhotoTile extends StatelessWidget {
                   path,
                   fit: BoxFit.cover,
                   errorBuilder: (BuildContext context, Object error, StackTrace? stack) {
-                    return const Center(
-                      child: Icon(Icons.broken_image_rounded, color: AppColors.inkMuted),
+                    return Center(
+                      child: Icon(
+                        Icons.broken_image_rounded,
+                        color: AppColors.inkMuted,
+                        // The glyph alone says nothing to a screen reader, and
+                        // the driver whose own photo failed needs the words.
+                        semanticLabel: AppLocalizations.of(context).photoMissing,
+                      ),
                     );
                   },
                 ),
@@ -88,7 +106,7 @@ class PhotoTile extends StatelessWidget {
               bottom: 0,
               child: Container(
                 color: const Color(0xD90B3D2E),
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxs, vertical: AppSpacing.micro),
                 child: Text(
                   label!,
                   maxLines: 1,
@@ -103,15 +121,23 @@ class PhotoTile extends StatelessWidget {
             PositionedDirectional(
               top: 0,
               end: 0,
+              // A quiet corner x, not a red badge: on a photo tile a red circle
+              // reads as "this picture failed", not as "remove". The tap target
+              // stays the full driver size.
               child: SizedBox.square(
                   dimension: AppSpacing.driverTouch,
                   child: IconButton(
                     tooltip: AppLocalizations.of(context).remove,
                     onPressed: onRemove,
-                    icon: const CircleAvatar(
-                        radius: 15,
-                        backgroundColor: AppColors.danger,
-                        child: Icon(Icons.close, size: 20, color: AppColors.onDark)),
+                    icon: Container(
+                      width: 24,
+                      height: 24,
+                      decoration: const BoxDecoration(
+                        color: Color(0xCC0B3D2E),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(Icons.close, size: 14, color: AppColors.onDark),
+                    ),
                   )),
             ),
         ],

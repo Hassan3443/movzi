@@ -52,7 +52,7 @@ class SectionCard extends StatelessWidget {
       ),
     );
 
-    final radius = BorderRadius.circular(AppSpacing.radiusLg);
+    final radius = BorderRadius.circular(AppSpacing.radiusCard);
     return Material(
       color: AppColors.surface,
       shape: RoundedRectangleBorder(
@@ -62,12 +62,15 @@ class SectionCard extends StatelessWidget {
           width: highlighted ? 1.6 : 1,
         ),
       ),
+      // A card that can be tapped is a control, so it is held at the 48 a thumb
+      // needs: a dense history row measured 43 and read as a small target.
       child: onTap == null
           ? content
           : InkWell(
               onTap: onTap,
               borderRadius: radius,
-              child: content,
+              child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48), child: content),
             ),
     );
   }
@@ -91,30 +94,55 @@ class DetailRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final TextTheme text = Theme.of(context).textTheme;
+    final TextStyle labelStyle =
+        (emphasized ? text.titleMedium : text.bodyMedium) ?? const TextStyle();
+    final TextStyle valueStyle = (emphasized ? text.titleMedium : text.bodyMedium)
+            ?.copyWith(
+              color: valueColor ?? (emphasized ? AppColors.deepGreen : null),
+              fontWeight: emphasized ? FontWeight.w700 : FontWeight.w500,
+            ) ??
+        const TextStyle();
+
+    // One line when it fits: the label takes the room it needs, the amount keeps
+    // its natural width. The old split gave the label a third of the row and the
+    // amount two thirds, so «7 كم × 9.5 ج.م/كم» wrapped to three lines at 320
+    // beside a two-character amount. When they cannot share a line, the label
+    // takes the full width and the amount sits under it, right-aligned.
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxs),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Expanded(
-            child: Text(
-              label,
-              style: emphasized ? text.titleMedium : text.bodyMedium,
-            ),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-              flex: 2,
-              child: Text(
-                value,
-                textAlign: TextAlign.end,
-                style: (emphasized ? text.titleMedium : text.bodyMedium)?.copyWith(
-                  color: valueColor ?? (emphasized ? AppColors.deepGreen : null),
-                  fontWeight: emphasized ? FontWeight.w700 : FontWeight.w500,
-                ),
-              )),
-        ],
+      child: LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints constraints) {
+          final double labelWidth = _measure(label, labelStyle, constraints.maxWidth);
+          final double valueWidth = _measure(value, valueStyle, constraints.maxWidth);
+          if (labelWidth + valueWidth + AppSpacing.sm <= constraints.maxWidth) {
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Expanded(child: Text(label, style: labelStyle)),
+                const SizedBox(width: AppSpacing.sm),
+                Text(value, style: valueStyle, textAlign: TextAlign.end),
+              ],
+            );
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Text(label, style: labelStyle),
+              const SizedBox(height: AppSpacing.micro),
+              Text(value, style: valueStyle, textAlign: TextAlign.end),
+            ],
+          );
+        },
       ),
     );
+  }
+
+  static double _measure(String text, TextStyle style, double maxWidth) {
+    final TextPainter painter = TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: TextDirection.rtl,
+      maxLines: 1,
+    )..layout(maxWidth: maxWidth);
+    return painter.width;
   }
 }

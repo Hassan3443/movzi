@@ -16,6 +16,7 @@ class JobListState {
     this.nextCursor,
     this.statusFilter,
     this.loadedOnce = false,
+    this.lastLoadedAt,
   });
 
   final List<Job> jobs;
@@ -30,6 +31,10 @@ class JobListState {
   /// the loading state on every list screen.
   final bool loadedOnce;
 
+  /// When this list last came back from the server. The feed shows it so a
+  /// driver can tell a quiet street from a dead connection without guessing.
+  final DateTime? lastLoadedAt;
+
   bool get isEmpty => loadedOnce && jobs.isEmpty && error == null;
   bool get hasMore => nextCursor != null && nextCursor!.isNotEmpty;
 
@@ -38,7 +43,9 @@ class JobListState {
       jobs.where((Job job) => job.status == JobStatus.requested).toList(growable: false);
 
   /// Accepted and not finished: what the driver is actually working on.
-  List<Job> get active => jobs.where((Job job) => job.status.isActive).toList(growable: false);
+  List<Job> get active => jobs
+      .where((Job job) => job.status.isActive || job.staysForCancelledDriver)
+      .toList(growable: false);
 
   List<Job> get history => jobs.where((Job job) => job.status.isTerminal).toList(growable: false);
 
@@ -50,6 +57,7 @@ class JobListState {
     String? nextCursor,
     String? statusFilter,
     bool? loadedOnce,
+    DateTime? lastLoadedAt,
     bool clearError = false,
     bool clearCursor = false,
   }) {
@@ -72,8 +80,13 @@ class JobListController extends StateNotifier<JobListState> {
   JobListController(this._jobs, {String? filter, this.includeCurrent = false})
       : super(JobListState(statusFilter: filter));
   final bool includeCurrent;
-  static final activeFilter =
-      JobStatus.values.where((value) => value.isActive).map(jobStatusToWire).join(',');
+  /// Cancelled rides along: a job cancelled after pickup still owes the driver
+  /// his compensation, and the card that says so has to be reachable. Which of
+  /// those he still needs to see is decided by `staysForCancelledDriver`.
+  static final activeFilter = <String>[
+    ...JobStatus.values.where((value) => value.isActive).map(jobStatusToWire),
+    jobStatusToWire(JobStatus.cancelled),
+  ].join(',');
 
   final JobRepository _jobs;
 
@@ -102,6 +115,7 @@ class JobListController extends StateNotifier<JobListState> {
         nextCursor: page.nextCursor,
         statusFilter: status ?? state.statusFilter,
         loadedOnce: true,
+        lastLoadedAt: DateTime.now(),
       );
     } on ApiException catch (error) {
       state = state.copyWith(loading: false, error: error);
@@ -188,18 +202,38 @@ class JobDetailController extends StateNotifier<AsyncValue<Job>> {
   /// instead of a generic conflict.
   ApiException? lastError;
 
+  /// When the newest refresh failed while a good job was already on screen, or
+  /// null when what is on screen came back from the server. Keeping the last
+  /// good job is right mid-trip, but the customer then reads a price and a
+  /// stage as current when they are only the last confirmed ones, so the screen
+  /// says how old they are instead of pretending the connection held.
+  DateTime? staleSince;
+
+  /// When this screen last heard from the server successfully. It is a third
+  /// fact, not the order's last update and not the driver's last position: it
+  /// says whether what is on screen is being kept current, which is the only
+  /// thing a poll can promise.
+  DateTime? lastSyncAt;
+
   Future<void> refresh() async {
     if (!state.hasValue) {
       state = const AsyncValue<Job>.loading();
     }
     try {
       final Job job = await _jobs.getJob(jobId);
+      staleSince = null;
+      lastSyncAt = DateTime.now();
       state = AsyncValue<Job>.data(job);
     } on ApiException catch (error, stack) {
       // Keep the last good job on screen when there is one: a dropped refresh
       // must not replace a live job with an error page mid-trip.
       if (!state.hasValue) {
         state = AsyncValue<Job>.error(error, stack);
+      } else {
+        staleSince = DateTime.now();
+        // Re-emit the job so the screens watching it redraw with the new
+        // staleness; the value itself did not change.
+        state = AsyncValue<Job>.data(state.requireValue);
       }
     }
   }
@@ -208,6 +242,9 @@ class JobDetailController extends StateNotifier<AsyncValue<Job>> {
   Future<Job?> bid(int amount) => _mutate(() => _jobs.bid(jobId, amount));
   Future<Job?> advance(JobStatus to) => _mutate(() => _jobs.advance(jobId, to));
   Future<Job?> cancel(String reason) => _mutate(() => _jobs.cancel(jobId, reason));
+
+  /// The driver saying the goods went back after a cancellation.
+  Future<Job?> recordReturn() => _mutate(() => _jobs.recordReturn(jobId));
 
   Future<bool> verifyOtp(String code) async {
     lastError = null;
@@ -225,6 +262,8 @@ class JobDetailController extends StateNotifier<AsyncValue<Job>> {
     required double lat,
     required double lng,
     required DateTime capturedAt,
+    bool photosWaived = false,
+    String? waiverReason,
   }) {
     return _mutate(
       () => _jobs.submitPod(
@@ -234,6 +273,8 @@ class JobDetailController extends StateNotifier<AsyncValue<Job>> {
         lat: lat,
         lng: lng,
         capturedAt: capturedAt,
+        photosWaived: photosWaived,
+        waiverReason: waiverReason,
       ),
     );
   }

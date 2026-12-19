@@ -25,6 +25,13 @@ function writeUpload(name: string, buf: Buffer): string {
   return `/uploads/${name}`;
 }
 
+/// City names as they are written on an Egyptian address.
+const AR_CITY: Record<string, string> = {
+  Cairo: 'القاهرة',
+  Giza: 'الجيزة',
+  Alexandria: 'الإسكندرية',
+};
+
 export function seed(db: DB): void {
   resetDb(db);
   migrate(db);
@@ -73,9 +80,14 @@ export function seed(db: DB): void {
   // ---- KYC submissions (2 open, 3 approved history) -------------------------
   const docStmt = db.prepare(
     `INSERT INTO kyc_submissions (id, driver_id, vehicle_code, plate, id_front, id_back, licence,
-       vehicle_registration, vehicle_photo, status, reason, submitted_at, reviewed_at, reviewed_by)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       vehicle_registration, vehicle_photo, status, reason, submitted_at, reviewed_at, reviewed_by,
+       documents)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
+  // One open submission carries a rejected paper, so the demo can show what a
+  // driver is told: four accepted, the licence back for a retake with the reason.
+  // Written by the seed because there is no ops screen to write it.
+  let rejectedPaperSeeded = false;
   const tints: [number, number, number][] = [
     [11, 61, 46],
     [200, 240, 75],
@@ -104,6 +116,29 @@ export function seed(db: DB): void {
       submittedAt,
       d.kyc === 'approved' ? iso(now - 29 * 24 * HOUR) : null,
       d.kyc === 'approved' ? OPS_ID : null,
+      d.kyc === 'approved'
+        ? JSON.stringify({
+            id_front: { status: 'approved' },
+            id_back: { status: 'approved' },
+            licence: { status: 'approved' },
+            vehicle_registration: { status: 'approved' },
+            vehicle_photo: { status: 'approved' },
+          })
+        : !rejectedPaperSeeded
+            ? (() => {
+                rejectedPaperSeeded = true;
+                return JSON.stringify({
+                  id_front: { status: 'approved' },
+                  id_back: { status: 'approved' },
+                  licence: {
+                    status: 'rejected',
+                    reason: 'رقم الرخصة مش واضح، صوّرها تاني في إضاءة أحسن',
+                  },
+                  vehicle_registration: { status: 'approved' },
+                  vehicle_photo: { status: 'pending' },
+                });
+              })()
+            : null,
     );
   }
 
@@ -136,11 +171,11 @@ export function seed(db: DB): void {
     `INSERT INTO jobs (id, quote_id, shipper_id, driver_id, status, payment_method, receiver_name, receiver_phone,
       notes, pickup_zone_id, dropoff_zone_id, pickup_address, dropoff_address, scheduled_at, distance_km,
       vehicle_code, items, line_items, price_subtotal, price_total, commission, driver_payout, return_leg,
-      pod_otp, tracking_token, biddable, created_at, updated_at)
+      pod_otp, tracking_token, receipt_token, biddable, created_at, updated_at)
      VALUES (@id, @quote_id, @shipper_id, NULL, 'quoted', @payment_method, @receiver_name, @receiver_phone,
       @notes, @pickup_zone_id, @dropoff_zone_id, @pickup_address, @dropoff_address, @scheduled_at, @distance_km,
       @vehicle_code, @items, @line_items, @price_subtotal, @price_total, @commission, @driver_payout, @return_leg,
-      @pod_otp, @tracking_token, @biddable, @created_at, @updated_at)`,
+      @pod_otp, @tracking_token, @receipt_token, @biddable, @created_at, @updated_at)`,
   );
   const proofStmt = db.prepare(
     `INSERT INTO proofs (id, job_id, photos, condition_photos, signature_path, lat, lng, distance_m, otp_verified, created_at, accepted_at)
@@ -192,8 +227,15 @@ export function seed(db: DB): void {
     const scheduledAt = opts.createdAt + 90 * MIN;
     const quoteId = newId('qte');
     const jobId = `job_seed_${String(jobSeq).padStart(2, '0')}`;
-    const pickupAddress = `${8 + jobSeq} ${pickupZone.name} St., ${pickupZone.name}, ${pickupZone.city}`;
-    const dropoffAddress = `${30 + jobSeq} ${dropoffZone.name} Ave., ${dropoffZone.name}, ${dropoffZone.city}`;
+    // Seeded addresses are Arabic: the demo is an Egyptian product, and a driver reads
+    // the street line, not the zone name. Zone names come from the same table the app
+    // labels zones with, so the two cannot drift.
+    const cityAr = AR_CITY[pickupZone.city] ?? pickupZone.city;
+    const dropCityAr = AR_CITY[dropoffZone.city] ?? dropoffZone.city;
+    const pickupAddress =
+      `${8 + jobSeq} ${pickupZone.streetAr}، ${pickupZone.nameAr}، ${cityAr}`;
+    const dropoffAddress =
+      `${30 + jobSeq} ${dropoffZone.streetAr}، ${dropoffZone.nameAr}، ${dropCityAr}`;
     const biddable = pickupZone.city !== dropoffZone.city || distance.km >= 120;
 
     quoteStmt.run({
@@ -229,6 +271,7 @@ export function seed(db: DB): void {
       id: jobId,
       quote_id: quoteId,
       tracking_token: newTrackingToken(),
+      receipt_token: newTrackingToken(),
       shipper_id: opts.shipper,
       payment_method: opts.payment,
       receiver_name: opts.receiver.name,
@@ -478,8 +521,25 @@ export function seed(db: DB): void {
       dropoff: 'zn_shubra',
       items: [{ category: 'appliance', quantity: 1 }, { category: 'cartons', quantity: 2 }],
       minutesAgo: 6,
-      receiver: { name: 'Mona Hassan', phone: '+201000000010' },
-      notes: 'One washing machine and two cartons. Ground floor.',
+      // The receiver is deliberately not the owner: a demo where the two are
+      // always the same person hides the whole receiver-code flow, and every
+      // screen that shows "who is receiving this" looks right for the wrong
+      // reason.
+      receiver: { name: 'Nour Ibrahim', phone: '+201000000099' },
+      notes: 'One washing machine and two cartons. Ground floor. Nour is taking delivery.',
+    },
+    // Every waiting job above prices into ربع نقل, and the driver who is approved
+    // in the demo drives نص نقل - so his feed was empty and "he can take a job"
+    // could not be shown at all. This one is a bigger load out of Giza, which is
+    // where he is.
+    {
+      shipper: 'usr_shp_salma',
+      pickup: 'zn_giza',
+      dropoff: 'zn_dokki',
+      items: [{ category: 'appliance', quantity: 2 }, { category: 'furniture', quantity: 3 }, { category: 'cartons', quantity: 6 }],
+      minutesAgo: 19,
+      receiver: { name: 'Salma Fathy', phone: '+201000000031' },
+      notes: 'غسالة وتلاجة وكنبة واحدة. الدور التاني، الأسانسير شغال.',
     },
   ];
 

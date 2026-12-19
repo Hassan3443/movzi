@@ -4,10 +4,20 @@ import 'json_utils.dart';
 /// One priced line in the breakdown. The API sends its own labels; the app
 /// prefers a localised label by [kind] and falls back to the API's text.
 class QuoteLineItem {
-  const QuoteLineItem({required this.label, required this.amount, this.kind});
+  const QuoteLineItem({
+    required this.label,
+    required this.amount,
+    this.kind,
+    this.labelAr,
+  });
 
   final String label;
   final int amount;
+
+  /// The server's own Arabic label for this line. The API sends the line already
+  /// worded for the reader ("أجرة أساسية — ربع نقل (V1)"), and until this was
+  /// read the client printed three separate charges under one label, «رسوم أخرى».
+  final String? labelAr;
 
   /// `base`, `distance`, `loading`, `stairs`, `waiting`, `return`, or null
   /// when the server adds a line this client does not know yet.
@@ -16,6 +26,7 @@ class QuoteLineItem {
   factory QuoteLineItem.fromJson(Map<String, Object?> json) {
     return QuoteLineItem(
       label: readString(json['label']),
+      labelAr: readStringOrNull(json['labelAr']),
       amount: readInt(json['amount']),
       kind: readStringOrNull(json['kind'] ?? json['code']),
     );
@@ -23,6 +34,7 @@ class QuoteLineItem {
 
   Map<String, Object?> toJson() => <String, Object?>{
         'label': label,
+        if (labelAr != null) 'labelAr': labelAr,
         'amount': amount,
         if (kind != null) 'kind': kind,
       };

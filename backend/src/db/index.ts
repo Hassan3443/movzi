@@ -21,6 +21,20 @@ export function migrate(db: DB): void {
   // schema.sql is IF NOT EXISTS only, so it cannot add a column to a database that
   // already exists. Additive column changes go here, guarded by PRAGMA table_info.
   addColumnIfMissing(db, 'otp_requests', 'attempts', 'INTEGER NOT NULL DEFAULT 0');
+  addColumnIfMissing(db, 'kyc_submissions', 'documents', 'TEXT');
+  // Page 11's account screen: the review asks for an optional email beside the
+  // phone, because support replies to one and the phone is the login.
+  addColumnIfMissing(db, 'users', 'email', 'TEXT');
+  addColumnIfMissing(db, 'users', 'closed_at', 'TEXT');
+  // A code is not always a sign-in: changing the phone on an existing account
+  // sends one to the new number, and the row has to say which account asked.
+  addColumnIfMissing(db, 'otp_requests', 'purpose', 'TEXT');
+  addColumnIfMissing(db, 'otp_requests', 'user_id', 'TEXT');
+  // A dispute is a shipper's own sentence plus whatever he photographed, and the
+  // person it came from: ops cannot judge a complaint it cannot read or trace.
+  addColumnIfMissing(db, 'jobs', 'dispute_photos', 'TEXT');
+  addColumnIfMissing(db, 'jobs', 'dispute_raised_by', 'TEXT');
+  addColumnIfMissing(db, 'jobs', 'dispute_raised_at', 'TEXT');
   // The public tracking link used to be the job id. Existing rows get a token of their own
   // so no link that is already in someone's WhatsApp stops working.
   const addedToken = addColumnIfMissing(db, 'jobs', 'tracking_token', 'TEXT');
@@ -38,6 +52,22 @@ export function migrate(db: DB): void {
   // the column (and its backfill) is what makes this upgrade work on a live database.
   if (addedToken || missing.length) {
     db.exec('CREATE UNIQUE INDEX IF NOT EXISTS jobs_tracking_token ON jobs(tracking_token)');
+  }
+  // A receipt is the shipper's document: it names the receiver, both street addresses and
+  // every line of the price. The tracking link is handed to the receiver and gets forwarded,
+  // so it cannot be the credential for it. Rows get a second token of their own.
+  const addedReceipt = addColumnIfMissing(db, 'jobs', 'receipt_token', 'TEXT');
+  const missingReceipt = db
+    .prepare('SELECT id FROM jobs WHERE receipt_token IS NULL')
+    .all() as { id: string }[];
+  if (missingReceipt.length) {
+    const setReceipt = db.prepare('UPDATE jobs SET receipt_token = ? WHERE id = ?');
+    db.transaction((list: { id: string }[]) => {
+      for (const r of list) setReceipt.run(newTrackingToken(), r.id);
+    })(missingReceipt);
+  }
+  if (addedReceipt || missingReceipt.length) {
+    db.exec('CREATE UNIQUE INDEX IF NOT EXISTS jobs_receipt_token ON jobs(receipt_token)');
   }
   const applied = db.prepare('SELECT id FROM migrations WHERE id = 1').get();
   if (!applied) {

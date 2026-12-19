@@ -81,6 +81,15 @@ abstract final class CairoDate {
     return '${dayMonth(instant, arabic: arabic)}$joiner${time(instant, arabic: arabic)}';
   }
 
+  /// A month and its year, for a period filter: `ديسمبر 2026` / `Dec 2026`.
+  static String monthYear(DateTime instant, {required bool arabic}) {
+    final DateTime local = toCairo(instant);
+    final String month = arabic
+        ? _arabicMonths[local.month - 1]
+        : _englishMonths[local.month - 1];
+    return '$month ${local.year}';
+  }
+
   /// Full date for receipts and invoices: `14 ديسمبر 2026`.
   static String fullDate(DateTime instant, {required bool arabic}) {
     final DateTime local = toCairo(instant);
@@ -91,7 +100,12 @@ abstract final class CairoDate {
   }
 
   /// `اليوم 3:40 م`, `غدًا 9:00 ص`, `الأحد 14 ديسمبر، 3:40 م`.
-  static String dayOrDate(DateTime instant, {required bool arabic, DateTime? now}) {
+  ///
+  /// `weekday: false` drops the day name from the longer form and keeps the date:
+  /// `14 ديسمبر، 3:40 م`. A narrow row runs out of room before the date does, and
+  /// the date is the fact while the weekday is the courtesy.
+  static String dayOrDate(DateTime instant,
+      {required bool arabic, DateTime? now, bool weekday = true}) {
     final DateTime reference = now ?? DateTime.now();
     final DateTime local = toCairo(instant);
     final DateTime today = toCairo(reference);
@@ -105,6 +119,13 @@ abstract final class CairoDate {
     }
     if (dayDelta == -1) {
       return arabic ? 'أمس $clock' : 'Yesterday $clock';
+    }
+    if (!weekday) {
+      final String month = arabic
+          ? _arabicMonths[local.month - 1]
+          : _englishMonths[local.month - 1];
+      final String joiner = arabic ? '، ' : ', ';
+      return '${local.day} $month$joiner$clock';
     }
     return dateTime(instant, arabic: arabic);
   }
@@ -150,6 +171,15 @@ abstract final class CairoDate {
 
   static DateTime _dateOnly(DateTime value) {
     return DateTime.utc(value.year, value.month, value.day);
+  }
+
+  /// A Cairo wall-clock date and hour as the UTC instant the API wants. The
+  /// offset depends on the instant (Egypt runs summer time), so it is resolved at
+  /// the candidate instant rather than assumed from today.
+  static DateTime wallToInstant(int year, int month, int day, int hour) {
+    final DateTime naive = DateTime.utc(year, month, day, hour);
+    final DateTime firstGuess = naive.subtract(Duration(hours: offsetHoursAt(naive)));
+    return naive.subtract(Duration(hours: offsetHoursAt(firstGuess)));
   }
 
   /// ISO-8601 UTC with milliseconds, the shape the API expects.

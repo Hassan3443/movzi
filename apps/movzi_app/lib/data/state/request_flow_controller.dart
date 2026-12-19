@@ -86,6 +86,7 @@ class RequestDraft {
     this.quoteError,
     this.bookingError,
     this.job,
+    this.rebookedFromRef,
   });
 
   final int step;
@@ -125,11 +126,24 @@ class RequestDraft {
   /// Set once the booking succeeds, so the confirm page can move to tracking.
   final Job? job;
 
+  /// The move this booking was started from, when the customer pressed «احجز
+  /// تاني» on a cancelled one. It is shown in the flow so a re-book is visibly
+  /// the child of the move that failed, not a fresh request that lost its past.
+  final String? rebookedFromRef;
+
   /// Four steps, not five: the last look moved into a sheet on the price screen, so the
   /// customer is not sent to a second page to confirm what they just saw.
   static const int stepCount = 4;
 
-  String get effectiveVehicleCode => selectedVehicleCode ?? quote?.vehicle.code ?? '';
+  String get effectiveVehicleCode {
+    // An empty selection is no selection: the quote's own class is what the
+    // customer is looking at until they pick another one.
+    final String selected = (selectedVehicleCode ?? '').trim();
+    if (selected.isNotEmpty) {
+      return selected;
+    }
+    return quote?.vehicle.code ?? '';
+  }
 
   int get total {
     final Quote? current = quote;
@@ -183,6 +197,7 @@ class RequestDraft {
     String? paymentMethod,
     bool? quoteBusy,
     bool? bookingBusy,
+    String? rebookedFromRef,
     Object? quoteError,
     Object? bookingError,
     bool clearQuoteError = false,
@@ -212,6 +227,7 @@ class RequestDraft {
       paymentMethod: paymentMethod ?? this.paymentMethod,
       quoteBusy: quoteBusy ?? this.quoteBusy,
       bookingBusy: bookingBusy ?? this.bookingBusy,
+      rebookedFromRef: rebookedFromRef ?? this.rebookedFromRef,
       quoteError: clearQuoteError ? null : (quoteError ?? this.quoteError),
       bookingError: clearBookingError ? null : (bookingError ?? this.bookingError),
       job: job ?? this.job,
@@ -233,6 +249,76 @@ class RequestFlowController extends StateNotifier<RequestDraft> {
   final JobRepository _jobs;
 
   void reset() => state = const RequestDraft();
+
+  /// A re-booking: the same route, the same goods, the same receiver, and a
+  /// fresh price. Nothing is carried that could be stale — the quote, the class
+  /// and the schedule are the customer's to confirm again, because a cancelled
+  /// move's price is a fact about a moment that has passed.
+  void startFromJob(Job job, List<Zone> zones, {int step = 0}) {
+    Zone? zoneById(String? id) {
+      if (id == null) return null;
+      for (final Zone zone in zones) {
+        if (zone.id == id) return zone;
+      }
+      return null;
+    }
+
+    state = RequestDraft(
+      step: step,
+      items: <QuoteItemDraft>[
+        for (final JobItem item in job.items)
+          QuoteItemDraft(
+            category: item.category,
+            quantity: item.quantity,
+            lengthCm: item.lengthCm,
+            widthCm: item.widthCm,
+            heightCm: item.heightCm,
+            weightKg: item.weightKg,
+          ),
+      ],
+      pickupZone: zoneById(job.pickupZoneId),
+      dropoffZone: zoneById(job.dropoffZoneId),
+      pickupAddress: job.pickupAddress ?? '',
+      dropoffAddress: job.dropoffAddress ?? '',
+      receiverName: job.receiverName ?? '',
+      receiverPhone: job.receiverPhone ?? '',
+      notes: job.notes ?? '',
+      rebookedFromRef: job.shortRef,
+    );
+  }
+
+  /// Dev-only: opens the flow on [step] with a draft already filled, so the
+  /// screenshot harness can photograph steps 2-4. The steps are form-gated, so
+  /// a browser cannot type its way there; this is the seam that lets the flow
+  /// be photographed rather than fought. Compiled into dev builds only.
+  Future<void> seedForScreenshots(int step, List<Zone> zones) async {
+    if (zones.length < 2) {
+      return;
+    }
+    // Cairo zones, so the addresses in the shot match the zones above them.
+    final List<Zone> cairo = zones
+        .where((Zone z) => z.city.contains('القاهرة') || z.city.toLowerCase().contains('cairo'))
+        .toList(growable: false);
+    final List<Zone> pool = cairo.length >= 2 ? cairo : zones;
+    final Zone pickup = pool.firstWhere((Zone z) => z.displayName(true).contains('نصر'),
+        orElse: () => pool.first);
+    final Zone dropoff = pool.firstWhere((Zone z) => z.displayName(true).contains('المعادي'),
+        orElse: () => pool.last);
+    state = state.copyWith(
+      items: const <QuoteItemDraft>[
+        QuoteItemDraft(category: 'furniture', quantity: 2, weightKg: 40),
+      ],
+      pickupZone: pickup,
+      pickupAddress: '21 شارع عباس العقاد، مدينة نصر',
+      dropoffZone: dropoff,
+      dropoffAddress: '43 شارع 9، المعادي',
+      receiverName: 'Mona Hassan',
+      receiverPhone: '+201000000010',
+      notes: 'الدور الثالث، مفيش أسانسير',
+    );
+    await requestQuote();
+    goToStep(step);
+  }
 
   void goToStep(int step) {
     final int clamped =
@@ -259,6 +345,15 @@ class RequestFlowController extends StateNotifier<RequestDraft> {
     }
     final List<QuoteItemDraft> next = <QuoteItemDraft>[...state.items];
     next[index] = item;
+    state = state.copyWith(items: next, clearQuote: true, clearVehicle: true);
+  }
+
+  /// Puts a removed item back where it was. Undo restores the row at its own
+  /// index, not at the end: a list that reorders itself on undo is a second
+  /// surprise after the one the customer asked to take back.
+  void insertItem(int index, QuoteItemDraft item) {
+    final int at = index.clamp(0, state.items.length);
+    final List<QuoteItemDraft> next = <QuoteItemDraft>[...state.items]..insert(at, item);
     state = state.copyWith(items: next, clearQuote: true, clearVehicle: true);
   }
 

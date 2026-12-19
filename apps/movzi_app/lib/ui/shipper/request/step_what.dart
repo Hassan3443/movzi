@@ -7,6 +7,7 @@ import '../../../data/state/request_flow_controller.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../shared/photo_picker.dart';
 import '../../shared/section_card.dart';
+import '../../shared/responsive_sheet.dart';
 
 /// Step 1: what is being moved, and a photo of it.
 ///
@@ -24,8 +25,20 @@ class StepWhat extends ConsumerWidget {
     'other',
   ];
 
+  /// What «أثاث» actually is, asked once, because a sofa and a wardrobe are the
+  /// same price band but not the same job. The API already resolves these words
+  /// to the furniture rule and keeps its own Arabic name for each, so the item
+  /// travels as «كنبة» rather than as a generic piece of furniture.
+  static const List<String> furnitureKinds = <String>['sofa', 'bed', 'wardrobe', 'furniture'];
+
   static String categoryLabel(AppLocalizations l10n, String category) {
     switch (category) {
+      case 'sofa':
+        return l10n.furnitureSofa;
+      case 'bed':
+        return l10n.furnitureBed;
+      case 'wardrobe':
+        return l10n.furnitureWardrobe;
       case 'furniture':
         return l10n.categoryFurniture;
       case 'appliance':
@@ -75,7 +88,23 @@ class StepWhat extends ConsumerWidget {
                   label: categoryLabel(l10n, draft.items[i].category),
                   quantity: l10n.itemQuantity,
                   onEdit: () => _openEditor(context, ref, index: i),
-                  onRemove: () => controller.removeItem(i),
+                  onRemove: () {
+                    // Deleting a row is a small thing to want back: the item is
+                    // held, the row goes, and the bar offers the one move that
+                    // puts it back where it was.
+                    final QuoteItemDraft removed = draft.items[i];
+                    controller.removeItem(i);
+                    final AppLocalizations l10n = AppLocalizations.of(context);
+                    ScaffoldMessenger.of(context)
+                      ..hideCurrentSnackBar()
+                      ..showSnackBar(SnackBar(
+                        content: Text(l10n.itemRemoved),
+                        action: SnackBarAction(
+                          label: l10n.undo,
+                          onPressed: () => controller.insertItem(i, removed),
+                        ),
+                      ));
+                  },
                 ),
               const SizedBox(height: AppSpacing.sm),
               if (draft.items.isEmpty)
@@ -97,7 +126,7 @@ class StepWhat extends ConsumerWidget {
         SectionCard(
           title: l10n.photosTitle,
           trailing: Text(
-            l10n.photosCount('${draft.photoPaths.length}'),
+            l10n.photosAdded(draft.photoPaths.length),
             style: theme.textTheme.bodySmall,
           ),
           child: Column(
@@ -105,6 +134,21 @@ class StepWhat extends ConsumerWidget {
             children: <Widget>[
               Text(l10n.photosSubtitle, style: theme.textTheme.bodyMedium),
               const SizedBox(height: AppSpacing.sm),
+              // With no photos yet the card was one small tile at one end of a
+              // wide empty white band. The empty state is a full-width slot
+              // that says what it wants, and the tile grid appears once there is
+              // a photo to show.
+              if (draft.photoPaths.isEmpty)
+                _PhotoSlot(
+                  label: l10n.addPhoto,
+                  onTap: () async {
+                    final String? path = await const PhotoPicker().pickFromCamera();
+                    if (path != null) {
+                      controller.addPhoto(path);
+                    }
+                  },
+                )
+              else
               Wrap(
                 spacing: AppSpacing.xs,
                 runSpacing: AppSpacing.xs,
@@ -112,7 +156,21 @@ class StepWhat extends ConsumerWidget {
                   for (final String path in draft.photoPaths)
                     PhotoTile(
                       path: path,
-                      onRemove: () => controller.removePhoto(path),
+                      onRemove: () {
+                        // A photo is the one thing here the app cannot take
+                        // again by itself, so removing it offers the way back
+                        // before the slot closes.
+                        controller.removePhoto(path);
+                        ScaffoldMessenger.of(context)
+                          ..hideCurrentSnackBar()
+                          ..showSnackBar(SnackBar(
+                            content: Text(l10n.photoRemoved),
+                            action: SnackBarAction(
+                              label: l10n.undo,
+                              onPressed: () => controller.addPhoto(path),
+                            ),
+                          ));
+                      },
                     ),
                   if (draft.photoPaths.length < AppLimits.photos)
                     AddPhotoTile(
@@ -126,6 +184,24 @@ class StepWhat extends ConsumerWidget {
                     ),
                 ],
               ),
+              // The second path, its own tap: a picker started after an await has
+              // lost the gesture that lets a browser open it, so the gallery
+              // cannot live inside the camera tap. Same place on every card that
+              // asks for a photo.
+              if (draft.photoPaths.length < AppLimits.photos)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton.icon(
+                    onPressed: () async {
+                      final String? path = await const PhotoPicker().pickFromGallery();
+                      if (path != null) {
+                        controller.addPhoto(path);
+                      }
+                    },
+                    icon: const Icon(Icons.photo_library_outlined),
+                    label: Text(l10n.podPhotoFromGallery),
+                  ),
+                ),
             ],
           ),
         ),
@@ -175,8 +251,8 @@ class StepWhat extends ConsumerWidget {
   Future<void> _openEditor(BuildContext context, WidgetRef ref, {int? index}) async {
     final RequestDraft draft = ref.read(requestFlowProvider);
     final QuoteItemDraft? existing = index == null ? null : draft.items[index];
-    final QuoteItemDraft? result = await showModalBottomSheet<QuoteItemDraft>(
-      context: context,
+    final QuoteItemDraft? result = await showSheet<QuoteItemDraft>(
+      context,
       isScrollControlled: true,
       builder: (BuildContext context) => _ItemEditorSheet(initial: existing),
     );
@@ -252,7 +328,16 @@ class _ItemEditorSheet extends StatefulWidget {
 }
 
 class _ItemEditorSheetState extends State<_ItemEditorSheet> {
-  late String _category = widget.initial?.category ?? 'furniture';
+  late String _category = StepWhat.furnitureKinds.contains(widget.initial?.category)
+      ? 'furniture'
+      : (widget.initial?.category ?? 'furniture');
+
+  /// Which piece of furniture, or null while the question is still open. It is
+  /// kept apart from [_category] so opening the sheet on «أثاث» does not claim
+  /// the customer already answered «غير كده».
+  late String? _furnitureKind = StepWhat.furnitureKinds.contains(widget.initial?.category)
+      ? widget.initial!.category
+      : null;
   late int _quantity = widget.initial?.quantity ?? 1;
   late final TextEditingController _length =
       TextEditingController(text: widget.initial?.lengthCm?.toString() ?? '');
@@ -309,6 +394,27 @@ class _ItemEditorSheetState extends State<_ItemEditorSheet> {
                     ),
                 ],
               ),
+              if (_category == 'furniture') ...<Widget>[
+                const SizedBox(height: AppSpacing.sm),
+                Text(l10n.furnitureWhat, style: theme.textTheme.titleSmall),
+                const SizedBox(height: AppSpacing.xs),
+                Wrap(
+                  spacing: AppSpacing.xs,
+                  runSpacing: AppSpacing.xs,
+                  children: <Widget>[
+                    for (final String kind in StepWhat.furnitureKinds)
+                      ChoiceChip(
+                        // The last chip is the way out of the question, not the
+                        // word «أثاث» again.
+                        label: Text(kind == 'furniture'
+                            ? l10n.furnitureOther
+                            : StepWhat.categoryLabel(l10n, kind)),
+                        selected: _furnitureKind == kind,
+                        onSelected: (_) => setState(() => _furnitureKind = kind),
+                      ),
+                  ],
+                ),
+              ],
               const SizedBox(height: AppSpacing.md),
               Row(
                 children: <Widget>[
@@ -354,7 +460,12 @@ class _ItemEditorSheetState extends State<_ItemEditorSheet> {
                       onPressed: () {
                         Navigator.of(context).pop(
                           QuoteItemDraft(
-                            category: _category,
+                            // A named piece of furniture travels as itself: the
+                            // API already prices «كنبة» and «سرير» under the
+                            // furniture rule and keeps its own name for each.
+                            category: _category == 'furniture' && _furnitureKind != null
+                                ? _furnitureKind!
+                                : _category,
                             quantity: _quantity,
                             lengthCm: _parse(_length),
                             widthCm: _parse(_width),
@@ -440,6 +551,52 @@ class _Stepper extends StatelessWidget {
           iconSize: AppSpacing.iconStep,
         ),
       ],
+    );
+  }
+}
+
+/// The empty photo state: one full-width slot that says what it wants, instead
+/// of a lone tile floating at the end of an empty card.
+class _PhotoSlot extends StatelessWidget {
+  const _PhotoSlot({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final TextTheme text = Theme.of(context).textTheme;
+    final BorderRadius radius = BorderRadius.circular(AppSpacing.radiusSm);
+    return Material(
+      color: AppColors.surface,
+      borderRadius: radius,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: radius,
+        child: Container(
+          height: AppSpacing.photo,
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            border: Border.all(color: AppColors.divider, width: 1.4),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              const Icon(Icons.photo_camera_rounded,
+                  size: AppSpacing.iconMd, color: AppColors.deepGreen),
+              const SizedBox(width: AppSpacing.xs),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.labelLarge?.copyWith(color: AppColors.deepGreen),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

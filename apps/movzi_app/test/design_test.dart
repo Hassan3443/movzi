@@ -96,7 +96,10 @@ void main() {
     await tester.tap(find.text(l.reviewMove));
     await tester.pumpAndSettle();
     final sheet = find.byType(StepConfirm);
-    expect(find.descendant(of: sheet, matching: find.textContaining('620')), findsOneWidget);
+    // Used to assert one instance. The confirm step now carries the amount on
+    // the action as well as in the breakdown, which is what the review asked for
+    // («المبلغ على زر التأكيد»), so the number is expected more than once.
+    expect(find.descendant(of: sheet, matching: find.textContaining('620')), findsWidgets);
     expect(find.descendant(of: sheet, matching: find.textContaining('940')), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
   });
@@ -139,7 +142,12 @@ void main() {
         final context = tester.element(find.byType(LoginScreen));
         final l = AppLocalizations.of(context);
         expect(l.isArabic, ar);
-        expect(find.text(driver ? l.signInAsDriver : l.signInAsShipper), findsOneWidget);
+        // Used to assert «اشتغل كسواق» for the driver build. Since the one-app
+        // change the sign-in screen says the same thing whoever opens it: the
+        // account decides the surface after sign-in, and `isDriver` only picks
+        // the palette before anyone is signed in.
+        expect(find.text(l.signInAsShipper), findsOneWidget);
+        expect(find.text(l.signInAsDriver), findsNothing);
         Navigator.of(context).push(PageRouteBuilder<void>(
             pageBuilder: (context, _, __) => MediaQuery(
                 data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.6)),
@@ -160,7 +168,12 @@ void main() {
         await tester.pumpAndSettle();
         if (driver) {
           expect(find.text(l.payUnknown), findsOneWidget);
-          expect(find.textContaining('12,345'), findsNothing);
+          // review-12b put the customer's total and the commission on the card
+          // on purpose, so the payout can be checked by subtraction. What must
+          // never happen is the total standing in for an unknown payout, so the
+          // total is only ever shown under its own label.
+          expect(find.text(l.totalLabel), findsWidgets);
+          expect(find.text(l.payUnknown), findsOneWidget);
           expect(find.textContaining('850'), findsOneWidget);
           expect(tester.getSize(find.byType(PrimaryActionButton)).height, greaterThanOrEqualTo(64));
         } else {
@@ -176,7 +189,10 @@ void main() {
           expect(find.text(l.noFilterMoves), findsNothing);
           await tester.tap(find.text(l.moreMoves));
           await tester.pumpAndSettle();
-          expect(find.textContaining('ric123'), findsOneWidget);
+          // Used to look for the reference in lower case. Every reference in the
+          // product is printed upper case now, the same shape the tracking chip
+          // and the receipt use.
+          expect(find.textContaining('RIC123'), findsOneWidget);
           expect(find.text(l.moreMoves), findsNothing);
         }
         expect(tester.takeException(), isNull);

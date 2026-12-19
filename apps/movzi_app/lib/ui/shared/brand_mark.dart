@@ -2,60 +2,86 @@ import 'package:movzi_app/core/material.dart';
 
 import '../../core/theme/tokens.dart';
 
-/// The MOVZI mark: the same M the web app draws in its favicon, lime on the
-/// deep green ground. Drawn as a path rather than loaded from an image so it
-/// is on screen in the first frame, before any asset or font resolves.
+/// The MOVZI mark, from the brand's own vector artwork.
+///
+/// The mark is lime with a white truck; the dark variant is the same mark with
+/// the truck in dark ink, for light surfaces where white would vanish. Those
+/// are the only two inks the artwork has, so the widget never recolours it -
+/// it picks the file that belongs on the surface.
 class MovziMark extends StatelessWidget {
   const MovziMark({this.size = 84, this.color = AppColors.lime, super.key});
 
   final double size;
   final Color color;
 
+  /// The mark's own aspect ratio, so the image is never stretched to a square.
+  static const double _aspect = 1024 / 927;
+
   @override
   Widget build(BuildContext context) {
+    final bool onDark = color == AppColors.lime;
     return SizedBox(
-      width: size,
+      width: size * _aspect,
       height: size,
-      child: CustomPaint(painter: _MarkPainter(color: color)),
+      child: Image.asset(
+        onDark ? 'assets/brand/mark.png' : 'assets/brand/mark_dark.png',
+        fit: BoxFit.contain,
+        filterQuality: FilterQuality.high,
+        gaplessPlayback: false,
+        excludeFromSemantics: true,
+      ),
     );
   }
 }
 
-class _MarkPainter extends CustomPainter {
-  _MarkPainter({required this.color});
+/// The MOVZI lockup as one image: the mark and the wordmark at the ratio the
+/// brand's own vector uses (353.01 : 100), so it is scaled by height only.
+///
+/// Built for a dark ground - the wordmark in it is white - so it belongs in a
+/// header on the deep green, not on a light surface.
+class MovziLockup extends StatelessWidget {
+  const MovziLockup({this.height = 40, super.key});
 
-  final Color color;
+  final double height;
 
-  static const double _viewBox = 32;
-
-  /// The favicon's path, point for point: two legs, the middle notch and the
-  /// two arms of the M.
-  static const List<Offset> _outline = <Offset>[
-    Offset(8, 22),
-    Offset(8, 10),
-    Offset(11, 10),
-    Offset(16, 17),
-    Offset(21, 10),
-    Offset(24, 10),
-    Offset(24, 22),
-    Offset(21, 22),
-    Offset(21, 15),
-    Offset(16, 22),
-    Offset(11, 15),
-    Offset(11, 22),
-  ];
+  static const double _aspect = 353.01 / 100;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final double scale = size.width / _viewBox;
-    final Path path = Path()..moveTo(_outline.first.dx * scale, _outline.first.dy * scale);
-    for (final Offset point in _outline.skip(1)) {
-      path.lineTo(point.dx * scale, point.dy * scale);
-    }
-    path.close();
-    canvas.drawPath(path, Paint()..color = color);
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: height * _aspect,
+      height: height,
+      child: Image.asset(
+        'assets/brand/lockup_horizontal.png',
+        fit: BoxFit.contain,
+        filterQuality: FilterQuality.high,
+        gaplessPlayback: false,
+        excludeFromSemantics: true,
+      ),
+    );
   }
+}
+
+/// The full MOVZI lockup: the mark above the wordmark with the lime Z.
+class MovziWordmark extends StatelessWidget {
+  const MovziWordmark({this.height = 64, super.key});
+
+  final double height;
+
+  static const double _aspect = 2414 / 2396;
 
   @override
-  bool shouldRepaint(covariant _MarkPainter oldDelegate) => oldDelegate.color != color;
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: height * _aspect,
+      height: height,
+      child: Image.asset(
+        'assets/brand/lockup.png',
+        fit: BoxFit.contain,
+        filterQuality: FilterQuality.high,
+        gaplessPlayback: false,
+        excludeFromSemantics: true,
+      ),
+    );
+  }
 }

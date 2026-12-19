@@ -144,6 +144,27 @@ class SessionController extends StateNotifier<SessionState> {
     }
   }
 
+  /// Demo sign-in for a seeded phone. Same session shape as the OTP path, so
+  /// everything downstream cannot tell the difference. Returns the error so the
+  /// screen can say why in Arabic: a 404 means this server has the demo off.
+  Future<Object?> demoSignIn(String phone) async {
+    state = state.copyWith(busy: true, clearError: true);
+    try {
+      final AuthSession session = await _auth.demoSession(phone);
+      _holder.set(session.token);
+      await _store.save(token: session.token, user: session.user.toJson());
+      state = SessionState(
+        status: SessionStatus.signedIn,
+        user: session.user,
+        token: session.token,
+      );
+      return null;
+    } on Object catch (error) {
+      state = state.copyWith(busy: false, error: error);
+      return error;
+    }
+  }
+
   Future<void> refreshMe() async {
     if (_holder.token == null) {
       return;
@@ -154,6 +175,47 @@ class SessionController extends StateNotifier<SessionState> {
       state = state.copyWith(user: user);
     } on Object {
       // Keep the cached user: a dead zone at 6am must not sign a driver out.
+    }
+  }
+
+  /// Saves the two facts the account screen owns and keeps the cached user in
+  /// step, so the greeting and the profile card change without a restart.
+  Future<Object?> saveProfile({String? name, String? email}) async {
+    try {
+      final User user = await _auth.updateProfile(name: name, email: email);
+      await _store.saveUser(user.toJson());
+      state = state.copyWith(user: user);
+      return null;
+    } on Object catch (error) {
+      return error;
+    }
+  }
+
+  Future<Map<String, Object?>> requestPhoneChange(String phone) =>
+      _auth.requestPhoneChange(phone);
+
+  /// The number is the login, so the cache follows it: the profile card and the
+  /// stored session both carry the new one from here on.
+  Future<Object?> verifyPhoneChange(String requestId, String code) async {
+    try {
+      final User user = await _auth.verifyPhoneChange(requestId, code);
+      await _store.saveUser(user.toJson());
+      state = state.copyWith(user: user);
+      return null;
+    } on Object catch (error) {
+      return error;
+    }
+  }
+
+  /// Close the account, then leave it. A refusal comes back as the error so
+  /// the dialog can say which blocker it hit instead of a code.
+  Future<Object?> closeAccount() async {
+    try {
+      await _auth.closeAccount();
+      await signOut();
+      return null;
+    } on Object catch (error) {
+      return error;
     }
   }
 

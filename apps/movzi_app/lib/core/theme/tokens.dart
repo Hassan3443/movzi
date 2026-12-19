@@ -3,7 +3,58 @@ import 'package:movzi_app/core/material.dart';
 /// The MOVZI palette. Deep green is the brand ground, lime is the action
 /// colour, off-white is the surface. Nothing else is invented here: every
 /// screen pulls from this class so a palette change is one file.
-abstract final class AppColors {
+abstract final /// Where the layout stops being a phone screen. A wide window gets its own
+/// arrangement (a side rail and composed columns), never a stretched phone.
+class AppBreakpoints {
+  /// The review's four ranges, as one place: a phone screen under [compact], a
+  /// medium window up to [medium], the two-column layout from [medium], and a
+  /// roomy window from [roomy] where a side rail can carry words as well as
+  /// icons.
+  static const double compact = 600;
+  static const double medium = 840;
+  static const double roomy = 1200;
+
+  /// Below this the app is a phone screen with bottom tabs. Same threshold as
+  /// [medium]: the review puts the step-and-summary layout at 840.
+  static const double wide = medium;
+
+  /// Narrower than any phone the app targets: the width the narrow check runs
+  /// at, where a row has to give something up rather than ellipsise a fact.
+  static const double narrow = 360;
+
+  /// The widest a column of text and cards is allowed to get before it reads
+  /// as a line that is too long to follow.
+  static const double column = 720;
+}
+
+/// Fixed sizes a wide layout composes with.
+class AppWide {
+  /// The hero block never gets wider than this; past it the eye has to travel
+  /// from the price on one edge to the status on the other. The review's widest
+  /// content width, for the home screen and tracking.
+  static const double shell = 1280;
+
+  /// Account and payments: a list of rows reads badly past this.
+  static const double accountPage = 1000;
+
+  /// A form that is nothing but fields: login, verification, adding one item,
+  /// a rating, proof of delivery.
+  static const double form = 560;
+
+  /// How tall the map is when it sits beside the move's card.
+  static const double map = 360;
+
+  /// Table columns: the amount and the move reference keep one width down the
+  /// list so the numbers line up instead of drifting per row.
+  static const double moneyColumn = 200;
+  static const double refColumn = 24;
+
+  /// The list pane of a two-pane screen: wide enough for a route and a price,
+  /// narrow enough that the detail pane still has the window.
+  static const double listPane = 420;
+}
+
+class AppColors {
   /// Brand ground. Primary actions, headers, the driver app's chrome.
   static const Color deepGreen = Color(0xFF0B3D2E);
 
@@ -30,9 +81,11 @@ abstract final class AppColors {
   static const Color onDarkMuted = Color(0xFFBFD2C9);
 
   /// Status. Kept dark enough for sunlight: every one of these clears 4.5:1
-  /// on off-white, and the driver app uses the *Dark variants as text.
-  static const Color success = Color(0xFF1B7F4B);
-  static const Color warning = Color(0xFF9A6400);
+  /// on off-white *and on its own tint*, which is where a chip puts it. The
+  /// first pair sat at 4.37:1 and 4.43:1 on their tints: just under the floor
+  /// for body text, so both moved one step darker.
+  static const Color success = Color(0xFF17753F);
+  static const Color warning = Color(0xFF8F5C00);
   static const Color danger = Color(0xFFA32020);
   static const Color info = Color(0xFF1B5E8C);
 
@@ -59,7 +112,7 @@ abstract final class AppSpacing {
       iconStep = 26,
       iconLg = 28,
       iconStatus = 30,
-      mark = 36,
+      mark = 40,
       star = 38,
       iconHero = 40,
       documentIcon = 42,
@@ -69,8 +122,17 @@ abstract final class AppSpacing {
       actionTall = 72,
       document = 84,
       photo = 96,
-      mapPreview = 200;
+      mapPreview = 200,
+      // The home hero's map: context for the trip, not the main event. Two thirds
+      // of the preview height keeps the route legible and brings the trip card and
+      // the action up the screen.
+      mapHero = 132;
   static const double codeTracking = 10, sheetStart = .75, sheetMax = .92;
+  // Layout rhythm: every spacing is a multiple of 8, except [xxs] (4), which
+  // is the only value allowed inside a control (a chip's inner padding, a
+  // badge). [sm] (12) is the half-step for text sitting directly above a
+  // control; anything between two blocks of content is 8, 16, 24 or 32.
+  // Icon and radius sizes are optical, not rhythm, and keep their own values.
   static const double xxs = 4;
   static const double xs = 8;
   static const double sm = 12;
@@ -82,17 +144,22 @@ abstract final class AppSpacing {
   /// Screen padding. The driver app uses [driverScreen] because cheap phones
   /// in sunlight need the content pulled away from the bezel.
   static const double screen = 16;
-  static const double driverScreen = 20;
+  static const double driverScreen = 24;
 
   static const double radiusSm = 8;
   static const double radiusMd = 12;
-  static const double radiusLg = 20;
+
+  /// Content cards. The review asks for 16 to 20; a card and a bottom sheet
+  /// used to share [radiusLg], so the card's corner was 24. The sheet keeps
+  /// the larger corner it needs, the card gets its own.
+  static const double radiusCard = 20;
+  static const double radiusLg = 24;
 
   /// Minimum touch targets. Material's floor is 48; the driver app uses 56
   /// and 64 for primary actions so a thumb hits it on a moving vehicle.
   /// The driver shell's bottom bar. Lists inside the shell keep this much room
   /// at the end so their last row is never under it.
-  static const double navBarHeight = 76;
+  static const double navBarHeight = 80;
 
   static const double touchMin = 48;
   static const double driverTouch = 56;
@@ -138,22 +205,38 @@ abstract final class AppTypography {
       );
     }
 
+    // Six steps, and nothing between them. The old scale ran 13 to 44 in
+    // thirteen near-neighbours (16 and 16, 13 and 13.5), so nothing on a screen
+    // outranked anything else. Arabic sits taller per line, so height is 1.6
+    // everywhere and tracking is zero: Arabic joins its letters and spacing
+    // them apart breaks the word.
+    final TextStyle display = s(32, FontWeight.w700, height: 1.6);
+    final TextStyle title = s(24, FontWeight.w700, height: 1.6);
+    final TextStyle heading = s(19, FontWeight.w600, height: 1.6);
+    final TextStyle body = s(16, FontWeight.w400, height: 1.6);
+    final TextStyle label = s(14, FontWeight.w500, height: 1.6);
+    final TextStyle caption = s(12, FontWeight.w400, height: 1.6);
+
     return TextTheme(
-      displayLarge: s(44, FontWeight.w700),
-      displayMedium: s(38, FontWeight.w700),
-      headlineLarge: s(30, FontWeight.w700),
-      displaySmall: s(32, FontWeight.w700, height: 1.3),
-      headlineMedium: s(26, FontWeight.w700, height: 1.3),
-      headlineSmall: s(22, FontWeight.w700, height: 1.3),
-      titleLarge: s(19, FontWeight.w600, height: 1.3),
-      titleMedium: s(16, FontWeight.w600, height: 1.35),
-      titleSmall: s(14, FontWeight.w600, height: 1.35),
-      bodyLarge: s(16, FontWeight.w400, height: 1.5),
-      bodyMedium: s(14, FontWeight.w400, height: 1.5),
-      bodySmall: s(13, FontWeight.w400, height: 1.45),
-      labelLarge: s(16, FontWeight.w600, height: 1.3),
-      labelMedium: s(13.5, FontWeight.w600, height: 1.3),
-      labelSmall: s(13, FontWeight.w600, height: 1.35),
+      // Display: one per screen.
+      displayLarge: display,
+      displayMedium: display,
+      displaySmall: display,
+      headlineLarge: display,
+      // Title: the screen's own name.
+      headlineMedium: title,
+      headlineSmall: title,
+      // Heading: a section inside the screen.
+      titleLarge: heading,
+      titleMedium: heading,
+      titleSmall: heading,
+      // Body, label, caption.
+      bodyLarge: body,
+      bodyMedium: body,
+      bodySmall: caption,
+      labelLarge: label,
+      labelMedium: label,
+      labelSmall: caption,
     );
   }
 }
@@ -173,6 +256,19 @@ abstract final class AppContent {
   static const clockTick = Duration(seconds: 1),
       ping = Duration(seconds: 30),
       tracking = Duration(seconds: 20),
+      // The driver feed refreshes itself: a driver is not going to pull a list
+      // down with a van key in their hand, and a feed that only moves when
+      // touched reads as a dead app.
+      feedPoll = Duration(seconds: 30),
+      // A driver pings every 30 seconds. Three minutes without a point is not a
+      // gap between pings, it is a position that has stopped being current, and
+      // the tracker says so instead of showing it as where the van is.
+      trackStaleAfter = Duration(minutes: 3),
+      // How close a load may come to the vehicle's ceiling before the app asks
+      // for a real measurement. One number, here, because it is a judgement and
+      // not a law: 15% below the ceiling is close enough that a sofa described
+      // from memory could be the piece that needs the next class up.
+      classCeilingMargin = 0.15,
       expiryMargin = Duration(milliseconds: 10);
 }
 
@@ -182,7 +278,10 @@ abstract final class AppLimits {
       minPhoneDigits = 10,
       loginDigits = 6,
       deliveryDigits = 4,
-      photos = 4;
+      photos = 4,
+      // Hassan's answer on the condition photos: four is the ceiling, two are
+      // enough to show what the load looked like.
+      minConditionPhotos = 2;
   static const documents = 5, quantity = 99, floors = 30, dimensionDigits = 6;
   static const ratingMax = 5, reviewThreshold = 3, reviewLength = 300;
   static const schedulingWindow = Duration(days: 14);

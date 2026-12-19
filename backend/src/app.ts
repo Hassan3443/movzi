@@ -18,6 +18,7 @@ import { registerPodRoutes } from './routes/pod.js';
 import { registerDriverRoutes } from './routes/driver.js';
 import { registerOpsRoutes } from './routes/ops.js';
 import { registerUploadRoutes } from './routes/uploads.js';
+import { registerReceiptRoutes } from './routes/receipt.js';
 import { registerTrackRoutes } from './routes/track.js';
 
 export interface BuildOptions {
@@ -88,6 +89,7 @@ export async function buildApp(opts: BuildOptions = {}): Promise<FastifyInstance
   }));
 
   registerUploadRoutes(app, db, auth);
+  registerReceiptRoutes(app, db);
 
   await app.register(
     async (api) => {

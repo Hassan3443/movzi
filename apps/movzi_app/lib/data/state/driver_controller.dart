@@ -60,11 +60,11 @@ class DriverProfileController extends StateNotifier<AsyncValue<DriverProfile>> {
   }
 
   Future<bool> submitKyc({
-    required String idFrontPath,
-    required String idBackPath,
-    required String licencePath,
-    required String registrationPath,
-    required String vehiclePhotoPath,
+    String? idFrontPath,
+    String? idBackPath,
+    String? licencePath,
+    String? registrationPath,
+    String? vehiclePhotoPath,
     required String vehicleCode,
     required String plate,
   }) async {
@@ -90,6 +90,10 @@ final StateNotifierProvider<DriverProfileController, AsyncValue<DriverProfile>>
     driverProfileProvider =
     StateNotifierProvider<DriverProfileController, AsyncValue<DriverProfile>>((Ref ref) {
   return DriverProfileController(ref.watch(driverRepositoryProvider));
+});
+
+final FutureProvider<PayoutInfo> payoutsProvider = FutureProvider<PayoutInfo>((Ref ref) async {
+  return ref.watch(driverRepositoryProvider).payouts();
 });
 
 final FutureProvider<Wallet> walletProvider = FutureProvider<Wallet>((Ref ref) async {

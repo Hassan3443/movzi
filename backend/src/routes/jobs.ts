@@ -1,4 +1,6 @@
 import type { FastifyInstance } from 'fastify';
+import fs from 'node:fs';
+import path from 'node:path';
 import { z } from 'zod';
 import type { DB } from '../db/index.js';
 import { ApiError, badRequest, conflict, forbidden, notFound } from '../lib/errors.js';
@@ -18,7 +20,8 @@ import {
   type Viewer,
 } from '../domain/jobs.js';
 import { TRANSPORT_STATES, isJobState, isLegal, type JobState } from '../domain/stateMachine.js';
-import { walletFor } from '../domain/ledger.js';
+import { walletFor, writeCancellationLedger } from '../domain/ledger.js';
+import { filesFor, readMultipart } from '../lib/multipart.js';
 import { config } from '../config.js';
 import { findZone } from '../domain/zones.js';
 import { distanceBetween } from '../domain/distance.js';
@@ -152,11 +155,11 @@ export function registerJobRoutes(
         `INSERT INTO jobs (id, quote_id, shipper_id, driver_id, status, payment_method, receiver_name, receiver_phone,
           notes, pickup_zone_id, dropoff_zone_id, pickup_address, dropoff_address, scheduled_at, distance_km,
           vehicle_code, items, line_items, price_subtotal, price_total, commission, driver_payout, return_leg,
-          pod_otp, tracking_token, biddable, created_at, updated_at)
+          pod_otp, tracking_token, receipt_token, biddable, created_at, updated_at)
          VALUES (@id, @quote_id, @shipper_id, NULL, 'quoted', @payment_method, @receiver_name, @receiver_phone,
           @notes, @pickup_zone_id, @dropoff_zone_id, @pickup_address, @dropoff_address, @scheduled_at, @distance_km,
           @vehicle_code, @items, @line_items, @price_subtotal, @price_total, @commission, @driver_payout, @return_leg,
-          @pod_otp, @tracking_token, @biddable, @created_at, @updated_at)`,
+          @pod_otp, @tracking_token, @receipt_token, @biddable, @created_at, @updated_at)`,
       ).run({
         id,
         quote_id: quote.id,
@@ -181,6 +184,7 @@ export function registerJobRoutes(
         return_leg: quote.return_leg,
         pod_otp: podOtp,
         tracking_token: newTrackingToken(),
+        receipt_token: newTrackingToken(),
         biddable: biddable ? 1 : 0,
         created_at: at,
         updated_at: at,
@@ -361,11 +365,11 @@ export function registerJobRoutes(
         `INSERT INTO jobs (id, quote_id, shipper_id, driver_id, status, payment_method, receiver_name, receiver_phone,
           notes, pickup_zone_id, dropoff_zone_id, pickup_address, dropoff_address, scheduled_at, distance_km,
           vehicle_code, items, line_items, price_subtotal, price_total, commission, driver_payout, return_leg,
-          parent_job_id, is_return_leg, pod_otp, tracking_token, biddable, created_at, updated_at)
+          parent_job_id, is_return_leg, pod_otp, tracking_token, receipt_token, biddable, created_at, updated_at)
          VALUES (@id, @quote_id, @shipper_id, NULL, 'quoted', @payment_method, @receiver_name, @receiver_phone,
           @notes, @pickup_zone_id, @dropoff_zone_id, @pickup_address, @dropoff_address, @scheduled_at, @distance_km,
           @vehicle_code, @items, @line_items, @price_subtotal, @price_total, @commission, @driver_payout, @return_leg,
-          @parent_job_id, 1, @pod_otp, @tracking_token, 0, @created_at, @updated_at)`,
+          @parent_job_id, 1, @pod_otp, @tracking_token, @receipt_token, 0, @created_at, @updated_at)`,
       ).run({
         id: newIdValue,
         quote_id: parent.quote_id,
@@ -391,6 +395,7 @@ export function registerJobRoutes(
         parent_job_id: parent.id,
         pod_otp: podOtp,
         tracking_token: newTrackingToken(),
+        receipt_token: newTrackingToken(),
         created_at: at,
         updated_at: at,
       });
@@ -628,6 +633,10 @@ export function registerJobRoutes(
       );
     }
 
+    // Past pickup the driver has already driven, so the cancel carries his compensation.
+    // The fee is the job's own payout - his full share of the trip - and it is written to
+    // the ledger with the platform's side, so a cancelled job still balances.
+    const afterPickup = ['loaded', 'in_transit', 'at_dropoff'].includes(job.status);
     const cancelPair = db.transaction(() => {
       const done = applyTransition(db, job, 'cancelled', actor, {
         actorId: req.user!.id,
@@ -635,6 +644,17 @@ export function registerJobRoutes(
         payload: { reason: body.reason },
       });
       db.prepare('UPDATE jobs SET cancel_reason = ? WHERE id = ?').run(body.reason, job.id);
+      if (afterPickup && job.driver_id) {
+        writeCancellationLedger(db, {
+          id: job.id,
+          driver_id: job.driver_id,
+          price_total: job.price_total,
+          commission: job.commission,
+          driver_payout: job.driver_payout,
+          payment_method: job.payment_method,
+          completed_at: null,
+        });
+      }
       if (child && childLive) {
         applyTransition(db, child, 'cancelled', actor, {
           actorId: req.user!.id,
@@ -649,6 +669,71 @@ export function registerJobRoutes(
       return done;
     });
     const updated = cancelPair();
+    return serializeJob(db, loadJob(db, updated.id)!, req.user!, { events: true, otp: true });
+  });
+
+  /**
+   * The shipper says something went wrong. The reason is his own sentence and it
+   * is required: ops cannot act on "something happened", and the driver needs to
+   * read what he is being accused of. Photos are optional because a missing box
+   * can be described and a damaged one can be photographed, and one of those two
+   * cases is always in a hurry.
+   *
+   * The job leaves the normal flow: it moves to `disputed`, the driver's screen
+   * stops offering the next step, and the ops dispute queue picks it up.
+   */
+  app.post('/jobs/:id/dispute', async (req) => {
+    const { id } = req.params as { id: string };
+    const job = loadJob(db, id);
+    if (!job) throw notFound('Job not found');
+    const isOps = req.user!.role === 'ops' || req.user!.role === 'admin';
+    const isOwner = req.user!.role === 'shipper' && job.shipper_id === req.user!.id;
+    if (!isOps && !isOwner) {
+      throw forbidden('Only the shipper who booked the job or MOVZI ops can dispute it');
+    }
+    const body = await readMultipart(req);
+    const reason = (body.fields.reason ?? '').trim();
+    if (reason.length < 3) {
+      throw badRequest('A dispute needs a reason: say what went wrong (at least 3 characters)');
+    }
+    if (reason.length > 500) throw badRequest('Keep the reason under 500 characters');
+    const photos = filesFor(body, 'photos');
+    if (photos.length > 4) throw badRequest(`Too many photos (${photos.length}). Attach up to 4.`);
+    const actor = isOps ? (req.user!.role as 'ops' | 'admin') : 'shipper';
+    if (!isLegal(job.status, 'disputed', actor)) {
+      throw conflict(
+        `A ${job.status} job cannot be disputed. Disputes open once the driver has delivered the load.`,
+        'dispute_not_allowed',
+      );
+    }
+    if (job.dispute_flagged && job.status === 'disputed') {
+      throw conflict('This job is already under dispute; MOVZI ops is reviewing it', 'already_disputed');
+    }
+
+    const urls: string[] = [];
+    if (photos.length) {
+      fs.mkdirSync(config.uploadsDir, { recursive: true });
+      for (const photo of photos) {
+        const photoId = newId('dsp');
+        const ext = photo.mime.includes('png') ? 'png' : 'jpg';
+        fs.writeFileSync(path.join(config.uploadsDir, `${photoId}.${ext}`), photo.buffer);
+        urls.push(`/uploads/${photoId}.${ext}`);
+      }
+    }
+
+    const at = nowIso();
+    const updated = db.transaction(() => {
+      db.prepare(
+        `UPDATE jobs SET dispute_flagged = 1, dispute_reason = ?, dispute_photos = ?,
+           dispute_raised_by = ?, dispute_raised_at = ? WHERE id = ?`,
+      ).run(reason, JSON.stringify(urls), req.user!.id, at, job.id);
+      return applyTransition(db, loadJob(db, job.id)!, 'disputed', actor, {
+        actorId: req.user!.id,
+        type: 'dispute_raised',
+        payload: { reason, photos: urls.length },
+        at,
+      });
+    })();
     return serializeJob(db, loadJob(db, updated.id)!, req.user!, { events: true, otp: true });
   });
 

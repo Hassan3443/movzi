@@ -11,6 +11,7 @@ import '../../../data/models/quote.dart';
 import '../../../data/state/request_flow_controller.dart';
 import '../../../l10n/app_localizations.dart';
 
+import '../../shared/async_state_view.dart';
 import '../../shared/price_breakdown_card.dart';
 import '../../shared/section_card.dart';
 import '../../shared/truck_load_bar.dart';
@@ -70,6 +71,31 @@ class _StepPriceState extends ConsumerState<StepPrice> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
+                // The failure lives where the price would have been, because that
+                // is the space the customer is looking at. It used to sit in the
+                // action bar as a red line under a top strip that said the same
+                // thing, so the same failure was read twice and the page was
+                // still empty in the middle.
+                if (draft.quoteError != null) ...<Widget>[
+                  const Icon(
+                    Icons.cloud_off_rounded,
+                    size: AppSpacing.iconHero,
+                    color: AppColors.warning,
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    l10n.unreachable,
+                    style: theme.textTheme.titleMedium,
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    errorMessage(context, draft.quoteError!),
+                    style: theme.textTheme.bodyMedium,
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                ] else ...<Widget>[
                 const Icon(
                   Icons.calculate_rounded,
                   size: AppSpacing.iconHero,
@@ -84,6 +110,7 @@ class _StepPriceState extends ConsumerState<StepPrice> {
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: AppSpacing.md),
+                ],
                 if (draft.quoteBusy) const LinearProgressIndicator(),
               ],
             ),
@@ -117,7 +144,7 @@ class _StepPriceState extends ConsumerState<StepPrice> {
               Text(comparing ? l10n.comparisonPrice : l10n.totalLabel,
                   style: theme.textTheme.labelMedium?.copyWith(color: AppColors.onDarkMuted)),
               Text(MoneyFormat.egp(selectedTotal, arabic: l10n.isArabic),
-                  style: theme.textTheme.displaySmall?.copyWith(color: AppColors.lime)),
+                  style: theme.textTheme.displaySmall?.copyWith(color: AppColors.onDark)),
               const SizedBox(height: AppSpacing.sm),
               const Divider(color: AppColors.greenMid),
               const SizedBox(height: AppSpacing.sm),
@@ -181,6 +208,7 @@ class _StepPriceState extends ConsumerState<StepPrice> {
                 ? (quote.weightKg / chosen.payloadKg) * 100
                 : 0,
             volumeM3: quote.volumeM3,
+            volumeCapacityM3: chosen?.volumeM3 ?? 0,
             weightKg: quote.weightKg,
             payloadKg: chosen?.payloadKg.toDouble() ?? 0,
             over: chosen != null && quote.volumeM3 > chosen.volumeM3,
@@ -192,6 +220,32 @@ class _StepPriceState extends ConsumerState<StepPrice> {
             l10n.sizeDecidesClass,
             style: theme.textTheme.bodySmall?.copyWith(color: AppColors.inkMuted),
           ),
+          // Close to the ceiling, the class is a guess made from a category and a
+          // count. Asking for one measurement here is cheap; discovering at the
+          // door that the sofa does not fit is not.
+          if (chosen != null &&
+              ((chosen.volumeM3 > 0 &&
+                      quote.volumeM3 >= chosen.volumeM3 * (1 - AppContent.classCeilingMargin)) ||
+                  (chosen.payloadKg > 0 &&
+                      quote.weightKg >=
+                          chosen.payloadKg * (1 - AppContent.classCeilingMargin)))) ...<Widget>[
+            const SizedBox(height: AppSpacing.sm),
+            SectionCard(
+              title: l10n.nearCeilingTitle,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Text(l10n.nearCeilingBody, style: theme.textTheme.bodyMedium),
+                  const SizedBox(height: AppSpacing.xs),
+                  OutlinedButton.icon(
+                    onPressed: () => controller.goToStep(0),
+                    icon: const Icon(Icons.straighten_rounded, size: AppSpacing.iconMd),
+                    label: Text(l10n.nearCeilingAction),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ],
         const SizedBox(height: AppSpacing.md),
         if (!comparing)

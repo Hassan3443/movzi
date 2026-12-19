@@ -74,6 +74,11 @@ class PriceBreakdownCard extends StatelessWidget {
 
   /// The API sends its own labels; a localised label is used when the line
   /// kind is one this build knows, so the breakdown is not half English.
+  ///
+  /// When the kind is one this build does not know, the server's label is used
+  /// rather than «رسوم أخرى»: three unrelated charges - the fare, the distance
+  /// and the minimum-fare top-up - were all printed under that one word, and a
+  /// breakdown whose lines all say "other" is not a breakdown.
   String _labelFor(AppLocalizations l10n, QuoteLineItem item) {
     switch (item.kind) {
       case 'base':
@@ -89,7 +94,8 @@ class PriceBreakdownCard extends StatelessWidget {
       case 'return':
         return l10n.returnLeg;
       default:
-        return l10n.otherCharge;
+        final String? server = arabic ? item.labelAr : item.label;
+        return server != null && server.trim().isNotEmpty ? server : item.label;
     }
   }
 }

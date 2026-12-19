@@ -1,4 +1,5 @@
 import type { DB } from '../db/index.js';
+import { signedFilePath } from '../lib/signed.js';
 import { newId } from '../lib/ids.js';
 import { nowIso } from '../lib/time.js';
 import { findZone } from './zones.js';
@@ -39,6 +40,7 @@ export interface JobRow {
   pod_otp: string;
   pod_otp_verified_at: string | null;
   tracking_token: string | null;
+  receipt_token: string | null;
   biddable: number;
   created_at: string;
   updated_at: string;
@@ -51,6 +53,9 @@ export interface JobRow {
   on_time: number | null;
   dispute_flagged: number;
   dispute_reason: string | null;
+  dispute_photos: string | null;
+  dispute_raised_by: string | null;
+  dispute_raised_at: string | null;
   dispute_outcome: string | null;
   dispute_note: string | null;
   resolved_at: string | null;
@@ -220,7 +225,13 @@ export function serializeJob(
   // what the shipper wrote for the driver. A driver browsing an unassigned offer in their
   // class is not that driver yet, so none of it is theirs to see (SPEC §5).
   const canSeeAddress = isOwnerShipper || isAssignedDriver || isOps;
-  const canSeeOtp = (isOwnerShipper || isOps) && opts.otp !== false;
+  // The delivery code is the proof that the goods reached the right hands. It used to
+  // reach the shipper the moment the job was booked, hours before a driver existed, so a
+  // code read out at booking time proved nothing. The shipper sees it once the van is at
+  // the door; support can always read it out, which is the fallback when the receiver has
+  // no phone to hand.
+  const otpDue = ['at_dropoff', 'delivered', 'completed'].includes(job.status);
+  const canSeeOtp = (isOwnerShipper || isOps) && opts.otp !== false && (isOps || otpDue);
 
   const pickup = zoneJson(job.pickup_zone_id);
   const dropoff = zoneJson(job.dropoff_zone_id);
@@ -252,6 +263,14 @@ export function serializeJob(
   const approvedAdjustments = adjustments
     .filter((a) => a.status === 'approved')
     .reduce((sum, a) => sum + a.amount, 0);
+  const waiverEvent = db
+    .prepare(
+      "SELECT payload FROM job_events WHERE job_id = ? AND type = 'pod_photos_waived' ORDER BY at DESC LIMIT 1",
+    )
+    .get(job.id) as { payload: string } | undefined;
+  const photosWaivedReason: string | null = waiverEvent
+    ? ((JSON.parse(waiverEvent.payload) as { reason?: string }).reason ?? 'capture_failed')
+    : null;
   const proof = db.prepare('SELECT * FROM proofs WHERE job_id = ?').get(job.id) as
     | {
         id: string;
@@ -298,8 +317,13 @@ export function serializeJob(
    * gone once the move is delivered, and it never reaches the public tracking link.
    */
   const CALLABLE = new Set(['assigned', 'en_route_pickup', 'at_pickup', 'loaded', 'in_transit', 'at_dropoff']);
+  // A cancellation after pickup leaves the driver holding goods that have to go
+  // back to the sender, so the sender's phone stays reachable for exactly that
+  // case. It is the same exception the driver's screen makes: the delivery is
+  // over, but the return is not, and a driver with someone's sofa needs a number.
+  const returning = job.status === 'cancelled' && (job.driver_payout ?? 0) > 0;
   const shipperContact =
-    viewer.role === 'driver' && isAssignedDriver && CALLABLE.has(job.status)
+    viewer.role === 'driver' && isAssignedDriver && (CALLABLE.has(job.status) || returning)
       ? (db.prepare('SELECT name, phone FROM users WHERE id = ?').get(job.shipper_id) as
           | { name: string; phone: string }
           | undefined)
@@ -357,6 +381,9 @@ export function serializeJob(
     // The public link's credential. The shipper shares it with the receiver; ops can read
     // it out. It never reaches a driver, and it is not the job id.
     trackingToken: isOwnerShipper || isOps ? job.tracking_token : undefined,
+    // The receipt's own credential: the shipper's document, never the link the receiver
+    // holds. Same audience as the tracking token, different token.
+    receiptToken: isOwnerShipper || isOps ? job.receipt_token : undefined,
     podOtpVerified: Boolean(job.pod_otp_verified_at),
     createdAt: job.created_at,
     updatedAt: job.updated_at,
@@ -371,6 +398,9 @@ export function serializeJob(
       ? {
           flagged: true,
           reason: job.dispute_reason,
+          photos: job.dispute_photos ? (JSON.parse(job.dispute_photos) as string[]) : [],
+          raisedBy: job.dispute_raised_by,
+          raisedAt: job.dispute_raised_at,
           outcome: job.dispute_outcome,
           note: job.dispute_note,
           resolvedAt: job.resolved_at,
@@ -396,12 +426,21 @@ export function serializeJob(
     proof: proof
       ? {
           id: proof.id,
-          photos: JSON.parse(proof.photos),
+          // Signed URLs: an image tag cannot send a bearer token, and these are the
+          // photos a customer has to be able to look at.
+          photos: (JSON.parse(proof.photos) as string[]).map((p) =>
+            p.startsWith('/uploads/') ? signedFilePath(p.slice('/uploads/'.length)) : p,
+          ),
           signatureUrl: proof.signature_path,
           lat: proof.lat,
           lng: proof.lng,
           distanceM: proof.distance_m,
           otpVerified: Boolean(proof.otp_verified),
+          // A delivery closed without photos says so, with the reason the app
+          // observed. The customer must never assume evidence exists and find
+          // nothing when they look for it.
+          photosWaived: photosWaivedReason !== null,
+          photosWaivedReason: photosWaivedReason ?? undefined,
           createdAt: proof.created_at,
           acceptedAt: proof.accepted_at,
         }

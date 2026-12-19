@@ -15,34 +15,70 @@ import 'brand_mark.dart';
 import 'async_state_view.dart';
 import 'primary_action_button.dart';
 
-/// Phone plus a 4-digit code. No password anywhere in MOVZI: the number is
+/// Phone plus a six-digit code. No password anywhere in MOVZI: the number is
 /// the identity, and the code is issued by the API.
 class LoginScreen extends ConsumerStatefulWidget {
-  const LoginScreen({required this.isDriver, super.key});
+  const LoginScreen({super.key});
 
-  final bool isDriver;
 
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
 }
 
+/// The login card's fields: one filled surface, no outline until focus, so the
+/// card reads as a form rather than a stack of boxes with four borders.
+InputDecoration _loginField({
+  required String? label,
+  required String? hint,
+  Widget? prefixIcon,
+}) {
+  return InputDecoration(
+    labelText: label,
+    hintText: hint,
+    prefixIcon: prefixIcon,
+    filled: true,
+    fillColor: AppColors.offWhite,
+    contentPadding: const EdgeInsets.symmetric(
+      horizontal: AppSpacing.md,
+      vertical: AppSpacing.md,
+    ),
+    border: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+      borderSide: BorderSide.none,
+    ),
+    enabledBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+      borderSide: BorderSide.none,
+    ),
+    focusedBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+      borderSide: const BorderSide(color: AppColors.deepGreen, width: 2),
+    ),
+  );
+}
+
 class _LoginScreenState extends ConsumerState<LoginScreen> {
   final TextEditingController _phone = TextEditingController();
   final TextEditingController _code = TextEditingController();
-  final TextEditingController _name = TextEditingController();
   final GlobalKey<FormState> _phoneForm = GlobalKey<FormState>();
 
   bool _codePhase = false;
+
+  /// The digit count this server issued, taken from its own answer, or 0 when the
+  /// server did not say (an older build). The field and the guard both follow it:
+  /// a four-digit server is not refused by a client that expects six, and a server
+  /// that says nothing is given the benefit of the doubt between four and eight.
+  int _codeLength = 0;
   String? _requestId;
   String? _devCode;
   String? _localError;
+  bool _demoBusy = false;
   bool _busy = false;
 
   @override
   void dispose() {
     _phone.dispose();
     _code.dispose();
-    _name.dispose();
     super.dispose();
   }
 
@@ -68,6 +104,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       }
       _requestId = result.requestId;
       _devCode = result.devCode;
+      _codeLength = result.codeLength;
       _codePhase = true;
       if (result.devCode != null && result.devCode!.isNotEmpty) {
         _code.text = result.devCode!;
@@ -75,9 +112,37 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     });
   }
 
+  /// The demo sign-in, for a hosted build that has no SMS and no OTP. It is
+  /// never the main action and never silent about failing: when the server has
+  /// the demo off it answers 404 and the screen says so in Arabic.
+  Future<void> _demoSignIn() async {
+    setState(() {
+      _demoBusy = true;
+      _localError = null;
+    });
+    final Object? error = await ref
+        .read(sessionProvider.notifier)
+        .demoSignIn('+201000000010');
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _demoBusy = false;
+      if (error != null) {
+        _localError = error is ApiException && error.failure == ApiFailure.notFound
+            ? AppLocalizations.of(context).demoUnavailable
+            : AppLocalizations.of(context).errNetwork;
+      }
+    });
+  }
+
   Future<void> _verify() async {
     final String? requestId = _requestId;
-    if (requestId == null || _code.text.trim().length != AppLimits.loginDigits) {
+    final int typed = _code.text.trim().length;
+    final bool codeOk = _codeLength > 0
+        ? typed == _codeLength
+        : typed >= 4 && typed <= 8;
+    if (requestId == null || !codeOk) {
       setState(() => _localError = AppLocalizations.of(context).loginCodeError);
       return;
     }
@@ -88,8 +153,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final bool ok = await ref.read(sessionProvider.notifier).verifyOtp(
           requestId: requestId,
           code: _code.text.trim(),
-          role: widget.isDriver ? UserRole.driver : UserRole.shipper,
-          name: _name.text.trim().isEmpty ? null : _name.text.trim(),
+          // A new number creates a customer account. Drivers and ops accounts
+          // come from the seeded set or from ops, never from a self sign-up.
+          role: UserRole.shipper,
+          name: null,
         );
     if (!mounted) {
       return;
@@ -115,8 +182,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       backgroundColor: AppColors.deepGreen,
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: EdgeInsets.symmetric(
-            horizontal: widget.isDriver ? AppSpacing.driverScreen : AppSpacing.screen,
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.screen,
             vertical: AppSpacing.lg,
           ),
           child: Column(
@@ -141,13 +208,35 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ),
               ]),
               const SizedBox(height: AppSpacing.xl),
-              Text(widget.isDriver ? l10n.navActive : l10n.moveNow,
-                  style: theme.textTheme.headlineLarge?.copyWith(color: AppColors.lime)),
+              Row(children: <Widget>[
+                const Icon(
+                  Icons.inventory_2_outlined,
+                  size: AppSpacing.iconSm,
+                  color: AppColors.onDarkMuted,
+                ),
+                const SizedBox(width: AppSpacing.xs),
+                Flexible(
+                  child: Text(
+                    l10n.signInAsShipper,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelLarge?.copyWith(color: AppColors.onDarkMuted),
+                  ),
+                ),
+              ]),
               const SizedBox(height: AppSpacing.xs),
-              Text(widget.isDriver ? l10n.driverSignInHint : l10n.startHint,
+              Text(l10n.moveNow,
+                  style: theme.textTheme.headlineLarge?.copyWith(color: AppColors.onDark)),
+              const SizedBox(height: AppSpacing.xs),
+              Text(l10n.startHint,
                   style: theme.textTheme.bodyLarge?.copyWith(color: AppColors.onDark)),
               const SizedBox(height: AppSpacing.lg),
-              Container(
+              // On a wide window the sign-in card keeps the form column's width on
+              // the leading edge instead of stretching across the whole window.
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: AppWide.form),
+                  child: Container(
                 padding: const EdgeInsets.all(AppSpacing.md),
                 decoration: BoxDecoration(
                   color: AppColors.surface,
@@ -157,24 +246,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
-                    Row(
-                      children: <Widget>[
-                        Icon(
-                          widget.isDriver
-                              ? Icons.local_shipping_rounded
-                              : Icons.inventory_2_outlined,
-                          color: AppColors.deepGreen,
-                        ),
-                        const SizedBox(width: AppSpacing.xs),
-                        Expanded(
-                          child: Text(
-                            widget.isDriver ? l10n.signInAsDriver : l10n.signInAsShipper,
-                            style: theme.textTheme.titleMedium,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.md),
                     if (!_codePhase) ...<Widget>[
                       Text(l10n.signInTitle, style: theme.textTheme.headlineSmall),
                       const SizedBox(height: AppSpacing.xs),
@@ -195,9 +266,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             FilteringTextInputFormatter.allow(RegExp(r'[0-9+]')),
                             LengthLimitingTextInputFormatter(AppLimits.phoneLength),
                           ],
-                          decoration: InputDecoration(
-                            labelText: l10n.phoneLabel,
-                            hintText: l10n.phoneHint,
+                          decoration: _loginField(
+                            label: l10n.phoneLabel,
+                            hint: l10n.phoneHint,
                             prefixIcon: const Icon(Icons.phone_iphone_rounded),
                           ),
                           validator: (String? value) {
@@ -210,22 +281,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           onFieldSubmitted: (_) => _requestCode(),
                         ),
                       ),
-                      if (widget.isDriver) ...<Widget>[
-                        const SizedBox(height: AppSpacing.md),
-                        TextFormField(
-                          controller: _name,
-                          textInputAction: TextInputAction.done,
-                          decoration: InputDecoration(
-                            labelText: l10n.nameLabel,
-                            hintText: l10n.nameHint,
-                            // A hint has to read as an example, not as a name already
-                            // typed in, so it is lighter than the theme's muted text.
-                            hintStyle: theme.textTheme.bodyMedium?.copyWith(
-                              color: AppColors.inkMuted,
-                            ),
-                          ),
-                        ),
-                      ],
                       const SizedBox(height: AppSpacing.lg),
                       PrimaryActionButton(
                         label: l10n.sendCode,
@@ -247,19 +302,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         controller: _code,
                         keyboardType: TextInputType.number,
                         textAlign: TextAlign.center,
-                        maxLength: AppLimits.loginDigits,
+                        maxLength: _codeLength > 0 ? _codeLength : 8,
                         textDirection: TextDirection.ltr,
                         style: theme.textTheme.headlineMedium
                             ?.copyWith(letterSpacing: AppSpacing.codeTracking),
                         inputFormatters: <TextInputFormatter>[
                           FilteringTextInputFormatter.digitsOnly,
-                          LengthLimitingTextInputFormatter(AppLimits.loginDigits),
+                          LengthLimitingTextInputFormatter(_codeLength > 0 ? _codeLength : 8),
                         ],
-                        decoration: InputDecoration(
-                          counterText: '',
-                          labelText: l10n.otpLabel,
-                          hintText: '••••••',
-                        ),
+                        decoration: _loginField(
+                          label: l10n.otpLabel,
+                          hint: '••••••',
+                        ).copyWith(counterText: ''),
                         onSubmitted: (_) => _verify(),
                       ),
                       if (Env.isDev && _devCode != null) ...<Widget>[
@@ -298,8 +352,34 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   ],
                 ),
               ),
+
+                ),
+              ),              // The demo entry lives outside the card, below the primary action it
+              // is not competing with, and it says what it does instead of
+              // looking like the way in. It is the hosted demo's door, not a
+              // second login path.
+              // It stays visible on the code step too: on the hosted demo there is
+              // no SMS gateway, so a code that never arrives must not strand the
+              // visitor with the demo door gone.
+              if (Env.isDev) ...<Widget>[
+                const SizedBox(height: AppSpacing.md),
+                TextButton(
+                  onPressed: _demoBusy || _busy ? null : _demoSignIn,
+                  style: TextButton.styleFrom(foregroundColor: AppColors.onDark),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Text(l10n.demoSignIn),
+                      Text(
+                        l10n.demoSignInHint,
+                        style: theme.textTheme.bodySmall?.copyWith(color: AppColors.onDarkMuted),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
               const SizedBox(height: AppSpacing.xl),
-              if (!widget.isDriver) ...[
+              ...[
                 Text(
                   l10n.howItWorksTitle,
                   style: theme.textTheme.titleSmall?.copyWith(color: AppColors.onDarkMuted),
@@ -335,7 +415,7 @@ class _Bullet extends StatelessWidget {
             height: AppSpacing.iconAction,
             alignment: Alignment.center,
             decoration: const BoxDecoration(
-              color: AppColors.lime,
+              color: AppColors.greenTint,
               shape: BoxShape.circle,
             ),
             child: Text(

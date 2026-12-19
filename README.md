@@ -56,6 +56,26 @@ Then open http://localhost:4000 and pick a role from the landing screen: shipper
 ops. The seed is a populated product — a month of jobs, drivers in different verification
 states, a wallet with history — not an empty shell.
 
+### Deploying: the proof-photo key is required
+
+Proof-of-delivery photos are served from signed URLs (`/public/proof/<file>?exp=&sig=`),
+because an image tag cannot carry a bearer token and a customer has to be able to look at
+what arrived. Those URLs are signed with **`MOVZI_FILE_SECRET`**.
+
+- **Set it.** The blueprint in `render.yaml` has Render generate one
+  (`generateValue: true`); any other host sets it to a long random string.
+- **Without it, the server refuses to start on a host** - by design, and loudly, at boot with
+  the reason in the log. A host is a run with `NODE_ENV=production` or `RENDER` set; Render
+  sets `RENDER` on every service, so the live service fails closed. A key that lives in the
+  repo is not a key: anyone who can read the source could forge a link to a stranger's
+  delivery photos. A laptop (neither variable set) keeps a fixed dev key, so
+  `cp .env.example .env` still runs.
+- **`MOVZI_DEV=1` does not unlock it on a host.** Hosted-ness decides, not dev mode, so the
+  dev key cannot be switched on in production - and it should not be: that key is the
+  forgeable one.
+- **Rotating it** invalidates every outstanding proof link; the app fetches a fresh signed
+  URL with the job, so nothing breaks beyond images already on screen.
+
 The Flutter web build is served from its own origin, so a browser needs CORS to call the API:
 put that origin in `MOVZI_CORS_ORIGINS` (comma-separated). Nothing is allowed by default. With
 `MOVZI_DEV=1` any `http://localhost:<port>` and `http://127.0.0.1:<port>` is allowed too, which

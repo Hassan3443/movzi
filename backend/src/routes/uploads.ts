@@ -4,6 +4,7 @@ import type { FastifyInstance } from 'fastify';
 import { config } from '../config.js';
 import { forbidden, notFound, unauthorized } from '../lib/errors.js';
 import { makeAuth } from '../lib/auth.js';
+import { verifyFileSignature } from '../lib/signed.js';
 import type { DB } from '../db/index.js';
 
 const TYPES: Record<string, string> = {
@@ -57,6 +58,29 @@ export function canReadFile(db: DB, user: { id: string; role: string }, file: st
  * a document after the token that fetched it has gone.
  */
 export function registerUploadRoutes(app: FastifyInstance, db: DB, auth: ReturnType<typeof makeAuth>) {
+  // A signed URL, so an <img> tag can show a proof photo without a bearer token.
+  // The signature covers the file name and an expiry; nothing else is public.
+  app.get('/public/proof/:file', async (req, reply) => {
+    const { file } = req.params as { file: string };
+    const { exp, sig } = req.query as { exp?: string; sig?: string };
+    if (!/^[A-Za-z0-9_-]+\.[a-z0-9]+$/.test(file)) throw notFound('File not found');
+    if (!verifyFileSignature(file, exp, sig)) throw forbidden('This link has expired');
+
+    const dir = path.resolve(config.uploadsDir);
+    const full = path.join(dir, file);
+    if (!full.startsWith(dir + path.sep)) throw notFound('File not found');
+    if (!fs.existsSync(full)) throw notFound('File not found');
+
+    const type = TYPES[path.extname(file).toLowerCase()] ?? 'application/octet-stream';
+    reply.header('cache-control', 'private, max-age=600');
+    reply.header('x-content-type-options', 'nosniff');
+    // The signature is the permission and no cookie rides along, so any origin may
+    // read it. Without this the app's own origin is refused and every thumbnail
+    // falls back to a placeholder - which is what the customer was seeing.
+    reply.header('access-control-allow-origin', '*');
+    return reply.type(type).send(fs.createReadStream(full));
+  });
+
   app.get('/uploads/:file', async (req, reply) => {
     const header = req.headers.authorization;
     const token = header?.startsWith('Bearer ') ? header.slice('Bearer '.length).trim() : '';
