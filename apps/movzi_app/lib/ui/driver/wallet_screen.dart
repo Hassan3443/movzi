@@ -577,7 +577,28 @@ class _PayoutCard extends ConsumerWidget {
     final AsyncValue<PayoutInfo> infoAsync = ref.watch(payoutsProvider);
     return infoAsync.when(
       loading: () => const SectionCard(child: LoadingView()),
-      error: (Object e, StackTrace s) => const SizedBox.shrink(),
+      // A card that renders nothing when it fails is a card that lies by
+      // omission: the driver sees a wallet with no way to ask for their money
+      // and no reason why. This says so, and offers the retry.
+      error: (Object e, StackTrace s) {
+        debugPrint('payouts card failed: $e');
+        return SectionCard(
+          title: l10n.payoutTitle,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Text(l10n.payoutUnavailable, style: text.bodySmall),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton(
+                  onPressed: () => ref.invalidate(payoutsProvider),
+                  child: Text(l10n.retry),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
       data: (PayoutInfo info) {
         return SectionCard(
           title: l10n.payoutTitle,

@@ -630,6 +630,7 @@ class AppLocalizations {
   String get walletEntries => _s("walletEntries");
   String get walletEmpty => _s("walletEmpty");
   String get payoutTitle => _s("payoutTitle");
+  String get payoutUnavailable => _s("payoutUnavailable");
   String payoutTerms(String min, String fee) => _s("payoutTerms").replaceAll('{min}', min).replaceAll('{fee}', fee);
   String get payoutRequest => _s("payoutRequest");
   String payoutSheetBody(String amount) => _s("payoutSheetBody").replaceAll('{amount}', amount);
@@ -1351,6 +1352,7 @@ class AppLocalizations {
       "payoutPaidOn": "اتدفع {at}",
       "walletEmpty": "مفيش حركات حتى الآن",
       "payoutTitle": "سحب الرصيد",
+      "payoutUnavailable": "مقدرناش نجيب بيانات السحب دلوقتي. جرّب تاني.",
       "payoutTerms": "بيتحوّل على إنستاباي أو محفظة موبايل، من {min}، والرسوم {fee}، ويوصل تاني يوم عمل.",
       "payoutRequest": "اطلب سحب",
       "payoutSheetBody": "هيتبعت {amount} كامل. اختار فين يتحوّل.",
@@ -2032,6 +2034,7 @@ class AppLocalizations {
       "payoutPaidOn": "Paid {at}",
       "walletEmpty": "Nothing in the wallet yet",
       "payoutTitle": "Withdraw",
+      "payoutUnavailable": "We could not load the payout details. Try again.",
       "payoutTerms": "Paid to InstaPay or a mobile wallet, from {min}. Fee {fee}. Next business day.",
       "payoutRequest": "Request a payout",
       "payoutSheetBody": "The whole {amount} goes. Where should it land?",
