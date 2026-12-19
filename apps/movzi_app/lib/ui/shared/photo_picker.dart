@@ -85,8 +85,14 @@ class PhotoTile extends StatelessWidget {
                   path,
                   fit: BoxFit.cover,
                   errorBuilder: (BuildContext context, Object error, StackTrace? stack) {
-                    return const Center(
-                      child: Icon(Icons.broken_image_rounded, color: AppColors.inkMuted),
+                    return Center(
+                      child: Icon(
+                        Icons.broken_image_rounded,
+                        color: AppColors.inkMuted,
+                        // The glyph alone says nothing to a screen reader, and
+                        // the driver whose own photo failed needs the words.
+                        semanticLabel: AppLocalizations.of(context).photoMissing,
+                      ),
                     );
                   },
                 ),

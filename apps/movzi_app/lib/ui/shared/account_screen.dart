@@ -609,12 +609,37 @@ class AccountScreen extends ConsumerWidget {
                 alignment: AlignmentDirectional.centerStart,
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                  // A photo that fails to load used to leave nothing at all: the
+                  // driver saw a gap where his own picture should be and no
+                  // reason for it. The tile keeps its size and says so.
                   child: Image.network(
                     driver!.photoUrl!.trim(),
                     width: 120,
                     height: 80,
                     fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                    errorBuilder: (BuildContext context, Object error, StackTrace? stack) {
+                      return Container(
+                        width: 120,
+                        height: 80,
+                        color: AppColors.greenTint,
+                        alignment: Alignment.center,
+                        padding: const EdgeInsets.all(2),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: <Widget>[
+                            const Icon(Icons.person_outline_rounded,
+                                size: AppSpacing.iconMd, color: AppColors.inkMuted),
+                            Text(
+                              l10n.photoMissing,
+                              textAlign: TextAlign.center,
+                              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                                    color: AppColors.inkMuted,
+                                  ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
                   ),
                 ),
               ),
