@@ -76,6 +76,13 @@ export function migrate(db: DB): void {
   if (addedReceipt || missingReceipt.length) {
     db.exec('CREATE UNIQUE INDEX IF NOT EXISTS jobs_receipt_token ON jobs(receipt_token)');
   }
+  // Two CHECK constraints had to grow, and SQLite cannot alter one: the ledger gains
+  // `payout_withdrawal` (money leaving the wallet when a payout is paid) and a payout
+  // request gains `failed` plus its reference. Both tables are rebuilt once, guarded by
+  // the old definition, so an existing database upgrades without losing a row.
+  rebuildLedgerForWithdrawals(db);
+  rebuildPayoutRequests(db);
+
   const applied = db.prepare('SELECT id FROM migrations WHERE id = 1').get();
   if (!applied) {
     db.prepare('INSERT INTO migrations (id, name, applied_at) VALUES (1, ?, ?)').run(
@@ -83,6 +90,63 @@ export function migrate(db: DB): void {
       new Date().toISOString(),
     );
   }
+}
+
+function rebuildLedgerForWithdrawals(db: DB): void {
+  const row = db
+    .prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'ledger_entries'")
+    .get() as { sql: string } | undefined;
+  if (!row || row.sql.includes('payout_withdrawal')) return;
+  db.exec(`
+    ALTER TABLE ledger_entries RENAME TO ledger_entries_old;
+    CREATE TABLE ledger_entries (
+      id TEXT PRIMARY KEY,
+      job_id TEXT REFERENCES jobs(id),
+      driver_id TEXT NOT NULL REFERENCES users(id),
+      kind TEXT NOT NULL CHECK (kind IN (
+        'commission','cash_commission_owed','payout','payout_settled',
+        'deduction','remittance','reversal','adjustment','cancellation_fee','payout_withdrawal'
+      )),
+      amount INTEGER NOT NULL,
+      channel TEXT NOT NULL CHECK (channel IN ('wallet','cash')),
+      status TEXT NOT NULL CHECK (status IN ('pending','settled')),
+      note TEXT,
+      created_at TEXT NOT NULL,
+      settled_at TEXT
+    );
+    INSERT INTO ledger_entries SELECT * FROM ledger_entries_old;
+    DROP TABLE ledger_entries_old;
+    CREATE INDEX IF NOT EXISTS ledger_driver_idx ON ledger_entries(driver_id, created_at DESC);
+  `);
+}
+
+function rebuildPayoutRequests(db: DB): void {
+  const row = db
+    .prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'payout_requests'")
+    .get() as { sql: string } | undefined;
+  if (!row || row.sql.includes("'failed'")) return;
+  db.exec(`
+    ALTER TABLE payout_requests RENAME TO payout_requests_old;
+    CREATE TABLE payout_requests (
+      id TEXT PRIMARY KEY,
+      driver_id TEXT NOT NULL REFERENCES users(id),
+      amount INTEGER NOT NULL,
+      channel TEXT NOT NULL CHECK (channel IN ('instapay','wallet','bank')),
+      destination TEXT NOT NULL,
+      status TEXT NOT NULL CHECK (status IN ('requested','processing','paid','failed')),
+      reference TEXT,
+      failure_reason TEXT,
+      requested_at TEXT NOT NULL,
+      decided_at TEXT,
+      decided_by TEXT,
+      paid_at TEXT,
+      ledger_entry_id TEXT
+    );
+    INSERT INTO payout_requests (id, driver_id, amount, channel, destination, status, requested_at, paid_at)
+      SELECT id, driver_id, amount, channel, destination, status, requested_at, paid_at FROM payout_requests_old;
+    DROP TABLE payout_requests_old;
+    CREATE INDEX IF NOT EXISTS payout_driver_idx ON payout_requests(driver_id, requested_at DESC);
+  `);
 }
 
 function addColumnIfMissing(db: DB, table: string, column: string, definition: string): boolean {

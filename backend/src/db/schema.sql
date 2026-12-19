@@ -279,7 +279,10 @@ CREATE TABLE IF NOT EXISTS ledger_entries (
   driver_id TEXT NOT NULL REFERENCES users(id),
   kind TEXT NOT NULL CHECK (kind IN (
     'commission','cash_commission_owed','payout','payout_settled',
-    'deduction','remittance','reversal','adjustment','cancellation_fee'
+    'deduction','remittance','reversal','adjustment','cancellation_fee',
+    -- Money leaving the wallet because a payout request was paid: one row per payout,
+    -- written by ops when the transfer is done.
+    'payout_withdrawal'
   )),
   amount INTEGER NOT NULL,
   channel TEXT NOT NULL CHECK (channel IN ('wallet','cash')),
@@ -297,11 +300,18 @@ CREATE TABLE IF NOT EXISTS payout_requests (
   id TEXT PRIMARY KEY,
   driver_id TEXT NOT NULL REFERENCES users(id),
   amount INTEGER NOT NULL,
-  channel TEXT NOT NULL CHECK (channel IN ('instapay','wallet')),
+  channel TEXT NOT NULL CHECK (channel IN ('instapay','wallet','bank')),
   destination TEXT NOT NULL,
-  status TEXT NOT NULL CHECK (status IN ('requested','processing','paid')),
+  -- requested -> processing -> paid, or failed (which releases the reservation).
+  status TEXT NOT NULL CHECK (status IN ('requested','processing','paid','failed')),
+  -- The bank/InstaPay reference ops typed in when the transfer was made.
+  reference TEXT,
+  failure_reason TEXT,
   requested_at TEXT NOT NULL,
-  paid_at TEXT
+  decided_at TEXT,
+  decided_by TEXT,
+  paid_at TEXT,
+  ledger_entry_id TEXT
 );
 CREATE INDEX IF NOT EXISTS payout_driver_idx ON payout_requests(driver_id, requested_at DESC);
 

@@ -267,7 +267,7 @@ describe('the trip fee before loading', () => {
     const cancelled = await cancel(job.id);
     expect(cancelled.statusCode).toBe(200);
     const body = cancelled.json();
-    const expectedFee = Math.min(100, Math.max(30, Math.round(body.pricing.total * 0.1)));
+    const expectedFee = Math.round(body.pricing.total * 0.1);
 
     expect(body.cancellation.tier).toBe('trip_fee');
     expect(body.cancellation.charge).toBe(expectedFee);
@@ -300,15 +300,16 @@ describe('the trip fee before loading', () => {
     expect(row).toMatchObject({ kind: 'cancellation_fee', status: 'settled', channel: 'wallet' });
   });
 
-  it('floors the fee at 30 and caps it at 100', async () => {
-    // The fee is a function of the move's total; exercise the boundaries directly so
-    // the arithmetic is pinned without having to book a 1,000 EGP move.
+  it('is exactly a tenth of the move, with no floor and no cap', async () => {
+    // Hassan corrected this on 19 Dec: 10% flat, whatever the move costs. The small and
+    // large cases are the ones a floor or a cap would have moved.
     const { tripFeeFor } = await import('../src/domain/cancellation.js');
-    expect(tripFeeFor(200)).toBe(30); // 20 -> floored
-    expect(tripFeeFor(300)).toBe(30); // exactly the floor
-    expect(tripFeeFor(450)).toBe(45); // in the band
-    expect(tripFeeFor(1000)).toBe(100); // exactly the ceiling
-    expect(tripFeeFor(1400)).toBe(100); // capped
+    expect(tripFeeFor(200)).toBe(20);
+    expect(tripFeeFor(250)).toBe(25);
+    expect(tripFeeFor(450)).toBe(45);
+    expect(tripFeeFor(1000)).toBe(100);
+    expect(tripFeeFor(1400)).toBe(140);
+    expect(tripFeeFor(5)).toBe(1); // a 5 EGP move still pays a tenth, rounded
   });
 
   it('is free while the driver is still on his way, and free with no driver', async () => {

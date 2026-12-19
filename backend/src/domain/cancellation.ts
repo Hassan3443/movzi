@@ -64,17 +64,15 @@ export interface CancellationTerms {
 }
 
 /**
- * The trip fee before loading: 10% of the move's total, floored at 30 EGP and capped at
- * 100. Hassan's policy (19 Dec 2026), all of it to the driver: MOVZI takes no commission
- * on a move that never happened. The fee pays for the trip to the door, not the move.
+ * The trip fee before loading: exactly 10% of the move's total, whatever the move costs
+ * (Hassan, 19 Dec 2026 - no floor and no cap). All of it goes to the driver: MOVZI takes
+ * no commission on a move that never happened. The fee pays for the trip to the door,
+ * not for the move.
  */
 export const TRIP_FEE_RATE = 0.1;
-export const TRIP_FEE_MIN_EGP = 30;
-export const TRIP_FEE_MAX_EGP = 100;
 
 export function tripFeeFor(priceTotal: number): number {
-  const raw = Math.round(priceTotal * TRIP_FEE_RATE);
-  return Math.min(TRIP_FEE_MAX_EGP, Math.max(TRIP_FEE_MIN_EGP, raw));
+  return Math.round(priceTotal * TRIP_FEE_RATE);
 }
 
 export function loadCancellation(db: DB, jobId: string): CancellationRow | undefined {
