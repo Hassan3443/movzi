@@ -148,11 +148,17 @@ class _ShipperHomeScreenState extends ConsumerState<ShipperHomeScreen> {
                               child:
                                   Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                                 Row(children: [
-                                  const MovziLockup(height: AppSpacing.mark),
+                                  const Flexible(
+                                      child: MovziLockup(height: AppSpacing.mark)),
+                                  const SizedBox(width: AppSpacing.sm),
                                   const Spacer(),
                                   if (current != null)
-                                    _HeaderAction(
-                                        label: l.newMove, onPressed: _openRequestFlow),
+                                    // At a large text scale the lockup and the pill
+                                    // together were 50 pixels wider than the row.
+                                    Flexible(
+                                      child: _HeaderAction(
+                                          label: l.newMove, onPressed: _openRequestFlow),
+                                    ),
                                 ]),
                                 const SizedBox(height: AppSpacing.md),
                                 if (!jobs.loadedOnce && jobs.error == null)
@@ -392,7 +398,13 @@ class _HeaderAction extends StatelessWidget {
               children: <Widget>[
                 const Icon(Icons.add_rounded, size: AppSpacing.iconSm, color: AppColors.onDark),
                 const SizedBox(width: AppSpacing.xxs),
-                Text(label, style: text.labelLarge?.copyWith(color: AppColors.onDark)),
+                Flexible(
+                  child: Text(
+                    label,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.labelLarge?.copyWith(color: AppColors.onDark),
+                  ),
+                ),
               ],
             ),
           ),

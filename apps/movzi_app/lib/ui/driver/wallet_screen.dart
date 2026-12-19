@@ -542,17 +542,26 @@ class _MiniStat extends StatelessWidget {
         color: AppColors.glass,
         borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
       ),
+      // The label takes the room it needs and gives way at a large text scale;
+      // a Spacer here pushed the value past the tile's own height and overflowed
+      // the strip.
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: <Widget>[
-          Text(
-            label,
-            style: theme.textTheme.labelSmall?.copyWith(color: AppColors.onDarkMuted),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.labelSmall?.copyWith(color: AppColors.onDarkMuted),
+            ),
           ),
-          const Spacer(),
           const SizedBox(height: AppSpacing.micro),
           Text(
             value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: theme.textTheme.titleMedium?.copyWith(
               color: warn ? AppColors.danger : AppColors.onDark,
             ),
