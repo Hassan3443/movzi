@@ -110,6 +110,12 @@ class _OpsShellState extends ConsumerState<OpsShell> with SingleTickerProviderSt
             preferredSize: const Size.fromHeight(52),
             child: TabBar(
             controller: _tabs,
+            // At 320 the three labels do not fit and the last one was clipped at
+            // the screen edge; a scrollable bar keeps every tab reachable.
+            isScrollable: MediaQuery.sizeOf(context).width < 420,
+            tabAlignment: MediaQuery.sizeOf(context).width < 420
+                ? TabAlignment.start
+                : TabAlignment.fill,
             tabs: <Widget>[
               Tab(text: l.opsTabKyc),
               Tab(text: l.opsTabDisputes),
