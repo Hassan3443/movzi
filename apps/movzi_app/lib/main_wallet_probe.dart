@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/theme/app_theme.dart';
 import 'data/state/providers.dart';
+import 'data/state/session_controller.dart';
 import 'l10n/app_localizations.dart';
 import 'ui/driver/wallet_screen.dart';
 
@@ -25,6 +26,9 @@ class _Probe extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Watching the session starts its restore from storage; without it the API
+    // client has no token and every call answers «الجلسة خلصت».
+    ref.watch(sessionProvider);
     final Locale? chosen = ref.watch(localeProvider);
     return MaterialApp(
       title: 'MOVZI wallet probe',
