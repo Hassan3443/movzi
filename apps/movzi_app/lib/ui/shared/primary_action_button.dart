@@ -32,7 +32,14 @@ class PrimaryActionButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final bool enabled = onPressed != null && !busy;
     final double touch = Theme.of(context).extension<MovziLayout>()?.touch ?? AppSpacing.touchMin;
-    final double minHeight = (height ?? touch + 8).clamp(touch, double.infinity).toDouble();
+    // The height has to grow with the text: at 200% a fixed 56-point button clipped its
+    // own label (audit page 4). The label's size is measured, not guessed, and the touch
+    // minimum stays the floor.
+    final double scaled =
+        MediaQuery.textScalerOf(context).scale(Theme.of(context).textTheme.labelLarge?.fontSize ?? 16);
+    final double minHeight = (height ?? (scaled * 2.2 > touch + 8 ? scaled * 2.2 : touch + 8))
+        .clamp(touch, double.infinity)
+        .toDouble();
 
     Color background;
     Color foreground;
@@ -57,7 +64,15 @@ class PrimaryActionButton extends StatelessWidget {
 
     final Widget content = busy
         ? Column(mainAxisSize: MainAxisSize.min, children: [
-            Text(label, style: Theme.of(context).textTheme.labelLarge),
+            // The loading label is the button's own label, in the button's own style: it
+            // used to drop to a lighter weight the moment it was tapped, which reads as a
+            // different control (audit page 4).
+            Text(label,
+                textAlign: TextAlign.center,
+                style: Theme.of(context)
+                    .textTheme
+                    .labelLarge
+                    ?.copyWith(color: foreground, fontWeight: FontWeight.w700)),
             const SizedBox(height: AppSpacing.xs),
             const LinearProgressIndicator()
           ])

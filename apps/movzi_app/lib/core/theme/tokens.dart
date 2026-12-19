@@ -213,6 +213,10 @@ abstract final class AppTypography {
     final TextStyle display = s(32, FontWeight.w700, height: 1.6);
     final TextStyle title = s(24, FontWeight.w700, height: 1.6);
     final TextStyle heading = s(19, FontWeight.w600, height: 1.6);
+    // A row's own name is smaller than the section it sits in. Both used to be the same
+    // 19 bold, so a list of rows read as a list of headings and nothing on the screen
+    // outranked anything else (audit page 4).
+    final TextStyle row = s(16, FontWeight.w500, height: 1.6);
     final TextStyle body = s(16, FontWeight.w400, height: 1.6);
     final TextStyle label = s(14, FontWeight.w500, height: 1.6);
     final TextStyle caption = s(12, FontWeight.w400, height: 1.6);
@@ -226,10 +230,10 @@ abstract final class AppTypography {
       // Title: the screen's own name.
       headlineMedium: title,
       headlineSmall: title,
-      // Heading: a section inside the screen.
+      // Heading: a section inside the screen; a row's name is one step below it.
       titleLarge: heading,
-      titleMedium: heading,
-      titleSmall: heading,
+      titleMedium: row,
+      titleSmall: row,
       // Body, label, caption.
       bodyLarge: body,
       bodyMedium: body,

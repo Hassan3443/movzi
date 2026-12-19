@@ -95,7 +95,10 @@ class _DestinationShellState extends State<DestinationShell> {
             borderRadius: radius,
             animationDuration:
                 MediaQuery.disableAnimationsOf(context) ? Duration.zero : AppMotion.change,
-            color: active ? AppColors.deepGreen : AppColors.surface,
+            // The active tab used to be a deep-green pill. On a phone in sunlight that is
+            // a dark block under a dark bar; the lighter fill with a darker icon reads as
+            // "this one" without swallowing the label (audit page 4).
+            color: active ? AppColors.greenTint : AppColors.surface,
             child: InkWell(
                 onTap: () => widget.select(i),
                 borderRadius: radius,
@@ -105,7 +108,7 @@ class _DestinationShellState extends State<DestinationShell> {
                     child: Column(mainAxisSize: MainAxisSize.min, children: [
                       // The active tab is a deep-green pill: its icon has to be the
                       // light ink, or it disappears into the pill it just lit up.
-                      Icon(page.icon, color: active ? AppColors.onDark : AppColors.inkMuted),
+                      Icon(page.icon, color: active ? AppColors.deepGreen : AppColors.inkMuted),
                       if (labelled) ...<Widget>[
                         const SizedBox(height: AppSpacing.xxs),
                         Text(page.label,
@@ -113,7 +116,9 @@ class _DestinationShellState extends State<DestinationShell> {
                             style: Theme.of(context)
                                 .textTheme
                                 .labelSmall
-                                ?.copyWith(color: active ? AppColors.onDark : AppColors.inkMuted)),
+                                ?.copyWith(
+                                    color: active ? AppColors.deepGreen : AppColors.inkMuted,
+                                    fontWeight: active ? FontWeight.w700 : FontWeight.w500)),
                       ],
                     ])))));
   }
