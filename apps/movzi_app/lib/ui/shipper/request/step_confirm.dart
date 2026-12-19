@@ -335,35 +335,41 @@ class _StepConfirmState extends ConsumerState<StepConfirm> {
   /// A count in words where Arabic has a word for it: "قطعة واحدة" reads as a
   /// quantity, "العدد 1" reads as a field in a database.
   String _pieces(AppLocalizations l10n, int count) {
-    if (count == 1) return l10n.piecesOne;
-    if (count == 2) return l10n.piecesTwo;
-    return l10n.piecesCount('$count');
+    return l10n.countedPieces(count);
   }
 
   /// The count in the kind's own unit. The row's label is the kind ("كراتين"),
   /// so a value of "قطعة واحدة" next to it read as a contradiction: one piece
   /// of what, when the label already says boxes. One carton is "كرتونة واحدة".
   String _count(AppLocalizations l10n, String category, int count) {
-    String one, two, many;
     switch (category) {
       case 'furniture':
-        one = l10n.unitFurnitureOne;
-        two = l10n.unitFurnitureTwo;
-        many = l10n.unitFurnitureMany('$count');
+        return l10n.countedUnit(
+          count,
+          one: l10n.unitFurnitureOne,
+          two: l10n.unitFurnitureTwo,
+          few: l10n.unitFurnitureFew('$count'),
+          many: l10n.unitFurnitureMany('$count'),
+        );
       case 'appliance':
-        one = l10n.unitApplianceOne;
-        two = l10n.unitApplianceTwo;
-        many = l10n.unitApplianceMany('$count');
+        return l10n.countedUnit(
+          count,
+          one: l10n.unitApplianceOne,
+          two: l10n.unitApplianceTwo,
+          few: l10n.unitApplianceFew('$count'),
+          many: l10n.unitApplianceMany('$count'),
+        );
       case 'cartons':
-        one = l10n.unitCartonOne;
-        two = l10n.unitCartonTwo;
-        many = l10n.unitCartonMany('$count');
+        return l10n.countedUnit(
+          count,
+          one: l10n.unitCartonOne,
+          two: l10n.unitCartonTwo,
+          few: l10n.unitCartonFew('$count'),
+          many: l10n.unitCartonMany('$count'),
+        );
       default:
         return _pieces(l10n, count);
     }
-    if (count == 1) return one;
-    if (count == 2) return two;
-    return many;
   }
 
   String _place(String? zone, String address) {

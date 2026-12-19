@@ -145,15 +145,55 @@ class AppLocalizations {
   String itemLine(String category, String count) => _s("itemLine").replaceAll('{category}', category).replaceAll('{count}', count);
   String get piecesOne => _s("piecesOne");
   String get piecesTwo => _s("piecesTwo");
+  String piecesFew(String count) => _s("piecesFew").replaceAll('{count}', count);
+  String piecesMany(String count) => _s("piecesMany").replaceAll('{count}', count);
+
+  /// «قطعة واحدة», «قطعتين», «3 قطع», «11 قطعة», «100 قطعة».
+  String countedPieces(int count) => _plural(
+        count,
+        zero: 'مفيش قطع',
+        one: piecesOne,
+        two: piecesTwo,
+        few: piecesFew('$count'),
+        many: piecesMany('$count'),
+        other: piecesMany('$count'),
+        enZero: 'No pieces',
+        enOne: '1 piece',
+        enMany: '$count pieces',
+      );
+
+  /// The same for a noun with its own unit: كرتونة, جهاز, قطعة أثاث.
+  String countedUnit(
+    int count, {
+    required String one,
+    required String two,
+    required String few,
+    required String many,
+  }) =>
+      _plural(
+        count,
+        zero: 'مفيش',
+        one: one,
+        two: two,
+        few: few,
+        many: many,
+        other: many,
+        enZero: 'None',
+        enOne: '1',
+        enMany: '$count',
+      );
   String piecesCount(String count) => _s("piecesCount").replaceAll('{count}', count);
   String get unitFurnitureOne => _s("unitFurnitureOne");
   String get unitFurnitureTwo => _s("unitFurnitureTwo");
+  String unitFurnitureFew(String count) => _s("unitFurnitureFew").replaceAll('{count}', count);
   String unitFurnitureMany(String count) => _s("unitFurnitureMany").replaceAll('{count}', count);
   String get unitApplianceOne => _s("unitApplianceOne");
   String get unitApplianceTwo => _s("unitApplianceTwo");
+  String unitApplianceFew(String count) => _s("unitApplianceFew").replaceAll('{count}', count);
   String unitApplianceMany(String count) => _s("unitApplianceMany").replaceAll('{count}', count);
   String get unitCartonOne => _s("unitCartonOne");
   String get unitCartonTwo => _s("unitCartonTwo");
+  String unitCartonFew(String count) => _s("unitCartonFew").replaceAll('{count}', count);
   String unitCartonMany(String count) => _s("unitCartonMany").replaceAll('{count}', count);
   String get iamReceiver => _s("iamReceiver");
   String get iamReceiverHint => _s("iamReceiverHint");
@@ -972,16 +1012,21 @@ class AppLocalizations {
       "itemLine": "{category} • {count}",
       "piecesOne": "قطعة واحدة",
       "piecesTwo": "قطعتين",
+      "piecesFew": "{count} قطع",
+      "piecesMany": "{count} قطعة",
       "piecesCount": "{count} قطع",
       "unitFurnitureOne": "قطعة أثاث واحدة",
       "unitFurnitureTwo": "قطعتين أثاث",
-      "unitFurnitureMany": "{count} قطع أثاث",
+      "unitFurnitureFew": "{count} قطع أثاث",
+      "unitFurnitureMany": "{count} قطعة أثاث",
       "unitApplianceOne": "جهاز واحد",
       "unitApplianceTwo": "جهازين",
-      "unitApplianceMany": "{count} أجهزة",
+      "unitApplianceFew": "{count} أجهزة",
+      "unitApplianceMany": "{count} جهاز",
       "unitCartonOne": "كرتونة واحدة",
       "unitCartonTwo": "كرتونتين",
-      "unitCartonMany": "{count} كراتين",
+      "unitCartonFew": "{count} كراتين",
+      "unitCartonMany": "{count} كرتونة",
       "iamReceiver": "أنا المستلم",
       "iamReceiverHint": "هيستلم البضاعة على نفس الرقم اللي بتحجز منه.",
       "receiverElseHint": "اكتب اسم ورقم اللي هيستلم البضاعة.",
