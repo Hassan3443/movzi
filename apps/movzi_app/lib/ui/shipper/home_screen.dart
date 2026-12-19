@@ -505,7 +505,10 @@ class _HeroFacts extends StatelessWidget {
         Expanded(
             child: _Fact(
                 label: l.totalLabel,
-                value: MoneyFormat.egp(job.total, arabic: l.isArabic))),
+                value: MoneyFormat.egp(job.total, arabic: l.isArabic),
+                // Read as one value: "٨٥٠ ج.م" spoken as a number and a currency,
+                // not as a number, a pause and two letters (audit page 12).
+                spoken: MoneyFormat.spoken(job.total, arabic: l.isArabic))),
         const _Rule(),
         Expanded(
             child: _Fact(
@@ -517,23 +520,32 @@ class _HeroFacts extends StatelessWidget {
 }
 
 class _Fact extends StatelessWidget {
-  const _Fact({required this.label, required this.value});
+  const _Fact({required this.label, required this.value, this.spoken});
   final String label;
   final String value;
+
+  /// How a screen reader should say the value, when the printed form is not what
+  /// should be heard: a price reads as "850 جنيه مصري" rather than "850 ج.م".
+  final String? spoken;
+
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
-      Text(label,
-          style: text.bodySmall?.copyWith(color: AppColors.onDarkMuted),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis),
-      const SizedBox(height: AppSpacing.xxs),
-      Text(value,
-          style: text.titleMedium?.copyWith(color: AppColors.onDark),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis),
-    ]);
+    return Semantics(
+      label: '$label: ${spoken ?? value}',
+      excludeSemantics: spoken != null,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
+        Text(label,
+            style: text.bodySmall?.copyWith(color: AppColors.onDarkMuted),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis),
+        const SizedBox(height: AppSpacing.xxs),
+        Text(value,
+            style: text.titleMedium?.copyWith(color: AppColors.onDark),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis),
+      ]),
+    );
   }
 }
 

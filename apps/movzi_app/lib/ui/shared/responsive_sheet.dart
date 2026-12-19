@@ -18,6 +18,14 @@ Future<T?> showSheet<T>(
   ShapeBorder? shape,
 }) {
   final bool wide = MediaQuery.sizeOf(context).width >= AppBreakpoints.wide;
+  // A dialog is a place a keyboard user has to walk through and walk back out of.
+  // Grouping the traversal keeps Tab inside the dialog instead of wandering into
+  // the page behind it, and Flutter returns focus to the control that opened the
+  // route when it closes (audit page 12).
+  WidgetBuilder grouped(WidgetBuilder inner) => (BuildContext ctx) => FocusTraversalGroup(
+        policy: ReadingOrderTraversalPolicy(),
+        child: Builder(builder: inner),
+      );
   if (!wide) {
     return showModalBottomSheet<T>(
       context: context,
@@ -25,7 +33,7 @@ Future<T?> showSheet<T>(
       showDragHandle: showDragHandle,
       backgroundColor: backgroundColor,
       shape: shape,
-      builder: builder,
+      builder: grouped(builder),
     );
   }
   return showDialog<T>(
@@ -36,7 +44,7 @@ Future<T?> showSheet<T>(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 560),
         child: SingleChildScrollView(
-          child: Builder(builder: builder),
+          child: Builder(builder: grouped(builder)),
         ),
       ),
     ),

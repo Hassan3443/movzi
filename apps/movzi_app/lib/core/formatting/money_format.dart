@@ -15,6 +15,14 @@ abstract final class MoneyFormat {
     return arabic ? '$digits ج.م' : 'EGP $digits';
   }
 
+  /// The same amount as words a screen reader can read in one breath: "850 جنيه".
+  /// The visible `850 ج.م` is two tokens with a currency mark, and a reader that
+  /// spells it out gives a number, a pause and two letters (audit page 12).
+  static String spoken(int amount, {required bool arabic}) {
+    final String digits = _grouped.format(amount);
+    return arabic ? '$digits جنيه مصري' : '$digits Egyptian pounds';
+  }
+
   /// Compact form for dense rows: `1.2 ألف ج.م` above 10,000.
   static String egpCompact(int amount, {required bool arabic}) {
     if (amount.abs() < 10000) {
