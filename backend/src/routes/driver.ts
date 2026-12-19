@@ -4,7 +4,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { DB } from '../db/index.js';
 import { config } from '../config.js';
-import { badRequest, conflict, forbidden, notFound } from '../lib/errors.js';
+import { ApiError, badRequest, conflict, forbidden, notFound } from '../lib/errors.js';
 import { newId } from '../lib/ids.js';
 import { nowIso } from '../lib/time.js';
 import { IsoDate, parse, zBool, zNum } from '../lib/validate.js';
@@ -46,6 +46,19 @@ export const PAYOUT_TERMS = {
   fee: 0,
   settlement: 'next_business_day',
   channels: ['instapay', 'wallet'] as const,
+  /**
+   * OFF, deliberately (audit page 10). The shipped code could take a request and show
+   * it, but nothing moved it to paid, nothing moved the balance, and there was no way
+   * to fail it: a driver could ask for their money and the platform had no route that
+   * ever answered. That is a promise the product cannot keep, so the ask is closed
+   * until the payout route is decided - which channel, who executes the transfer, what
+   * the reference is, and what a failed transfer does to the balance. The read side
+   * still works: a driver sees their balance, and any request recorded before this is
+   * still listed with its state.
+   */
+  enabled: false,
+  unavailableReason:
+    'Payouts are being set up. MOVZI is not taking payout requests yet; your balance stays on your account and nothing is lost.',
 };
 
 const AvailabilityBody = z.object({
@@ -334,7 +347,14 @@ export function registerDriverRoutes(app: FastifyInstance, db: DB, auth: ReturnT
     return {
       terms: PAYOUT_TERMS,
       balance: wallet.balance,
-      canRequest: wallet.balance >= PAYOUT_TERMS.minAmount && !rows.some((r) => r.status !== 'paid'),
+      // The card shows the balance and the terms either way; `available` is what the
+      // button reads before it offers an ask nobody can answer.
+      available: PAYOUT_TERMS.enabled,
+      unavailableReason: PAYOUT_TERMS.enabled ? null : PAYOUT_TERMS.unavailableReason,
+      canRequest:
+        PAYOUT_TERMS.enabled &&
+        wallet.balance >= PAYOUT_TERMS.minAmount &&
+        !rows.some((r) => r.status !== 'paid'),
       requests: rows.map((r) => ({
         id: r.id,
         amount: r.amount,
@@ -349,6 +369,9 @@ export function registerDriverRoutes(app: FastifyInstance, db: DB, auth: ReturnT
 
   app.post('/driver/payouts', { preHandler: [auth.requireRole('driver')] }, async (req) => {
     const body = parse(PayoutBody, req.body);
+    if (!PAYOUT_TERMS.enabled) {
+      throw new ApiError(503, 'payout_unavailable', PAYOUT_TERMS.unavailableReason);
+    }
     const wallet = walletFor(db, req.user!.id);
     if (wallet.balance < PAYOUT_TERMS.minAmount) {
       throw badRequest(

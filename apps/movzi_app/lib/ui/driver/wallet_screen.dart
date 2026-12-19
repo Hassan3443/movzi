@@ -662,7 +662,12 @@ class _PayoutCard extends ConsumerWidget {
                     ],
                   ),
                 ),
-              if (info.canRequest)
+              // The balance and the terms stay on screen; the ask does not appear while
+              // the payout route is unfinished, because a request nothing can pay is a
+              // promise the product cannot keep. The server's own sentence says why.
+              if (!info.available)
+                Text(info.unavailableReason ?? l10n.payoutUnavailable, style: text.bodySmall)
+              else if (info.canRequest)
                 PrimaryActionButton(
                   label: l10n.payoutRequest,
                   icon: Icons.account_balance_outlined,

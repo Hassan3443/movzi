@@ -272,6 +272,8 @@ class PayoutInfo {
     required this.balance,
     required this.canRequest,
     required this.requests,
+    this.available = true,
+    this.unavailableReason,
   });
 
   final int minAmount;
@@ -280,6 +282,13 @@ class PayoutInfo {
   final bool canRequest;
   final List<PayoutRequest> requests;
 
+  /// Whether the platform is taking payout requests at all. False while the payout
+  /// route is unfinished (audit page 10): the balance is still shown, the ask is not.
+  final bool available;
+
+  /// The server's own sentence for why the ask is closed.
+  final String? unavailableReason;
+
   factory PayoutInfo.fromJson(Map<String, Object?> json) {
     final Map<String, Object?> terms = readMap(json['terms']);
     return PayoutInfo(
@@ -287,6 +296,8 @@ class PayoutInfo {
       fee: readInt(terms['fee']),
       balance: readInt(json['balance']),
       canRequest: json['canRequest'] == true,
+      available: json['available'] != false,
+      unavailableReason: readStringOrNull(json['unavailableReason']),
       requests: readMapList(json['requests'])
           .map(PayoutRequest.fromJson)
           .toList(growable: false),
