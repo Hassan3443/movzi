@@ -363,7 +363,17 @@ class MoveRef extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
-                      Text(AppLocalizations.of(context).moveRefLabel, style: style),
+                      // At a large text scale the label and the reference were
+                      // 12 pixels wider than the chip and overflowed. The label
+                      // gives way first; the reference is the part that must stay
+                      // whole.
+                      Flexible(
+                        child: Text(
+                          AppLocalizations.of(context).moveRefLabel,
+                          style: style,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
                       const SizedBox(width: AppSpacing.xxs),
                       Directionality(
                         textDirection: TextDirection.ltr,
