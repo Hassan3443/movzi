@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../api/api_client.dart';
 import '../api/api_exception.dart';
 import '../models/job.dart';
 import '../models/quote.dart';
@@ -87,6 +88,9 @@ class RequestDraft {
     this.bookingError,
     this.job,
     this.rebookedFromRef,
+    this.photosUploaded = 0,
+    this.photosRequested = 0,
+    this.bookingKey,
   });
 
   final int step;
@@ -96,6 +100,19 @@ class RequestDraft {
   /// review step can show the customer their own photo.
   final List<String> photoPaths;
   final List<String> photoIds;
+
+  /// How many of the chosen photos the server actually took, and how many were chosen.
+  /// The step counter used to be built from the chosen files, so a photo that failed to
+  /// upload looked like one that arrived (audit page 6).
+  final int photosUploaded;
+  final int photosRequested;
+
+  /// The idempotency key of the booking in flight. One key per logical attempt: a lost
+  /// reply or a second tap retries the same key instead of booking twice.
+  final String? bookingKey;
+
+  /// Photos the customer chose that the server did not take.
+  int get photosFailed => photosRequested - photosUploaded;
 
   final Zone? pickupZone;
   final Zone? dropoffZone;
@@ -204,6 +221,10 @@ class RequestDraft {
     bool clearBookingError = false,
     bool clearQuote = false,
     bool clearVehicle = false,
+    bool clearBookingKey = false,
+    int? photosUploaded,
+    int? photosRequested,
+    String? bookingKey,
     Job? job,
   }) {
     return RequestDraft(
@@ -220,6 +241,8 @@ class RequestDraft {
       needsLoadingHelp: needsLoadingHelp ?? this.needsLoadingHelp,
       stairsFloors: stairsFloors ?? this.stairsFloors,
       quote: clearQuote ? null : (quote ?? this.quote),
+      // A new price is a new booking attempt; the old key must not be replayed onto it.
+      bookingKey: clearQuote || quote != null ? null : (clearBookingKey ? null : (bookingKey ?? this.bookingKey)),
       selectedVehicleCode: clearVehicle ? null : (selectedVehicleCode ?? this.selectedVehicleCode),
       receiverName: receiverName ?? this.receiverName,
       receiverPhone: receiverPhone ?? this.receiverPhone,
@@ -228,6 +251,8 @@ class RequestDraft {
       quoteBusy: quoteBusy ?? this.quoteBusy,
       bookingBusy: bookingBusy ?? this.bookingBusy,
       rebookedFromRef: rebookedFromRef ?? this.rebookedFromRef,
+      photosUploaded: photosUploaded ?? this.photosUploaded,
+      photosRequested: photosRequested ?? this.photosRequested,
       quoteError: clearQuoteError ? null : (quoteError ?? this.quoteError),
       bookingError: clearBookingError ? null : (bookingError ?? this.bookingError),
       job: job ?? this.job,
@@ -478,11 +503,32 @@ class RequestFlowController extends StateNotifier<RequestDraft> {
   /// obtain a `quoteId` for `POST /quotes/:id/photos`, then the photos are
   /// uploaded and a second quote is priced with their ids attached, so the
   /// estimate the customer sees is the one that accounts for the evidence.
+  /// Everything the price depends on, as one string. A reply that comes back after any
+  /// of it changed is a price for a move the customer no longer has: it is dropped
+  /// instead of overwriting the draft (audit page 7). The network wait is long enough for
+  /// an address edit to land in the middle of it.
+  String _inputSignature() {
+    final Zone? pickup = state.pickupZone;
+    final Zone? dropoff = state.dropoffZone;
+    return <String>[
+      pickup?.id ?? '',
+      dropoff?.id ?? '',
+      state.pickupAddress.trim(),
+      state.dropoffAddress.trim(),
+      state.scheduledNow ? 'now' : (state.scheduledAt?.toUtc().toIso8601String() ?? ''),
+      state.needsLoadingHelp ? '1' : '0',
+      '${state.stairsFloors}',
+      for (final QuoteItemDraft item in state.items)
+        '${item.category}:${item.quantity}:${item.lengthCm}:${item.widthCm}:${item.heightCm}:${item.weightKg}',
+    ].join('|');
+  }
+
   Future<bool> requestQuote() async {
     final QuoteRequestBody? body = _buildBody();
     if (body == null) {
       return false;
     }
+    final String signature = _inputSignature();
     state = state.copyWith(quoteBusy: true, clearQuoteError: true, clearBookingError: true);
     try {
       Quote quote = await _quotes.createQuote(body);
@@ -501,13 +547,32 @@ class RequestFlowController extends StateNotifier<RequestDraft> {
             continue;
           }
         }
+        if (_inputSignature() != signature) {
+          // The address or the load changed while the photos uploaded: the reply is for
+          // the old inputs. Nothing is applied; the screen asks for a fresh price.
+          state = state.copyWith(quoteBusy: false);
+          return false;
+        }
         if (uploaded.isNotEmpty) {
           final QuoteRequestBody? repriced = _buildBody(photoIds: uploaded);
           if (repriced != null) {
             quote = await _quotes.createQuote(repriced);
           }
         }
-        state = state.copyWith(photoIds: uploaded);
+        // What the customer chose against what the server accepted: the step counter used
+        // to be built from the chosen files, so a failed upload looked like a complete
+        // one (audit page 6).
+        state = state.copyWith(
+          photoIds: uploaded,
+          photosUploaded: uploaded.length,
+          photosRequested: state.photoPaths.length,
+        );
+      } else {
+        state = state.copyWith(photosUploaded: 0, photosRequested: 0);
+      }
+      if (_inputSignature() != signature) {
+        state = state.copyWith(quoteBusy: false);
+        return false;
       }
       state = state.copyWith(
         quote: quote,
@@ -554,7 +619,12 @@ class RequestFlowController extends StateNotifier<RequestDraft> {
     if (quote == null || !state.hasReceiver) {
       return null;
     }
-    state = state.copyWith(bookingBusy: true, clearBookingError: true);
+    // One key for one logical booking. A reply that is lost on the way back, or a second
+    // tap after a timeout, retries the same key, so the server can answer with the job it
+    // already created instead of booking the quote twice (audit page 7). The key is
+    // cleared only when a job comes back, and dropped when the quote changes.
+    final String key = state.bookingKey ?? ApiClient.newIdempotencyKey();
+    state = state.copyWith(bookingBusy: true, clearBookingError: true, bookingKey: key);
     try {
       final Job job = await _jobs.createJob(
         CreateJobBody(
@@ -564,8 +634,9 @@ class RequestFlowController extends StateNotifier<RequestDraft> {
           receiverPhone: state.receiverPhone.trim(),
           notes: state.notes,
         ),
+        idempotencyKey: key,
       );
-      state = state.copyWith(bookingBusy: false, job: job);
+      state = state.copyWith(bookingBusy: false, job: job, clearBookingKey: true);
       return job;
     } on ApiException catch (error) {
       state = state.copyWith(bookingBusy: false, bookingError: error);

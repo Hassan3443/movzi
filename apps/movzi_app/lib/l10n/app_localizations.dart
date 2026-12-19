@@ -784,6 +784,7 @@ class AppLocalizations {
   String get receiptConfirmBody => _s("receiptConfirmBody");
   String get receiptConfirmYes => _s("receiptConfirmYes");
   String get feedOfflineTitle => _s("feedOfflineTitle");
+  String photosUploadFailed(String done, String total) => _s("photosUploadFailed").replaceAll('{done}', done).replaceAll('{total}', total);
 
 // Hand-written localisation logic, spliced into lib/l10n/app_localizations.dart by
 // tool/gen_l10n.py. The strings themselves live in app_ar.arb / app_en.arb; what is here
@@ -1626,6 +1627,7 @@ class AppLocalizations {
       "receiptConfirmBody": "التأكيد بيقفل النقلة. لو فيه حاجة ناقصة أو تالفة، قولنا الأول من «فيه مشكلة».",
       "receiptConfirmYes": "أيوه، استلمتها كاملة",
       "feedOfflineTitle": "مش بنعرض عليك طلبات دلوقتي",
+      "photosUploadFailed": "اترفع {done} من {total} صور. جرّب رفع الباقي قبل ما تأكّد.",
     },
     'en': <String, String>{
       "appName": "MOVZI",
@@ -2360,6 +2362,7 @@ class AppLocalizations {
       "receiptConfirmBody": "Confirming closes the move. If something is missing or damaged, tell us first from the problem button.",
       "receiptConfirmYes": "Yes, I received it complete",
       "feedOfflineTitle": "We are not offering you moves right now",
+      "photosUploadFailed": "{done} of {total} photos uploaded. Retry the rest before you confirm.",
     },
   };
 }

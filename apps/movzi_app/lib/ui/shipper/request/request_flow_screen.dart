@@ -66,7 +66,13 @@ class _RequestFlowScreenState extends ConsumerState<RequestFlowScreen> {
         });
         return;
       }
-      if (!widget.fromRebook) {
+      // Opening the flow again keeps what the customer already typed: a dropped
+      // connection, a phone call, or a look at the price and back must not wipe the
+      // address and the load (audit page 6). A finished booking clears the draft itself,
+      // and starting over is an explicit action on the screen.
+      if (!widget.fromRebook &&
+          ref.read(requestFlowProvider).items.isEmpty &&
+          ref.read(requestFlowProvider).pickupAddress.isEmpty) {
         ref.read(requestFlowProvider.notifier).reset();
       }
     });
@@ -248,6 +254,22 @@ class _RequestFlowScreenState extends ConsumerState<RequestFlowScreen> {
                     style: theme.textTheme.bodySmall,
                   ),
                 ),
+                // A photo that did not upload is said out loud, on the step that carries
+                // the price: the customer decides to retry it or to continue without it,
+                // instead of finding out at the door that the driver has no picture of
+                // what is coming (audit page 6).
+                if (draft.photosFailed > 0)
+                  Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.xxs),
+                    child: Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        l10n.photosUploadFailed(
+                            '${draft.photosUploaded}', '${draft.photosRequested}'),
+                        style: theme.textTheme.bodySmall?.copyWith(color: AppColors.danger),
+                      ),
+                    ),
+                  ),
                 if ((draft.rebookedFromRef ?? '').isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: AppSpacing.xxs),

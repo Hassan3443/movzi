@@ -896,5 +896,6 @@
   "receiptQuestion": "Did you receive everything, complete and undamaged?",
   "receiptConfirmBody": "Confirming closes the move. If something is missing or damaged, tell us first from the problem button.",
   "receiptConfirmYes": "Yes, I received it complete",
-  "feedOfflineTitle": "We are not offering you moves right now"
+  "feedOfflineTitle": "We are not offering you moves right now",
+  "photosUploadFailed": "{done} of {total} photos uploaded. Retry the rest before you confirm."
 }

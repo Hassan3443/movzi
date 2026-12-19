@@ -731,5 +731,6 @@
   "collectCashTitle": "هتحصّل من المستلم",
   "collectCashCollected": "اتحصّل من المستلم",
   "collectPrepaidTitle": "مدفوع",
-  "collectPrepaidBody": "مدفوع — مفيش تحصيل كاش"
+  "collectPrepaidBody": "مدفوع — مفيش تحصيل كاش",
+  "photosUploadFailed": "اترفع {done} من {total} صور. جرّب رفع الباقي قبل ما تأكّد."
 }
