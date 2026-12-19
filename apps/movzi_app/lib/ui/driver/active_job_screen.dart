@@ -1151,6 +1151,12 @@ class _BigStatus extends StatelessWidget {
     // The banner states where the job stands; the filled deep-green block below it is
     // the one thing to press. Two solid slabs of the same weight made the screen read
     // flat, so the banner is a tinted surface with the state in ink.
+    // The banner advances with the job: the label rises into place instead of
+    // appearing, so a driver who is watching the screen sees that the state moved
+    // rather than wondering whether it changed at all (audit pages 4-6). Reduced
+    // motion makes it instant.
+    final Duration change =
+        MediaQuery.disableAnimationsOf(context) ? Duration.zero : AppMotion.change;
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
@@ -1174,9 +1180,33 @@ class _BigStatus extends StatelessWidget {
               ),
               const SizedBox(width: AppSpacing.md),
               Expanded(
-                child: Text(
-                  jobStatusLabel(l10n, status, asDriver: true),
-                  style: theme.textTheme.headlineSmall?.copyWith(color: AppColors.ink),
+                child: AnimatedSwitcher(
+                  duration: change,
+                  switchInCurve: AppMotion.curve,
+                  switchOutCurve: AppMotion.curve,
+                  transitionBuilder: (Widget child, Animation<double> animation) =>
+                      FadeTransition(
+                    opacity: animation,
+                    child: SlideTransition(
+                      position: Tween<Offset>(
+                        begin: const Offset(0, 0.18),
+                        end: Offset.zero,
+                      ).animate(animation),
+                      child: child,
+                    ),
+                  ),
+                  layoutBuilder: (Widget? current, List<Widget> previous) => Stack(
+                    alignment: AlignmentDirectional.centerStart,
+                    children: <Widget>[
+                      ...previous,
+                      if (current != null) current,
+                    ],
+                  ),
+                  child: Text(
+                    jobStatusLabel(l10n, status, asDriver: true),
+                    key: ValueKey<JobStatus>(status),
+                    style: theme.textTheme.headlineSmall?.copyWith(color: AppColors.ink),
+                  ),
                 ),
               ),
             ],

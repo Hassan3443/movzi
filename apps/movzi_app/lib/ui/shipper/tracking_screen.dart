@@ -576,7 +576,16 @@ class _StatusHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final ThemeData theme = Theme.of(context);
-    return Container(
+    // The fill, the icon and the words all belong to one state, so they move
+    // together: the block cross-fades its colour and swaps the label with a short
+    // fade-and-rise when the move advances. Nothing spins, nothing bounces - the
+    // change is the only thing that moves (audit pages 4-6). Reduced motion turns
+    // all of it off.
+    final Duration change =
+        MediaQuery.disableAnimationsOf(context) ? Duration.zero : AppMotion.change;
+    return AnimatedContainer(
+      duration: change,
+      curve: AppMotion.curve,
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
         color: jobStatusFill(job.status),
@@ -584,17 +593,48 @@ class _StatusHeader extends StatelessWidget {
       ),
       child: Row(
         children: <Widget>[
-          Icon(jobStatusIcon(job.status),
-              size: AppSpacing.iconStatus, color: jobStatusColor(job.status)),
+          AnimatedSwitcher(
+            duration: change,
+            switchInCurve: AppMotion.curve,
+            switchOutCurve: AppMotion.curve,
+            child: Icon(jobStatusIcon(job.status),
+                key: ValueKey<JobStatus>(job.status),
+                size: AppSpacing.iconStatus,
+                color: jobStatusColor(job.status)),
+          ),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text(
-                  jobStatusLabel(l10n, job.status),
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    color: jobStatusColor(job.status),
+                AnimatedSwitcher(
+                  duration: change,
+                  switchInCurve: AppMotion.curve,
+                  switchOutCurve: AppMotion.curve,
+                  transitionBuilder: (Widget child, Animation<double> animation) =>
+                      FadeTransition(
+                    opacity: animation,
+                    child: SlideTransition(
+                      position: Tween<Offset>(
+                        begin: const Offset(0, 0.18),
+                        end: Offset.zero,
+                      ).animate(animation),
+                      child: child,
+                    ),
+                  ),
+                  layoutBuilder: (Widget? current, List<Widget> previous) => Stack(
+                    alignment: AlignmentDirectional.centerStart,
+                    children: <Widget>[
+                      ...previous,
+                      if (current != null) current,
+                    ],
+                  ),
+                  child: Text(
+                    jobStatusLabel(l10n, job.status),
+                    key: ValueKey<JobStatus>(job.status),
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      color: jobStatusColor(job.status),
+                    ),
                   ),
                 ),
                 Text(
