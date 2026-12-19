@@ -11,6 +11,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import '../core/formatting/plural.dart';
+
 class AppLocalizations {
   const AppLocalizations(this.locale);
 
@@ -180,6 +182,53 @@ class AppLocalizations {
   String get photosSubtitle => _s("photosSubtitle");
   String get addPhoto => _s("addPhoto");
   String photosCount(String count) => _s("photosCount").replaceAll('{count}', count);
+
+  /// Photos, counted the way Arabic counts them.
+  String photosAdded(int count) => _plural(
+        count,
+        zero: 'مفيش صور لسه',
+        one: 'صورة واحدة',
+        two: 'صورتين',
+        few: '$count صور',
+        many: '$count صورة',
+        other: '$count صورة',
+        enZero: 'No photos yet',
+        enOne: '1 photo',
+        enMany: '$count photos',
+      );
+
+  String _plural(
+    int count, {
+    required String zero,
+    required String one,
+    required String two,
+    required String few,
+    required String many,
+    required String other,
+    required String enZero,
+    required String enOne,
+    required String enMany,
+  }) {
+    if (!isArabic) {
+      if (count == 0) return enZero;
+      if (count == 1) return enOne;
+      return enMany;
+    }
+    switch (arabicPluralOf(count)) {
+      case ArabicPlural.zero:
+        return zero;
+      case ArabicPlural.one:
+        return one;
+      case ArabicPlural.two:
+        return two;
+      case ArabicPlural.few:
+        return few;
+      case ArabicPlural.many:
+        return many;
+      case ArabicPlural.other:
+        return other;
+    }
+  }
   String get needsLoadingHelp => _s("needsLoadingHelp");
   String get needsLoadingHelpHint => _s("needsLoadingHelpHint");
   String get stairsLabel => _s("stairsLabel");

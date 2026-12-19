@@ -126,7 +126,7 @@ class StepWhat extends ConsumerWidget {
         SectionCard(
           title: l10n.photosTitle,
           trailing: Text(
-            l10n.photosCount('${draft.photoPaths.length}'),
+            l10n.photosAdded(draft.photoPaths.length),
             style: theme.textTheme.bodySmall,
           ),
           child: Column(
