@@ -45,6 +45,8 @@ export type ErrorCode =
   | 'payout_below_minimum'
   | 'payout_already_open'
   | 'payout_unavailable'
+  | 'payout_already_paid'
+  | 'payout_released'
   | 'payload_too_large'
   | 'internal_error';
 

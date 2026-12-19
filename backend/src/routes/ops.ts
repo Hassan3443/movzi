@@ -5,6 +5,7 @@ import { config } from '../config.js';
 import { badRequest, conflict, forbidden, notFound } from '../lib/errors.js';
 import { nowIso, startOfCairoDay } from '../lib/time.js';
 import { parse, zNum } from '../lib/validate.js';
+import { newId } from '../lib/ids.js';
 import { signedFilePath } from '../lib/signed.js';
 import { encodeCursor, decodeCursor, keyset, parsePaging } from '../lib/http.js';
 import { makeAuth } from '../lib/auth.js';
@@ -21,6 +22,7 @@ import { isJobState, type JobState } from '../domain/stateMachine.js';
 import {
   confirmRemittance,
   ledgerTotals,
+  walletFor,
   rejectRemittance,
   remittanceClaim,
   remittanceClaims,
@@ -48,6 +50,10 @@ const ReturnBody = z.object({
   proof: z.string().max(300).optional(),
 });
 const CollectBody = z.object({ method: z.enum(['cash', 'instapay', 'wallet']).optional() });
+/** The reference ops typed in when the transfer was actually made. Required: a payout
+ *  with no reference is a payout nobody can trace on the bank side. */
+const PayoutPayBody = z.object({ reference: z.string().min(3).max(120) });
+const PayoutFailBody = z.object({ reason: z.string().min(3).max(300) });
 const AssignBody = z.object({ driverId: z.string().min(1) });
 const ResolveBody = z.object({
   outcome: z.enum(['upheld_shipper', 'upheld_driver', 'split', 'no_action']),
@@ -679,6 +685,166 @@ export function registerOpsRoutes(app: FastifyInstance, db: DB, auth: ReturnType
         last: r.lat != null && r.lng != null ? { lat: r.lat, lng: r.lng, at: r.at } : null,
       })),
       generatedAt: nowIso(),
+    };
+  });
+
+  /**
+   * The payout queue: what drivers have asked for, and what is still open. Ops pays by
+   * hand on the driver's own channel and records the reference here, which is the one
+   * event that closes the reservation and moves the money out of the wallet.
+   */
+  app.get('/ops/payouts', { preHandler: [auth.requireRole('ops', 'admin')] }, async (req) => {
+    const q = req.query as Record<string, unknown>;
+    const status = typeof q.status === 'string' && q.status ? q.status : 'open';
+    if (!['open', 'paid', 'failed', 'all'].includes(status)) {
+      throw badRequest('status: one of open, paid, failed, all');
+    }
+    const filter =
+      status === 'open'
+        ? " AND p.status IN ('requested','processing')"
+        : status === 'all'
+          ? ''
+          : ' AND p.status = ?';
+    const params = status === 'open' || status === 'all' ? [] : [status];
+    const rows = db
+      .prepare(
+        `SELECT p.*, u.name AS driver_name, u.phone AS driver_phone
+           FROM payout_requests p JOIN users u ON u.id = p.driver_id
+          WHERE 1 = 1${filter}
+          ORDER BY p.requested_at ASC
+          LIMIT 200`,
+      )
+      .all(...params) as any[];
+    return {
+      payouts: rows.map((r) => ({
+        id: r.id,
+        driverId: r.driver_id,
+        driverName: r.driver_name,
+        driverPhone: r.driver_phone,
+        amount: r.amount,
+        channel: r.channel,
+        destination: r.destination,
+        status: r.status,
+        reference: r.reference,
+        failureReason: r.failure_reason,
+        requestedAt: r.requested_at,
+        paidAt: r.paid_at,
+        decidedAt: r.decided_at,
+        decidedBy: r.decided_by,
+      })),
+      openTotal: (
+        db
+          .prepare(
+            "SELECT COALESCE(SUM(amount),0) AS n FROM payout_requests WHERE status IN ('requested','processing')",
+          )
+          .get() as { n: number }
+      ).n,
+    };
+  });
+
+  /**
+   * The transfer was made. One transaction: claim the request, write the single ledger
+   * entry that takes the money out of the wallet, and link the two. A second attempt -
+   * a double tap, a retried request - is refused with the reference already recorded, so
+   * a driver is never paid twice for one request.
+   */
+  app.post('/ops/payouts/:id/pay', { preHandler: [auth.requireRole('ops', 'admin')] }, async (req) => {
+    const { id } = req.params as { id: string };
+    const body = parse(PayoutPayBody, req.body ?? {});
+    const paid = db.transaction(() => {
+      const request = db.prepare('SELECT * FROM payout_requests WHERE id = ?').get(id) as
+        | {
+            id: string;
+            driver_id: string;
+            amount: number;
+            channel: string;
+            destination: string;
+            status: string;
+            reference: string | null;
+          }
+        | undefined;
+      if (!request) throw notFound(`No payout request ${id}`);
+      if (request.status === 'paid') {
+        throw conflict(
+          `This payout was already paid (reference ${request.reference ?? 'recorded'}).`,
+          'payout_already_paid',
+          { reference: request.reference },
+        );
+      }
+      if (request.status === 'failed') {
+        throw conflict('This payout was failed and its money released; ask the driver for a new request.', 'payout_released');
+      }
+      const at = nowIso();
+      const claim = db
+        .prepare(
+          `UPDATE payout_requests
+              SET status = 'paid', reference = ?, paid_at = ?, decided_at = ?, decided_by = ?
+            WHERE id = ? AND status IN ('requested','processing')`,
+        )
+        .run(body.reference.trim(), at, at, req.user!.id, id);
+      if (claim.changes !== 1) {
+        throw conflict('This payout was claimed by someone else while you were paying it.', 'payout_already_paid');
+      }
+      const entryId = newId('led');
+      db.prepare(
+        `INSERT INTO ledger_entries (id, job_id, driver_id, kind, amount, channel, status, note, created_at, settled_at)
+         VALUES (?, NULL, ?, 'payout_withdrawal', ?, 'wallet', 'settled', ?, ?, ?)`,
+      ).run(
+        entryId,
+        request.driver_id,
+        request.amount,
+        `Payout ${request.channel} to ${request.destination} (reference ${body.reference.trim()})`,
+        at,
+        at,
+      );
+      db.prepare('UPDATE payout_requests SET ledger_entry_id = ? WHERE id = ?').run(entryId, id);
+      return { request: db.prepare('SELECT * FROM payout_requests WHERE id = ?').get(id) as any, entryId };
+    })();
+    const wallet = walletFor(db, paid.request.driver_id);
+    return {
+      payout: {
+        id: paid.request.id,
+        status: paid.request.status,
+        amount: paid.request.amount,
+        reference: paid.request.reference,
+        paidAt: paid.request.paid_at,
+        ledgerEntryId: paid.entryId,
+      },
+      wallet: { balance: wallet.balance, reserved: wallet.reserved, available: wallet.available },
+    };
+  });
+
+  /**
+   * The transfer failed or was rejected. The reservation is released by the status
+   * change alone - `reserved` counts only requested/processing - so the money is back in
+   * the driver's available balance with a reason he can read.
+   */
+  app.post('/ops/payouts/:id/fail', { preHandler: [auth.requireRole('ops', 'admin')] }, async (req) => {
+    const { id } = req.params as { id: string };
+    const body = parse(PayoutFailBody, req.body ?? {});
+    const request = db.prepare('SELECT * FROM payout_requests WHERE id = ?').get(id) as
+      | { id: string; driver_id: string; status: string; amount: number }
+      | undefined;
+    if (!request) throw notFound(`No payout request ${id}`);
+    if (request.status === 'paid') {
+      throw conflict('This payout was already paid; it cannot be failed.', 'payout_already_paid');
+    }
+    if (request.status === 'failed') {
+      throw conflict('This payout was already failed and its money released.', 'payout_released');
+    }
+    const at = nowIso();
+    const claim = db
+      .prepare(
+        `UPDATE payout_requests
+            SET status = 'failed', failure_reason = ?, decided_at = ?, decided_by = ?
+          WHERE id = ? AND status IN ('requested','processing')`,
+      )
+      .run(body.reason.trim(), at, req.user!.id, id);
+    if (claim.changes !== 1) throw conflict('This payout moved while you were failing it.', 'payout_released');
+    const wallet = walletFor(db, request.driver_id);
+    return {
+      payout: { id, status: 'failed', amount: request.amount, failureReason: body.reason.trim() },
+      wallet: { balance: wallet.balance, reserved: wallet.reserved, available: wallet.available },
     };
   });
 

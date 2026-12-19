@@ -656,15 +656,32 @@ class _PayoutCard extends ConsumerWidget {
                           if (r.paidAt != null)
                             l10n.payoutPaidOn(
                                 CairoDate.dateTime(r.paidAt!, arabic: l10n.isArabic)),
+                          if (r.reference != null && r.reference!.isNotEmpty)
+                            isolateValue(r.reference!),
                         ].join('  '),
                         style: text.bodySmall,
                       ),
+                      // A rejected transfer says why, in the ops user's own words: a
+                      // state with no reason is the dead end the audit found.
+                      if (r.isFailed && (r.failureReason ?? '').isNotEmpty)
+                        Text(
+                          l10n.payoutReasonLine(r.failureReason!),
+                          style: text.bodySmall?.copyWith(color: AppColors.danger),
+                        ),
                     ],
                   ),
                 ),
-              // The balance and the terms stay on screen; the ask does not appear while
-              // the payout route is unfinished, because a request nothing can pay is a
-              // promise the product cannot keep. The server's own sentence says why.
+              // The balance, what is held for an open request, and what is left to ask
+              // for are three different numbers, and a driver has to see all three: the
+              // balance alone reads as money he can withdraw twice.
+              if (info.reserved > 0)
+                Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.xs),
+                  child: Text(
+                    l10n.payoutAvailableNow(MoneyFormat.egp(info.availableToWithdraw, arabic: l10n.isArabic)),
+                    style: text.bodySmall,
+                  ),
+                ),
               if (!info.available)
                 Text(info.unavailableReason ?? l10n.payoutUnavailable, style: text.bodySmall)
               else if (info.canRequest)
@@ -683,9 +700,21 @@ class _PayoutCard extends ConsumerWidget {
     );
   }
 
+  /// The three destinations the server pays on, named in the driver's language.
+  String _channelLabel(AppLocalizations l10n, String code) {
+    switch (code) {
+      case 'wallet':
+        return l10n.payoutWallet;
+      case 'bank':
+        return l10n.payoutBank;
+      default:
+        return l10n.payoutInstapay;
+    }
+  }
+
   Future<void> _request(BuildContext context, WidgetRef ref, PayoutInfo info) async {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    String channel = 'instapay';
+    String channel = info.channels.contains('instapay') ? 'instapay' : info.channels.first;
     final TextEditingController destination = TextEditingController();
     final bool? sent = await showSheet<bool>(
       context,
@@ -707,32 +736,31 @@ class _PayoutCard extends ConsumerWidget {
               const SizedBox(height: AppSpacing.xs),
               Text(
                   l10n.payoutSheetBody(
-                      MoneyFormat.egp(info.balance, arabic: l10n.isArabic)),
+                      MoneyFormat.egp(info.availableToWithdraw, arabic: l10n.isArabic)),
                   style: Theme.of(sheet).textTheme.bodyMedium),
               const SizedBox(height: AppSpacing.sm),
-              Row(children: <Widget>[
-                Expanded(
-                  child: ChoiceChip(
-                    label: Text(l10n.payoutInstapay),
-                    selected: channel == 'instapay',
-                    onSelected: (_) => setSheet(() => channel = 'instapay'),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.xs),
-                Expanded(
-                  child: ChoiceChip(
-                    label: Text(l10n.payoutWallet),
-                    selected: channel == 'wallet',
-                    onSelected: (_) => setSheet(() => channel = 'wallet'),
-                  ),
-                ),
-              ]),
+              Wrap(
+                spacing: AppSpacing.xs,
+                runSpacing: AppSpacing.xs,
+                children: <Widget>[
+                  for (final String option in info.channels)
+                    ChoiceChip(
+                      label: Text(_channelLabel(l10n, option)),
+                      selected: channel == option,
+                      onSelected: (_) => setSheet(() => channel = option),
+                    ),
+                ],
+              ),
               const SizedBox(height: AppSpacing.sm),
               TextField(
                 controller: destination,
                 textDirection: TextDirection.ltr,
                 decoration: InputDecoration(
-                  labelText: channel == 'instapay' ? l10n.payoutInstapayHandle : l10n.payoutWalletNumber,
+                  labelText: channel == 'instapay'
+                      ? l10n.payoutInstapayHandle
+                      : channel == 'bank'
+                          ? l10n.payoutBankAccount
+                          : l10n.payoutWalletNumber,
                 ),
                 onChanged: (_) => setSheet(() {}),
               ),

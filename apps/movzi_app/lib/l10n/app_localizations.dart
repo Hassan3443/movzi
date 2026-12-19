@@ -749,6 +749,10 @@ class AppLocalizations {
   String get payoutRequest => _s("payoutRequest");
   String payoutSheetBody(String amount) => _s("payoutSheetBody").replaceAll('{amount}', amount);
   String get payoutInstapay => _s("payoutInstapay");
+  String get payoutBank => _s("payoutBank");
+  String get payoutBankAccount => _s("payoutBankAccount");
+  String payoutAvailableNow(String amount) => _s("payoutAvailableNow").replaceAll('{amount}', amount);
+  String payoutReasonLine(String reason) => _s("payoutFailedReason").replaceAll('{reason}', reason);
   String get payoutWallet => _s("payoutWallet");
   String get payoutInstapayHandle => _s("payoutInstapayHandle");
   String get payoutWalletNumber => _s("payoutWalletNumber");
@@ -760,6 +764,8 @@ class AppLocalizations {
         return _s("payoutStateProcessing");
       case 'paid':
         return _s("payoutStatePaid");
+      case 'failed':
+        return _s("payoutStateFailed");
       default:
         return _s("payoutStateRequested");
     }
@@ -1491,6 +1497,11 @@ class AppLocalizations {
       "payoutTermsFree": "بيتحوّل على إنستاباي أو محفظة موبايل، من {min}، من غير رسوم، ويوصل تاني يوم عمل.",
       "payoutRequest": "اطلب سحب",
       "payoutSheetBody": "هيتبعت {amount} كامل. اختار فين يتحوّل.",
+      "payoutBank": "تحويل بنكي",
+      "payoutBankAccount": "رقم الحساب أو الـIBAN",
+      "payoutStateFailed": "اترفض",
+      "payoutFailedReason": "السبب: {reason}",
+      "payoutAvailableNow": "المتاح للسحب {amount}",
       "payoutInstapay": "إنستاباي",
       "payoutWallet": "محفظة موبايل",
       "payoutInstapayHandle": "عنوان إنستاباي",
@@ -2183,6 +2194,11 @@ class AppLocalizations {
       "payoutTermsFree": "Paid to InstaPay or a mobile wallet, from {min}, with no fee. Next business day.",
       "payoutRequest": "Request a payout",
       "payoutSheetBody": "The whole {amount} goes. Where should it land?",
+      "payoutBank": "Bank transfer",
+      "payoutBankAccount": "Account number or IBAN",
+      "payoutStateFailed": "Rejected",
+      "payoutFailedReason": "Reason: {reason}",
+      "payoutAvailableNow": "{amount} available to withdraw",
       "payoutInstapay": "InstaPay",
       "payoutWallet": "Mobile wallet",
       "payoutInstapayHandle": "InstaPay handle",

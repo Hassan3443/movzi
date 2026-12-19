@@ -35,8 +35,10 @@ const RemittanceBody = z.object({
 });
 
 const PayoutBody = z.object({
-  channel: z.enum(['instapay', 'wallet']),
-  destination: z.string().min(4).max(80),
+  channel: z.enum(['instapay', 'wallet', 'bank']),
+  // An InstaPay handle, a wallet number or a bank account: the shape is the driver's,
+  // and ops checks it against the destination before typing a transfer.
+  destination: z.string().min(4).max(120),
 });
 
 /// The payout terms, in one place. Hassan set these provisionally and they will
@@ -45,20 +47,13 @@ export const PAYOUT_TERMS = {
   minAmount: 100,
   fee: 0,
   settlement: 'next_business_day',
-  channels: ['instapay', 'wallet'] as const,
   /**
-   * OFF, deliberately (audit page 10). The shipped code could take a request and show
-   * it, but nothing moved it to paid, nothing moved the balance, and there was no way
-   * to fail it: a driver could ask for their money and the platform had no route that
-   * ever answered. That is a promise the product cannot keep, so the ask is closed
-   * until the payout route is decided - which channel, who executes the transfer, what
-   * the reference is, and what a failed transfer does to the balance. The read side
-   * still works: a driver sees their balance, and any request recorded before this is
-   * still listed with its state.
+   * The three destinations Hassan approved (19 Dec 2026). Ops executes the transfer by
+   * hand and records its reference; that is what closes the reservation and moves the
+   * money out of the wallet.
    */
-  enabled: false,
-  unavailableReason:
-    'Payouts are being set up. MOVZI is not taking payout requests yet; your balance stays on your account and nothing is lost.',
+  channels: ['instapay', 'wallet', 'bank'] as const,
+  enabled: true,
 };
 
 const AvailabilityBody = z.object({
@@ -331,7 +326,8 @@ export function registerDriverRoutes(app: FastifyInstance, db: DB, auth: ReturnT
   app.get('/driver/payouts', { preHandler: [auth.requireRole('driver')] }, async (req) => {
     const rows = db
       .prepare(
-        `SELECT id, amount, channel, destination, status, requested_at, paid_at
+        `SELECT id, amount, channel, destination, status, reference, failure_reason,
+                requested_at, paid_at
            FROM payout_requests WHERE driver_id = ? ORDER BY requested_at DESC LIMIT 20`,
       )
       .all(req.user!.id) as {
@@ -340,27 +336,30 @@ export function registerDriverRoutes(app: FastifyInstance, db: DB, auth: ReturnT
       channel: string;
       destination: string;
       status: string;
+      reference: string | null;
+      failure_reason: string | null;
       requested_at: string;
       paid_at: string | null;
     }[];
     const wallet = walletFor(db, req.user!.id);
+    const open = rows.some((r) => r.status === 'requested' || r.status === 'processing');
     return {
       terms: PAYOUT_TERMS,
       balance: wallet.balance,
-      // The card shows the balance and the terms either way; `available` is what the
-      // button reads before it offers an ask nobody can answer.
-      available: PAYOUT_TERMS.enabled,
-      unavailableReason: PAYOUT_TERMS.enabled ? null : PAYOUT_TERMS.unavailableReason,
-      canRequest:
-        PAYOUT_TERMS.enabled &&
-        wallet.balance >= PAYOUT_TERMS.minAmount &&
-        !rows.some((r) => r.status !== 'paid'),
+      // What is held for a request that has not been paid or failed yet, and what is
+      // left to ask for. `available` is the number the button and the sheet read.
+      reserved: wallet.reserved,
+      available: wallet.available,
+      payoutAvailable: PAYOUT_TERMS.enabled,
+      canRequest: PAYOUT_TERMS.enabled && wallet.available >= PAYOUT_TERMS.minAmount && !open,
       requests: rows.map((r) => ({
         id: r.id,
         amount: r.amount,
         channel: r.channel,
         destination: r.destination,
         status: r.status,
+        reference: r.reference,
+        failureReason: r.failure_reason,
         requestedAt: r.requested_at,
         paidAt: r.paid_at,
       })),
@@ -370,44 +369,52 @@ export function registerDriverRoutes(app: FastifyInstance, db: DB, auth: ReturnT
   app.post('/driver/payouts', { preHandler: [auth.requireRole('driver')] }, async (req) => {
     const body = parse(PayoutBody, req.body);
     if (!PAYOUT_TERMS.enabled) {
-      throw new ApiError(503, 'payout_unavailable', PAYOUT_TERMS.unavailableReason);
+      throw new ApiError(503, 'payout_unavailable', 'Payouts are not open on this deployment.');
     }
-    const wallet = walletFor(db, req.user!.id);
-    if (wallet.balance < PAYOUT_TERMS.minAmount) {
-      throw badRequest(
-        `A payout starts at ${PAYOUT_TERMS.minAmount} EGP. Your balance is ${wallet.balance} EGP.`,
-        'payout_below_minimum',
-      );
-    }
-    const open = db
-      .prepare(
-        `SELECT id, status FROM payout_requests WHERE driver_id = ? AND status != 'paid' LIMIT 1`,
-      )
-      .get(req.user!.id) as { id: string; status: string } | undefined;
-    if (open) {
-      throw conflict(
-        `You already have a payout request (${open.status}). MOVZI pays it before a second one opens.`,
-        'payout_already_open',
-      );
-    }
-    const at = nowIso();
-    const id = newId('por');
-    db.prepare(
-      `INSERT INTO payout_requests (id, driver_id, amount, channel, destination, status, requested_at)
-       VALUES (?, ?, ?, ?, ?, 'requested', ?)`,
-    ).run(id, req.user!.id, wallet.balance, body.channel, body.destination.trim(), at);
-    return {
-      request: {
+    const created = db.transaction(() => {
+      const wallet = walletFor(db, req.user!.id);
+      // One open request at a time, and the amount is what is available - not the
+      // balance: a second request must not spend money the first one is holding.
+      const open = db
+        .prepare(
+          "SELECT id, status FROM payout_requests WHERE driver_id = ? AND status IN ('requested','processing') LIMIT 1",
+        )
+        .get(req.user!.id) as { id: string; status: string } | undefined;
+      if (open) {
+        throw conflict(
+          `You already have a payout request (${open.status}). MOVZI pays it before a second one opens.`,
+          'payout_already_open',
+        );
+      }
+      if (wallet.available < PAYOUT_TERMS.minAmount) {
+        throw badRequest(
+          `A payout starts at ${PAYOUT_TERMS.minAmount} EGP. You can ask for ${wallet.available} EGP right now.`,
+          'payout_below_minimum',
+        );
+      }
+      const at = nowIso();
+      const id = newId('por');
+      db.prepare(
+        `INSERT INTO payout_requests (id, driver_id, amount, channel, destination, status, requested_at)
+         VALUES (?, ?, ?, ?, ?, 'requested', ?)`,
+      ).run(id, req.user!.id, wallet.available, body.channel, body.destination.trim(), at);
+      return {
         id,
-        amount: wallet.balance,
+        amount: wallet.available,
         channel: body.channel,
         destination: body.destination.trim(),
-        status: 'requested',
         requestedAt: at,
+      };
+    })();
+    return {
+      request: {
+        ...created,
+        status: 'requested',
+        reference: null,
+        failureReason: null,
         paidAt: null,
       },
       terms: PAYOUT_TERMS,
-      balance: wallet.balance,
       message: 'Requested. MOVZI pays out the next business day, with no fee.',
     };
   });

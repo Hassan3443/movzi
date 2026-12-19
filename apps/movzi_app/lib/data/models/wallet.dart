@@ -244,6 +244,9 @@ class PayoutRequest {
     required this.status,
     required this.requestedAt,
     this.paidAt,
+    this.destination,
+    this.reference,
+    this.failureReason,
   });
 
   final String id;
@@ -252,6 +255,16 @@ class PayoutRequest {
   final String status;
   final DateTime requestedAt;
   final DateTime? paidAt;
+  final String? destination;
+
+  /// The transfer reference ops recorded when the money went out.
+  final String? reference;
+
+  /// Why a rejected transfer did not go through, in the ops user's words.
+  final String? failureReason;
+
+  bool get isOpen => status == 'requested' || status == 'processing';
+  bool get isFailed => status == 'failed';
 
   factory PayoutRequest.fromJson(Map<String, Object?> json) {
     return PayoutRequest(
@@ -261,6 +274,9 @@ class PayoutRequest {
       status: readString(json['status']),
       requestedAt: readDateOr(json['requestedAt'], DateTime.now().toUtc()),
       paidAt: json['paidAt'] == null ? null : readDateOr(json['paidAt'], DateTime.now().toUtc()),
+      destination: readStringOrNull(json['destination']),
+      reference: readStringOrNull(json['reference']),
+      failureReason: readStringOrNull(json['failureReason']),
     );
   }
 }
@@ -274,6 +290,9 @@ class PayoutInfo {
     required this.requests,
     this.available = true,
     this.unavailableReason,
+    this.reserved = 0,
+    this.availableToWithdraw = 0,
+    this.channels = const <String>['instapay', 'wallet', 'bank'],
   });
 
   final int minAmount;
@@ -286,8 +305,16 @@ class PayoutInfo {
   /// route is unfinished (audit page 10): the balance is still shown, the ask is not.
   final bool available;
 
-  /// The server's own sentence for why the ask is closed.
+  /// The server's own sentence for why the ask is closed, when it is.
   final String? unavailableReason;
+
+  /// Money held for a request that has not been paid or failed yet, and what is left to
+  /// ask for. The balance does not move when a request is made; the reservation does.
+  final int reserved;
+  final int availableToWithdraw;
+
+  /// InstaPay, mobile wallet, bank transfer - whatever the server says it pays on.
+  final List<String> channels;
 
   factory PayoutInfo.fromJson(Map<String, Object?> json) {
     final Map<String, Object?> terms = readMap(json['terms']);
@@ -296,8 +323,13 @@ class PayoutInfo {
       fee: readInt(terms['fee']),
       balance: readInt(json['balance']),
       canRequest: json['canRequest'] == true,
-      available: json['available'] != false,
+      available: json['payoutAvailable'] != false,
       unavailableReason: readStringOrNull(json['unavailableReason']),
+      reserved: readIntOrNull(json['reserved']) ?? 0,
+      availableToWithdraw: readIntOrNull(json['available']) ?? readInt(json['balance']),
+      channels: (terms['channels'] as List<Object?>? ?? const <Object?>['instapay', 'wallet', 'bank'])
+          .map((Object? c) => '$c')
+          .toList(growable: false),
       requests: readMapList(json['requests'])
           .map(PayoutRequest.fromJson)
           .toList(growable: false),

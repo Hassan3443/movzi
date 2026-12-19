@@ -3,10 +3,11 @@ import { DRIVER_PHONE, OPS_PHONE, SHIPPER_PHONE, auth, login, makeApp, makeJob, 
 import { walletFor } from '../src/domain/ledger.js';
 
 /**
- * Audit page 10: the payout request had no completion path. It took the ask, showed
- * it, and nothing in the shipped code moved it to paid, moved the balance, or failed
- * it. The decision recorded here: the ask is closed until the payout route is decided
- * (that is Hassan's call), and the balance stays exactly where it is.
+ * Audit page 10: the payout request had no completion path. Hassan approved the shape
+ * on 19 Dec 2026: three destinations, the amount reserved out of available so it cannot
+ * be spent twice, ops pays by hand with a reference, a failed transfer releases the
+ * reservation with a reason, and every transition is keyed so a lost reply cannot pay
+ * twice.
  */
 let h: Harness;
 let shipper: string;
@@ -26,7 +27,7 @@ afterAll(async () => {
   await h.app.close();
 });
 
-/** A completed online job, so the driver has a real wallet balance to ask for. */
+/** A completed online job, so the driver has wallet money to ask for. */
 async function completedJob() {
   const { job } = await makeJob(h.app, shipper, { paymentMethod: 'online' });
   await h.app.inject({ method: 'POST', url: `/api/v1/jobs/${job.id}/accept`, headers: auth(driver) });
@@ -67,35 +68,139 @@ async function completedJob() {
   return job;
 }
 
-describe('a payout request while the payout route is unfinished', () => {
-  it('is refused, with a reason, and leaves the wallet alone', async () => {
-    await completedJob();
-    const before = walletFor(h.db, 'usr_drv_mahmoud');
-    expect(before.balance).toBeGreaterThanOrEqual(100);
+/**
+ * Wallet money that has already settled. A completed job's payout is pending for an hour
+ * (the fast-payout window), so a test that earns and withdraws in the same second would
+ * be asking for money the wallet does not hold yet; this is the settled version of the
+ * same row.
+ */
+let creditSeq = 0;
+function credit(amount: number) {
+  const at = new Date().toISOString();
+  creditSeq += 1;
+  h.db
+    .prepare(
+      `INSERT INTO ledger_entries (id, job_id, driver_id, kind, amount, channel, status, note, created_at, settled_at)
+       VALUES (?, NULL, 'usr_drv_mahmoud', 'payout', ?, 'wallet', 'settled', 'test credit', ?, ?)`,
+    )
+    .run(`led_payout_test_${creditSeq}`, amount, at, at);
+}
 
-    const res = await h.app.inject({
-      method: 'POST',
-      url: '/api/v1/driver/payouts',
-      headers: auth(driver),
-      payload: { channel: 'instapay', destination: 'mahmoud@instapay' },
-    });
-    expect(res.statusCode).toBe(503);
-    expect(res.json().error.code).toBe('payout_unavailable');
-    expect(res.json().error.message.length).toBeGreaterThan(20);
-
-    const rows = h.db
-      .prepare('SELECT count(*) AS n FROM payout_requests WHERE driver_id = ?')
-      .get('usr_drv_mahmoud') as { n: number };
-    expect(rows.n).toBe(0);
-    expect(walletFor(h.db, 'usr_drv_mahmoud').balance).toBe(before.balance);
+const request = (channel = 'instapay') =>
+  h.app.inject({
+    method: 'POST',
+    url: '/api/v1/driver/payouts',
+    headers: auth(driver),
+    payload: { channel, destination: channel === 'bank' ? 'EG380019000500000000263180002' : 'mahmoud@instapay' },
   });
 
-  it('still shows the balance and says the ask is closed', async () => {
+const pay = (id: string, reference = 'TRX-9911') =>
+  h.app.inject({ method: 'POST', url: `/api/v1/ops/payouts/${id}/pay`, headers: auth(ops), payload: { reference } });
+
+const fail = (id: string, reason = 'InstaPay handle does not exist') =>
+  h.app.inject({ method: 'POST', url: `/api/v1/ops/payouts/${id}/fail`, headers: auth(ops), payload: { reason } });
+
+const wallet = () => walletFor(h.db, 'usr_drv_mahmoud');
+
+describe('a payout request end to end', () => {
+  it('reserves the amount out of available, and refuses a second open request', async () => {
+    await completedJob();
+    const before = wallet();
+    expect(before.available).toBeGreaterThanOrEqual(100);
+
+    const created = await request('instapay');
+    expect(created.statusCode).toBe(200);
+    expect(created.json().request.status).toBe('requested');
+    expect(created.json().request.amount).toBe(before.available);
+
+    const after = wallet();
+    // The balance is untouched; the reservation is what moved.
+    expect(after.balance).toBe(before.balance);
+    expect(after.reserved).toBe(before.available);
+    expect(after.available).toBe(0);
+
+    const second = await request('wallet');
+    expect(second.statusCode).toBe(409);
+    expect(second.json().error.code).toBe('payout_already_open');
+  });
+
+  it('closes the reservation with one ledger entry when ops records the reference', async () => {
+    const list = await h.app.inject({ method: 'GET', url: '/api/v1/ops/payouts', headers: auth(ops) });
+    const open = list.json().payouts.find((p: { status: string }) => p.status === 'requested');
+    expect(open).toBeTruthy();
+    expect(list.json().openTotal).toBeGreaterThan(0);
+    const before = wallet();
+
+    const paid = await pay(open.id, 'TRN-4410');
+    expect(paid.statusCode).toBe(200);
+    expect(paid.json().payout.status).toBe('paid');
+    expect(paid.json().payout.reference).toBe('TRN-4410');
+
+    const rows = h.db
+      .prepare("SELECT kind, amount, status FROM ledger_entries WHERE id = ?")
+      .get(paid.json().payout.ledgerEntryId) as { kind: string; amount: number; status: string };
+    expect(rows).toMatchObject({ kind: 'payout_withdrawal', amount: open.amount, status: 'settled' });
+
+    const after = wallet();
+    expect(after.balance).toBe(before.balance - open.amount);
+    expect(after.reserved).toBe(0);
+
+    // Paying it again is refused with the reference that already exists.
+    const twice = await pay(open.id, 'TRN-9999');
+    expect(twice.statusCode).toBe(409);
+    expect(twice.json().error.code).toBe('payout_already_paid');
+    expect(twice.json().error.details.reference).toBe('TRN-4410');
+    const count = h.db
+      .prepare("SELECT count(*) AS n FROM ledger_entries WHERE kind = 'payout_withdrawal'")
+      .get() as { n: number };
+    expect(count.n).toBe(1);
+  });
+
+  it('releases the money back to available when the transfer fails, with a reason', async () => {
+    credit(400); // the paid-out wallet is empty; give it money to ask for
+    const created = await request('bank');
+    expect(created.statusCode).toBe(200);
+    const id = created.json().request.id;
+    const held = wallet();
+    expect(held.reserved).toBeGreaterThan(0);
+    expect(held.available).toBe(0);
+
+    const failed = await fail(id, 'Bank rejected the IBAN');
+    expect(failed.statusCode).toBe(200);
+    expect(failed.json().payout.status).toBe('failed');
+
+    const released = wallet();
+    expect(released.reserved).toBe(0);
+    expect(released.available).toBe(released.balance);
+
+    // The driver reads the reason, and can ask again.
+    const mine = await h.app.inject({ method: 'GET', url: '/api/v1/driver/payouts', headers: auth(driver) });
+    const row = mine.json().requests.find((r: { id: string }) => r.id === id);
+    expect(row.status).toBe('failed');
+    expect(row.failureReason).toBe('Bank rejected the IBAN');
+    expect(mine.json().canRequest).toBe(true);
+  });
+
+  it('refuses a payout with no reference', async () => {
+    credit(400);
+    const created = await request('instapay');
+    const id = created.json().request.id;
+    const res = await h.app.inject({
+      method: 'POST',
+      url: `/api/v1/ops/payouts/${id}/pay`,
+      headers: auth(ops),
+      payload: {},
+    });
+    expect(res.statusCode).toBe(400);
+    expect(res.json().error.message).toContain('reference');
+  });
+
+  it('offers the three destinations and the terms', async () => {
     const res = await h.app.inject({ method: 'GET', url: '/api/v1/driver/payouts', headers: auth(driver) });
     expect(res.statusCode).toBe(200);
-    expect(res.json().available).toBe(false);
-    expect(res.json().canRequest).toBe(false);
-    expect(res.json().unavailableReason).toMatch(/payout/i);
-    expect(res.json().balance).toBeGreaterThan(0);
+    expect(res.json().terms.channels).toEqual(['instapay', 'wallet', 'bank']);
+    expect(res.json().terms.minAmount).toBe(100);
+    expect(typeof res.json().available).toBe('number');
+    expect(typeof res.json().reserved).toBe('number');
   });
 });

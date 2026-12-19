@@ -30,7 +30,8 @@ export type LedgerKind =
   | 'remittance'
   | 'reversal'
   | 'adjustment'
-  | 'cancellation_fee';
+  | 'cancellation_fee'
+  | 'payout_withdrawal';
 
 export interface JobMoney {
   id: string;
@@ -563,7 +564,21 @@ export interface Wallet {
   lifetimeEarnings: number;
   /** Compensation a shipper still owes in cash for a cancelled-after-pickup move. */
   owedToYou: number;
+  /** Money held for a payout request that has not been paid or failed yet. */
+  reserved: number;
+  /** What the driver can actually ask for: balance minus what is already reserved. */
+  available: number;
   entries: WalletEntry[];
+}
+
+/** A payout request that is still holding money: requested or being processed. */
+export function reservedFor(db: DB, driverId: string): number {
+  const row = db
+    .prepare(
+      "SELECT COALESCE(SUM(amount), 0) AS n FROM payout_requests WHERE driver_id = ? AND status IN ('requested','processing')",
+    )
+    .get(driverId) as { n: number };
+  return row.n;
 }
 
 export function walletFor(db: DB, driverId: string): Wallet {
@@ -610,6 +625,8 @@ export function walletFor(db: DB, driverId: string): Wallet {
       owedToYou += r.amount;
     }
     if (r.kind === 'deduction' && r.status === 'settled') balance -= r.amount;
+    // A paid payout leaves the wallet: one row, written when ops recorded the transfer.
+    if (r.kind === 'payout_withdrawal' && r.status === 'settled') balance -= r.amount;
     if (
       r.status === 'pending' &&
       (r.kind === 'cash_commission_owed' || r.kind === 'commission' || r.kind === 'deduction')
@@ -622,6 +639,7 @@ export function walletFor(db: DB, driverId: string): Wallet {
     .prepare("SELECT count(*) AS n FROM jobs WHERE driver_id = ? AND status IN ('completed','disputed')")
     .get(driverId) as { n: number };
 
+  const reserved = reservedFor(db, driverId);
   return {
     balance,
     pendingPayout,
@@ -630,6 +648,8 @@ export function walletFor(db: DB, driverId: string): Wallet {
     jobsCompleted: completed.n,
     lifetimeEarnings,
     owedToYou,
+    reserved,
+    available: Math.max(0, balance - reserved),
     entries: rows.map((r) => ({
       id: r.id,
       jobId: r.job_id,
