@@ -1,9 +1,11 @@
-// GENERATED from lib/l10n/app_ar.arb and app_en.arb.
+// GENERATED from lib/l10n/app_ar.arb and app_en.arb. Do not edit by hand.
 // Regenerate by running the repo's own generator from lib/l10n:
 //   python3 ../../tool/gen_l10n.py
+// Check that a regeneration changes nothing:
+//   python3 ../../tool/gen_l10n.py --check
 // There is deliberately no l10n.yaml: Flutter's gen-l10n emits a different class
 // without the isArabic getter that the app calls, so `pub get` must not touch
-// this file. Hand-edits here are lost.
+// this file.
 //
 // Arabic is the default: [supportedLocales] puts ar first, and the fallback
 // catalogue is Arabic. English is complete, not a partial translation.
@@ -93,8 +95,6 @@ class AppLocalizations {
   String get phoneHint => _s("phoneHint");
   String get sendCode => _s("sendCode");
   String get otpTitle => _s("otpTitle");
-  String get handoverCode => _s("handoverCode");
-  String liveMovesCount(String count) => _s("liveMovesCount").replaceAll('{count}', count);
   String otpSubtitle(String phone) => _s("otpSubtitle").replaceAll('{phone}', phone);
   String get otpLabel => _s("otpLabel");
   String get conditionTitle => _s("conditionTitle");
@@ -104,15 +104,11 @@ class AppLocalizations {
   String get conditionSaved => _s("conditionSaved");
   String get conditionQueued => _s("conditionQueued");
   String get conditionRequired => _s("conditionRequired");
-  String get conditionNeedTwo => _s("conditionNeedTwo");
-  String conditionPhotoRule(String count) => _s("conditionPhotoRule").replaceAll('{count}', count);
-  String get requestArrivedBeforePause => _s("requestArrivedBeforePause");
   String get conditionMaxReached => _s("conditionMaxReached");
   String get verifyCode => _s("verifyCode");
   String get resendCode => _s("resendCode");
   String devCodeNotice(String code) => _s("devCodeNotice").replaceAll('{code}', code);
   String get nameLabel => _s("nameLabel");
-  String get nameRequired => _s("nameRequired");
   String get nameHint => _s("nameHint");
   String get signInAsDriver => _s("signInAsDriver");
   String get signInAsShipper => _s("signInAsShipper");
@@ -137,7 +133,6 @@ class AppLocalizations {
   String get stepWhere => _s("stepWhere");
   String get stepWhen => _s("stepWhen");
   String get stepPrice => _s("stepPrice");
-  String get vehicleShort => _s("vehicleShort");
   String get stepConfirm => _s("stepConfirm");
   String get whatTitle => _s("whatTitle");
   String get whatSubtitle => _s("whatSubtitle");
@@ -145,66 +140,6 @@ class AppLocalizations {
   String get addItem => _s("addItem");
   String get itemQuantity => _s("itemQuantity");
   String itemCount(String count) => _s("itemCount").replaceAll('{count}', count);
-  String itemLine(String category, String count) => _s("itemLine").replaceAll('{category}', category).replaceAll('{count}', count);
-  String get piecesOne => _s("piecesOne");
-  String get piecesTwo => _s("piecesTwo");
-  String piecesFew(String count) => _s("piecesFew").replaceAll('{count}', count);
-  String piecesMany(String count) => _s("piecesMany").replaceAll('{count}', count);
-
-  /// «قطعة واحدة», «قطعتين», «3 قطع», «11 قطعة», «100 قطعة».
-  String countedPieces(int count) => _plural(
-        count,
-        zero: 'مفيش قطع',
-        one: piecesOne,
-        two: piecesTwo,
-        few: piecesFew('$count'),
-        many: piecesMany('$count'),
-        other: piecesMany('$count'),
-        enZero: 'No pieces',
-        enOne: '1 piece',
-        enMany: '$count pieces',
-      );
-
-  /// The same for a noun with its own unit: كرتونة, جهاز, قطعة أثاث.
-  String countedUnit(
-    int count, {
-    required String one,
-    required String two,
-    required String few,
-    required String many,
-  }) =>
-      _plural(
-        count,
-        zero: 'مفيش',
-        one: one,
-        two: two,
-        few: few,
-        many: many,
-        other: many,
-        enZero: 'None',
-        enOne: '1',
-        enMany: '$count',
-      );
-  String piecesCount(String count) => _s("piecesCount").replaceAll('{count}', count);
-  String get unitFurnitureOne => _s("unitFurnitureOne");
-  String get unitFurnitureTwo => _s("unitFurnitureTwo");
-  String unitFurnitureFew(String count) => _s("unitFurnitureFew").replaceAll('{count}', count);
-  String unitFurnitureMany(String count) => _s("unitFurnitureMany").replaceAll('{count}', count);
-  String get unitApplianceOne => _s("unitApplianceOne");
-  String get unitApplianceTwo => _s("unitApplianceTwo");
-  String unitApplianceFew(String count) => _s("unitApplianceFew").replaceAll('{count}', count);
-  String unitApplianceMany(String count) => _s("unitApplianceMany").replaceAll('{count}', count);
-  String get unitCartonOne => _s("unitCartonOne");
-  String get unitCartonTwo => _s("unitCartonTwo");
-  String unitCartonFew(String count) => _s("unitCartonFew").replaceAll('{count}', count);
-  String unitCartonMany(String count) => _s("unitCartonMany").replaceAll('{count}', count);
-  String get iamReceiver => _s("iamReceiver");
-  String get iamReceiverHint => _s("iamReceiverHint");
-  String get receiverElseHint => _s("receiverElseHint");
-  String get cancelPolicyTitle => _s("cancelPolicyTitle");
-  String get cancelPolicyBody => _s("cancelPolicyBody");
-  String confirmBookingAmount(String amount) => _s("confirmBookingAmount").replaceAll('{amount}', amount);
-  String aboutPct(String pct) => _s("aboutPct").replaceAll('{pct}', pct);
   String get pricePending => _s("pricePending");
   String get itemDimensions => _s("itemDimensions");
   String get itemLength => _s("itemLength");
@@ -225,53 +160,6 @@ class AppLocalizations {
   String get photosSubtitle => _s("photosSubtitle");
   String get addPhoto => _s("addPhoto");
   String photosCount(String count) => _s("photosCount").replaceAll('{count}', count);
-
-  /// Photos, counted the way Arabic counts them.
-  String photosAdded(int count) => _plural(
-        count,
-        zero: 'مفيش صور لسه',
-        one: 'صورة واحدة',
-        two: 'صورتين',
-        few: '$count صور',
-        many: '$count صورة',
-        other: '$count صورة',
-        enZero: 'No photos yet',
-        enOne: '1 photo',
-        enMany: '$count photos',
-      );
-
-  String _plural(
-    int count, {
-    required String zero,
-    required String one,
-    required String two,
-    required String few,
-    required String many,
-    required String other,
-    required String enZero,
-    required String enOne,
-    required String enMany,
-  }) {
-    if (!isArabic) {
-      if (count == 0) return enZero;
-      if (count == 1) return enOne;
-      return enMany;
-    }
-    switch (arabicPluralOf(count)) {
-      case ArabicPlural.zero:
-        return zero;
-      case ArabicPlural.one:
-        return one;
-      case ArabicPlural.two:
-        return two;
-      case ArabicPlural.few:
-        return few;
-      case ArabicPlural.many:
-        return many;
-      case ArabicPlural.other:
-        return other;
-    }
-  }
   String get needsLoadingHelp => _s("needsLoadingHelp");
   String get needsLoadingHelpHint => _s("needsLoadingHelpHint");
   String get stairsLabel => _s("stairsLabel");
@@ -312,7 +200,7 @@ class AppLocalizations {
   String get nearCeilingBody => _s("nearCeilingBody");
   String get nearCeilingAction => _s("nearCeilingAction");
   String get whyThisVehicle => _s("whyThisVehicle");
-  String whyThisVehicleBody(String capacity, String payload, String vehicle, String volume, String weight) => _s("whyThisVehicleBody").replaceAll('{capacity}', capacity).replaceAll('{payload}', payload).replaceAll('{vehicle}', vehicle).replaceAll('{volume}', volume).replaceAll('{weight}', weight);
+  String whyThisVehicleBody(String volume, String weight, String vehicle, String capacity, String payload) => _s("whyThisVehicleBody").replaceAll('{volume}', volume).replaceAll('{weight}', weight).replaceAll('{vehicle}', vehicle).replaceAll('{capacity}', capacity).replaceAll('{payload}', payload);
   String get changeVehicle => _s("changeVehicle");
   String vehicleCapacity(String payload, String volume) => _s("vehicleCapacity").replaceAll('{payload}', payload).replaceAll('{volume}', volume);
   String get stageRequested => _s("stageRequested");
@@ -344,12 +232,6 @@ class AppLocalizations {
   String quoteExpiresIn(String time) => _s("quoteExpiresIn").replaceAll('{time}', time);
   String get quoteExpired => _s("quoteExpired");
   String get refreshQuote => _s("refreshQuote");
-  String get refresh => _s("refresh");
-  String get itemRemoved => _s("itemRemoved");
-  String get photoRemoved => _s("photoRemoved");
-  String get undo => _s("undo");
-  String mapRouteDescription(String from, String to) =>
-      _s("mapRouteDescription").replaceAll('{from}', from).replaceAll('{to}', to);
   String get getPrice => _s("getPrice");
   String get returnLegAvailable => _s("returnLegAvailable");
   String get returnLegNote => _s("returnLegNote");
@@ -365,8 +247,6 @@ class AppLocalizations {
   String get senderTitle => _s("senderTitle");
   String get receiverTitle => _s("receiverTitle");
   String get receiverPhone => _s("receiverPhone");
-  String get receiverNameRow => _s("receiverNameRow");
-  String get receiverPhoneRow => _s("receiverPhoneRow");
   String get notesLabel => _s("notesLabel");
   String get notesHint => _s("notesHint");
   String get summaryTitle => _s("summaryTitle");
@@ -390,7 +270,6 @@ class AppLocalizations {
   String get statusLoaded => _s("statusLoaded");
   String get statusInTransit => _s("statusInTransit");
   String get statusAtDropoff => _s("statusAtDropoff");
-  String get statusArrivedMyself => _s("statusArrivedMyself");
   String get statusDelivered => _s("statusDelivered");
   String get statusCompleted => _s("statusCompleted");
   String get statusCancelled => _s("statusCancelled");
@@ -418,121 +297,26 @@ class AppLocalizations {
   String get cancelJob => _s("cancelJob");
   String get cancelJobTitle => _s("cancelJobTitle");
   String get cancelJobBody => _s("cancelJobBody");
-  String cancelFeeBody(String amount) => _s("cancelFeeBody").replaceAll('{amount}', amount);
-  String get driverCancelledTitle => _s("driverCancelledTitle");
-  String driverCancelledBody(String amount) =>
-      _s("driverCancelledBody").replaceAll('{amount}', amount);
   String get cancelReasonLabel => _s("cancelReasonLabel");
-  String get cancelReasonRequired => _s("cancelReasonRequired");
-  String get driverCancelledReturn => _s("driverCancelledReturn");
-  String get driverCancelledReturnNoAddress => _s("driverCancelledReturnNoAddress");
-  String driverCancelledReturnAt(String address) =>
-      _s("driverCancelledReturn").replaceAll('{address}', address);
-  String shipperCancelledPaidTitle(String amount) =>
-      _s("shipperCancelledPaidTitle").replaceAll('{amount}', amount);
-  String get shipperCancelledPaidBody => _s("shipperCancelledPaidBody");
-  String get shipperCancelledReasonLabel => _s("shipperCancelledReasonLabel");
-
   String get keepJob => _s("keepJob");
-  String get keepMove => _s("keepMove");
   String get cancelConfirm => _s("cancelConfirm");
   String requestedAt(String when) => _s("requestedAt").replaceAll('{when}', when);
-
+  String get trackPositionOld => _s("trackPositionOld");
+  String lastSyncAt(String when) => _s("lastSyncAt").replaceAll('{when}', when);
   String trackLastUpdate(String when) => _s("trackLastUpdate").replaceAll('{when}', when);
   String get awaitingDriver => _s("awaitingDriver");
   String get awaitingDriverBody => _s("awaitingDriverBody");
   String get noTrackYet => _s("noTrackYet");
+  String get trackAwaitingDriver => _s("trackAwaitingDriver");
   String get pickupLabelShort => _s("pickupLabelShort");
   String get dropoffLabelShort => _s("dropoffLabelShort");
   String get otpShareHint => _s("otpShareHint");
   String get otpFallback => _s("otpFallback");
   String get deliveryConfirmTitle => _s("deliveryConfirmTitle");
   String get deliveryConfirmBody => _s("deliveryConfirmBody");
-  String get deliveryConfirmBodyWaived => _s("deliveryConfirmBodyWaived");
   String get deliveryConfirmState => _s("deliveryConfirmState");
   String get confirmReceipt => _s("confirmReceipt");
-  String get opsQueueTitle => _s("opsQueueTitle");
-  String get opsApprove => _s("opsApprove");
-  String get opsReject => _s("opsReject");
-  String get opsRejectTitle => _s("opsRejectTitle");
-  String get opsRejectReason => _s("opsRejectReason");
-  String get opsRejectPaper => _s("opsRejectPaper");
-  String get opsRejectAllPapers => _s("opsRejectAllPapers");
-  String get opsReasonRequired => _s("opsReasonRequired");
-  String get opsDocuments => _s("opsDocuments");
-  String get opsStatusPending => _s("opsStatusPending");
-  String get opsColName => _s("opsColName");
-  String get opsColVehicle => _s("opsColVehicle");
-  String get opsColSubmitted => _s("opsColSubmitted");
-  String get opsColState => _s("opsColState");
-  String get opsPaperUnavailable => _s("opsPaperUnavailable");
-  /// Approving while one paper never loaded. The paper's name is in the
-  /// sentence because "a paper" is not something a reviewer can act on.
-  String opsApproveUnseen(String label) =>
-      _s("opsApproveUnseen").replaceAll('{label}', label);
-  String get opsApproveUnseenGo => _s("opsApproveUnseenGo");
-  String get opsPaperUnavailableBody => _s("opsPaperUnavailableBody");
-  String get opsPlate => _s("opsPlate");
-  String get opsClass => _s("opsClass");
-  String get opsSubmitted => _s("opsSubmitted");
-  String get opsEmpty => _s("opsEmpty");
-  String get opsEmptyBody => _s("opsEmptyBody");
-  String get opsRefresh => _s("opsRefresh");
-  String get opsApprovedToast => _s("opsApprovedToast");
-  String get opsRejectedToast => _s("opsRejectedToast");
-  String get opsWaiting => _s("opsWaiting");
-  String get docIdFront => _s("docIdFront");
-  String get docIdBack => _s("docIdBack");
-  String get docLicence => _s("docLicence");
-  String get docRegistration => _s("docRegistration");
-  String get docVehiclePhoto => _s("docVehiclePhoto");
-  String get receiptOpen => _s("receiptOpen");
-  String get receiptQuestion => _s("receiptQuestion");
-  String get receiptConfirmBody => _s("receiptConfirmBody");
-  String get receiptConfirmYes => _s("receiptConfirmYes");
   String get reportProblem => _s("reportProblem");
-  String get statusAssignedToMe => _s("statusAssignedToMe");
-  String get disputeTitle => _s("disputeTitle");
-  String get disputeReasonHint => _s("disputeReasonHint");
-  String get disputeReasonRequired => _s("disputeReasonRequired");
-  String get disputePhotosOptional => _s("disputePhotosOptional");
-  String get disputeAddPhoto => _s("disputeAddPhoto");
-  String get disputeSubmit => _s("disputeSubmit");
-  String get disputeSent => _s("disputeSent");
-  String get deliveryDisputedState => _s("deliveryDisputedState");
-  String get deliveryDisputedBody => _s("deliveryDisputedBody");
-  String get disputeBanner => _s("disputeBanner");
-  String get disputeUnderReview => _s("disputeUnderReview");
-  String get disputeResolvedLabel => _s("disputeResolvedLabel");
-  String get opsTabKyc => _s("opsTabKyc");
-  String get opsTabReturns => _s("opsTabReturns");
-  String get opsReturnsEmpty => _s("opsReturnsEmpty");
-  String get opsDriverShare => _s("opsDriverShare");
-  String get opsReturnBack => _s("opsReturnBack");
-  String get opsReturnOut => _s("opsReturnOut");
-  String get opsTabDisputes => _s("opsTabDisputes");
-  String get opsDisputesEmpty => _s("opsDisputesEmpty");
-  String get opsDisputesEmptyBody => _s("opsDisputesEmptyBody");
-  String get opsDisputeOpen => _s("opsDisputeOpen");
-  String get opsDisputeResolved => _s("opsDisputeResolved");
-  String get opsDisputeResolve => _s("opsDisputeResolve");
-  String get opsDisputeReview => _s("opsDisputeReview");
-  String opsDisputeCardTitle(String ref, String kind) => _s("opsDisputeCardTitle").replaceAll('{ref}', ref).replaceAll('{kind}', kind);
-  String opsDisputeKindRating(String stars) => _s("opsDisputeKindRating").replaceAll('{stars}', stars);
-  String get opsDisputeKindShipment => _s("opsDisputeKindShipment");
-  String opsDisputeAmount(String amount) => _s("opsDisputeAmount").replaceAll('{amount}', amount);
-  String opsDisputeReviewTitle(String ref) => _s("opsDisputeReviewTitle").replaceAll('{ref}', ref);
-  String get opsDisputeOutcome => _s("opsDisputeOutcome");
-  String get opsDisputeOutcomeHint => _s("opsDisputeOutcomeHint");
-  String get opsDisputeResolveToast => _s("opsDisputeResolveToast");
-  String get opsDisputeReasonLabel => _s("opsDisputeReasonLabel");
-  String get opsDisputePhotos => _s("opsDisputePhotos");
-  String get opsDisputeRaisedBy => _s("opsDisputeRaisedBy");
-  String get opsOutcomeShipper => _s("opsOutcomeShipper");
-  String get opsOutcomeDriver => _s("opsOutcomeDriver");
-  String get opsOutcomeSplit => _s("opsOutcomeSplit");
-  String get opsOutcomeNone => _s("opsOutcomeNone");
-  String get opsDisputePickOutcome => _s("opsDisputePickOutcome");
   String get proofPhotos => _s("proofPhotos");
   String deliveredAt(String when) => _s("deliveredAt").replaceAll('{when}', when);
   String get rateDriver => _s("rateDriver");
@@ -547,19 +331,11 @@ class AppLocalizations {
   String get tagGoodValue => _s("tagGoodValue");
   String get tagHelped => _s("tagHelped");
   String get submitRating => _s("submitRating");
-  String get pickStars => _s("pickStars");
   String get ratingThanks => _s("ratingThanks");
   String get ratingThanksBody => _s("ratingThanksBody");
   String get backToHome => _s("backToHome");
   String starsLabel(String count) => _s("starsLabel").replaceAll('{count}', count);
   String get historyTitle => _s("historyTitle");
-  String get searchMovesHint => _s("searchMovesHint");
-  String get dateFilterAll => _s("dateFilterAll");
-  String get dateFilterToday => _s("dateFilterToday");
-  String get dateFilterWeek => _s("dateFilterWeek");
-  String get dateFilterMonth => _s("dateFilterMonth");
-  String get dateFilterTooltip => _s("dateFilterTooltip");
-  String get searchClear => _s("searchClear");
   String get historyEmpty => _s("historyEmpty");
   String get historyEmptyBody => _s("historyEmptyBody");
   String get filterAll => _s("filterAll");
@@ -567,15 +343,6 @@ class AppLocalizations {
   String get filterCompleted => _s("filterCompleted");
   String get filterCancelled => _s("filterCancelled");
   String jobNumber(String id) => _s("jobNumber").replaceAll('{id}', id);
-  String get moveRefLabel => _s("moveRefLabel");
-  String get editProfile => _s("editProfile");
-  String get profileNameLabel => _s("profileNameLabel");
-  String get profileEmailLabel => _s("profileEmailLabel");
-  String get profileEmailHint => _s("profileEmailHint");
-  String get profileSave => _s("profileSave");
-  String get profileSaved => _s("profileSaved");
-  String get profileNameRequired => _s("profileNameRequired");
-  String get refCopied => _s("refCopied");
   String get repeatJob => _s("repeatJob");
   String get onboardingTitle => _s("onboardingTitle");
   String get onboardingSubtitle => _s("onboardingSubtitle");
@@ -589,22 +356,7 @@ class AppLocalizations {
   String get kycVehicleClass => _s("kycVehicleClass");
   String get kycPlate => _s("kycPlate");
   String get plateHint => _s("plateHint");
-  String get plateInvalid => _s("plateInvalid");
   String get kycSubmit => _s("kycSubmit");
-  String kycMissingNext(String items) => _s("kycMissingNext").replaceAll('{items}', items);
-  String get kycReviewTitle => _s("kycReviewTitle");
-  String get kycStageIdentity => _s("kycStageIdentity");
-  String get kycStageVehicle => _s("kycStageVehicle");
-  String get kycNext => _s("kycNext");
-  String get kycBack => _s("kycBack");
-  String get kycPaperApproved => _s("kycPaperApproved");
-  String get kycPaperPending => _s("kycPaperPending");
-  String get kycPaperRejected => _s("kycPaperRejected");
-  String get kycPaperKept => _s("kycPaperKept");
-
-  /// This paper has to be photographed again, with the reviewer's reason under it.
-  String get kycPaperRetake => _s("kycPaperRetake");
-  String get kycReviewNote => _s("kycReviewNote");
   String get kycSubmittedTitle => _s("kycSubmittedTitle");
   String get kycSubmittedBody => _s("kycSubmittedBody");
   String get kycPendingTitle => _s("kycPendingTitle");
@@ -619,7 +371,6 @@ class AppLocalizations {
   String get feedTitle => _s("feedTitle");
   String get feedAvailable => _s("feedAvailable");
   String get feedUnavailable => _s("feedUnavailable");
-  String get feedOfflineTitle => _s("feedOfflineTitle");
   String feedAvailableBody(String zone) => _s("feedAvailableBody").replaceAll('{zone}', zone);
   String get feedUnavailableBody => _s("feedUnavailableBody");
   String get feedEmpty => _s("feedEmpty");
@@ -672,56 +423,8 @@ class AppLocalizations {
   String get podPhotosBody => _s("podPhotosBody");
   String get podPhotoUnavailable => _s("podPhotoUnavailable");
   String get podPhotoFromGallery => _s("podPhotoFromGallery");
-  String get takePhotoWithCamera => _s("takePhotoWithCamera");
-  String get editPapers => _s("editPapers");
-  String get accountDelete => _s("accountDelete");
-  String get accountDeleteBody => _s("accountDeleteBody");
-  String get accountDeleteBlockedMove => _s("accountDeleteBlockedMove");
-  String get accountDeleteBlockedMoney => _s("accountDeleteBlockedMoney");
-  String get accountDeleteConfirm => _s("accountDeleteConfirm");
-  String get payTitle => _s("payTitle");
-  String get payCod => _s("payCod");
-  String get payUpdates => _s("payUpdates");
-  String get walletStatement => _s("walletStatement");
-  String get phoneChangeTitle => _s("phoneChangeTitle");
-  String get phoneChangeBody => _s("phoneChangeBody");
-  String get phoneChangeNew => _s("phoneChangeNew");
-  String get phoneChangeSend => _s("phoneChangeSend");
-  String get phoneChangeCode => _s("phoneChangeCode");
-  String get phoneChangeConfirm => _s("phoneChangeConfirm");
-  String get phoneChanged => _s("phoneChanged");
-  String get phoneChangeLabel => _s("phoneChangeLabel");
-  String get phoneChangeTaken => _s("phoneChangeTaken");
-  String get podWaivePhotos => _s("podWaivePhotos");
-  String get podWaiveTitle => _s("podWaiveTitle");
-  String get podWaiveBody => _s("podWaiveBody");
-  String get podWaiveConfirm => _s("podWaiveConfirm");
-  String get podWaivedNotice => _s("podWaivedNotice");
-  String get proofPhotosWaived => _s("proofPhotosWaived");
-  String get proofWaivedNoCamera => _s("proofWaivedNoCamera");
-  String get proofWaivedPermission => _s("proofWaivedPermission");
-  String get proofWaivedCaptureFailed => _s("proofWaivedCaptureFailed");
-  String get proofWaivedNote => _s("proofWaivedNote");
-  String get reviewProof => _s("reviewProof");
-  String get preflightTitle => _s("preflightTitle");
-  String get preflightCondition => _s("preflightCondition");
-  String get preflightLocation => _s("preflightLocation");
-  String get preflightCode => _s("preflightCode");
-  String get preflightOk => _s("preflightOk");
-  String get preflightMissing => _s("preflightMissing");
-  String get preflightChecking => _s("preflightChecking");
-  String get preflightCodeHint => _s("preflightCodeHint");
-  String get openLocationSettings => _s("openLocationSettings");
   String get podSignatureTitle => _s("podSignatureTitle");
   String get podSignatureBody => _s("podSignatureBody");
-  String get podReceiverFallback => _s("podReceiverFallback");
-  String podAgreement(String name) => _s("podAgreement").replaceAll('{name}', name);
-  String podCashToDriver(String amount) => _s("podCashToDriver").replaceAll('{amount}', amount);
-  String get podProblem => _s("podProblem");
-  String get podProblemTitle => _s("podProblemTitle");
-  String get podProblemBody => _s("podProblemBody");
-  String get podProblemNoNumber => _s("podProblemNoNumber");
-  String get podSignFirst => _s("podSignFirst");
   String get podSignatureClear => _s("podSignatureClear");
   String get podSignatureRequired => _s("podSignatureRequired");
   String get podSubmit => _s("podSubmit");
@@ -732,51 +435,12 @@ class AppLocalizations {
   String get podGeofenceOk => _s("podGeofenceOk");
   String get podRetrySync => _s("podRetrySync");
   String get walletTitle => _s("walletTitle");
-  String get myPayments => _s("myPayments");
   String get walletBalance => _s("walletBalance");
   String get walletBalanceHint => _s("walletBalanceHint");
   String get walletPending => _s("walletPending");
   String get walletCommissionOwed => _s("walletCommissionOwed");
   String get walletEntries => _s("walletEntries");
   String get walletEmpty => _s("walletEmpty");
-  String get payoutTitle => _s("payoutTitle");
-  String get payoutUnavailable => _s("payoutUnavailable");
-  String payoutTerms(String min, String fee) => _s("payoutTerms").replaceAll('{min}', min).replaceAll('{fee}', fee);
-
-  /// A fee of zero is a sentence, not a number: «والرسوم 0 ج.م» reads like a
-  /// charge that happens to be empty.
-  String payoutTermsLine(String min, int fee) => fee == 0
-      ? _s("payoutTermsFree").replaceAll('{min}', min)
-      : payoutTerms(min, MoneyFormat.egp(fee, arabic: isArabic));
-  String get payoutRequest => _s("payoutRequest");
-  String payoutSheetBody(String amount) => _s("payoutSheetBody").replaceAll('{amount}', amount);
-  String get payoutInstapay => _s("payoutInstapay");
-  String get payoutBank => _s("payoutBank");
-  String get payoutBankAccount => _s("payoutBankAccount");
-  String payoutAvailableNow(String amount) => _s("payoutAvailableNow").replaceAll('{amount}', amount);
-  String payoutReasonLine(String reason) => _s("payoutFailedReason").replaceAll('{reason}', reason);
-  String get payoutWallet => _s("payoutWallet");
-  String get payoutInstapayHandle => _s("payoutInstapayHandle");
-  String get payoutWalletNumber => _s("payoutWalletNumber");
-  String get payoutConfirm => _s("payoutConfirm");
-  String payoutBelowMinimum(String min) => _s("payoutBelowMinimum").replaceAll('{min}', min);
-  String payoutState(String status) {
-    switch (status) {
-      case 'processing':
-        return _s("payoutStateProcessing");
-      case 'paid':
-        return _s("payoutStatePaid");
-      case 'failed':
-        return _s("payoutStateFailed");
-      default:
-        return _s("payoutStateRequested");
-    }
-  }
-
-  String payoutRequestedOn(String at) => _s("payoutRequestedOn").replaceAll('{at}', at);
-  String payoutPaidOn(String at) => _s("payoutPaidOn").replaceAll('{at}', at);
-
-  String walletBalanceAround(String before, String after) => _s("walletBalanceAround").replaceAll('{before}', before).replaceAll('{after}', after);
   String get walletEmptyBody => _s("walletEmptyBody");
   String get earningsToday => _s("earningsToday");
   String get earningsWeek => _s("earningsWeek");
@@ -824,17 +488,6 @@ class AppLocalizations {
   String get plateRequired => _s("plateRequired");
   String get vehicleRequired => _s("vehicleRequired");
   String get payUnknown => _s("payUnknown");
-  String get arrivalDistanceUnknown => _s("arrivalDistanceUnknown");
-  String get collectCashTitle => _s("collectCashTitle");
-  String get collectCashCollected => _s("collectCashCollected");
-  String get collectPrepaidTitle => _s("collectPrepaidTitle");
-  String get collectPrepaidBody => _s("collectPrepaidBody");
-  String lastUpdate(String when) => _s("lastUpdate").replaceAll('{when}', when);
-  String get trackCancelledNoMap => _s("trackCancelledNoMap");
-  String get trackExpiredNoMap => _s("trackExpiredNoMap");
-  String trackCancelledAt(String time) => _s("trackCancelledAt").replaceAll('{time}', time);
-  String trackExpiredAt(String time) => _s("trackExpiredAt").replaceAll('{time}', time);
-  String get newRequest => _s("newRequest");
   String get moreMoves => _s("moreMoves");
   String get noFilterMoves => _s("noFilterMoves");
   String get firstItem => _s("firstItem");
@@ -842,7 +495,6 @@ class AppLocalizations {
   String get reviewMove => _s("reviewMove");
   String get selectedVehicle => _s("selectedVehicle");
   String get lastPosition => _s("lastPosition");
-  String lastPositionFrom(String when) => _s("lastPositionFrom").replaceAll('{when}', when);
   String get trackFailed => _s("trackFailed");
   String get ratingFailed => _s("ratingFailed");
   String get photoMissing => _s("photoMissing");
@@ -870,9 +522,6 @@ class AppLocalizations {
   String get paymentHistory => _s("paymentHistory");
   String get paymentHistoryHint => _s("paymentHistoryHint");
   String get routeHint => _s("routeHint");
-  String get trackAwaitingDriver => _s("trackAwaitingDriver");
-  String get trackPositionOld => _s("trackPositionOld");
-  String lastSyncAt(String when) => _s("lastSyncAt").replaceAll('{when}', when);
   String get mapMissing => _s("mapMissing");
   String get cashEarnings => _s("cashEarnings");
   String get pendingEarnings => _s("pendingEarnings");
@@ -891,43 +540,362 @@ class AppLocalizations {
   String get shipperCompletedMoves => _s("shipperCompletedMoves");
   String get payCashShort => _s("payCashShort");
   String get payOnlineShort => _s("payOnlineShort");
+  String get deliveryDisputedState => _s("deliveryDisputedState");
+  String get deliveryDisputedBody => _s("deliveryDisputedBody");
+  String cancelFeeBody(String amount) => _s("cancelFeeBody").replaceAll('{amount}', amount);
+  String get driverCancelledTitle => _s("driverCancelledTitle");
+  String driverCancelledBody(String amount) => _s("driverCancelledBody").replaceAll('{amount}', amount);
+  String get cancelReasonRequired => _s("cancelReasonRequired");
+  String driverCancelledReturn(String address) => _s("driverCancelledReturn").replaceAll('{address}', address);
+  String get driverCancelledReturnNoAddress => _s("driverCancelledReturnNoAddress");
+  String shipperCancelledPaidTitle(String amount) => _s("shipperCancelledPaidTitle").replaceAll('{amount}', amount);
+  String get shipperCancelledPaidBody => _s("shipperCancelledPaidBody");
+  String get shipperCancelledReasonLabel => _s("shipperCancelledReasonLabel");
+  String get moveRefLabel => _s("moveRefLabel");
+  String get trackCancelledNoMap => _s("trackCancelledNoMap");
+  String get trackExpiredNoMap => _s("trackExpiredNoMap");
+  String trackCancelledAt(String time) => _s("trackCancelledAt").replaceAll('{time}', time);
+  String trackExpiredAt(String time) => _s("trackExpiredAt").replaceAll('{time}', time);
+  String get editProfile => _s("editProfile");
+  String get profileNameLabel => _s("profileNameLabel");
+  String get profileEmailLabel => _s("profileEmailLabel");
+  String get profileEmailHint => _s("profileEmailHint");
+  String get profileSave => _s("profileSave");
+  String get profileSaved => _s("profileSaved");
+  String get profileNameRequired => _s("profileNameRequired");
+  String get phoneChangeTitle => _s("phoneChangeTitle");
+  String get phoneChangeBody => _s("phoneChangeBody");
+  String get phoneChangeNew => _s("phoneChangeNew");
+  String get phoneChangeSend => _s("phoneChangeSend");
+  String get phoneChangeCode => _s("phoneChangeCode");
+  String get phoneChangeConfirm => _s("phoneChangeConfirm");
+  String get phoneChanged => _s("phoneChanged");
+  String get phoneChangeLabel => _s("phoneChangeLabel");
+  String get phoneChangeTaken => _s("phoneChangeTaken");
+  String get accountDelete => _s("accountDelete");
+  String get accountDeleteBody => _s("accountDeleteBody");
+  String get accountDeleteBlockedMove => _s("accountDeleteBlockedMove");
+  String get accountDeleteBlockedMoney => _s("accountDeleteBlockedMoney");
+  String get accountDeleteConfirm => _s("accountDeleteConfirm");
+  String get payTitle => _s("payTitle");
+  String get payCod => _s("payCod");
+  String get payUpdates => _s("payUpdates");
+  String get walletStatement => _s("walletStatement");
+  String get opsQueueTitle => _s("opsQueueTitle");
+  String get opsApprove => _s("opsApprove");
+  String get opsReject => _s("opsReject");
+  String get opsRejectTitle => _s("opsRejectTitle");
+  String get opsRejectReason => _s("opsRejectReason");
+  String get opsRejectPaper => _s("opsRejectPaper");
+  String get opsRejectAllPapers => _s("opsRejectAllPapers");
+  String get opsReasonRequired => _s("opsReasonRequired");
+  String get opsDocuments => _s("opsDocuments");
+  String get opsStatusPending => _s("opsStatusPending");
+  String get opsColName => _s("opsColName");
+  String get opsColVehicle => _s("opsColVehicle");
+  String get opsColSubmitted => _s("opsColSubmitted");
+  String get opsColState => _s("opsColState");
+  String opsApproveUnseen(String label) => _s("opsApproveUnseen").replaceAll('{label}', label);
+  String get opsApproveUnseenGo => _s("opsApproveUnseenGo");
+  String get opsPaperUnavailable => _s("opsPaperUnavailable");
+  String get opsPaperUnavailableBody => _s("opsPaperUnavailableBody");
+  String get opsPlate => _s("opsPlate");
+  String get opsClass => _s("opsClass");
+  String get opsSubmitted => _s("opsSubmitted");
+  String get opsEmpty => _s("opsEmpty");
+  String get opsApprovedToast => _s("opsApprovedToast");
+  String get opsRejectedToast => _s("opsRejectedToast");
+  String get opsWaiting => _s("opsWaiting");
+  String get docIdFront => _s("docIdFront");
+  String get docIdBack => _s("docIdBack");
+  String get docLicence => _s("docLicence");
+  String get docRegistration => _s("docRegistration");
+  String get docVehiclePhoto => _s("docVehiclePhoto");
+  String get receiptOpen => _s("receiptOpen");
+  String get handoverCode => _s("handoverCode");
+  String liveMovesCount(String count) => _s("liveMovesCount").replaceAll('{count}', count);
+  String get conditionNeedTwo => _s("conditionNeedTwo");
+  String conditionPhotoRule(String count) => _s("conditionPhotoRule").replaceAll('{count}', count);
+  String get requestArrivedBeforePause => _s("requestArrivedBeforePause");
+  String get nameRequired => _s("nameRequired");
+  String kycMissingNext(String items) => _s("kycMissingNext").replaceAll('{items}', items);
+  String get kycReviewTitle => _s("kycReviewTitle");
+  String get kycStageIdentity => _s("kycStageIdentity");
+  String get kycStageVehicle => _s("kycStageVehicle");
+  String get kycNext => _s("kycNext");
+  String get kycBack => _s("kycBack");
+  String get kycPaperApproved => _s("kycPaperApproved");
+  String get kycPaperPending => _s("kycPaperPending");
+  String get kycPaperRejected => _s("kycPaperRejected");
+  String get kycPaperKept => _s("kycPaperKept");
+  String get kycPaperRetake => _s("kycPaperRetake");
+  String get kycReviewNote => _s("kycReviewNote");
+  String itemLine(String category, String count) => _s("itemLine").replaceAll('{category}', category).replaceAll('{count}', count);
+  String get piecesOne => _s("piecesOne");
+  String get piecesTwo => _s("piecesTwo");
+  String piecesCount(String count) => _s("piecesCount").replaceAll('{count}', count);
+  String get iamReceiver => _s("iamReceiver");
+  String get iamReceiverHint => _s("iamReceiverHint");
+  String get receiverElseHint => _s("receiverElseHint");
+  String get cancelPolicyTitle => _s("cancelPolicyTitle");
+  String get cancelPolicyBody => _s("cancelPolicyBody");
+  String confirmBookingAmount(String amount) => _s("confirmBookingAmount").replaceAll('{amount}', amount);
+  String aboutPct(String pct) => _s("aboutPct").replaceAll('{pct}', pct);
+  String get refresh => _s("refresh");
+  String mapRouteDescription(String from, String to) => _s("mapRouteDescription").replaceAll('{from}', from).replaceAll('{to}', to);
+  String get itemRemoved => _s("itemRemoved");
+  String get photoRemoved => _s("photoRemoved");
+  String get undo => _s("undo");
+  String get statusAssignedToMe => _s("statusAssignedToMe");
+  String get disputeTitle => _s("disputeTitle");
+  String get disputeReasonHint => _s("disputeReasonHint");
+  String get disputeReasonRequired => _s("disputeReasonRequired");
+  String get disputePhotosOptional => _s("disputePhotosOptional");
+  String get disputeAddPhoto => _s("disputeAddPhoto");
+  String get disputeSubmit => _s("disputeSubmit");
+  String get disputeSent => _s("disputeSent");
+  String get disputeBanner => _s("disputeBanner");
+  String get disputeUnderReview => _s("disputeUnderReview");
+  String get disputeResolvedLabel => _s("disputeResolvedLabel");
+  String get opsTabKyc => _s("opsTabKyc");
+  String get opsTabReturns => _s("opsTabReturns");
+  String get opsReturnsEmpty => _s("opsReturnsEmpty");
+  String get opsDriverShare => _s("opsDriverShare");
+  String get opsReturnBack => _s("opsReturnBack");
+  String get opsReturnOut => _s("opsReturnOut");
+  String get opsTabDisputes => _s("opsTabDisputes");
+  String get opsDisputesEmpty => _s("opsDisputesEmpty");
+  String get opsDisputeOpen => _s("opsDisputeOpen");
+  String get opsDisputeResolved => _s("opsDisputeResolved");
+  String get opsDisputeResolve => _s("opsDisputeResolve");
+  String get opsDisputeOutcome => _s("opsDisputeOutcome");
+  String get opsDisputeOutcomeHint => _s("opsDisputeOutcomeHint");
+  String get opsDisputeResolveToast => _s("opsDisputeResolveToast");
+  String get opsDisputeReasonLabel => _s("opsDisputeReasonLabel");
+  String get opsDisputePhotos => _s("opsDisputePhotos");
+  String get opsDisputeRaisedBy => _s("opsDisputeRaisedBy");
+  String get opsOutcomeShipper => _s("opsOutcomeShipper");
+  String get opsOutcomeDriver => _s("opsOutcomeDriver");
+  String get opsOutcomeSplit => _s("opsOutcomeSplit");
+  String get opsOutcomeNone => _s("opsOutcomeNone");
+  String get opsDisputePickOutcome => _s("opsDisputePickOutcome");
+  String get pickStars => _s("pickStars");
+  String get searchMovesHint => _s("searchMovesHint");
+  String get dateFilterAll => _s("dateFilterAll");
+  String get dateFilterToday => _s("dateFilterToday");
+  String get dateFilterWeek => _s("dateFilterWeek");
+  String get dateFilterMonth => _s("dateFilterMonth");
+  String get dateFilterTooltip => _s("dateFilterTooltip");
+  String get searchClear => _s("searchClear");
+  String get refCopied => _s("refCopied");
+  String get plateInvalid => _s("plateInvalid");
+  String get takePhotoWithCamera => _s("takePhotoWithCamera");
+  String get editPapers => _s("editPapers");
+  String get podWaivePhotos => _s("podWaivePhotos");
+  String get podWaiveTitle => _s("podWaiveTitle");
+  String get podWaiveBody => _s("podWaiveBody");
+  String get podWaiveConfirm => _s("podWaiveConfirm");
+  String get podWaivedNotice => _s("podWaivedNotice");
+  String get proofPhotosWaived => _s("proofPhotosWaived");
+  String get proofWaivedNoCamera => _s("proofWaivedNoCamera");
+  String get proofWaivedPermission => _s("proofWaivedPermission");
+  String get proofWaivedCaptureFailed => _s("proofWaivedCaptureFailed");
+  String get proofWaivedNote => _s("proofWaivedNote");
+  String get reviewProof => _s("reviewProof");
+  String get preflightTitle => _s("preflightTitle");
+  String get preflightCondition => _s("preflightCondition");
+  String get preflightLocation => _s("preflightLocation");
+  String get preflightCode => _s("preflightCode");
+  String get preflightOk => _s("preflightOk");
+  String get preflightMissing => _s("preflightMissing");
+  String get preflightChecking => _s("preflightChecking");
+  String get preflightCodeHint => _s("preflightCodeHint");
+  String get openLocationSettings => _s("openLocationSettings");
+  String get podReceiverFallback => _s("podReceiverFallback");
+  String podAgreement(String name) => _s("podAgreement").replaceAll('{name}', name);
+  String podCashToDriver(String amount) => _s("podCashToDriver").replaceAll('{amount}', amount);
+  String get podProblem => _s("podProblem");
+  String get podProblemTitle => _s("podProblemTitle");
+  String get podProblemBody => _s("podProblemBody");
+  String get podProblemNoNumber => _s("podProblemNoNumber");
+  String get podSignFirst => _s("podSignFirst");
+  String get myPayments => _s("myPayments");
+  String walletBalanceAround(String before, String after) => _s("walletBalanceAround").replaceAll('{before}', before).replaceAll('{after}', after);
+  String get payoutStateRequested => _s("payoutStateRequested");
+  String get payoutStateProcessing => _s("payoutStateProcessing");
+  String get payoutStatePaid => _s("payoutStatePaid");
+  String payoutRequestedOn(String at) => _s("payoutRequestedOn").replaceAll('{at}', at);
+  String payoutPaidOn(String at) => _s("payoutPaidOn").replaceAll('{at}', at);
+  String get payoutTitle => _s("payoutTitle");
+  String get payoutUnavailable => _s("payoutUnavailable");
+  String payoutTerms(String min, String fee) => _s("payoutTerms").replaceAll('{min}', min).replaceAll('{fee}', fee);
+  String payoutTermsFree(String min) => _s("payoutTermsFree").replaceAll('{min}', min);
+  String get payoutRequest => _s("payoutRequest");
+  String payoutSheetBody(String amount) => _s("payoutSheetBody").replaceAll('{amount}', amount);
+  String get payoutBank => _s("payoutBank");
+  String get payoutBankAccount => _s("payoutBankAccount");
+  String get payoutStateFailed => _s("payoutStateFailed");
+  String payoutFailedReason(String reason) => _s("payoutFailedReason").replaceAll('{reason}', reason);
+  String payoutAvailableNow(String amount) => _s("payoutAvailableNow").replaceAll('{amount}', amount);
+  String get payoutInstapay => _s("payoutInstapay");
+  String get payoutWallet => _s("payoutWallet");
+  String get payoutInstapayHandle => _s("payoutInstapayHandle");
+  String get payoutWalletNumber => _s("payoutWalletNumber");
+  String get payoutConfirm => _s("payoutConfirm");
+  String payoutBelowMinimum(String min) => _s("payoutBelowMinimum").replaceAll('{min}', min);
+  String get arrivalDistanceUnknown => _s("arrivalDistanceUnknown");
+  String get newRequest => _s("newRequest");
+  String lastUpdate(String when) => _s("lastUpdate").replaceAll('{when}', when);
+  String get collectCashTitle => _s("collectCashTitle");
+  String get collectCashCollected => _s("collectCashCollected");
+  String get collectPrepaidTitle => _s("collectPrepaidTitle");
+  String get collectPrepaidBody => _s("collectPrepaidBody");
+  String get vehicleShort => _s("vehicleShort");
+  String get unitFurnitureOne => _s("unitFurnitureOne");
+  String get unitFurnitureTwo => _s("unitFurnitureTwo");
+  String unitFurnitureFew(String count) => _s("unitFurnitureFew").replaceAll('{count}', count);
+  String unitFurnitureMany(String count) => _s("unitFurnitureMany").replaceAll('{count}', count);
+  String get unitApplianceOne => _s("unitApplianceOne");
+  String get unitApplianceTwo => _s("unitApplianceTwo");
+  String unitApplianceFew(String count) => _s("unitApplianceFew").replaceAll('{count}', count);
+  String unitApplianceMany(String count) => _s("unitApplianceMany").replaceAll('{count}', count);
+  String get unitCartonOne => _s("unitCartonOne");
+  String get unitCartonTwo => _s("unitCartonTwo");
+  String unitCartonFew(String count) => _s("unitCartonFew").replaceAll('{count}', count);
+  String unitCartonMany(String count) => _s("unitCartonMany").replaceAll('{count}', count);
+  String piecesFew(String count) => _s("piecesFew").replaceAll('{count}', count);
+  String piecesMany(String count) => _s("piecesMany").replaceAll('{count}', count);
+  String get receiverNameRow => _s("receiverNameRow");
+  String get receiverPhoneRow => _s("receiverPhoneRow");
+  String lastPositionFrom(String when) => _s("lastPositionFrom").replaceAll('{when}', when);
+  String get opsEmptyBody => _s("opsEmptyBody");
+  String get opsRefresh => _s("opsRefresh");
+  String get opsDisputesEmptyBody => _s("opsDisputesEmptyBody");
+  String get opsDisputeReview => _s("opsDisputeReview");
+  String opsDisputeCardTitle(String ref, String kind) => _s("opsDisputeCardTitle").replaceAll('{ref}', ref).replaceAll('{kind}', kind);
+  String opsDisputeKindRating(String stars) => _s("opsDisputeKindRating").replaceAll('{stars}', stars);
+  String get opsDisputeKindShipment => _s("opsDisputeKindShipment");
+  String opsDisputeAmount(String amount) => _s("opsDisputeAmount").replaceAll('{amount}', amount);
+  String opsDisputeReviewTitle(String ref) => _s("opsDisputeReviewTitle").replaceAll('{ref}', ref);
+  String get statusArrivedMyself => _s("statusArrivedMyself");
+  String get keepMove => _s("keepMove");
+  String get deliveryConfirmBodyWaived => _s("deliveryConfirmBodyWaived");
+  String get receiptQuestion => _s("receiptQuestion");
+  String get receiptConfirmBody => _s("receiptConfirmBody");
+  String get receiptConfirmYes => _s("receiptConfirmYes");
+  String get feedOfflineTitle => _s("feedOfflineTitle");
+
+// Hand-written localisation logic, spliced into lib/l10n/app_localizations.dart by
+// tool/gen_l10n.py. The strings themselves live in app_ar.arb / app_en.arb; what is here
+// is the plural selection and the few switches that are code rather than copy. Keeping it
+// in its own file means a regeneration cannot silently delete it (which is how the
+// previous generator lost 222 keys), and it is reviewed like any other source.
+
+  String countedPieces(int count) => _plural(
+        count,
+        zero: 'مفيش قطع',
+        one: piecesOne,
+        two: piecesTwo,
+        few: piecesFew('$count'),
+        many: piecesMany('$count'),
+        other: piecesMany('$count'),
+        enZero: 'No pieces',
+        enOne: '1 piece',
+        enMany: '$count pieces',
+      );
+
+  String countedUnit(
+    int count, {
+    required String one,
+    required String two,
+    required String few,
+    required String many,
+  }) =>
+      _plural(
+        count,
+        zero: 'مفيش',
+        one: one,
+        two: two,
+        few: few,
+        many: many,
+        other: many,
+        enZero: 'None',
+        enOne: '1',
+        enMany: '$count',
+      );
+
+  String photosAdded(int count) => _plural(
+        count,
+        zero: 'مفيش صور لسه',
+        one: 'صورة واحدة',
+        two: 'صورتين',
+        few: '$count صور',
+        many: '$count صورة',
+        other: '$count صورة',
+        enZero: 'No photos yet',
+        enOne: '1 photo',
+        enMany: '$count photos',
+      );
+
+  String _plural(
+    int count, {
+    required String zero,
+    required String one,
+    required String two,
+    required String few,
+    required String many,
+    required String other,
+    required String enZero,
+    required String enOne,
+    required String enMany,
+  }) {
+    if (!isArabic) {
+      if (count == 0) return enZero;
+      if (count == 1) return enOne;
+      return enMany;
+    }
+    switch (arabicPluralOf(count)) {
+      case ArabicPlural.zero:
+        return zero;
+      case ArabicPlural.one:
+        return one;
+      case ArabicPlural.two:
+        return two;
+      case ArabicPlural.few:
+        return few;
+      case ArabicPlural.many:
+        return many;
+      case ArabicPlural.other:
+        return other;
+    }
+  }
+
+  String driverCancelledReturnAt(String address) =>
+      _s("driverCancelledReturn").replaceAll('{address}', address);
+
+  String payoutTermsLine(String min, int fee) => fee == 0
+      ? _s("payoutTermsFree").replaceAll('{min}', min)
+      : payoutTerms(min, MoneyFormat.egp(fee, arabic: isArabic));
+
+  String payoutReasonLine(String reason) => _s("payoutFailedReason").replaceAll('{reason}', reason);
+
+  String payoutState(String status) {
+    switch (status) {
+      case 'processing':
+        return _s("payoutStateProcessing");
+      case 'paid':
+        return _s("payoutStatePaid");
+      case 'failed':
+        return _s("payoutStateFailed");
+      default:
+        return _s("payoutStateRequested");
+    }
+  }
 
   static const Map<String, Map<String, String>> _catalog = <String, Map<String, String>>{
     'ar': <String, String>{
       "appName": "موفزي",
       "appTagline": "نقل بضائعك داخل مصر",
-      "opsQueueTitle": "طلبات السائقين",
-      "opsApprove": "اعتمد",
-      "opsReject": "ارفض",
-      "opsRejectTitle": "سبب الرفض",
-      "opsRejectReason": "اكتب السبب اللي السواق هيشوفه",
-      "opsRejectPaper": "السبب على أنهي ورقة؟",
-      "opsRejectAllPapers": "كل الأوراق",
-      "opsReasonRequired": "اكتب سبب واضح، 3 حروف على الأقل",
-      "opsDocuments": "الأوراق",
-      "opsStatusPending": "قيد المراجعة",
-      "opsColName": "الاسم",
-      "opsColVehicle": "العربية",
-      "opsColSubmitted": "تاريخ التقديم",
-      "opsColState": "الحالة",
-      "opsApproveUnseen": "«{label}» لسه ما اتفتحتش. الاعتماد من غير ما تشوفها قرار على العمياني. متأكد؟",
-      "opsApproveUnseenGo": "اعتمد برضه",
-      "opsPaperUnavailable": "تعذر فتح الصورة",
-      "opsPaperUnavailableBody": "الصورة نفسها ممكن تكون سليمة والمشكلة في التحميل. جرّب تاني قبل ما ترفض الورقة.",
-      "opsPlate": "اللوحة",
-      "opsClass": "الفئة",
-      "opsSubmitted": "اتقدم",
-      "opsEmpty": "مفيش طلبات مستنية دلوقتي",
-      "opsEmptyBody": "طلبات التحقق بتوصل هنا أول ما السواق يبعت أوراقه. لو مستني طلب ومش ظاهر، جرّب تحدّث القائمة.",
-      "opsRefresh": "حدّث القائمة",
-      "opsApprovedToast": "تم الاعتماد، السواق يقدر يستلم نقلات",
-      "opsRejectedToast": "تم الرفض، السبب وصل للسواق",
-      "opsWaiting": "مستني مراجعة",
-      "docIdFront": "البطاقة (وش)",
-      "docIdBack": "البطاقة (ضهر)",
-      "docLicence": "رخصة القيادة",
-      "docRegistration": "رخصة السيارة",
-      "docVehiclePhoto": "صورة السيارة",
       "roleShipper": "عميل",
       "roleDriver": "سائق",
       "continueLabel": "التالي",
@@ -968,8 +936,6 @@ class AppLocalizations {
       "phoneLabel": "رقم الموبايل",
       "phoneHint": "01012345678",
       "sendCode": "ابعت كود الدخول",
-      "handoverCode": "كود التسليم لصاحب الصلاحية",
-      "liveMovesCount": "عندك {count} نقلات جارية",
       "otpTitle": "اكتب كود الدخول",
       "otpSubtitle": "أرسلنا الكود إلى {phone}",
       "otpLabel": "كود الدخول",
@@ -980,27 +946,11 @@ class AppLocalizations {
       "conditionSaved": "تم حفظ حالة البضاعة",
       "conditionQueued": "تم حفظ الصورة على الموبايل لإرسالها عند عودة الاتصال",
       "conditionRequired": "ضيف صورة لحالة البضاعة الأول",
-      "conditionNeedTwo": "صورتين على الأقل عشان الحالة تتحفظ",
-      "conditionPhotoRule": "عندك {count} — صورتين كفاية، و4 الحد الأقصى",
-      "requestArrivedBeforePause": "وصل قبل الإيقاف",
       "conditionMaxReached": "الحد الأقصى 4 صور",
       "verifyCode": "تأكيد",
       "resendCode": "ابعت الكود تاني",
       "devCodeNotice": "كود النسخة التجريبية {code}",
       "nameLabel": "اسمك",
-      "nameRequired": "اكتب اسمك، هو اللي العميل هيشوفه",
-      "kycMissingNext": "ناقص: {items}",
-      "kycReviewTitle": "المراجعة",
-      "kycStageIdentity": "الهوية",
-      "kycStageVehicle": "العربية",
-      "kycNext": "التالي",
-      "kycBack": "السابق",
-      "kycPaperApproved": "مقبول",
-      "kycPaperPending": "تحت المراجعة",
-      "kycPaperRejected": "مرفوض",
-      "kycPaperRetake": "لازم ترفعها تاني",
-      "kycPaperKept": "صورة محفوظة عندنا",
-      "kycReviewNote": "مستنداتك بيشوفها فريق موفزي بس، للتحقق منك قبل ما تستلم نقلات.",
       "nameHint": "محمد عادل",
       "signInAsDriver": "اشتغل كسواق",
       "signInAsShipper": "احجز نقلة",
@@ -1023,9 +973,8 @@ class AppLocalizations {
       "stepOf": "خطوة {step} من {total}",
       "stepWhat": "هتنقل إيه؟",
       "stepWhere": "العناوين",
-      "stepWhen": "موعد النقل",
+      "stepWhen": "تحب ننقل إمتى؟",
       "stepPrice": "العربية",
-      "vehicleShort": "العربية",
       "stepConfirm": "تأكيد الحجز",
       "whatTitle": "هتنقل إيه؟",
       "whatSubtitle": "ضيف كل نوع على حدة، الصور تساعدنا في تقدير الحجم",
@@ -1033,31 +982,6 @@ class AppLocalizations {
       "addItem": "ضيف حاجة",
       "itemQuantity": "العدد",
       "itemCount": "العدد {count}",
-      "itemLine": "{category} • {count}",
-      "piecesOne": "قطعة واحدة",
-      "piecesTwo": "قطعتين",
-      "piecesFew": "{count} قطع",
-      "piecesMany": "{count} قطعة",
-      "piecesCount": "{count} قطع",
-      "unitFurnitureOne": "قطعة أثاث واحدة",
-      "unitFurnitureTwo": "قطعتين أثاث",
-      "unitFurnitureFew": "{count} قطع أثاث",
-      "unitFurnitureMany": "{count} قطعة أثاث",
-      "unitApplianceOne": "جهاز واحد",
-      "unitApplianceTwo": "جهازين",
-      "unitApplianceFew": "{count} أجهزة",
-      "unitApplianceMany": "{count} جهاز",
-      "unitCartonOne": "كرتونة واحدة",
-      "unitCartonTwo": "كرتونتين",
-      "unitCartonFew": "{count} كراتين",
-      "unitCartonMany": "{count} كرتونة",
-      "iamReceiver": "أنا المستلم",
-      "iamReceiverHint": "هيستلم البضاعة على نفس الرقم اللي بتحجز منه.",
-      "receiverElseHint": "اكتب اسم ورقم اللي هيستلم البضاعة.",
-      "cancelPolicyTitle": "سياسة الإلغاء",
-      "cancelPolicyBody": "تقدر تلغي مجانًا قبل تحميل البضاعة.",
-      "confirmBookingAmount": "تأكيد الحجز — {amount}",
-      "aboutPct": "{pct} تقريبًا",
       "pricePending": "السعر لسه بيتحسب",
       "itemDimensions": "المقاس بالسنتيمتر (اختياري)",
       "itemLength": "الطول",
@@ -1150,11 +1074,6 @@ class AppLocalizations {
       "quoteExpiresIn": "السعر ثابت لمدة {time}",
       "quoteExpired": "السعر خلص، اطلب سعر جديد",
       "refreshQuote": "احسب السعر تاني",
-      "refresh": "حدّث",
-      "mapRouteDescription": "خريطة المسار من {from} إلى {to}",
-      "itemRemoved": "شيلنا القطعة",
-      "photoRemoved": "شيلنا الصورة",
-      "undo": "تراجع",
       "getPrice": "احسب التكلفة",
       "returnLegAvailable": "فيه نقلة رجوع متاحة",
       "returnLegNote": "توجد سيارة عائدة في نفس الاتجاه، تقدر تطلب نقلة رجوع بسعر أقل",
@@ -1170,8 +1089,6 @@ class AppLocalizations {
       "senderTitle": "صاحب الشحنة — بترجع له",
       "receiverTitle": "مين هيستلم النقلة؟",
       "receiverPhone": "موبايل المستلم",
-      "receiverNameRow": "الاسم",
-      "receiverPhoneRow": "الموبايل",
       "notesLabel": "ملاحظات للسائق",
       "notesHint": "رمز البوابة، أي مدخل، قابل للكسر، اتصل قبل ما توصل",
       "summaryTitle": "الملخص",
@@ -1190,54 +1107,11 @@ class AppLocalizations {
       "statusQuoted": "تم تحديد السعر",
       "statusRequested": "بندوّر على سواق قريب",
       "statusAssigned": "السواق قبل النقلة",
-      "statusAssignedToMe": "النقلة معاك",
-      "disputeTitle": "إيه اللي حصل؟",
-      "disputeReasonHint": "اكتب المشكلة بالتفصيل: إيه الناقص أو التالف",
-      "disputeReasonRequired": "لازم تكتب المشكلة الأول",
-      "disputePhotosOptional": "صور (اختياري)",
-      "disputeAddPhoto": "ضيف صورة",
-      "disputeSubmit": "ابعت البلاغ",
-      "disputeSent": "تم تسجيل البلاغ، وMOVZI هيراجعه",
-      "deliveryDisputedState": "انت بلّغت عن مشكلة",
-      "deliveryDisputedBody": "النقلة مش هتقفل غير لما الشكوى تتحل",
-      "disputeBanner": "النقلة عليها شكوى",
-      "disputeUnderReview": "فريق MOVZI بيراجع الشكوى، مش محتاج تعمل حاجة",
-      "disputeResolvedLabel": "الشكوى اتحلت",
-      "opsTabKyc": "التحقق",
-      "opsTabReturns": "المرتجعات",
-      "opsReturnsEmpty": "مفيش نقلات اتلغت بعد التحميل",
-      "opsDriverShare": "مستحقات السواق عن النقلة",
-      "opsReturnBack": "الحاجة رجعت",
-      "opsReturnOut": "الحاجة لسه مع السواق",
-      "opsTabDisputes": "الشكاوى",
-      "opsDisputesEmpty": "مفيش شكاوى مفتوحة",
-      "opsDisputesEmptyBody": "الشكاوى بتظهر هنا أول ما عميل أو سواق يبلّغ عن مشكلة في نقلة. مفيش حاجة مفتوحة دلوقتي.",
-      "opsDisputeOpen": "مفتوحة",
-      "opsDisputeResolved": "اتحلت",
-      "opsDisputeResolve": "حل الشكوى",
-      "opsDisputeReview": "راجع الشكوى",
-      "opsDisputeCardTitle": "شكوى على نقلة {ref} · {kind}",
-      "opsDisputeKindRating": "تقييم {stars} من 5",
-      "opsDisputeKindShipment": "شكوى على الشحنة",
-      "opsDisputeAmount": "المبلغ {amount}",
-      "opsDisputeReviewTitle": "الشكوى على نقلة {ref}",
-      "opsDisputeOutcome": "نتيجة المراجعة",
-      "opsDisputeOutcomeHint": "اكتب اللي اتعمل في الشكوى",
-      "opsDisputeResolveToast": "اتحلت الشكوى",
-      "opsDisputeReasonLabel": "الشكوى",
-      "opsDisputePhotos": "صور الشكوى",
-      "opsDisputeRaisedBy": "اللي رفعها",
-      "opsOutcomeShipper": "الشكوى صح: العميل بياخد فلوسه",
-      "opsOutcomeDriver": "الشكوى غلط: السائق بياخد مستحقاته",
-      "opsOutcomeSplit": "المسؤولية مقسومة: الفلوس بينهم",
-      "opsOutcomeNone": "مفيش تعويض: مفيش فلوس بتتحرك",
-      "opsDisputePickOutcome": "اختار النتيجة",
       "statusEnRoutePickup": "السواق في طريقه للتحميل",
       "statusAtPickup": "السائق عند التحميل",
       "statusLoaded": "تم التحميل",
       "statusInTransit": "في الطريق للتسليم",
       "statusAtDropoff": "السواق وصل لمكان التسليم",
-      "statusArrivedMyself": "وصلت لمكان التسليم",
       "statusDelivered": "تم التسليم",
       "statusCompleted": "مكتملة",
       "statusCancelled": "ملغية",
@@ -1247,13 +1121,6 @@ class AppLocalizations {
       "callDriver": "اتصل بالسائق",
       "jobOtpTitle": "كود الاستلام",
       "jobOtpBody": "يستخدم السائق كود الاستلام لتأكيد التسليم",
-      "returnTitle": "رجّع الحاجة",
-      "returnBody": "النقلة اتلغت بعد ما حمّلت. رجّع الحاجة لعنوان التحميل، والمستحقات بتاعتك محسوبة لوحدها.",
-      "openReturnRoute": "افتح طريق الرجوع",
-      "recordReturn": "سجّل إرجاع الحاجة",
-      "returnRecorded": "الإرجاع اتسجل",
-      "returnAddressLabel": "عنوان الرجوع",
-      "compensationLabel": "مستحقاتك عن النقلة",
       "cancelCardTitle": "النقلة اتلغت {when}",
       "cancelFeeLabel": "رسوم الإلغاء",
       "cancelPaidLabel": "المدفوع",
@@ -1262,40 +1129,35 @@ class AppLocalizations {
       "rebookedFrom": "جاي من نقلة {ref}",
       "rebookAction": "احجز تاني",
       "searchAgainAction": "دوّر تاني",
+      "returnTitle": "رجّع الحاجة",
+      "returnBody": "النقلة اتلغت بعد ما حمّلت. رجّع الحاجة لعنوان التحميل، والمستحقات بتاعتك محسوبة لوحدها.",
+      "openReturnRoute": "افتح طريق الرجوع",
+      "recordReturn": "سجّل إرجاع الحاجة",
+      "returnRecorded": "الإرجاع اتسجل",
+      "returnAddressLabel": "عنوان الرجوع",
+      "compensationLabel": "مستحقاتك عن النقلة",
       "cancelJob": "إلغاء النقلة",
       "cancelJobTitle": "تأكيد إلغاء النقلة؟",
       "cancelJobBody": "تقدر تلغي مجانًا قبل تحميل البضاعة",
-      "cancelFeeBody": "البضاعة اتحمّلت، فالسايق بياخد {amount} تعويض عن النقلة. ومش هينفع ترجع في الإلغاء.",
-      "driverCancelledTitle": "النقلة اتلغت",
       "cancelReasonLabel": "سبب الإلغاء",
-      "cancelReasonRequired": "اكتب سبب الإلغاء الأول، السايق هيقراه",
-      "driverCancelledBody": "العميل لغى النقلة بعد التحميل. تعويضك {amount}.",
-      "driverCancelledReturn": "البضاعة بترجع لعنوان التحميل: {address}، والتعويض بيغطي المشوار ده.",
-      "driverCancelledReturnNoAddress": "البضاعة بترجع لعنوان التحميل اللي استلمتها منه، والتعويض بيغطي المشوار ده.",
-      "shipperCancelledPaidTitle": "اتلغت ودفعت {amount}",
-      "shipperCancelledPaidBody": "التعويض ده راح للسايق عن النقلة اللي اتحمّلت. البضاعة بترجع لعنوان التحميل، والتعويض بيغطي مشوار الرجوع.",
-      "shipperCancelledReasonLabel": "السبب اللي كتبته",
       "keepJob": "سيب النقلة زي ما هي",
-      "keepMove": "كمّل النقلة",
       "cancelConfirm": "أكّد الإلغاء",
       "requestedAt": "طلبت النقلة {when}",
+      "trackPositionOld": "الموقع ده قديم، حدّثه",
+      "lastSyncAt": "آخر اتصال بالسيرفر {when}",
       "trackLastUpdate": "آخر تحديث {when}",
       "awaitingDriver": "بندوّر على سواق قريب",
       "awaitingDriverBody": "نعرض طلبك على السائقين القريبين",
       "noTrackYet": "موقع السواق مش متاح حاليًا",
+      "trackAwaitingDriver": "هنعرض موقع السواق هنا أول ما يقبل النقلة",
       "pickupLabelShort": "التحميل",
       "dropoffLabelShort": "التسليم",
       "otpShareHint": "شارك كود الاستلام مع السائق بعد استلام البضاعة فقط",
       "otpFallback": "لو المستلم مش قادر يديك الكود، كلّم الدعم وهما يقدرروا يأكدوا الاستلام بدلًا منه.",
       "deliveryConfirmTitle": "استلمت حاجتك كاملة وسليمة؟",
       "deliveryConfirmBody": "راجع الصور وأكّد الاستلام",
-      "deliveryConfirmBodyWaived": "مفيش صور على النقلة دي، أكّد الاستلام وخلاص",
       "deliveryConfirmState": "السائق سجّل التسليم",
       "confirmReceipt": "أكّد الاستلام",
-      "receiptOpen": "افتح الإيصال",
-      "receiptQuestion": "استلمت حاجتك كاملة وسليمة؟",
-      "receiptConfirmBody": "التأكيد بيقفل النقلة. لو فيه حاجة ناقصة أو تالفة، قولنا الأول من «فيه مشكلة».",
-      "receiptConfirmYes": "أيوه، استلمتها كاملة",
       "reportProblem": "بلّغ عن مشكلة",
       "proofPhotos": "صور التسليم",
       "deliveredAt": "تم التسليم {when}",
@@ -1311,19 +1173,11 @@ class AppLocalizations {
       "tagGoodValue": "سعر عادل",
       "tagHelped": "ساعد في التحميل",
       "submitRating": "ابعت تقييمك",
-      "pickStars": "اختار كام نجمة الأول",
       "ratingThanks": "شكرًا",
       "ratingThanksBody": "شكرًا لمشاركة تجربتك معنا",
       "backToHome": "ارجع للرئيسية",
       "starsLabel": "{count} من 5",
       "historyTitle": "نقلاتك",
-      "searchMovesHint": "دوّر برقم النقلة أو العنوان",
-      "dateFilterAll": "كل التواريخ",
-      "dateFilterToday": "النهارده",
-      "dateFilterWeek": "آخر 7 أيام",
-      "dateFilterMonth": "الشهر ده",
-      "dateFilterTooltip": "فلتر التاريخ",
-      "searchClear": "امسح البحث",
       "historyEmpty": "مفيش نقلات حتى الآن",
       "historyEmptyBody": "احجز أول نقلة لمتابعة تفاصيلها هنا",
       "filterAll": "الكل",
@@ -1331,15 +1185,6 @@ class AppLocalizations {
       "filterCompleted": "مكتملة",
       "filterCancelled": "ملغية",
       "jobNumber": "نقلة {id}",
-      "moveRefLabel": "نقلة",
-      "editProfile": "تعديل البيانات",
-      "profileNameLabel": "الاسم",
-      "profileEmailLabel": "البريد الإلكتروني (اختياري)",
-      "profileEmailHint": "بنرد عليه لو محتاجين نتواصل معاك",
-      "profileSave": "حفظ",
-      "profileSaved": "البيانات اتحدّثت",
-      "profileNameRequired": "الاسم لازم حرفين على الأقل",
-      "refCopied": "اتنسخ المرجع",
       "repeatJob": "تكرار الحجز",
       "onboardingTitle": "اشتغل مع موفزي",
       "onboardingSubtitle": "أرسل 5 صور وبيانات السيارة للمراجعة",
@@ -1353,7 +1198,6 @@ class AppLocalizations {
       "kycVehicleClass": "فئة السيارة",
       "kycPlate": "رقم اللوحة",
       "plateHint": "س ط ع 1234",
-      "plateInvalid": "رقم اللوحة لازم حروف وبعده رقمين على الأقل، زي: س ط ع 1234",
       "kycSubmit": "ابعت للمراجعة",
       "kycSubmittedTitle": "مستنداتك اتبعتت",
       "kycSubmittedBody": "ستظهر الطلبات بعد الموافقة على المستندات",
@@ -1364,14 +1208,13 @@ class AppLocalizations {
       "kycApprovedTitle": "تمت الموافقة",
       "kycApprovedBody": "فعّل استقبال الطلبات",
       "kycAllRequired": "ضيف الصور الخمس ورقم اللوحة",
-      "kycPhotoHint": "اختار صورة من المعرض",
+      "kycPhotoHint": "اضغط للتصوير",
       "kycRetake": "صوّر تاني",
       "feedTitle": "نقلات قريبة",
       "feedAvailable": "استقبال الطلبات مفعّل",
       "feedUnavailable": "استقبال الطلبات متوقف",
-      "feedOfflineTitle": "مش بنعرض عليك طلبات دلوقتي",
       "feedAvailableBody": "ظاهر للعملاء في {zone}",
-      "feedUnavailableBody": "الاستقبال مقفول، مش هنبعتلك طلبات جديدة",
+      "feedUnavailableBody": "فعّل الاستقبال لعرض النقلات المتاحة",
       "feedEmpty": "مفيش نقلات دلوقتي",
       "feedEmptyBody": "اترك الاستقبال مفعّلًا واسحب لتحديث الطلبات",
       "acceptJob": "اقبل النقلة",
@@ -1419,59 +1262,11 @@ class AppLocalizations {
       "podOtpWrong": "الكود مش صحيح، راجعه وجرّب تاني",
       "podOtpOk": "تم التحقق من كود الاستلام",
       "podPhotosTitle": "صور البضاعة بعد التسليم",
-      "podPhotosBody": "صورتين على الأقل، و4 الحد الأقصى: صوّر البضاعة في مكان تسليمها والعمارة في الكادر",
+      "podPhotosBody": "ضيف صورة أو أكتر لحد 4 صور توضح البضاعة ومكان التسليم",
       "podPhotoUnavailable": "مقدرناش نفتح الكاميرا ولا الصور. اسمح للكاميرا من إعدادات الموبايل، أو اختار صورة من المعرض.",
       "podPhotoFromGallery": "من المعرض",
-      "takePhotoWithCamera": "صوّر بالكاميرا",
-      "editPapers": "عدّل مستنداتك",
-      "accountDelete": "حذف الحساب",
-      "accountDeleteBody": "هيتقفل حسابك ومش هتقدر تدخل بيه تاني. النقلات اللي خلصت بتفضل في سجل الطرف التاني.",
-      "accountDeleteBlockedMove": "عندك نقلة لسه مخلصتش. خلّصها أو الغيها الأول، وبعدين ارجع احذف الحساب.",
-      "accountDeleteBlockedMoney": "لسه عليك فلوس في المحفظة. سدّدها الأول وبعدين ارجع احذف الحساب.",
-      "accountDeleteConfirm": "احذف الحساب",
-      "payTitle": "الدفع",
-      "payCod": "كاش عند التسليم",
-      "payUpdates": "تحديثات النقلة بتوصلك هنا في التطبيق.",
-      "walletStatement": "كشف المحفظة والمستحقات",
-      "phoneChangeTitle": "تغيير رقم الموبايل",
-      "phoneChangeBody": "هنبعت كود على الرقم الجديد. رقمك الحالي هيفضل شغال لحد ما تأكّد.",
-      "phoneChangeNew": "الرقم الجديد",
-      "phoneChangeSend": "ابعت الكود",
-      "phoneChangeCode": "الكود اللي وصلك",
-      "phoneChangeConfirm": "تأكيد الرقم",
-      "phoneChanged": "رقمك اتغيّر",
-      "phoneChangeLabel": "رقم الموبايل",
-      "phoneChangeTaken": "الرقم ده عليه حساب بالفعل، جرّب رقم تاني",
-      "podWaivePhotos": "مفيش كاميرا؟ كمّل من غير صور",
-      "podWaiveTitle": "تسليم من غير صور؟",
-      "podWaiveBody": "هنكمّل التسليم من غير صور البضاعة، وهنسجّل على النقلة إن التسليم تم من غير صور. المكتب والعميل هيشوفوا كده.",
-      "podWaiveConfirm": "أيوة، كمّل",
-      "podWaivedNotice": "هيتسجّل على النقلة إن التسليم تم من غير صور.",
-      "proofPhotosWaived": "التسليم تم من غير صور",
-      "proofWaivedNoCamera": "الكاميرا مش متاحة على الموبايل",
-      "proofWaivedPermission": "إذن الكاميرا مرفوض على الموبايل",
-      "proofWaivedCaptureFailed": "محاولة التصوير فشلت",
-      "proofWaivedNote": "السواق أكّد إنه مقدرش ياخد صورة، والتسليم اتسجل من غيرها.",
-      "reviewProof": "راجع إثبات التسليم",
-      "preflightTitle": "قبل ما تبدأ",
-      "preflightCondition": "صور حالة البضاعة",
-      "preflightLocation": "الموقع",
-      "preflightCode": "كود الاستلام",
-      "preflightOk": "تمام",
-      "preflightMissing": "ناقصة",
-      "preflightChecking": "بنتأكد…",
-      "preflightCodeHint": "هتجيبه من المستلم",
-      "openLocationSettings": "افتح إعدادات الموقع",
       "podSignatureTitle": "توقيع على الشاشة",
       "podSignatureBody": "اطلب من المستلم التوقيع على الشاشة",
-      "podReceiverFallback": "المستلم",
-      "podAgreement": "{name}، توقيعك معناه إن النقلة وصلت ومطابقة للوصف اللي اتحجز.",
-      "podCashToDriver": "وبتسلّم السواق {amount} كاش قبل ما تمشي.",
-      "podProblem": "فيه مشكلة",
-      "podProblemTitle": "المستلم مش راضي يستلم أو يمضي",
-      "podProblemBody": "التسليم مش بيتقفل من غير توقيع. كلّم صاحب الشحنة، وهو اللي بيقرر يعمل إيه.",
-      "podProblemNoNumber": "مفيش رقم لصاحب الشحنة على النقلة دي.",
-      "podSignFirst": "وقّع في المربع الأول، وبعدها أكّد التسليم.",
       "podSignatureClear": "امسح",
       "podSignatureRequired": "التوقيع مطلوب",
       "podSubmit": "أكّد التسليم",
@@ -1482,36 +1277,12 @@ class AppLocalizations {
       "podGeofenceOk": "أنت في موقع التسليم",
       "podRetrySync": "ابعت دلوقتي",
       "walletTitle": "المحفظة",
-      "myPayments": "مدفوعاتي",
       "walletBalance": "الرصيد المتاح",
       "walletBalanceHint": "الأجر اللي دخل المحفظة. الأجر النقدي اللي خدته في إيدك مش محسوب هنا.",
       "walletPending": "قيد التسوية",
       "walletCommissionOwed": "عمولة مستحقة عليك",
       "walletEntries": "كشف الحساب",
-      "walletBalanceAround": "الرصيد قبلها {before} · بعدها {after}",
-      "payoutStateRequested": "مطلوب",
-      "payoutStateProcessing": "قيد التنفيذ",
-      "payoutStatePaid": "اتم",
-      "payoutRequestedOn": "اتطلب {at}",
-      "payoutPaidOn": "اتدفع {at}",
       "walletEmpty": "مفيش حركات حتى الآن",
-      "payoutTitle": "سحب الرصيد",
-      "payoutUnavailable": "مقدرناش نجيب بيانات السحب دلوقتي. جرّب تاني.",
-      "payoutTerms": "بيتحوّل على إنستاباي أو محفظة موبايل، من {min}، والرسوم {fee}، ويوصل تاني يوم عمل.",
-      "payoutTermsFree": "بيتحوّل على إنستاباي أو محفظة موبايل، من {min}، من غير رسوم، ويوصل تاني يوم عمل.",
-      "payoutRequest": "اطلب سحب",
-      "payoutSheetBody": "هيتبعت {amount} كامل. اختار فين يتحوّل.",
-      "payoutBank": "تحويل بنكي",
-      "payoutBankAccount": "رقم الحساب أو الـIBAN",
-      "payoutStateFailed": "اترفض",
-      "payoutFailedReason": "السبب: {reason}",
-      "payoutAvailableNow": "المتاح للسحب {amount}",
-      "payoutInstapay": "إنستاباي",
-      "payoutWallet": "محفظة موبايل",
-      "payoutInstapayHandle": "عنوان إنستاباي",
-      "payoutWalletNumber": "رقم المحفظة",
-      "payoutConfirm": "أكّد الطلب",
-      "payoutBelowMinimum": "الحد الأدنى للسحب {min}.",
       "walletEmptyBody": "ستظهر تفاصيل الأجر والعمولة بعد إتمام أول نقلة",
       "earningsToday": "اليوم",
       "earningsWeek": "آخر 7 أيام",
@@ -1559,17 +1330,6 @@ class AppLocalizations {
       "plateRequired": "اكتب رقم اللوحة",
       "vehicleRequired": "اختار فئة السيارة",
       "payUnknown": "صافي الأجر غير متاح",
-      "arrivalDistanceUnknown": "مسافة الوصول للتحميل مش متاحة",
-      "newRequest": "طلب جديد",
-      "lastUpdate": "آخر تحديث {when}",
-      "trackCancelledNoMap": "النقلة اتلغت، ومفيش موقع بيتحدّث بعد كده",
-      "trackExpiredNoMap": "مفيش سائق على النقلة، فمفيش موقع",
-      "trackCancelledAt": "النقلة اتلغت الساعة {time}",
-      "trackExpiredAt": "النقلة خلصت الساعة {time}",
-      "collectCashTitle": "هتحصّل من المستلم",
-      "collectCashCollected": "اتحصّل من المستلم",
-      "collectPrepaidTitle": "مدفوع",
-      "collectPrepaidBody": "مدفوع — مفيش تحصيل كاش",
       "moreMoves": "عرض نقلات أكتر",
       "noFilterMoves": "مفيش نقلات بالاختيار ده",
       "firstItem": "ابدأ بأكبر قطعة وبعدين ضيف باقي البضاعة",
@@ -1577,7 +1337,6 @@ class AppLocalizations {
       "reviewMove": "راجع الحجز",
       "selectedVehicle": "السيارة المختارة",
       "lastPosition": "آخر تحديث للموقع",
-      "lastPositionFrom": "آخر موقع وصلنا من السواق {when}",
       "trackFailed": "مقدرناش نحدّث موقع السائق",
       "ratingFailed": "مقدرناش نرسل التقييم، جرّب تاني",
       "photoMissing": "الصورة غير متاحة",
@@ -1605,9 +1364,6 @@ class AppLocalizations {
       "paymentHistory": "مدفوعات النقلات",
       "paymentHistoryHint": "قيمة كل نقلة مكتملة وطريقة الدفع",
       "routeHint": "مكان التحميل والتسليم",
-      "trackAwaitingDriver": "هنعرض موقع السواق هنا أول ما يقبل النقلة",
-      "trackPositionOld": "الموقع ده قديم، حدّثه",
-      "lastSyncAt": "آخر اتصال بالسيرفر {when}",
       "mapMissing": "موقع النقلة غير متاح دلوقتي",
       "cashEarnings": "صافي الأجر نقدًا",
       "pendingEarnings": "أجر قيد التسوية",
@@ -1626,41 +1382,254 @@ class AppLocalizations {
       "shipperCompletedMoves": "نقلات مكتملة",
       "payCashShort": "كاش",
       "payOnlineShort": "أونلاين",
+      "deliveryDisputedState": "انت بلّغت عن مشكلة",
+      "deliveryDisputedBody": "النقلة مش هتقفل غير لما الشكوى تتحل",
+      "cancelFeeBody": "البضاعة اتحمّلت، فالسايق بياخد {amount} تعويض عن النقلة. ومش هينفع ترجع في الإلغاء.",
+      "driverCancelledTitle": "النقلة اتلغت",
+      "driverCancelledBody": "العميل لغى النقلة بعد التحميل. تعويضك {amount}.",
+      "cancelReasonRequired": "اكتب سبب الإلغاء الأول، السايق هيقراه",
+      "driverCancelledReturn": "البضاعة بترجع لعنوان التحميل: {address}، والتعويض بيغطي المشوار ده.",
+      "driverCancelledReturnNoAddress": "البضاعة بترجع لعنوان التحميل اللي استلمتها منه، والتعويض بيغطي المشوار ده.",
+      "shipperCancelledPaidTitle": "اتلغت ودفعت {amount}",
+      "shipperCancelledPaidBody": "التعويض ده راح للسايق عن النقلة اللي اتحمّلت. البضاعة بترجع لعنوان التحميل، والتعويض بيغطي مشوار الرجوع.",
+      "shipperCancelledReasonLabel": "السبب اللي كتبته",
+      "moveRefLabel": "نقلة",
+      "trackCancelledNoMap": "النقلة اتلغت، ومفيش موقع بيتحدّث بعد كده",
+      "trackExpiredNoMap": "مفيش سائق على النقلة، فمفيش موقع",
+      "trackCancelledAt": "{time}",
+      "trackExpiredAt": "{time}",
+      "editProfile": "تعديل البيانات",
+      "profileNameLabel": "الاسم",
+      "profileEmailLabel": "البريد الإلكتروني (اختياري)",
+      "profileEmailHint": "بنرد عليه لو محتاجين نتواصل معاك",
+      "profileSave": "حفظ",
+      "profileSaved": "البيانات اتحدّثت",
+      "profileNameRequired": "الاسم لازم حرفين على الأقل",
+      "phoneChangeTitle": "تغيير رقم الموبايل",
+      "phoneChangeBody": "هنبعت كود على الرقم الجديد. رقمك الحالي هيفضل شغال لحد ما تأكّد.",
+      "phoneChangeNew": "الرقم الجديد",
+      "phoneChangeSend": "ابعت كود الدخول",
+      "phoneChangeCode": "الكود اللي وصلك",
+      "phoneChangeConfirm": "تأكيد الرقم",
+      "phoneChanged": "رقمك اتغيّر",
+      "phoneChangeLabel": "رقم الموبايل",
+      "phoneChangeTaken": "الرقم ده عليه حساب بالفعل، جرّب رقم تاني",
+      "accountDelete": "حذف الحساب",
+      "accountDeleteBody": "هيتقفل حسابك ومش هتقدر تدخل بيه تاني. النقلات اللي خلصت بتفضل في سجل الطرف التاني.",
+      "accountDeleteBlockedMove": "عندك نقلة لسه مخلصتش. خلّصها أو الغيها الأول، وبعدين ارجع احذف الحساب.",
+      "accountDeleteBlockedMoney": "لسه عليك فلوس في المحفظة. سدّدها الأول وبعدين ارجع احذف الحساب.",
+      "accountDeleteConfirm": "احذف الحساب",
+      "payTitle": "الدفع",
+      "payCod": "كاش عند التسليم",
+      "payUpdates": "تحديثات النقلة بتوصلك هنا في التطبيق.",
+      "walletStatement": "كشف المحفظة والمستحقات",
+      "opsQueueTitle": "طلبات السائقين",
+      "opsApprove": "اعتمد",
+      "opsReject": "ارفض",
+      "opsRejectTitle": "سبب الرفض",
+      "opsRejectReason": "اكتب السبب اللي السواق هيشوفه",
+      "opsRejectPaper": "السبب على أنهي ورقة؟",
+      "opsRejectAllPapers": "كل الأوراق",
+      "opsReasonRequired": "اكتب سبب واضح، 3 حروف على الأقل",
+      "opsDocuments": "الأوراق",
+      "opsStatusPending": "قيد المراجعة",
+      "opsColName": "الاسم",
+      "opsColVehicle": "العربية",
+      "opsColSubmitted": "تاريخ التقديم",
+      "opsColState": "الحالة",
+      "opsApproveUnseen": "«{label}» لسه ما اتفتحتش. الاعتماد من غير ما تشوفها قرار على العمياني. متأكد؟",
+      "opsApproveUnseenGo": "اعتمد برضه",
+      "opsPaperUnavailable": "تعذر فتح الصورة",
+      "opsPaperUnavailableBody": "الصورة نفسها ممكن تكون سليمة والمشكلة في التحميل. جرّب تاني قبل ما ترفض الورقة.",
+      "opsPlate": "اللوحة",
+      "opsClass": "الفئة",
+      "opsSubmitted": "اتقدم",
+      "opsEmpty": "مفيش طلبات مستنية دلوقتي",
+      "opsApprovedToast": "تم الاعتماد، السواق يقدر يستلم نقلات",
+      "opsRejectedToast": "تم الرفض، السبب وصل للسواق",
+      "opsWaiting": "مستني مراجعة",
+      "docIdFront": "البطاقة (وش)",
+      "docIdBack": "البطاقة (ضهر)",
+      "docLicence": "رخصة القيادة",
+      "docRegistration": "رخصة السيارة",
+      "docVehiclePhoto": "صورة السيارة",
+      "receiptOpen": "افتح الإيصال",
+      "handoverCode": "كود التسليم لصاحب الصلاحية",
+      "liveMovesCount": "عندك {count} نقلات جارية",
+      "conditionNeedTwo": "صورتين على الأقل عشان الحالة تتحفظ",
+      "conditionPhotoRule": "عندك {count} — صورتين كفاية، و4 الحد الأقصى",
+      "requestArrivedBeforePause": "وصل قبل الإيقاف",
+      "nameRequired": "اكتب اسمك، هو اللي العميل هيشوفه",
+      "kycMissingNext": "ناقص: {items}",
+      "kycReviewTitle": "المراجعة",
+      "kycStageIdentity": "الهوية",
+      "kycStageVehicle": "العربية",
+      "kycNext": "التالي",
+      "kycBack": "السابق",
+      "kycPaperApproved": "مقبول",
+      "kycPaperPending": "تحت المراجعة",
+      "kycPaperRejected": "مرفوض",
+      "kycPaperKept": "صورة محفوظة عندنا",
+      "kycPaperRetake": "لازم ترفعها تاني",
+      "kycReviewNote": "مستنداتك بيشوفها فريق موفزي بس، للتحقق منك قبل ما تستلم نقلات.",
+      "itemLine": "{category} • {count}",
+      "piecesOne": "قطعة واحدة",
+      "piecesTwo": "قطعتين",
+      "piecesCount": "{count} قطع",
+      "iamReceiver": "أنا المستلم",
+      "iamReceiverHint": "هيستلم البضاعة على نفس الرقم اللي بتحجز منه.",
+      "receiverElseHint": "اكتب اسم ورقم اللي هيستلم البضاعة.",
+      "cancelPolicyTitle": "سياسة الإلغاء",
+      "cancelPolicyBody": "تقدر تلغي مجانًا قبل تحميل البضاعة.",
+      "confirmBookingAmount": "تأكيد الحجز — {amount}",
+      "aboutPct": "{pct} تقريبًا",
+      "refresh": "حدّث",
+      "mapRouteDescription": "خريطة المسار من {from} إلى {to}",
+      "itemRemoved": "شيلنا القطعة",
+      "photoRemoved": "شيلنا الصورة",
+      "undo": "تراجع",
+      "statusAssignedToMe": "النقلة معاك",
+      "disputeTitle": "إيه اللي حصل؟",
+      "disputeReasonHint": "اكتب المشكلة بالتفصيل: إيه الناقص أو التالف",
+      "disputeReasonRequired": "لازم تكتب المشكلة الأول",
+      "disputePhotosOptional": "صور (اختياري)",
+      "disputeAddPhoto": "ضيف صورة",
+      "disputeSubmit": "ابعت البلاغ",
+      "disputeSent": "تم تسجيل البلاغ، وMOVZI هيراجعه",
+      "disputeBanner": "النقلة عليها شكوى",
+      "disputeUnderReview": "فريق MOVZI بيراجع الشكوى، مش محتاج تعمل حاجة",
+      "disputeResolvedLabel": "الشكوى اتحلت",
+      "opsTabKyc": "التحقق",
+      "opsTabReturns": "المرتجعات",
+      "opsReturnsEmpty": "مفيش نقلات اتلغت بعد التحميل",
+      "opsDriverShare": "مستحقات السواق عن النقلة",
+      "opsReturnBack": "الحاجة رجعت",
+      "opsReturnOut": "الحاجة لسه مع السواق",
+      "opsTabDisputes": "الشكاوى",
+      "opsDisputesEmpty": "مفيش شكاوى مفتوحة",
+      "opsDisputeOpen": "مفتوحة",
+      "opsDisputeResolved": "اتحلت",
+      "opsDisputeResolve": "حل الشكوى",
+      "opsDisputeOutcome": "نتيجة المراجعة",
+      "opsDisputeOutcomeHint": "اكتب اللي اتعمل في الشكوى",
+      "opsDisputeResolveToast": "اتحلت الشكوى",
+      "opsDisputeReasonLabel": "الشكوى",
+      "opsDisputePhotos": "صور الشكوى",
+      "opsDisputeRaisedBy": "اللي رفعها",
+      "opsOutcomeShipper": "الشكوى صح: العميل بياخد فلوسه",
+      "opsOutcomeDriver": "الشكوى غلط: السائق بياخد مستحقاته",
+      "opsOutcomeSplit": "المسؤولية مقسومة: الفلوس بينهم",
+      "opsOutcomeNone": "مفيش تعويض: مفيش فلوس بتتحرك",
+      "opsDisputePickOutcome": "اختار النتيجة",
+      "pickStars": "اختار كام نجمة الأول",
+      "searchMovesHint": "دوّر برقم النقلة أو العنوان",
+      "dateFilterAll": "كل التواريخ",
+      "dateFilterToday": "النهارده",
+      "dateFilterWeek": "آخر 7 أيام",
+      "dateFilterMonth": "الشهر ده",
+      "dateFilterTooltip": "فلتر التاريخ",
+      "searchClear": "امسح البحث",
+      "refCopied": "اتنسخ المرجع",
+      "plateInvalid": "رقم اللوحة لازم حروف وبعده رقمين على الأقل، زي: س ط ع 1234",
+      "takePhotoWithCamera": "صوّر بالكاميرا",
+      "editPapers": "عدّل مستنداتك",
+      "podWaivePhotos": "مفيش كاميرا؟ كمّل من غير صور",
+      "podWaiveTitle": "تسليم من غير صور؟",
+      "podWaiveBody": "هنكمّل التسليم من غير صور البضاعة، وهنسجّل على النقلة إن التسليم تم من غير صور. المكتب والعميل هيشوفوا كده.",
+      "podWaiveConfirm": "أيوة، كمّل",
+      "podWaivedNotice": "هيتسجّل على النقلة إن التسليم تم من غير صور.",
+      "proofPhotosWaived": "التسليم تم من غير صور",
+      "proofWaivedNoCamera": "الكاميرا مش متاحة على الموبايل",
+      "proofWaivedPermission": "إذن الكاميرا مرفوض على الموبايل",
+      "proofWaivedCaptureFailed": "محاولة التصوير فشلت",
+      "proofWaivedNote": "السواق أكّد إنه مقدرش ياخد صورة، والتسليم اتسجل من غيرها.",
+      "reviewProof": "راجع إثبات التسليم",
+      "preflightTitle": "قبل ما تبدأ",
+      "preflightCondition": "صور حالة البضاعة",
+      "preflightLocation": "الموقع",
+      "preflightCode": "كود الاستلام",
+      "preflightOk": "تمام",
+      "preflightMissing": "ناقصة",
+      "preflightChecking": "بنتأكد…",
+      "preflightCodeHint": "هتجيبه من المستلم",
+      "openLocationSettings": "افتح إعدادات الموقع",
+      "podReceiverFallback": "المستلم",
+      "podAgreement": "{name}، توقيعك معناه إن النقلة وصلت ومطابقة للوصف اللي اتحجز.",
+      "podCashToDriver": "وبتسلّم السواق {amount} كاش قبل ما تمشي.",
+      "podProblem": "فيه مشكلة",
+      "podProblemTitle": "المستلم مش راضي يستلم أو يمضي",
+      "podProblemBody": "التسليم مش بيتقفل من غير توقيع. كلّم صاحب الشحنة، وهو اللي بيقرر يعمل إيه.",
+      "podProblemNoNumber": "مفيش رقم لصاحب الشحنة على النقلة دي.",
+      "podSignFirst": "وقّع في المربع الأول، وبعدها أكّد التسليم.",
+      "myPayments": "مدفوعاتي",
+      "walletBalanceAround": "الرصيد قبلها {before} · بعدها {after}",
+      "payoutStateRequested": "مطلوب",
+      "payoutStateProcessing": "قيد التنفيذ",
+      "payoutStatePaid": "اتم",
+      "payoutRequestedOn": "اتطلب {at}",
+      "payoutPaidOn": "اتدفع {at}",
+      "payoutTitle": "سحب الرصيد",
+      "payoutUnavailable": "مقدرناش نجيب بيانات السحب دلوقتي. جرّب تاني.",
+      "payoutTerms": "بيتحوّل على إنستاباي أو محفظة موبايل، من {min}، والرسوم {fee}، ويوصل تاني يوم عمل.",
+      "payoutTermsFree": "بيتحوّل على إنستاباي أو محفظة موبايل، من {min}، من غير رسوم، ويوصل تاني يوم عمل.",
+      "payoutRequest": "اطلب سحب",
+      "payoutSheetBody": "هيتبعت {amount} كامل. اختار فين يتحوّل.",
+      "payoutBank": "تحويل بنكي",
+      "payoutBankAccount": "رقم الحساب أو الـIBAN",
+      "payoutStateFailed": "اترفض",
+      "payoutFailedReason": "السبب: {reason}",
+      "payoutAvailableNow": "المتاح للسحب {amount}",
+      "payoutInstapay": "إنستاباي",
+      "payoutWallet": "محفظة موبايل",
+      "payoutInstapayHandle": "عنوان إنستاباي",
+      "payoutWalletNumber": "رقم المحفظة",
+      "payoutConfirm": "أكّد الطلب",
+      "payoutBelowMinimum": "الحد الأدنى للسحب {min}.",
+      "arrivalDistanceUnknown": "مسافة الوصول للتحميل مش متاحة",
+      "newRequest": "طلب جديد",
+      "lastUpdate": "آخر تحديث {when}",
+      "collectCashTitle": "هتحصّل من المستلم",
+      "collectCashCollected": "اتحصّل من المستلم",
+      "collectPrepaidTitle": "مدفوع",
+      "collectPrepaidBody": "مدفوع — مفيش تحصيل كاش",
+      "vehicleShort": "العربية",
+      "unitFurnitureOne": "قطعة أثاث واحدة",
+      "unitFurnitureTwo": "قطعتين أثاث",
+      "unitFurnitureFew": "{count} قطع أثاث",
+      "unitFurnitureMany": "{count} قطع أثاث",
+      "unitApplianceOne": "جهاز واحد",
+      "unitApplianceTwo": "جهازين",
+      "unitApplianceFew": "{count} أجهزة",
+      "unitApplianceMany": "{count} أجهزة",
+      "unitCartonOne": "كرتونة واحدة",
+      "unitCartonTwo": "كرتونتين",
+      "unitCartonFew": "{count} كراتين",
+      "unitCartonMany": "{count} كراتين",
+      "piecesFew": "{count} قطع",
+      "piecesMany": "{count} قطعة",
+      "receiverNameRow": "الاسم",
+      "receiverPhoneRow": "الموبايل",
+      "lastPositionFrom": "آخر موقع وصلنا من السواق {when}",
+      "opsEmptyBody": "طلبات التحقق بتوصل هنا أول ما السواق يبعت أوراقه. لو مستني طلب ومش ظاهر، جرّب تحدّث القائمة.",
+      "opsRefresh": "حدّث القائمة",
+      "opsDisputesEmptyBody": "الشكاوى بتظهر هنا أول ما عميل أو سواق يبلّغ عن مشكلة في نقلة. مفيش حاجة مفتوحة دلوقتي.",
+      "opsDisputeReview": "راجع الشكوى",
+      "opsDisputeCardTitle": "شكوى على نقلة {ref} · {kind}",
+      "opsDisputeKindRating": "تقييم {stars} من 5",
+      "opsDisputeKindShipment": "شكوى على الشحنة",
+      "opsDisputeAmount": "المبلغ {amount}",
+      "opsDisputeReviewTitle": "الشكوى على نقلة {ref}",
+      "statusArrivedMyself": "وصلت لمكان التسليم",
+      "keepMove": "كمّل النقلة",
+      "deliveryConfirmBodyWaived": "مفيش صور على النقلة دي، أكّد الاستلام وخلاص",
+      "receiptQuestion": "استلمت حاجتك كاملة وسليمة؟",
+      "receiptConfirmBody": "التأكيد بيقفل النقلة. لو فيه حاجة ناقصة أو تالفة، قولنا الأول من «فيه مشكلة».",
+      "receiptConfirmYes": "أيوه، استلمتها كاملة",
+      "feedOfflineTitle": "مش بنعرض عليك طلبات دلوقتي",
     },
     'en': <String, String>{
       "appName": "MOVZI",
       "appTagline": "You Book. We Move.",
-      "opsQueueTitle": "Driver applications",
-      "opsApprove": "Approve",
-      "opsReject": "Reject",
-      "opsRejectTitle": "Why is it rejected",
-      "opsRejectReason": "The reason the driver will see",
-      "opsRejectPaper": "Which paper is it about?",
-      "opsRejectAllPapers": "All papers",
-      "opsReasonRequired": "Write a clear reason, at least 3 characters",
-      "opsDocuments": "Papers",
-      "opsStatusPending": "In review",
-      "opsColName": "Name",
-      "opsColVehicle": "Vehicle",
-      "opsColSubmitted": "Submitted",
-      "opsColState": "State",
-      "opsApproveUnseen": "\"{label}\" never opened. Approving without seeing it is a blind call. Are you sure?",
-      "opsApproveUnseenGo": "Approve anyway",
-      "opsPaperUnavailable": "Could not open the image",
-      "opsPaperUnavailableBody": "The paper may be fine and the download may have failed. Try again before rejecting it.",
-      "opsPlate": "Plate",
-      "opsClass": "Class",
-      "opsSubmitted": "Submitted",
-      "opsEmpty": "Nothing waiting right now",
-      "opsApprovedToast": "Approved - the driver can take moves",
-      "opsRejectedToast": "Rejected - the driver sees the reason",
-      "opsWaiting": "Waiting for review",
-      "docIdFront": "ID (front)",
-      "docIdBack": "ID (back)",
-      "docLicence": "Driving licence",
-      "docRegistration": "Vehicle registration",
-      "docVehiclePhoto": "Vehicle photo",
-      "receiptOpen": "Open receipt",
       "roleShipper": "I'm sending something",
       "roleDriver": "I'm a driver",
       "continueLabel": "Continue",
@@ -1701,8 +1670,6 @@ class AppLocalizations {
       "phoneLabel": "Mobile number",
       "phoneHint": "01012345678",
       "sendCode": "Send the code",
-      "handoverCode": "Handover code for the receiver",
-      "liveMovesCount": "You have {count} moves running",
       "otpTitle": "Enter the code",
       "otpSubtitle": "Sent to {phone}",
       "otpLabel": "4-digit code",
@@ -1713,27 +1680,11 @@ class AppLocalizations {
       "conditionSaved": "Pickup photos saved",
       "conditionQueued": "Saved on the phone; it uploads when the signal is back",
       "conditionRequired": "Add at least one photo",
-      "conditionNeedTwo": "Two photos at least, or the condition is not saved",
-      "conditionPhotoRule": "{count} so far: two is enough, four is the most",
-      "requestArrivedBeforePause": "Arrived before you paused",
       "conditionMaxReached": "Four photos is the limit",
       "verifyCode": "Verify",
       "resendCode": "Send again",
       "devCodeNotice": "Test build: the code is {code}",
       "nameLabel": "Your name",
-      "nameRequired": "Enter your name - it is what the customer sees",
-      "kycMissingNext": "Missing: {items}",
-      "kycReviewTitle": "Review",
-      "kycStageIdentity": "Identity",
-      "kycStageVehicle": "Vehicle",
-      "kycNext": "Next",
-      "kycBack": "Back",
-      "kycPaperApproved": "Accepted",
-      "kycPaperPending": "Under review",
-      "kycPaperRejected": "Rejected",
-      "kycPaperKept": "On file with us",
-      "kycPaperRetake": "Needs a new photo",
-      "kycReviewNote": "Your documents are seen only by the MOVZI team, to verify you before you can take jobs.",
       "nameHint": "Mohamed Adel",
       "signInAsDriver": "Work as a driver",
       "signInAsShipper": "Book a move",
@@ -1765,17 +1716,6 @@ class AppLocalizations {
       "addItem": "Add another kind",
       "itemQuantity": "How many",
       "itemCount": "Qty {count}",
-      "itemLine": "{category} • {count}",
-      "piecesOne": "1 piece",
-      "piecesTwo": "2 pieces",
-      "piecesCount": "{count} pieces",
-      "iamReceiver": "I am the receiver",
-      "iamReceiverHint": "The goods come to the number you are booking from.",
-      "receiverElseHint": "Name and number of whoever takes the delivery.",
-      "cancelPolicyTitle": "Cancellation policy",
-      "cancelPolicyBody": "Cancel free until the van is loaded.",
-      "confirmBookingAmount": "Book the move — {amount}",
-      "aboutPct": "about {pct}",
       "pricePending": "Price not ready yet",
       "itemDimensions": "Size in cm (optional)",
       "itemLength": "Length",
@@ -1832,6 +1772,9 @@ class AppLocalizations {
       "priceTitle": "Your vehicle and price",
       "priceSubtitle": "One price, no haggling. It holds for 15 minutes.",
       "recommendedVehicle": "We recommend",
+      "nearCeilingTitle": "The load is close to this vehicle's ceiling",
+      "nearCeilingBody": "Add the size of the biggest piece before you confirm, so the class is the right one.",
+      "nearCeilingAction": "Add the size",
       "whyThisVehicle": "Why we picked it",
       "whyThisVehicleBody": "Your load is about {volume} m³ and {weight} kg. A {vehicle} carries up to {capacity} m³ and {payload} kg, so it fits.",
       "changeVehicle": "Change the vehicle",
@@ -1865,11 +1808,6 @@ class AppLocalizations {
       "quoteExpiresIn": "Price held for {time}",
       "quoteExpired": "This price expired. Get a fresh one.",
       "refreshQuote": "Get the price again",
-      "refresh": "Refresh",
-      "mapRouteDescription": "Route map from {from} to {to}",
-      "itemRemoved": "Item removed",
-      "photoRemoved": "Photo removed",
-      "undo": "Undo",
       "getPrice": "Calculate the price",
       "returnLegAvailable": "Return trip available",
       "returnLegNote": "A van is already going back that way. Ask for a return load at a lower price.",
@@ -1878,10 +1816,11 @@ class AppLocalizations {
       "paymentMethod": "How you pay",
       "payCash": "Cash on delivery",
       "payCashHint": "Pay the driver when the load arrives. MOVZI takes its commission from the driver.",
-      "payOnline": "Pay now by card",
+      "payOnline": "Online at booking",
       "payOnlineHint": "Card payment is not live yet. Choose cash for now.",
       "payOnlineUnavailable": "Card payment opens in the next release. Book with cash today.",
       "receiverName": "Who receives it",
+      "senderTitle": "The sender — the load goes back to him",
       "receiverTitle": "Receiver",
       "receiverPhone": "Receiver's mobile",
       "notesLabel": "Anything the driver should know",
@@ -1901,42 +1840,7 @@ class AppLocalizations {
       "statusDraft": "Draft",
       "statusQuoted": "Priced",
       "statusRequested": "Finding a driver",
-      "statusAssigned": "Driver assigned",
-      "statusAssignedToMe": "This move is yours",
-      "disputeTitle": "What went wrong?",
-      "disputeReasonHint": "Say what happened: what is missing or damaged",
-      "disputeReasonRequired": "Say what went wrong first",
-      "disputePhotosOptional": "Photos (optional)",
-      "disputeAddPhoto": "Add a photo",
-      "disputeSubmit": "Send the report",
-      "disputeSent": "Report sent. MOVZI is reviewing it.",
-      "deliveryDisputedState": "You reported a problem",
-      "deliveryDisputedBody": "This move will not close until the dispute is resolved.",
-      "disputeBanner": "This move is under dispute",
-      "disputeUnderReview": "MOVZI ops is reviewing it. There is nothing for you to do.",
-      "disputeResolvedLabel": "Dispute resolved",
-      "opsTabKyc": "Verification",
-      "opsTabReturns": "Returns",
-      "opsReturnsEmpty": "No moves cancelled after pickup",
-      "opsDriverShare": "The driver's share of the move",
-      "opsReturnBack": "Goods came back",
-      "opsReturnOut": "Still with the driver",
-      "opsTabDisputes": "Disputes",
-      "opsDisputesEmpty": "No disputes waiting",
-      "opsDisputeOpen": "Open",
-      "opsDisputeResolved": "Resolved",
-      "opsDisputeResolve": "Resolve",
-      "opsDisputeOutcome": "Outcome",
-      "opsDisputeOutcomeHint": "Say what was decided",
-      "opsDisputeResolveToast": "Dispute resolved",
-      "opsDisputeReasonLabel": "The complaint",
-      "opsDisputePhotos": "Dispute photos",
-      "opsDisputeRaisedBy": "Raised by",
-      "opsOutcomeShipper": "Upheld: the shipper is refunded",
-      "opsOutcomeDriver": "Upheld: the driver keeps his pay",
-      "opsOutcomeSplit": "Split: the money is shared",
-      "opsOutcomeNone": "No refund: no money moves",
-      "opsDisputePickOutcome": "Pick the outcome",
+      "statusAssigned": "The driver took the move",
       "statusEnRoutePickup": "Driver on the way",
       "statusAtPickup": "Driver at pickup",
       "statusLoaded": "Loaded",
@@ -1945,19 +1849,12 @@ class AppLocalizations {
       "statusDelivered": "Delivered",
       "statusCompleted": "Completed",
       "statusCancelled": "Cancelled",
-      "statusExpired": "Expired",
+      "statusExpired": "No driver found nearby",
       "statusDisputed": "Under review",
       "driverLabel": "Driver",
       "callDriver": "Call the driver",
       "jobOtpTitle": "Give this code to the driver",
       "jobOtpBody": "The driver types it at your door. It is how we know the load arrived.",
-      "returnTitle": "Take the goods back",
-      "returnBody": "This move was cancelled after you loaded it. Take the goods back to the pickup address; your compensation is counted separately.",
-      "openReturnRoute": "Open the way back",
-      "recordReturn": "Record the return",
-      "returnRecorded": "The return is recorded",
-      "returnAddressLabel": "Return address",
-      "compensationLabel": "Your share of the move",
       "cancelCardTitle": "Cancelled {when}",
       "cancelFeeLabel": "Cancellation fee",
       "cancelPaidLabel": "Paid",
@@ -1966,28 +1863,27 @@ class AppLocalizations {
       "rebookedFrom": "Started from move {ref}",
       "rebookAction": "Book it again",
       "searchAgainAction": "Search again",
+      "returnTitle": "Take the goods back",
+      "returnBody": "This move was cancelled after you loaded it. Take the goods back to the pickup address; your compensation is counted separately.",
+      "openReturnRoute": "Open the way back",
+      "recordReturn": "Record the return",
+      "returnRecorded": "The return is recorded",
+      "returnAddressLabel": "Return address",
+      "compensationLabel": "Your share of the move",
       "cancelJob": "Cancel the move",
       "cancelJobTitle": "Cancel this move?",
       "cancelJobBody": "You can cancel free until the van is loaded. After that the driver is already carrying your load.",
-      "cancelFeeBody": "The load is on the van, so the driver is paid {amount} for the trip. The cancel cannot be undone.",
-      "driverCancelledTitle": "The move was cancelled",
       "cancelReasonLabel": "Why are you cancelling?",
-      "cancelReasonRequired": "Say why you are cancelling first - the driver reads it",
-      "driverCancelledBody": "The customer cancelled after loading. Your compensation is {amount}.",
-      "driverCancelledReturn": "The goods go back to the pickup address: {address}, and that fee covers the trip.",
-      "driverCancelledReturnNoAddress": "The goods go back to the pickup address you collected them from, and that fee covers the trip.",
-      "shipperCancelledPaidTitle": "Cancelled - you paid {amount}",
-      "shipperCancelledPaidBody": "That is the driver's compensation for the trip you had already loaded. The goods go back to the pickup address, and the fee covers that return trip.",
-      "shipperCancelledReasonLabel": "What you wrote",
       "keepJob": "Keep the move",
       "cancelConfirm": "Yes, cancel",
+      "requestedAt": "Requested {when}",
+      "trackPositionOld": "This position is old — refresh it",
+      "lastSyncAt": "Last contact with the server {when}",
       "trackLastUpdate": "Updated {when}",
       "awaitingDriver": "Waiting for a driver",
       "awaitingDriverBody": "Drivers nearby have your request. Usually one accepts within ten minutes.",
       "noTrackYet": "The driver's location is not available yet",
       "trackAwaitingDriver": "His location shows here as soon as a driver takes the move",
-      "trackPositionOld": "This position is old — refresh it",
-      "lastSyncAt": "Last contact with the server {when}",
       "pickupLabelShort": "Pickup",
       "dropoffLabelShort": "Drop-off",
       "otpShareHint": "Share it only when the load is in your hands.",
@@ -2011,19 +1907,11 @@ class AppLocalizations {
       "tagGoodValue": "Fair price",
       "tagHelped": "Helped carry",
       "submitRating": "Send the rating",
-      "pickStars": "Pick a star rating first",
       "ratingThanks": "Thank you",
       "ratingThanksBody": "Thanks for sharing your experience with us.",
       "backToHome": "Back to home",
       "starsLabel": "{count} out of 5",
       "historyTitle": "Your moves",
-      "searchMovesHint": "Search by move number or address",
-      "dateFilterAll": "All dates",
-      "dateFilterToday": "Today",
-      "dateFilterWeek": "Last 7 days",
-      "dateFilterMonth": "This month",
-      "dateFilterTooltip": "Filter by date",
-      "searchClear": "Clear search",
       "historyEmpty": "No moves yet",
       "historyEmptyBody": "Book your first move and it will show up here with its price and driver.",
       "filterAll": "All",
@@ -2031,15 +1919,6 @@ class AppLocalizations {
       "filterCompleted": "Completed",
       "filterCancelled": "Cancelled",
       "jobNumber": "Job {id}",
-      "moveRefLabel": "Move",
-      "editProfile": "Edit details",
-      "profileNameLabel": "Name",
-      "profileEmailLabel": "Email (optional)",
-      "profileEmailHint": "Support replies here when it needs to reach you",
-      "profileSave": "Save",
-      "profileSaved": "Your details were updated",
-      "profileNameRequired": "The name needs at least two letters",
-      "refCopied": "Reference copied",
       "repeatJob": "Book it again",
       "onboardingTitle": "Drive with MOVZI",
       "onboardingSubtitle": "Five photos and your vehicle. We review in one working day.",
@@ -2053,7 +1932,6 @@ class AppLocalizations {
       "kycVehicleClass": "Vehicle class",
       "kycPlate": "Plate number",
       "plateHint": "س ط ع 1234",
-      "plateInvalid": "A plate needs letters then at least two digits, for example: S T A 1234",
       "kycSubmit": "Send for review",
       "kycSubmittedTitle": "Papers sent",
       "kycSubmittedBody": "We review within one working day. You can watch your loads as soon as we approve.",
@@ -2064,7 +1942,7 @@ class AppLocalizations {
       "kycApprovedTitle": "You are approved",
       "kycApprovedBody": "Turn on availability and loads start coming in.",
       "kycAllRequired": "All five photos and the plate are required",
-      "kycPhotoHint": "Pick the photo from your gallery",
+      "kycPhotoHint": "Tap to photograph",
       "kycRetake": "Retake",
       "feedTitle": "Loads near you",
       "feedAvailable": "Taking loads",
@@ -2118,59 +1996,11 @@ class AppLocalizations {
       "podOtpWrong": "That code is not right. Ask the receiver again.",
       "podOtpOk": "Code accepted",
       "podPhotosTitle": "Photos of the delivered load",
-      "podPhotosBody": "Two at least, four at most. Shoot the load where it was put down, with the building in frame.",
+      "podPhotosBody": "One to four. Shoot the load where it was put down, with the building in frame.",
       "podPhotoUnavailable": "The camera and the photo library both failed to open. Allow camera access in settings, or pick a photo from the gallery.",
       "podPhotoFromGallery": "From the gallery",
-      "takePhotoWithCamera": "Take the photo with the camera",
-      "editPapers": "Edit your papers",
-      "accountDelete": "Delete account",
-      "accountDeleteBody": "Your account closes and this number can no longer sign in. Completed moves stay in the other side's history.",
-      "accountDeleteBlockedMove": "You have a move that has not finished. Finish or cancel it first, then come back to close the account.",
-      "accountDeleteBlockedMoney": "You still owe money on the wallet. Settle it first, then come back to close the account.",
-      "accountDeleteConfirm": "Delete account",
-      "payTitle": "Payment",
-      "payCod": "Cash on delivery",
-      "payUpdates": "Move updates reach you here in the app.",
-      "walletStatement": "Wallet and what is owed",
-      "phoneChangeTitle": "Change your phone",
-      "phoneChangeBody": "We will send a code to the new number. Your current number keeps working until you confirm.",
-      "phoneChangeNew": "The new number",
-      "phoneChangeSend": "Send the code",
-      "phoneChangeCode": "The code you got",
-      "phoneChangeConfirm": "Confirm the number",
-      "phoneChanged": "Your number was changed",
-      "phoneChangeLabel": "Phone number",
-      "phoneChangeTaken": "That number already has an account",
-      "podWaivePhotos": "No camera? Finish without photos",
-      "podWaiveTitle": "Deliver without photos?",
-      "podWaiveBody": "The delivery will be completed without photos of the goods, and the job will record that it was closed without them. The office and the customer will see it.",
-      "podWaiveConfirm": "Yes, finish",
-      "podWaivedNotice": "The job will record that it was delivered without photos.",
-      "proofPhotosWaived": "Delivered without photos",
-      "proofWaivedNoCamera": "The phone has no working camera",
-      "proofWaivedPermission": "Camera permission was denied on the phone",
-      "proofWaivedCaptureFailed": "The capture failed",
-      "proofWaivedNote": "The driver confirmed he could not take a photo, and the delivery was recorded without one.",
-      "reviewProof": "Review the proof of delivery",
-      "preflightTitle": "Before you start",
-      "preflightCondition": "Pickup condition photos",
-      "preflightLocation": "Location",
-      "preflightCode": "Receiver code",
-      "preflightOk": "Ready",
-      "preflightMissing": "Missing",
-      "preflightChecking": "Checking…",
-      "preflightCodeHint": "The receiver gives it to you",
-      "openLocationSettings": "Open location settings",
       "podSignatureTitle": "Signature on screen",
       "podSignatureBody": "Ask the receiver to sign with a finger.",
-      "podReceiverFallback": "The receiver",
-      "podAgreement": "{name}, your signature means the load arrived and matches the booking.",
-      "podCashToDriver": "You hand the driver {amount} in cash before you leave.",
-      "podProblem": "Something is wrong",
-      "podProblemTitle": "The receiver will not accept the load or sign",
-      "podProblemBody": "A delivery cannot be closed without a signature. Call the shipper; they decide what happens next.",
-      "podProblemNoNumber": "This move has no shipper number.",
-      "podSignFirst": "Sign in the box first, then confirm the delivery.",
       "podSignatureClear": "Clear",
       "podSignatureRequired": "A signature is required",
       "podSubmit": "Finish the delivery",
@@ -2181,36 +2011,12 @@ class AppLocalizations {
       "podGeofenceOk": "You are at the drop-off",
       "podRetrySync": "Send now",
       "walletTitle": "Wallet",
-      "myPayments": "My payments",
       "walletBalance": "Available",
       "walletBalanceHint": "Earnings that reached the wallet. Cash you took at the door is not counted here.",
       "walletPending": "On the way",
       "walletCommissionOwed": "Commission you owe",
       "walletEntries": "Statement",
-      "walletBalanceAround": "Before {before} · after {after}",
-      "payoutStateRequested": "Requested",
-      "payoutStateProcessing": "In progress",
-      "payoutStatePaid": "Paid",
-      "payoutRequestedOn": "Asked {at}",
-      "payoutPaidOn": "Paid {at}",
       "walletEmpty": "Nothing in the wallet yet",
-      "payoutTitle": "Withdraw",
-      "payoutUnavailable": "We could not load the payout details. Try again.",
-      "payoutTerms": "Paid to InstaPay or a mobile wallet, from {min}. Fee {fee}. Next business day.",
-      "payoutTermsFree": "Paid to InstaPay or a mobile wallet, from {min}, with no fee. Next business day.",
-      "payoutRequest": "Request a payout",
-      "payoutSheetBody": "The whole {amount} goes. Where should it land?",
-      "payoutBank": "Bank transfer",
-      "payoutBankAccount": "Account number or IBAN",
-      "payoutStateFailed": "Rejected",
-      "payoutFailedReason": "Reason: {reason}",
-      "payoutAvailableNow": "{amount} available to withdraw",
-      "payoutInstapay": "InstaPay",
-      "payoutWallet": "Mobile wallet",
-      "payoutInstapayHandle": "InstaPay handle",
-      "payoutWalletNumber": "Wallet number",
-      "payoutConfirm": "Confirm the request",
-      "payoutBelowMinimum": "Payouts start at {min}.",
       "walletEmptyBody": "Your first completed load puts money here.",
       "earningsToday": "Today",
       "earningsWeek": "Last 7 days",
@@ -2258,17 +2064,6 @@ class AppLocalizations {
       "plateRequired": "Enter the plate number",
       "vehicleRequired": "Choose your vehicle class",
       "payUnknown": "Earnings unavailable",
-      "arrivalDistanceUnknown": "Distance to pickup not available",
-      "newRequest": "New request",
-      "lastUpdate": "Updated {when}",
-      "trackCancelledNoMap": "This move was cancelled, so there is no live location",
-      "trackExpiredNoMap": "No driver took this move, so there is no live location",
-      "trackCancelledAt": "Cancelled at {time}",
-      "trackExpiredAt": "Expired at {time}",
-      "collectCashTitle": "Collect from the receiver",
-      "collectCashCollected": "Collected from the receiver",
-      "collectPrepaidTitle": "Already paid",
-      "collectPrepaidBody": "Paid - nothing to collect in cash",
       "moreMoves": "Load more moves",
       "noFilterMoves": "No moves match this filter",
       "firstItem": "Start with your largest item. You can add more below.",
@@ -2321,6 +2116,250 @@ class AppLocalizations {
       "shipperCompletedMoves": "Completed moves",
       "payCashShort": "Cash",
       "payOnlineShort": "Online",
+      "deliveryDisputedState": "You reported a problem",
+      "deliveryDisputedBody": "This move will not close until the dispute is resolved.",
+      "cancelFeeBody": "The load is on the van, so the driver is paid {amount} for the trip. The cancel cannot be undone.",
+      "driverCancelledTitle": "The move was cancelled",
+      "driverCancelledBody": "The customer cancelled after loading. Your compensation is {amount}.",
+      "cancelReasonRequired": "Say why you are cancelling first - the driver reads it",
+      "driverCancelledReturn": "The goods go back to the pickup address: {address}, and that fee covers the trip.",
+      "driverCancelledReturnNoAddress": "The goods go back to the pickup address you collected them from, and that fee covers the trip.",
+      "shipperCancelledPaidTitle": "Cancelled - you paid {amount}",
+      "shipperCancelledPaidBody": "That is the driver's compensation for the trip you had already loaded. The goods go back to the pickup address, and the fee covers that return trip.",
+      "shipperCancelledReasonLabel": "What you wrote",
+      "moveRefLabel": "Move",
+      "trackCancelledNoMap": "This move was cancelled, so there is no live location",
+      "trackExpiredNoMap": "No driver took this move, so there is no live location",
+      "trackCancelledAt": "{time}",
+      "trackExpiredAt": "{time}",
+      "editProfile": "Edit details",
+      "profileNameLabel": "Name",
+      "profileEmailLabel": "Email (optional)",
+      "profileEmailHint": "Support replies here when it needs to reach you",
+      "profileSave": "Save",
+      "profileSaved": "Your details were updated",
+      "profileNameRequired": "The name needs at least two letters",
+      "phoneChangeTitle": "Change your phone",
+      "phoneChangeBody": "We will send a code to the new number. Your current number keeps working until you confirm.",
+      "phoneChangeNew": "The new number",
+      "phoneChangeSend": "Send the code",
+      "phoneChangeCode": "The code you got",
+      "phoneChangeConfirm": "Confirm the number",
+      "phoneChanged": "Your number was changed",
+      "phoneChangeLabel": "Phone number",
+      "phoneChangeTaken": "That number already has an account",
+      "accountDelete": "Delete account",
+      "accountDeleteBody": "Your account closes and this number can no longer sign in. Completed moves stay in the other side's history.",
+      "accountDeleteBlockedMove": "You have a move that has not finished. Finish or cancel it first, then come back to close the account.",
+      "accountDeleteBlockedMoney": "You still owe money on the wallet. Settle it first, then come back to close the account.",
+      "accountDeleteConfirm": "Delete account",
+      "payTitle": "Payment",
+      "payCod": "Cash on delivery",
+      "payUpdates": "Move updates reach you here in the app.",
+      "walletStatement": "Wallet and what is owed",
+      "opsQueueTitle": "Driver applications",
+      "opsApprove": "Approve",
+      "opsReject": "Reject",
+      "opsRejectTitle": "Why is it rejected",
+      "opsRejectReason": "The reason the driver will see",
+      "opsRejectPaper": "Which paper is it about?",
+      "opsRejectAllPapers": "All papers",
+      "opsReasonRequired": "Write a clear reason, at least 3 characters",
+      "opsDocuments": "Papers",
+      "opsStatusPending": "In review",
+      "opsColName": "Name",
+      "opsColVehicle": "Vehicle",
+      "opsColSubmitted": "Submitted",
+      "opsColState": "State",
+      "opsApproveUnseen": "\"{label}\" never opened. Approving without seeing it is a blind call. Are you sure?",
+      "opsApproveUnseenGo": "Approve anyway",
+      "opsPaperUnavailable": "Could not open the image",
+      "opsPaperUnavailableBody": "The paper may be fine and the download may have failed. Try again before rejecting it.",
+      "opsPlate": "Plate",
+      "opsClass": "Class",
+      "opsSubmitted": "Submitted",
+      "opsEmpty": "Nothing waiting right now",
+      "opsApprovedToast": "Approved - the driver can take moves",
+      "opsRejectedToast": "Rejected - the driver sees the reason",
+      "opsWaiting": "Waiting for review",
+      "docIdFront": "ID (front)",
+      "docIdBack": "ID (back)",
+      "docLicence": "Driving licence",
+      "docRegistration": "Vehicle registration",
+      "docVehiclePhoto": "Vehicle photo",
+      "receiptOpen": "Open receipt",
+      "handoverCode": "Handover code for the receiver",
+      "liveMovesCount": "You have {count} moves running",
+      "conditionNeedTwo": "Two photos at least, or the condition is not saved",
+      "conditionPhotoRule": "{count} so far: two is enough, four is the most",
+      "requestArrivedBeforePause": "Arrived before you paused",
+      "nameRequired": "Enter your name - it is what the customer sees",
+      "kycMissingNext": "Missing: {items}",
+      "kycReviewTitle": "Review",
+      "kycStageIdentity": "Identity",
+      "kycStageVehicle": "Vehicle",
+      "kycNext": "Next",
+      "kycBack": "Back",
+      "kycPaperApproved": "Accepted",
+      "kycPaperPending": "Under review",
+      "kycPaperRejected": "Rejected",
+      "kycPaperKept": "On file with us",
+      "kycPaperRetake": "Needs a new photo",
+      "kycReviewNote": "Your documents are seen only by the MOVZI team, to verify you before you can take jobs.",
+      "itemLine": "{category} • {count}",
+      "piecesOne": "1 piece",
+      "piecesTwo": "2 pieces",
+      "piecesCount": "{count} pieces",
+      "iamReceiver": "I am the receiver",
+      "iamReceiverHint": "The goods come to the number you are booking from.",
+      "receiverElseHint": "Name and number of whoever takes the delivery.",
+      "cancelPolicyTitle": "Cancellation policy",
+      "cancelPolicyBody": "Cancel free until the van is loaded.",
+      "confirmBookingAmount": "Book the move — {amount}",
+      "aboutPct": "about {pct}",
+      "refresh": "Refresh",
+      "mapRouteDescription": "Route map from {from} to {to}",
+      "itemRemoved": "Item removed",
+      "photoRemoved": "Photo removed",
+      "undo": "Undo",
+      "statusAssignedToMe": "This move is yours",
+      "disputeTitle": "What went wrong?",
+      "disputeReasonHint": "Say what happened: what is missing or damaged",
+      "disputeReasonRequired": "Say what went wrong first",
+      "disputePhotosOptional": "Photos (optional)",
+      "disputeAddPhoto": "Add a photo",
+      "disputeSubmit": "Send the report",
+      "disputeSent": "Report sent. MOVZI is reviewing it.",
+      "disputeBanner": "This move is under dispute",
+      "disputeUnderReview": "MOVZI ops is reviewing it. There is nothing for you to do.",
+      "disputeResolvedLabel": "Dispute resolved",
+      "opsTabKyc": "Verification",
+      "opsTabReturns": "Returns",
+      "opsReturnsEmpty": "No moves cancelled after pickup",
+      "opsDriverShare": "The driver's share of the move",
+      "opsReturnBack": "Goods came back",
+      "opsReturnOut": "Still with the driver",
+      "opsTabDisputes": "Disputes",
+      "opsDisputesEmpty": "No disputes waiting",
+      "opsDisputeOpen": "Open",
+      "opsDisputeResolved": "Resolved",
+      "opsDisputeResolve": "Resolve",
+      "opsDisputeOutcome": "Outcome",
+      "opsDisputeOutcomeHint": "Say what was decided",
+      "opsDisputeResolveToast": "Dispute resolved",
+      "opsDisputeReasonLabel": "The complaint",
+      "opsDisputePhotos": "Dispute photos",
+      "opsDisputeRaisedBy": "Raised by",
+      "opsOutcomeShipper": "Upheld: the shipper is refunded",
+      "opsOutcomeDriver": "Upheld: the driver keeps his pay",
+      "opsOutcomeSplit": "Split: the money is shared",
+      "opsOutcomeNone": "No refund: no money moves",
+      "opsDisputePickOutcome": "Pick the outcome",
+      "pickStars": "Pick a star rating first",
+      "searchMovesHint": "Search by move number or address",
+      "dateFilterAll": "All dates",
+      "dateFilterToday": "Today",
+      "dateFilterWeek": "Last 7 days",
+      "dateFilterMonth": "This month",
+      "dateFilterTooltip": "Filter by date",
+      "searchClear": "Clear search",
+      "refCopied": "Reference copied",
+      "plateInvalid": "A plate needs letters then at least two digits, for example: S T A 1234",
+      "takePhotoWithCamera": "Take the photo with the camera",
+      "editPapers": "Edit your papers",
+      "podWaivePhotos": "No camera? Finish without photos",
+      "podWaiveTitle": "Deliver without photos?",
+      "podWaiveBody": "The delivery will be completed without photos of the goods, and the job will record that it was closed without them. The office and the customer will see it.",
+      "podWaiveConfirm": "Yes, finish",
+      "podWaivedNotice": "The job will record that it was delivered without photos.",
+      "proofPhotosWaived": "Delivered without photos",
+      "proofWaivedNoCamera": "The phone has no working camera",
+      "proofWaivedPermission": "Camera permission was denied on the phone",
+      "proofWaivedCaptureFailed": "The capture failed",
+      "proofWaivedNote": "The driver confirmed he could not take a photo, and the delivery was recorded without one.",
+      "reviewProof": "Review the proof of delivery",
+      "preflightTitle": "Before you start",
+      "preflightCondition": "Pickup condition photos",
+      "preflightLocation": "Location",
+      "preflightCode": "Receiver code",
+      "preflightOk": "Ready",
+      "preflightMissing": "Missing",
+      "preflightChecking": "Checking…",
+      "preflightCodeHint": "The receiver gives it to you",
+      "openLocationSettings": "Open location settings",
+      "podReceiverFallback": "The receiver",
+      "podAgreement": "{name}, your signature means the load arrived and matches the booking.",
+      "podCashToDriver": "You hand the driver {amount} in cash before you leave.",
+      "podProblem": "Something is wrong",
+      "podProblemTitle": "The receiver will not accept the load or sign",
+      "podProblemBody": "A delivery cannot be closed without a signature. Call the shipper; they decide what happens next.",
+      "podProblemNoNumber": "This move has no shipper number.",
+      "podSignFirst": "Sign in the box first, then confirm the delivery.",
+      "myPayments": "My payments",
+      "walletBalanceAround": "Before {before} · after {after}",
+      "payoutStateRequested": "Requested",
+      "payoutStateProcessing": "In progress",
+      "payoutStatePaid": "Paid",
+      "payoutRequestedOn": "Asked {at}",
+      "payoutPaidOn": "Paid {at}",
+      "payoutTitle": "Withdraw",
+      "payoutUnavailable": "We could not load the payout details. Try again.",
+      "payoutTerms": "Paid to InstaPay or a mobile wallet, from {min}. Fee {fee}. Next business day.",
+      "payoutTermsFree": "Paid to InstaPay or a mobile wallet, from {min}, with no fee. Next business day.",
+      "payoutRequest": "Request a payout",
+      "payoutSheetBody": "The whole {amount} goes. Where should it land?",
+      "payoutBank": "Bank transfer",
+      "payoutBankAccount": "Account number or IBAN",
+      "payoutStateFailed": "Rejected",
+      "payoutFailedReason": "Reason: {reason}",
+      "payoutAvailableNow": "{amount} available to withdraw",
+      "payoutInstapay": "InstaPay",
+      "payoutWallet": "Mobile wallet",
+      "payoutInstapayHandle": "InstaPay handle",
+      "payoutWalletNumber": "Wallet number",
+      "payoutConfirm": "Confirm the request",
+      "payoutBelowMinimum": "Payouts start at {min}.",
+      "arrivalDistanceUnknown": "Distance to pickup not available",
+      "newRequest": "New request",
+      "lastUpdate": "Updated {when}",
+      "collectCashTitle": "Collect from the receiver",
+      "collectCashCollected": "Collected from the receiver",
+      "collectPrepaidTitle": "Already paid",
+      "collectPrepaidBody": "Paid - nothing to collect in cash",
+      "vehicleShort": "Vehicle",
+      "unitFurnitureOne": "one piece of furniture",
+      "unitFurnitureTwo": "two pieces of furniture",
+      "unitFurnitureFew": "{count} pieces of furniture",
+      "unitFurnitureMany": "{count} pieces of furniture",
+      "unitApplianceOne": "one appliance",
+      "unitApplianceTwo": "two appliances",
+      "unitApplianceFew": "{count} appliances",
+      "unitApplianceMany": "{count} appliances",
+      "unitCartonOne": "one carton",
+      "unitCartonTwo": "two cartons",
+      "unitCartonFew": "{count} cartons",
+      "unitCartonMany": "{count} cartons",
+      "piecesFew": "{count} pieces",
+      "piecesMany": "{count} pieces",
+      "receiverNameRow": "Name",
+      "receiverPhoneRow": "Phone",
+      "lastPositionFrom": "Last position from the driver {when}",
+      "opsEmptyBody": "Verification requests land here as soon as a driver sends their papers. If you are waiting for one and it is not here, refresh the list.",
+      "opsRefresh": "Refresh the list",
+      "opsDisputesEmptyBody": "Disputes appear here as soon as a customer or driver reports a problem with a move. Nothing is open right now.",
+      "opsDisputeReview": "Review the dispute",
+      "opsDisputeCardTitle": "Dispute on move {ref} · {kind}",
+      "opsDisputeKindRating": "Rated {stars} of 5",
+      "opsDisputeKindShipment": "Dispute about the load",
+      "opsDisputeAmount": "Amount {amount}",
+      "opsDisputeReviewTitle": "Dispute on move {ref}",
+      "statusArrivedMyself": "I have arrived at the dropoff",
+      "keepMove": "Keep the move",
+      "deliveryConfirmBodyWaived": "This move has no photos. Confirm the handover and that is enough.",
+      "receiptQuestion": "Did you receive everything, complete and undamaged?",
+      "receiptConfirmBody": "Confirming closes the move. If something is missing or damaged, tell us first from the problem button.",
+      "receiptConfirmYes": "Yes, I received it complete",
+      "feedOfflineTitle": "We are not offering you moves right now",
     },
   };
 }

@@ -1,0 +1,106 @@
+// Hand-written localisation logic, spliced into lib/l10n/app_localizations.dart by
+// tool/gen_l10n.py. The strings themselves live in app_ar.arb / app_en.arb; what is here
+// is the plural selection and the few switches that are code rather than copy. Keeping it
+// in its own file means a regeneration cannot silently delete it (which is how the
+// previous generator lost 222 keys), and it is reviewed like any other source.
+
+  String countedPieces(int count) => _plural(
+        count,
+        zero: 'مفيش قطع',
+        one: piecesOne,
+        two: piecesTwo,
+        few: piecesFew('$count'),
+        many: piecesMany('$count'),
+        other: piecesMany('$count'),
+        enZero: 'No pieces',
+        enOne: '1 piece',
+        enMany: '$count pieces',
+      );
+
+  String countedUnit(
+    int count, {
+    required String one,
+    required String two,
+    required String few,
+    required String many,
+  }) =>
+      _plural(
+        count,
+        zero: 'مفيش',
+        one: one,
+        two: two,
+        few: few,
+        many: many,
+        other: many,
+        enZero: 'None',
+        enOne: '1',
+        enMany: '$count',
+      );
+
+  String photosAdded(int count) => _plural(
+        count,
+        zero: 'مفيش صور لسه',
+        one: 'صورة واحدة',
+        two: 'صورتين',
+        few: '$count صور',
+        many: '$count صورة',
+        other: '$count صورة',
+        enZero: 'No photos yet',
+        enOne: '1 photo',
+        enMany: '$count photos',
+      );
+
+  String _plural(
+    int count, {
+    required String zero,
+    required String one,
+    required String two,
+    required String few,
+    required String many,
+    required String other,
+    required String enZero,
+    required String enOne,
+    required String enMany,
+  }) {
+    if (!isArabic) {
+      if (count == 0) return enZero;
+      if (count == 1) return enOne;
+      return enMany;
+    }
+    switch (arabicPluralOf(count)) {
+      case ArabicPlural.zero:
+        return zero;
+      case ArabicPlural.one:
+        return one;
+      case ArabicPlural.two:
+        return two;
+      case ArabicPlural.few:
+        return few;
+      case ArabicPlural.many:
+        return many;
+      case ArabicPlural.other:
+        return other;
+    }
+  }
+
+  String driverCancelledReturnAt(String address) =>
+      _s("driverCancelledReturn").replaceAll('{address}', address);
+
+  String payoutTermsLine(String min, int fee) => fee == 0
+      ? _s("payoutTermsFree").replaceAll('{min}', min)
+      : payoutTerms(min, MoneyFormat.egp(fee, arabic: isArabic));
+
+  String payoutReasonLine(String reason) => _s("payoutFailedReason").replaceAll('{reason}', reason);
+
+  String payoutState(String status) {
+    switch (status) {
+      case 'processing':
+        return _s("payoutStateProcessing");
+      case 'paid':
+        return _s("payoutStatePaid");
+      case 'failed':
+        return _s("payoutStateFailed");
+      default:
+        return _s("payoutStateRequested");
+    }
+  }
