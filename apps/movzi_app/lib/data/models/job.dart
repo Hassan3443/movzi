@@ -267,6 +267,7 @@ class Job {
     this.proof,
     this.rating,
     this.dispute,
+    this.cancellation,
     this.cancelReason,
     this.shipperName,
     this.shipperPhone,
@@ -345,6 +346,12 @@ class Job {
   /// who raised it, or he carries on as if nothing happened.
   final JobDispute? dispute;
 
+  /// What the cancellation cost and who owes it, from the server. Null on a move
+  /// that was not cancelled. The app used to decide all of this from the driver's
+  /// share, a number every move has from booking, so a free cancellation looked
+  /// like a paid one and a return looked like it existed when it did not.
+  final JobCancellation? cancellation;
+
   /// The shipper's own words when he cancelled. The cancelled screen shows them
   /// back to him: a cancellation whose reason vanished reads like a glitch.
   final String? cancelReason;
@@ -374,7 +381,16 @@ class Job {
   /// and act, short enough that his list does not fill with old cancellations.
   bool get staysForCancelledDriver {
     if (status != JobStatus.cancelled) return false;
-    if ((driverPayout ?? 0) <= 0) return false;
+    final JobCancellation? terms = cancellation;
+    if (terms == null) {
+      // Older payloads: the amount is all there is to go on.
+      return (driverPayout ?? 0) > 0 && DateTime.now().difference(createdAt).inHours < 48;
+    }
+    // A return still open keeps the move on his screen however old it is: the goods
+    // are in his van until he takes them back. Once it is closed, the card stays for
+    // two days - long enough to read it and act, short enough that the list does not
+    // fill with old cancellations.
+    if (terms.returnRequired && terms.returnedAt == null) return true;
     return DateTime.now().difference(createdAt).inHours < 48;
   }
 
@@ -464,6 +480,9 @@ class Job {
       proof: json['proof'] == null ? null : JobProof.fromJson(readMap(json['proof'])),
       rating: json['rating'] == null ? null : JobRating.fromJson(readMap(json['rating'])),
       dispute: json['dispute'] == null ? null : JobDispute.fromJson(readMap(json['dispute'])),
+      cancellation: json['cancellation'] == null
+          ? null
+          : JobCancellation.fromJson(readMap(json['cancellation'])),
     );
   }
 
@@ -486,6 +505,7 @@ class Job {
         'pickupAddress': pickupAddress,
         'dropoffAddress': dropoffAddress,
         'scheduledAt': scheduledAt?.toUtc().toIso8601String(),
+        'cancellation': cancellation?.toJson(),
         'cancelReason': cancelReason,
         'cancelledAt': cancelledAt?.toIso8601String(),
         'pickedUpAt': pickedUpAt?.toIso8601String(),
@@ -560,6 +580,77 @@ class Job {
       events: events ?? this.events,
       proof: proof ?? this.proof,
       rating: rating ?? this.rating,
+      cancellation: cancellation ?? this.cancellation,
+    );
+  }
+}
+
+/// The server's own answer to "what does this cancellation cost, and what is owed".
+class JobCancellation {
+  const JobCancellation({
+    required this.charge,
+    required this.compensation,
+    required this.compensationStatus,
+    required this.returnRequired,
+    this.collectedAt,
+    this.returnedAt,
+    this.receiver,
+    this.legacy = false,
+  });
+
+  /// What the shipper is charged for cancelling. Zero before a recorded pickup.
+  final int charge;
+
+  /// The driver's share of that charge.
+  final int compensation;
+
+  /// not_due, owed or collected: whether he has been handed it.
+  final String compensationStatus;
+
+  /// The goods were on the van: they go back to the sender.
+  final bool returnRequired;
+
+  final DateTime? collectedAt;
+
+  /// When the return was recorded, or null while it is still open.
+  final DateTime? returnedAt;
+
+  final String? receiver;
+
+  /// A cancellation recorded before the server kept this record; the numbers are
+  /// derived from the move rather than from the cancellation itself.
+  final bool legacy;
+
+  bool get compensationOwed => compensationStatus == 'owed';
+  bool get isCollected => compensationStatus == 'collected';
+  bool get returnOpen => returnRequired && returnedAt == null;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+        'charge': charge,
+        'compensation': <String, Object?>{
+          'amount': compensation,
+          'status': compensationStatus,
+          'collectedAt': collectedAt?.toIso8601String(),
+        },
+        'returnRequired': returnRequired,
+        'return': returnedAt == null
+            ? null
+            : <String, Object?>{'recordedAt': returnedAt!.toIso8601String(), 'receiver': receiver},
+        'legacy': legacy,
+      };
+
+  factory JobCancellation.fromJson(Map<String, Object?> json) {
+    final Map<String, Object?> compensation = readMap(json['compensation']);
+    final Map<String, Object?>? back = json['return'] == null ? null : readMap(json['return']);
+    return JobCancellation(
+      charge: readInt(json['charge']),
+      compensation: readInt(compensation['amount']),
+      compensationStatus: readStringOrNull(compensation['status']) ?? 'not_due',
+      returnRequired: json['returnRequired'] == true,
+      collectedAt: readDate(compensation['collectedAt']),
+      returnedAt: back == null ? null : readDate(back['recordedAt']),
+      receiver: back == null ? null : readStringOrNull(back['receiver']),
+      legacy: json['legacy'] == true,
     );
   }
 }

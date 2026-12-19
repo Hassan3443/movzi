@@ -26,6 +26,37 @@ import '../shared/brand_mark.dart';
 import 'request/request_flow_screen.dart';
 import 'tracking_screen.dart';
 
+/// Which live move takes the hero. One rule, predictable from the phone: the move
+/// that has gone furthest along wins, and the newest breaks a tie (the list arrives
+/// newest-first, so the tie-break is just the list order). When nothing has been
+/// accepted the hero falls back to the newest move still waiting for a driver, and the
+/// eyebrow calls it a request.
+///
+/// Top level, and used by both the card and the refresh timer, so the move being
+/// refreshed is always the move being drawn.
+const List<JobStatus> _heroOrder = <JobStatus>[
+  JobStatus.delivered,
+  JobStatus.inTransit,
+  JobStatus.atDropoff,
+  JobStatus.loaded,
+  JobStatus.atPickup,
+  JobStatus.enRoutePickup,
+  JobStatus.assigned,
+];
+
+Job? heroMoveOf(JobListState jobs) {
+  Job? best;
+  int bestRank = _heroOrder.length;
+  for (final Job job in jobs.active) {
+    final int rank = _heroOrder.indexOf(job.status);
+    if (rank >= 0 && rank < bestRank) {
+      best = job;
+      bestRank = rank;
+    }
+  }
+  return best ?? jobs.offered.firstOrNull;
+}
+
 class ShipperHomeScreen extends ConsumerStatefulWidget {
   const ShipperHomeScreen({this.visible = true, this.onOpenHistory, super.key});
 
@@ -50,11 +81,16 @@ class _ShipperHomeScreenState extends ConsumerState<ShipperHomeScreen> {
     _updates = Timer.periodic(AppContent.tracking, (_) {
       if (!mounted || ModalRoute.of(context)?.isCurrent != true || !widget.visible) return;
       final state = ref.read(shipperJobsProvider);
-      if (state.loading || state.loadingMore || state.jobs.length > AppContent.pageSize) return;
-      final job = state.active.firstOrNull ?? state.offered.firstOrNull;
-      if (job == null) return;
-      ref.read(shipperJobsProvider.notifier).refresh();
-      if (job.hasDriver) ref.invalidate(jobTrackProvider(job.id));
+      if (state.loading || state.loadingMore) return;
+      // The card and the timer ask the same question, through the same function: which
+      // move is the hero. They used to disagree - the card ranked by stage, the timer
+      // took the first active row - so the timer could refresh a move nobody was
+      // looking at and leave the card showing yesterday's status (audit page 5).
+      final Job? hero = heroMoveOf(state);
+      // Live moves only, merged into the pages already loaded: a long history no longer
+      // turns the timer off.
+      ref.read(shipperJobsProvider.notifier).refreshLive();
+      if (hero != null && hero.hasDriver) ref.invalidate(jobTrackProvider(hero.id));
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) ref.read(shipperJobsProvider.notifier).refresh();
@@ -72,34 +108,6 @@ class _ShipperHomeScreenState extends ConsumerState<ShipperHomeScreen> {
     }
   }
 
-  /// Which live move takes the hero. One rule, predictable from the phone: the move
-  /// that has gone furthest along wins, and the newest breaks a tie (the list arrives
-  /// newest-first, so the tie-break is just the list order). When nothing has been
-  /// accepted the hero falls back to the newest move still waiting for a driver, and
-  /// the eyebrow calls it a request.
-  static const List<JobStatus> _heroOrder = <JobStatus>[
-    JobStatus.delivered,
-    JobStatus.inTransit,
-    JobStatus.atDropoff,
-    JobStatus.loaded,
-    JobStatus.atPickup,
-    JobStatus.enRoutePickup,
-    JobStatus.assigned,
-  ];
-
-  Job? _heroMove(JobListState jobs) {
-    Job? best;
-    int bestRank = _heroOrder.length;
-    for (final Job job in jobs.active) {
-      final int rank = _heroOrder.indexOf(job.status);
-      if (rank >= 0 && rank < bestRank) {
-        best = job;
-        bestRank = rank;
-      }
-    }
-    return best ?? jobs.offered.firstOrNull;
-  }
-
   Future<void> _track(Job job) async {
     await Navigator.of(context)
         .push<void>(MaterialPageRoute<void>(builder: (_) => TrackingScreen(jobId: job.id)));
@@ -110,7 +118,7 @@ class _ShipperHomeScreenState extends ConsumerState<ShipperHomeScreen> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final jobs = ref.watch(shipperJobsProvider);
-    final current = _heroMove(jobs);
+    final current = heroMoveOf(jobs);
     // آخر النقلات is history, so it holds only moves that are over. A move
     // still being searched for used to land here whenever a second live move
     // took the hero, and the row then read "يبحث عن سائق" under a heading that

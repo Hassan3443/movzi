@@ -458,10 +458,16 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
               // the driver has already driven it, and his compensation is the
               // number he is owed. Saying it here is the difference between a
               // cancellation and a glitch.
-              if (job.status == JobStatus.cancelled && (job.driverPayout ?? 0) > 0) ...<Widget>[
+              // The number here is the server's compensation for this cancellation, not
+              // the move's payout: a free cancellation carries no amount, and a paid one
+              // carries what the shipper owes him, which is what he is waiting for
+              // (audit page 8).
+              if (job.status == JobStatus.cancelled &&
+                  job.cancellation != null &&
+                  job.cancellation!.compensation > 0) ...<Widget>[
                 const SizedBox(height: AppSpacing.sm),
                 _CancelledNotice(
-                  amount: job.driverPayout!,
+                  amount: job.cancellation!.compensation,
                   pickupAddress: job.pickupAddress,
                 ),
               ],
@@ -587,11 +593,18 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
                       ),
                       const SizedBox(height: AppSpacing.xs),
                       PrimaryActionButton(
-                        label: _returnRecorded ? l10n.returnRecorded : l10n.recordReturn,
+                        // A return the server already has stays recorded across a
+                        // rebuild: the button said "record" again after a refresh, which
+                        // reads as "it did not go through".
+                        label: _returnRecorded || job.cancellation?.returnedAt != null
+                            ? l10n.returnRecorded
+                            : l10n.recordReturn,
                         icon: Icons.check_rounded,
                         busy: _busy,
                         height: AppSpacing.driverTouch,
-                        onPressed: _returnRecorded ? null : () => _recordReturn(job),
+                        onPressed: _returnRecorded || job.cancellation?.returnedAt != null
+                            ? null
+                            : () => _recordReturn(job),
                       ),
                       const SizedBox(height: AppSpacing.xs),
                       DetailRow(

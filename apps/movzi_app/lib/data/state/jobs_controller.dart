@@ -149,6 +149,43 @@ class JobListController extends StateNotifier<JobListState> {
     }
   }
 
+  /// Refreshes only the moves that can change under the user's feet, and merges them
+  /// into the list it already has. The old timer called `refresh()`, which replaced the
+  /// whole list with page one: a shipper who had paged through 40 moves lost the pages
+  /// every 15 seconds, so the timer was disabled once the list grew past one page and
+  /// the home screen then showed a stale move for ever (audit page 5).
+  Future<void> refreshLive() async {
+    try {
+      final Paginated<Job> live = await _jobs.listJobs(
+        status: '$activeFilter,${jobStatusToWire(JobStatus.requested)}',
+        limit: 20,
+      );
+      if (live.items.isEmpty && !state.loadedOnce) return;
+      final Map<String, Job> byId = <String, Job>{for (final Job job in live.items) job.id: job};
+      final List<Job> merged = <Job>[
+        for (final Job job in state.jobs) byId[job.id] ?? job,
+      ];
+      // A live move the list has never seen (a new booking, or one assigned elsewhere)
+      // belongs at the top; the pages already loaded stay exactly where they were.
+      for (final Job job in live.items) {
+        if (!merged.any((Job existing) => existing.id == job.id)) merged.insert(0, job);
+      }
+      state = state.copyWith(jobs: merged, loadedOnce: true, lastLoadedAt: DateTime.now());
+    } on Object {
+      // A dropped refresh keeps what is on screen; the screen already says how old it is.
+    }
+  }
+
+  /// One move, re-read by id. Used when a screen knows which move it is showing.
+  Future<void> refreshJob(String jobId) async {
+    try {
+      final Job job = await _jobs.getJob(jobId);
+      replace(job);
+    } on Object {
+      // Same rule: a failed read never blanks a live move.
+    }
+  }
+
   /// Puts a freshly updated job at the top of the list without a round trip.
   void replace(Job job) {
     final List<Job> next = <Job>[
