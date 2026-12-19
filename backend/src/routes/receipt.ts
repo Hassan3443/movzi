@@ -13,8 +13,11 @@ import { findZone } from '../domain/zones.js';
  * app itself cannot draw Arabic into a PDF, because the PDF library has no
  * shaping and every joined letter comes out as a box.
  *
- * The credential is the job's tracking token: 128 random bits, already shown to
- * the shipper who booked the move, never the job id. No account, no session.
+ * The credential is the receipt's own token: 128 random bits, minted with the job
+ * beside the tracking token, shown only to the shipper who booked the move and to
+ * ops. Never the job id, and never the tracking token: that one goes to the
+ * receiver and gets forwarded, and this page names both parties and both
+ * addresses. No account, no session.
  */
 export function registerReceiptRoutes(app: FastifyInstance, db: DB) {
   app.get(
@@ -24,7 +27,7 @@ export function registerReceiptRoutes(app: FastifyInstance, db: DB) {
       reply.header('cache-control', 'no-store');
       const { token } = req.params as { token: string };
 
-      const job = db.prepare('SELECT * FROM jobs WHERE tracking_token = ?').get(token) as
+      const job = db.prepare('SELECT * FROM jobs WHERE receipt_token = ?').get(token) as
         | Record<string, unknown>
         | undefined;
       if (!job) throw notFound('This receipt link is not valid');

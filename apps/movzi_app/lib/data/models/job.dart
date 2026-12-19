@@ -253,6 +253,7 @@ class Job {
     this.driverName,
     this.driverPhone,
     this.trackingToken,
+    this.receiptToken,
     this.driverRating,
     this.receiverName,
     this.receiverPhone,
@@ -310,9 +311,14 @@ class Job {
   final String? driverName;
   final String? driverPhone;
 
-  /// The job's tracking token, which is also the credential for its receipt page.
-  /// Only the owning shipper and ops receive it.
+  /// The job's tracking token: the credential for the public tracking link the
+  /// receiver holds. Only the owning shipper and ops receive it.
   final String? trackingToken;
+
+  /// The receipt's own credential. The tracking token goes to the receiver and
+  /// gets forwarded, and a receipt names both parties and both addresses, so the
+  /// two links are not the same link.
+  final String? receiptToken;
   final double? driverRating;
 
   final String? receiverName;
@@ -411,6 +417,7 @@ class Job {
       status: jobStatusFromWire(readStringOrNull(json['status'])),
       createdAt: readDateOr(json['createdAt'], DateTime.now().toUtc()),
       trackingToken: readStringOrNull(json['trackingToken']),
+      receiptToken: readStringOrNull(json['receiptToken']),
       quoteId: readStringOrNull(json['quoteId'] ?? quote['quoteId']),
       hasCondition: json['condition'] != null || json['hasCondition'] == true,
       pickupLat: readDoubleOrNull(pickup['lat'] ?? json['pickupLat']),
@@ -538,6 +545,7 @@ class Job {
       driverName: driverName ?? this.driverName,
       driverPhone: driverPhone ?? this.driverPhone,
       trackingToken: trackingToken,
+      receiptToken: receiptToken,
       driverRating: driverRating ?? this.driverRating,
       receiverName: receiverName,
       receiverPhone: receiverPhone,

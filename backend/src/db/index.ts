@@ -53,6 +53,22 @@ export function migrate(db: DB): void {
   if (addedToken || missing.length) {
     db.exec('CREATE UNIQUE INDEX IF NOT EXISTS jobs_tracking_token ON jobs(tracking_token)');
   }
+  // A receipt is the shipper's document: it names the receiver, both street addresses and
+  // every line of the price. The tracking link is handed to the receiver and gets forwarded,
+  // so it cannot be the credential for it. Rows get a second token of their own.
+  const addedReceipt = addColumnIfMissing(db, 'jobs', 'receipt_token', 'TEXT');
+  const missingReceipt = db
+    .prepare('SELECT id FROM jobs WHERE receipt_token IS NULL')
+    .all() as { id: string }[];
+  if (missingReceipt.length) {
+    const setReceipt = db.prepare('UPDATE jobs SET receipt_token = ? WHERE id = ?');
+    db.transaction((list: { id: string }[]) => {
+      for (const r of list) setReceipt.run(newTrackingToken(), r.id);
+    })(missingReceipt);
+  }
+  if (addedReceipt || missingReceipt.length) {
+    db.exec('CREATE UNIQUE INDEX IF NOT EXISTS jobs_receipt_token ON jobs(receipt_token)');
+  }
   const applied = db.prepare('SELECT id FROM migrations WHERE id = 1').get();
   if (!applied) {
     db.prepare('INSERT INTO migrations (id, name, applied_at) VALUES (1, ?, ?)').run(

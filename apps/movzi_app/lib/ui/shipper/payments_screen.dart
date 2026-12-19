@@ -241,13 +241,13 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
                                     // it opens in the browser rather than as a file in
                                     // the app: he can forward the link or save it as a
                                     // PDF from the print command.
-                                    if (job.trackingToken != null)
+                                    if (job.receiptToken != null)
                                       IconButton(
                                         tooltip: l.receiptOpen,
                                         icon: const Icon(Icons.receipt_long_rounded,
                                             size: AppSpacing.iconMd),
                                         onPressed: () => launchUrl(
-                                          Uri.parse('${Env.webBaseUrl}/receipt/${job.trackingToken}'),
+                                          Uri.parse('${Env.webBaseUrl}/receipt/${job.receiptToken}'),
                                           mode: LaunchMode.externalApplication,
                                         ),
                                       ),

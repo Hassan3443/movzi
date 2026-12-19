@@ -41,18 +41,19 @@ export function registerTrackRoutes(app: FastifyInstance, db: DB) {
         ? (db.prepare('SELECT name FROM users WHERE id = ?').get(job.driver_id) as { name: string } | undefined)
         : undefined;
 
-      // Where the van was last seen, for the map on the receiver's page. Only while the move
-      // is running: a delivered move has no van to watch, and the position of a driver who
-      // has finished is not the receiver's business.
-      const IN_FLIGHT = ['assigned', 'en_route_pickup', 'at_pickup', 'loaded', 'in_transit', 'at_dropoff'];
-      const lastPosition = IN_FLIGHT.includes(job.status)
+      // Where the van was last seen, for the map on the receiver's page. Only while it is on
+      // the road: at_pickup and loaded put a moving dot on the shipper's own doorstep in a
+      // link that gets forwarded, and a delivered move has no van to watch.
+      const ON_THE_ROAD = ['en_route_pickup', 'in_transit'];
+      const lastPosition = ON_THE_ROAD.includes(job.status)
         ? ((db
             .prepare('SELECT lat, lng, at FROM job_track WHERE job_id = ? ORDER BY seq DESC LIMIT 1')
             .get(job.id) as { lat: number; lng: number; at: string } | undefined) ?? null)
         : null;
 
       return {
-        jobId: job.id,
+        // No job id: it is an identifier other routes treat as sensitive, and the page never
+        // reads it. The token in the URL is the whole credential.
         status: job.status,
         pickup: {
           name: pickup?.name ?? job.pickup_zone_id,

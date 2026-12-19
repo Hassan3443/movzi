@@ -51,13 +51,9 @@ export function stageTracker(status) {
 }
 
 function shellHtml(data) {
-  const otp = data.otp
-    ? `<div class="track-otp">
-         <div class="tag">${ui.esc(t('trackOtp'))}</div>
-         <div class="otp big">${String(data.otp).split('').map((d) => `<span>${ui.esc(d)}</span>`).join('')}</div>
-         <p class="tiny muted">${ui.esc(t('trackOtpHelp'))}</p>
-       </div>`
-    : '';
+  // No delivery-code block. The API never sends a code on this route and never should: the
+  // link gets forwarded, and the code is what stops a driver finishing a move alone. The
+  // branch that rendered it is gone rather than left waiting for a field someone might fill.
   const driver = data.driverName
     ? `<div class="between"><span class="muted small">${ui.esc(t('trackDriver'))}</span><strong>${ui.esc(data.driverName)}</strong></div>`
     : `<div class="between"><span class="muted small">${ui.esc(t('trackDriver'))}</span><span class="muted small">${ui.esc(t('trackNoDriver'))}</span></div>`;
@@ -77,7 +73,6 @@ function shellHtml(data) {
         <div class="small muted">${ui.esc(ui.dt(data.scheduledAt))} · ${ui.esc(data.vehicleCode)}</div>
         ${stageTracker(data.status)}
         ${driver}
-        ${otp}
       </div>
       <p class="tiny muted center" style="margin-top:14px">${ui.esc(t('trackSubtitle'))}</p>
     </div>`;
@@ -92,14 +87,21 @@ export async function renderTrack(root, token) {
     let data;
     try {
       data = await api(`/track/${encodeURIComponent(token)}`);
-    } catch {
-      stopPolling();
-      root.innerHTML = `<div class="track-page"><div class="card track-card">
-        <div class="tag">${ui.esc(t('trackTitle'))}</div>
-        <p style="margin-top:10px">${ui.esc(t('trackInvalid'))}</p>
-        <a class="btn outline block" style="margin-top:16px" href="#/">MOVZI</a>
-      </div></div>`;
-      return;
+    } catch (err) {
+      // A bad token is a dead end: the next tick would ask the same question and get the
+      // same answer, so polling stops. Anything else (a blip, a restart, a 500) is
+      // temporary, and the page that is already open stays up while the next tick retries.
+      if (err && err.status === 404) {
+        stopPolling();
+        root.innerHTML = `<div class="track-page"><div class="card track-card">
+          <div class="tag">${ui.esc(t('trackTitle'))}</div>
+          <p style="margin-top:10px">${ui.esc(t('trackInvalid'))}</p>
+          <a class="btn outline block" style="margin-top:16px" href="#/">MOVZI</a>
+        </div></div>`;
+        return false;
+      }
+      if (!root.querySelector('.track-card')) root.innerHTML = `<div class="track-page">${ui.loading()}</div>`;
+      return true;
     }
     root.innerHTML = shellHtml(data);
     mountTrackMap(data);
@@ -109,11 +111,15 @@ export async function renderTrack(root, token) {
       document.documentElement.dir = store.lang === 'ar' ? 'rtl' : 'ltr';
       draw();
     });
+    return true;
   };
 
-  await draw();
-  active = token;
-  timer = setInterval(() => { if (active === token) draw(); }, POLL_MS);
+  // Arm the timer only for a link that works. Arming it after a 404 is what kept a dead
+  // token polling for as long as the tab stayed open.
+  if (await draw()) {
+    active = token;
+    timer = setInterval(() => { if (active === token) draw(); }, POLL_MS);
+  }
   window.addEventListener('hashchange', stopPolling, { once: true });
 }
 
