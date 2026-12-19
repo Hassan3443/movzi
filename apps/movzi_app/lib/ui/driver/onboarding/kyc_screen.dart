@@ -267,6 +267,23 @@ class _KycScreenState extends ConsumerState<KycScreen> {
     );
   }
 
+  /// «عدّل» on one rejected paper goes to that paper's step, not to the top of
+  /// the form. A driver whose licence was rejected should not have to walk past
+  /// four other papers to reach it.
+  void _editPaper(String key) {
+    const Map<String, int> stepOfPaper = <String, int>{
+      'id_front': 0,
+      'id_back': 0,
+      'licence': 0,
+      'vehicle_registration': 1,
+      'vehicle_photo': 1,
+    };
+    setState(() {
+      _editing = true;
+      _step = stepOfPaper[key] ?? 0;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
@@ -281,7 +298,7 @@ class _KycScreenState extends ConsumerState<KycScreen> {
 
     if (profile.kycStatus == KycStatus.submitted && !_editing) {
       return _StatusScaffold(
-        onRetryPaper: (_) => setState(() => _editing = true),
+        onRetryPaper: _editPaper,
         icon: Icons.hourglass_top_rounded,
         tint: AppColors.warningTint,
         color: AppColors.warning,
