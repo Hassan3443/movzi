@@ -137,8 +137,14 @@ class OpsRepository {
         .toList(growable: false);
   }
 
-  Future<void> approve(String driverId) async {
-    await _api.post('/ops/kyc/$driverId/approve');
+  /// Approving states that someone looked at every paper. The server refuses an
+  /// approval that leaves one out, so the screen sends the papers whose image it
+  /// actually showed.
+  Future<void> approve(String driverId, {required List<String> reviewedPapers}) async {
+    await _api.post(
+      '/ops/kyc/$driverId/approve',
+      body: <String, Object?>{'reviewedPapers': reviewedPapers},
+    );
   }
 
   /// Open disputes first: the list is a work queue, not an archive.

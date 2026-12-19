@@ -34,6 +34,14 @@ const RejectBody = z.object({
   paper: z.enum(PAPERS).optional(),
 });
 const RemittanceRejectBody = z.object({ reason: z.string().min(3).max(300) });
+/**
+ * Which papers the reviewer actually looked at. The screen sends the ones whose image
+ * loaded; the server refuses an approval that leaves a paper out, so "approve anyway"
+ * is not a path a client can take - not the Flutter app, not the demo console.
+ */
+const ApproveBody = z.object({
+  reviewedPapers: z.array(z.enum(PAPERS)).max(PAPERS.length).default([]),
+});
 const ReturnBody = z.object({
   receiver: z.string().min(2).max(120).optional(),
   note: z.string().max(300).optional(),
@@ -136,20 +144,61 @@ export function registerOpsRoutes(app: FastifyInstance, db: DB, auth: ReturnType
 
   app.post('/ops/kyc/:driverId/approve', { preHandler: [auth.requireRole('ops', 'admin')] }, async (req) => {
     const { driverId } = req.params as { driverId: string };
+    const body = parse(ApproveBody, req.body ?? {});
     const submission = db
-      .prepare("SELECT * FROM kyc_submissions WHERE driver_id = ? ORDER BY submitted_at DESC LIMIT 1")
-      .get(driverId) as { id: string; status: string } | undefined;
+      .prepare('SELECT * FROM kyc_submissions WHERE driver_id = ? ORDER BY submitted_at DESC LIMIT 1')
+      .get(driverId) as
+      | {
+          id: string;
+          status: string;
+          id_front: string | null;
+          id_back: string | null;
+          licence: string | null;
+          vehicle_registration: string | null;
+          vehicle_photo: string | null;
+        }
+      | undefined;
     if (!submission) throw notFound('No KYC submission for this driver');
     if (submission.status === 'approved') throw conflict('This submission is already approved');
+    // Every paper the submission carries has to be declared as seen. A paper that never
+    // opened is not a paper anyone can approve: the reviewer retries the fetch, and ops
+    // rejects it with a reason if it is genuinely unreadable.
+    const present = PAPERS.filter((paper) => {
+      const column = {
+        idFront: submission.id_front,
+        idBack: submission.id_back,
+        licence: submission.licence,
+        vehicleRegistration: submission.vehicle_registration,
+        vehiclePhoto: submission.vehicle_photo,
+      }[paper];
+      return Boolean(column);
+    });
+    const missing = present.filter((paper) => !body.reviewedPapers.includes(paper));
+    if (missing.length) {
+      throw conflict(
+        `These papers were not opened, so they cannot be approved: ${missing.join(', ')}. ` +
+          'Open them again, or reject the submission with the reason.',
+        'paper_not_reviewed',
+        { papers: missing },
+      );
+    }
     const at = nowIso();
     const tx = db.transaction(() => {
       db.prepare(
-        "UPDATE kyc_submissions SET status = 'approved', reviewed_at = ?, reviewed_by = ?, reason = NULL WHERE id = ?",
-      ).run(at, req.user!.id, submission.id);
+        `UPDATE kyc_submissions SET status = 'approved', reviewed_at = ?, reviewed_by = ?, reason = NULL,
+                reviewed_papers = ? WHERE id = ?`,
+      ).run(at, req.user!.id, JSON.stringify(body.reviewedPapers), submission.id);
       db.prepare("UPDATE drivers SET kyc_status = 'approved', kyc_reason = NULL WHERE user_id = ?").run(driverId);
     });
     tx();
-    return { driverId, kycStatus: 'approved', submissionId: submission.id, reviewedAt: at };
+    return {
+      driverId,
+      kycStatus: 'approved',
+      submissionId: submission.id,
+      reviewedAt: at,
+      reviewedBy: req.user!.id,
+      reviewedPapers: body.reviewedPapers,
+    };
   });
 
   app.post('/ops/kyc/:driverId/reject', { preHandler: [auth.requireRole('ops', 'admin')] }, async (req) => {

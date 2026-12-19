@@ -22,6 +22,8 @@ export function migrate(db: DB): void {
   // already exists. Additive column changes go here, guarded by PRAGMA table_info.
   addColumnIfMissing(db, 'otp_requests', 'attempts', 'INTEGER NOT NULL DEFAULT 0');
   addColumnIfMissing(db, 'kyc_submissions', 'documents', 'TEXT');
+  // Which papers the reviewer declared as opened. The approval is refused without it.
+  addColumnIfMissing(db, 'kyc_submissions', 'reviewed_papers', 'TEXT');
   // Page 11's account screen: the review asks for an optional email beside the
   // phone, because support replies to one and the phone is the login.
   addColumnIfMissing(db, 'users', 'email', 'TEXT');

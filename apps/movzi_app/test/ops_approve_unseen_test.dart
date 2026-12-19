@@ -9,14 +9,14 @@ import 'package:movzi_app/l10n/app_localizations.dart';
 import 'package:movzi_app/ui/ops/ops_shell.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Approving a driver's papers is a statement that someone looked at them. When
-/// a paper never loads, the screen says so and asks once before approving - and
-/// then lets it through, because a file that will not download must not trap a
-/// driver.
+/// Approving a driver's papers is a statement that someone looked at them. The audit
+/// (page 11) found the screen let a reviewer approve while a paper had never opened.
+/// There is no "approve anyway" any more: while a paper is unread the approval stays
+/// disabled, and the one action left is to fetch it again - or reject it with a reason.
 ///
-/// The images in this test are unreachable on purpose: the test binding's HTTP
-/// client fails every request, which is exactly the state the real screen hits
-/// when the upload store is down.
+/// The images in this test are unreachable on purpose: the test binding's HTTP client
+/// fails every request, which is exactly the state the real screen hits when the
+/// upload store is down.
 KycSubmission _submission() => KycSubmission(
       driverId: 'usr_drv_sayed',
       name: 'Sayed Ibrahim',
@@ -31,7 +31,7 @@ KycSubmission _submission() => KycSubmission(
       },
     );
 
-Future<void> _open(WidgetTester tester, {required Future<void> Function() onApprove}) async {
+Future<void> _open(WidgetTester tester, {required Future<void> Function(List<String>) onApprove}) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = const Size(414, 896);
   addTearDown(tester.view.reset);
@@ -67,33 +67,26 @@ Future<void> _open(WidgetTester tester, {required Future<void> Function() onAppr
 }
 
 void main() {
-  testWidgets('approving with a paper that never loaded asks first', (WidgetTester tester) async {
-    int approvals = 0;
-    await _open(tester, onApprove: () async => approvals++);
+  testWidgets('a paper that never loaded blocks the approval', (WidgetTester tester) async {
+    final List<List<String>> approvals = <List<String>>[];
+    await _open(tester, onApprove: (List<String> papers) async => approvals.add(papers));
 
-    final AppLocalizations l =
-        AppLocalizations.of(tester.element(find.byType(OpsReviewScreen)));
+    final AppLocalizations l = AppLocalizations.of(tester.element(find.byType(OpsReviewScreen)));
     expect(find.text(l.opsPaperUnavailable), findsWidgets);
 
-    await tester.tap(find.text(l.opsApprove));
-    await tester.pumpAndSettle();
+    // The approval is disabled, not a question: no "go anyway" path exists.
+    final Finder approveButton = find.widgetWithText(FilledButton, l.opsApprove);
+    expect(tester.widget<FilledButton>(approveButton).onPressed, isNull);
 
-    // The question names the paper, and nothing has been approved yet.
-    expect(find.textContaining(l.docIdFront), findsWidgets);
-    expect(find.text(l.opsApproveUnseenGo), findsOneWidget);
-    expect(approvals, 0);
+    // Tapping it changes nothing.
+    await tester.tap(approveButton, warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(approvals, isEmpty);
 
-    // Cancelling leaves the submission untouched.
-    await tester.tap(find.text(l.cancel));
+    // The retry is offered in its place, and it asks the papers to be fetched again.
+    expect(find.widgetWithText(OutlinedButton, l.retry), findsOneWidget);
+    await tester.tap(find.widgetWithText(OutlinedButton, l.retry));
     await tester.pumpAndSettle();
-    expect(approvals, 0);
-
-    // Asking again and going through does approve: the gate is one sentence,
-    // not a wall.
-    await tester.tap(find.text(l.opsApprove));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(l.opsApproveUnseenGo));
-    await tester.pumpAndSettle();
-    expect(approvals, 1);
+    expect(approvals, isEmpty);
   });
 }

@@ -190,8 +190,11 @@ class _OpsShellState extends ConsumerState<OpsShell> with SingleTickerProviderSt
                             builder: (_) => OpsReviewScreen(
                               submission: entry,
                               busy: () => _busy,
-                              onApprove: () => _act(
-                                () => ref.read(opsRepositoryProvider).approve(entry.driverId),
+                              onApprove: (List<String> reviewedPapers) => _act(
+                                () => ref.read(opsRepositoryProvider).approve(
+                                      entry.driverId,
+                                      reviewedPapers: reviewedPapers,
+                                    ),
                                 l.opsApprovedToast,
                               ),
                               onReject: (String reason, String? paper) => _act(
@@ -704,7 +707,9 @@ class OpsReviewScreen extends ConsumerStatefulWidget {
 
   final KycSubmission submission;
   final bool Function() busy;
-  final Future<void> Function() onApprove;
+  /// The papers the reviewer actually saw; the server refuses an approval that
+  /// leaves one out.
+  final Future<void> Function(List<String> reviewedPapers) onApprove;
   final Future<void> Function(String reason, String? paper) onReject;
 
   @override
@@ -712,11 +717,27 @@ class OpsReviewScreen extends ConsumerStatefulWidget {
 }
 
 class _OpsReviewScreenState extends ConsumerState<OpsReviewScreen> {
-  /// The papers whose image never loaded on this screen. Approving is still
-  /// allowed - a file that will not download must not trap a driver - but the
-  /// reviewer is told he is approving something he has not seen, and has to say
-  /// so once. A paper that loads clears itself out of the set.
+  /// The papers whose image never loaded on this screen. Approving is not allowed
+  /// while one is in here: a paper nobody could open is a paper nobody reviewed. The
+  /// audit's page 11 finding was the opposite - "approve anyway" let a reviewer sign
+  /// off a document he had never seen. The tile now offers the retry instead, and a
+  /// paper that genuinely cannot be read is rejected with its reason.
   final Set<String> _unseen = <String>{};
+
+  /// Which papers are in the clear, keyed by the label the screen shows. Sent with
+  /// the approval as the reviewer's statement of what he looked at.
+  final Set<String> _seen = <String>{};
+
+  /// Bumped to make every tile fetch its image again, for the retry that replaces
+  /// "approve anyway".
+  int _fetchRound = 0;
+
+  void _retryPapers() {
+    setState(() {
+      _unseen.clear();
+      _fetchRound++;
+    });
+  }
 
   void _paperLoaded(String label, bool ok) {
     // The image builders run on every rebuild, so a state change here has to be
@@ -733,8 +754,10 @@ class _OpsReviewScreenState extends ConsumerState<OpsReviewScreen> {
       setState(() {
         if (ok) {
           _unseen.remove(label);
+          _seen.add(label);
         } else {
           _unseen.add(label);
+          _seen.remove(label);
         }
       });
     });
@@ -743,27 +766,12 @@ class _OpsReviewScreenState extends ConsumerState<OpsReviewScreen> {
   Future<void> _approve(BuildContext context) async {
     final AppLocalizations l = AppLocalizations.of(context);
     if (_unseen.isNotEmpty) {
-      final bool? go = await showDialog<bool>(
-        context: context,
-        builder: (BuildContext context) => AlertDialog(
-          content: Text(l.opsApproveUnseen(_unseen.first)),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: Text(l.cancel),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              child: Text(l.opsApproveUnseenGo),
-            ),
-          ],
-        ),
-      );
-      if (go != true) {
-        return;
-      }
+      // Not a question any more: the reviewer retries the fetch, or rejects the
+      // paper with a reason. Nothing here can approve a paper nobody opened.
+      announceError(context, l.opsApproveUnseen(_unseen.first));
+      return;
     }
-    await widget.onApprove();
+    await widget.onApprove(_seen.toList(growable: false));
   }
 
   Future<void> _reject(BuildContext context, ThemeData theme) async {
@@ -911,6 +919,7 @@ class _OpsReviewScreenState extends ConsumerState<OpsReviewScreen> {
                               // the retry instead of accusing the paper.
                               child: _PaperThumb(
                               url: '$origin$path',
+                              fetchRound: _fetchRound,
                               onLoaded: (bool ok) => _paperLoaded(label, ok),
                             ),
                             ),
@@ -921,6 +930,18 @@ class _OpsReviewScreenState extends ConsumerState<OpsReviewScreen> {
               ],
             ),
           ),
+          if (_unseen.isNotEmpty) ...<Widget>[
+            const SizedBox(height: AppSpacing.sm),
+            // The one action left when a paper will not load: fetch it again. It is
+            // where "approve anyway" used to be.
+            OutlinedButton.icon(
+              onPressed: _retryPapers,
+              icon: const Icon(Icons.refresh_rounded),
+              label: Text(l.retry),
+            ),
+            const SizedBox(height: AppSpacing.xxs),
+            Text(l.opsPaperUnavailableBody, style: theme.textTheme.bodySmall),
+          ],
           const SizedBox(height: AppSpacing.lg),
           Row(children: <Widget>[
             Expanded(
@@ -933,7 +954,8 @@ class _OpsReviewScreenState extends ConsumerState<OpsReviewScreen> {
             const SizedBox(width: AppSpacing.sm),
             Expanded(
               child: FilledButton(
-                onPressed: widget.busy() ? null : () => _approve(context),
+                // Blocked while a paper is unread, not merely warned about.
+                onPressed: widget.busy() || _unseen.isNotEmpty ? null : () => _approve(context),
                 child: Text(l.opsApprove),
               ),
             ),
@@ -946,9 +968,12 @@ class _OpsReviewScreenState extends ConsumerState<OpsReviewScreen> {
 
 /// One paper as a thumbnail, with its own failure state and a retry.
 class _PaperThumb extends StatefulWidget {
-  const _PaperThumb({required this.url, this.onLoaded});
+  const _PaperThumb({required this.url, this.onLoaded, this.fetchRound = 0});
 
   final String url;
+
+  /// Changes when the reviewer asks for the papers to be fetched again.
+  final int fetchRound;
 
   /// Reports whether the image made it. The review screen needs to know which
   /// papers the reviewer has actually seen before it lets him approve.
@@ -960,6 +985,12 @@ class _PaperThumb extends StatefulWidget {
 
 class _PaperThumbState extends State<_PaperThumb> {
   int _attempt = 0;
+
+  @override
+  void didUpdateWidget(covariant _PaperThumb oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.fetchRound != widget.fetchRound) _attempt++;
+  }
 
   @override
   Widget build(BuildContext context) {

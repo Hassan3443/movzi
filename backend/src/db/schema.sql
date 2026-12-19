@@ -73,6 +73,9 @@ CREATE TABLE IF NOT EXISTS kyc_submissions (
   -- Per-paper state, as JSON. The submission status is the roll-up; this is what
   -- the driver is told about each paper.
   documents TEXT,
+  -- The papers the reviewer declared as opened, as JSON. An approval that leaves one
+  -- out is refused, so a paper nobody could load is never approved unseen.
+  reviewed_papers TEXT,
   submitted_at TEXT NOT NULL,
   reviewed_at TEXT,
   reviewed_by TEXT

@@ -34,6 +34,7 @@ export type ErrorCode =
   | 'already_collected'
   | 'nothing_to_collect'
   | 'kyc_required'
+  | 'paper_not_reviewed'
   | 'account_closed'
   | 'open_move'
   | 'money_owed'
