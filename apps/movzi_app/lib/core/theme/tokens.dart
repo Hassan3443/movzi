@@ -179,7 +179,7 @@ abstract final class AppTypography {
   /// draws with, and every style below is built on it.
   static const String familyTajawal = 'Tajawal';
   static const String familyNoto = 'Noto Sans Arabic';
-  static const String family = familyTajawal;
+  static const String family = familyNoto;
 
   static TextTheme shipper({String? family}) =>
       _base(family: family ?? AppTypography.family, scale: 1.0, weightBump: 0);
@@ -206,10 +206,18 @@ abstract final class AppTypography {
     FontWeight resolve(FontWeight w) =>
         w == FontWeight.w600 && family == familyTajawal ? FontWeight.w700 : w;
 
+    /// Noto Sans Arabic sets a shade tighter than Tajawal in these line boxes, so
+    /// every step gains one point and nothing reads smaller than it did. The gain is
+    /// the same on each step, which leaves the gaps between steps exactly as they
+    /// were (2, 2, 3, 5 and 8 points from caption to display) and keeps the ranking
+    /// a ranking - at 12 points the point is worth 8% and at 32 it is worth 3%, so
+    /// the bottom of the scale gains most, which is where small text is read.
+    final double stepBump = family == familyNoto ? 1 : 0;
+
     TextStyle s(double size, FontWeight weight, {double height = 1.35, double? letterSpacing}) {
       return TextStyle(
         fontFamily: family,
-        fontSize: size * scale,
+        fontSize: (size + stepBump) * scale,
         fontWeight: resolve(bump(weight)),
         height: height,
         letterSpacing: letterSpacing,
