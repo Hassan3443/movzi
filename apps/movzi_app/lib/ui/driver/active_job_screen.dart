@@ -274,6 +274,7 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
       setState(() {
         _conditionPhotos.clear();
         _conditionBusy = false;
+        _conditionUploaded = true;
       });
       ref.invalidate(jobDetailProvider(widget.jobId));
       _notify(l10n.conditionSaved);
@@ -301,6 +302,7 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
         setState(() {
           _conditionPhotos.clear();
           _conditionBusy = false;
+          _conditionUploaded = false;
         });
 
         _notify(l10n.conditionQueued);
@@ -312,6 +314,12 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
   }
 
   bool _returnRecorded = false;
+
+  /// True once the photos in this panel have reached the server, false while they
+  /// are still only on the phone. The screen shows the difference in words: the
+  /// audit found a driver with no signal told "saved", with nothing saying whether
+  /// the office could see the damage yet (page 9).
+  bool _conditionUploaded = false;
 
   Future<void> _openRoute(double? lat, double? lng, String? address) async {
     final Uri uri = (lat != null && lng != null)
@@ -444,6 +452,12 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
           final bool dropoffLeads = job.status == JobStatus.atDropoff ||
               job.status == JobStatus.delivered ||
               job.status == JobStatus.completed;
+          // Queued on this phone, per job, not just "something is pending": a POD
+          // waiting to send says nothing about these photos. Watching the sync
+          // state makes the line clear itself the moment the queue drains.
+          final bool conditionOnDevice = ref.watch(syncProvider).hasPending &&
+              ref.read(offlineQueueProvider).pending.any((QueuedOp op) =>
+                  op.jobId == widget.jobId && op.kind == QueuedOpKind.condition);
           final bool collecting = job.status == JobStatus.atDropoff ||
               job.status == JobStatus.delivered ||
               job.status == JobStatus.completed;
@@ -495,6 +509,36 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
                               ? l10n.conditionBody
                               : l10n.conditionRecovery,
                           style: theme.textTheme.bodyMedium),
+                      // Two different facts, said as two different sentences: the
+                      // photos are on this phone and nothing has reached the office
+                      // yet, or they are uploaded. A single "saved" for both is how a
+                      // driver ends up believing the office has the damage on file.
+                      if (conditionOnDevice || _conditionUploaded) ...<Widget>[
+                        const SizedBox(height: AppSpacing.xs),
+                        Row(children: <Widget>[
+                          Icon(
+                              conditionOnDevice
+                                  ? Icons.cloud_off_rounded
+                                  : Icons.cloud_done_rounded,
+                              size: AppSpacing.iconSm,
+                              color: conditionOnDevice
+                                  ? AppColors.inkMuted
+                                  : AppColors.deepGreen),
+                          const SizedBox(width: AppSpacing.xxs),
+                          Expanded(
+                            child: Text(
+                              conditionOnDevice ? l10n.conditionQueued : l10n.photoUploaded,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                  color: conditionOnDevice
+                                      ? AppColors.inkMuted
+                                      : AppColors.deepGreen,
+                                  fontWeight: conditionOnDevice
+                                      ? FontWeight.w400
+                                      : FontWeight.w700),
+                            ),
+                          ),
+                        ]),
+                      ],
                       const SizedBox(height: AppSpacing.sm),
                       if (_conditionPhotos.isNotEmpty)
                         Wrap(spacing: AppSpacing.xs, runSpacing: AppSpacing.xs, children: [

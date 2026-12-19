@@ -70,7 +70,7 @@
   "conditionBody": "Photograph the goods before loading. These are the photos a damage claim is judged against.",
   "conditionAddPhoto": "Add a photo",
   "conditionSave": "Save the pickup photos",
-  "conditionSaved": "Pickup photos saved",
+  "conditionSaved": "Photos uploaded",
   "conditionQueued": "Saved on the phone; it uploads when the signal is back",
   "conditionRequired": "Add at least one photo",
   "conditionMaxReached": "Four photos is the limit",
@@ -353,7 +353,7 @@
   "requestedAt": "Requested {when}",
   "trackPositionOld": "This position is old — refresh it",
   "lastSyncAt": "Last contact with the server {when}",
-  "trackLastUpdate": "Updated {when}",
+  "trackLastUpdate": "Move updated {when}",
   "@trackLastUpdate": {
     "placeholders": {
       "when": {
@@ -897,5 +897,6 @@
   "receiptConfirmBody": "Confirming closes the move. If something is missing or damaged, tell us first from the problem button.",
   "receiptConfirmYes": "Yes, I received it complete",
   "feedOfflineTitle": "We are not offering you moves right now",
-  "photosUploadFailed": "{done} of {total} photos uploaded. Retry the rest before you confirm."
+  "photosUploadFailed": "{done} of {total} photos uploaded. Retry the rest before you confirm.",
+  "photoUploaded": "Uploaded"
 }

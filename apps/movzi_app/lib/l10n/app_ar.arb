@@ -49,7 +49,7 @@
   "conditionBody": "صوّر البضاعة قبل التحميل لتوثيق حالتها",
   "conditionAddPhoto": "إضافة صورة",
   "conditionSave": "حفظ صورة الحالة",
-  "conditionSaved": "تم حفظ حالة البضاعة",
+  "conditionSaved": "تم رفع صور الحالة",
   "conditionQueued": "تم حفظ الصورة على الموبايل لإرسالها عند عودة الاتصال",
   "conditionRequired": "ضيف صورة لحالة البضاعة الأول",
   "conditionMaxReached": "الحد الأقصى 4 صور",
@@ -263,7 +263,7 @@
   "requestedAt": "طلبت النقلة {when}",
   "trackPositionOld": "الموقع ده قديم، حدّثه",
   "lastSyncAt": "آخر اتصال بالسيرفر {when}",
-  "trackLastUpdate": "آخر تحديث {when}",
+  "trackLastUpdate": "آخر تحديث للمشوار {when}",
   "awaitingDriver": "بندوّر على سواق قريب",
   "awaitingDriverBody": "نعرض طلبك على السائقين القريبين",
   "noTrackYet": "موقع السواق مش متاح حاليًا",
@@ -732,5 +732,6 @@
   "collectCashCollected": "اتحصّل من المستلم",
   "collectPrepaidTitle": "مدفوع",
   "collectPrepaidBody": "مدفوع — مفيش تحصيل كاش",
-  "photosUploadFailed": "اترفع {done} من {total} صور. جرّب رفع الباقي قبل ما تأكّد."
+  "photosUploadFailed": "اترفع {done} من {total} صور. جرّب رفع الباقي قبل ما تأكّد.",
+  "photoUploaded": "الصور مرفوعة"
 }

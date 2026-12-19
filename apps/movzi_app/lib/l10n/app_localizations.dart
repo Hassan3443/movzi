@@ -785,6 +785,7 @@ class AppLocalizations {
   String get receiptConfirmYes => _s("receiptConfirmYes");
   String get feedOfflineTitle => _s("feedOfflineTitle");
   String photosUploadFailed(String done, String total) => _s("photosUploadFailed").replaceAll('{done}', done).replaceAll('{total}', total);
+  String get photoUploaded => _s("photoUploaded");
 
 // Hand-written localisation logic, spliced into lib/l10n/app_localizations.dart by
 // tool/gen_l10n.py. The strings themselves live in app_ar.arb / app_en.arb; what is here
@@ -944,7 +945,7 @@ class AppLocalizations {
       "conditionBody": "صوّر البضاعة قبل التحميل لتوثيق حالتها",
       "conditionAddPhoto": "إضافة صورة",
       "conditionSave": "حفظ صورة الحالة",
-      "conditionSaved": "تم حفظ حالة البضاعة",
+      "conditionSaved": "تم رفع صور الحالة",
       "conditionQueued": "تم حفظ الصورة على الموبايل لإرسالها عند عودة الاتصال",
       "conditionRequired": "ضيف صورة لحالة البضاعة الأول",
       "conditionMaxReached": "الحد الأقصى 4 صور",
@@ -1146,7 +1147,7 @@ class AppLocalizations {
       "requestedAt": "طلبت النقلة {when}",
       "trackPositionOld": "الموقع ده قديم، حدّثه",
       "lastSyncAt": "آخر اتصال بالسيرفر {when}",
-      "trackLastUpdate": "آخر تحديث {when}",
+      "trackLastUpdate": "آخر تحديث للمشوار {when}",
       "awaitingDriver": "بندوّر على سواق قريب",
       "awaitingDriverBody": "نعرض طلبك على السائقين القريبين",
       "noTrackYet": "موقع السواق مش متاح حاليًا",
@@ -1628,6 +1629,7 @@ class AppLocalizations {
       "receiptConfirmYes": "أيوه، استلمتها كاملة",
       "feedOfflineTitle": "مش بنعرض عليك طلبات دلوقتي",
       "photosUploadFailed": "اترفع {done} من {total} صور. جرّب رفع الباقي قبل ما تأكّد.",
+      "photoUploaded": "الصور مرفوعة",
     },
     'en': <String, String>{
       "appName": "MOVZI",
@@ -1679,7 +1681,7 @@ class AppLocalizations {
       "conditionBody": "Photograph the goods before loading. These are the photos a damage claim is judged against.",
       "conditionAddPhoto": "Add a photo",
       "conditionSave": "Save the pickup photos",
-      "conditionSaved": "Pickup photos saved",
+      "conditionSaved": "Photos uploaded",
       "conditionQueued": "Saved on the phone; it uploads when the signal is back",
       "conditionRequired": "Add at least one photo",
       "conditionMaxReached": "Four photos is the limit",
@@ -1881,7 +1883,7 @@ class AppLocalizations {
       "requestedAt": "Requested {when}",
       "trackPositionOld": "This position is old — refresh it",
       "lastSyncAt": "Last contact with the server {when}",
-      "trackLastUpdate": "Updated {when}",
+      "trackLastUpdate": "Move updated {when}",
       "awaitingDriver": "Waiting for a driver",
       "awaitingDriverBody": "Drivers nearby have your request. Usually one accepts within ten minutes.",
       "noTrackYet": "The driver's location is not available yet",
@@ -2363,6 +2365,7 @@ class AppLocalizations {
       "receiptConfirmYes": "Yes, I received it complete",
       "feedOfflineTitle": "We are not offering you moves right now",
       "photosUploadFailed": "{done} of {total} photos uploaded. Retry the rest before you confirm.",
+      "photoUploaded": "Uploaded",
     },
   };
 }
