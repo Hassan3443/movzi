@@ -1,0 +1,69 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:movzi_app/core/theme/app_theme.dart';
+import 'package:movzi_app/data/models/job.dart';
+import 'package:movzi_app/l10n/app_localizations.dart';
+import 'package:movzi_app/ui/shared/job_card.dart';
+
+/// The four widths and the two text scales the review asks for, on the widget
+/// that appears on the most screens.
+///
+/// 320 is the small phone, 414 the common one, 768 a tablet and 1440 a desktop.
+/// Text scale 1.6 is a reader who has turned the phone up, and it is where the
+/// reference chip and the home header both overflowed tonight. A layout that
+/// throws at any of these is a bug, not a preference.
+void main() {
+  Job move() => Job(
+        id: 'job_123456',
+        status: JobStatus.requested,
+        createdAt: DateTime.utc(2026, 12, 15),
+        total: 250,
+        paymentMethod: 'cod',
+        distanceKm: 9,
+        vehicleCode: 'V1',
+        receiverName: 'Hoda Kamel',
+        shipperPhone: '+201000000051',
+        driverPayout: 212,
+      );
+
+  for (final double width in <double>[320, 414, 768, 1440]) {
+    for (final double scale in <double>[1.0, 1.6]) {
+      testWidgets('the move card lays out at $width wide, text scale $scale', (tester) async {
+        tester.view.physicalSize = Size(width * 3, 900 * 3);
+        tester.view.devicePixelRatio = 3;
+        addTearDown(tester.view.reset);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.driver(),
+            locale: const Locale('ar'),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+              AppLocalizations.delegate,
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            home: MediaQuery(
+              data: MediaQueryData(
+                size: Size(width, 900),
+                textScaler: TextScaler.linear(scale),
+              ),
+              child: Scaffold(
+                body: SingleChildScrollView(
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: JobCard(job: move(), arabic: true, showPayout: true),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+}
