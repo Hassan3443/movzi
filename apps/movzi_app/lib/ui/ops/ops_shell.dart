@@ -1000,8 +1000,13 @@ class _PaperThumbState extends State<_PaperThumb> {
                       textAlign: TextAlign.center,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
+                      // Two short lines at the tile's own size: the default
+                      // label size wraps this sentence to a third line, which
+                      // the 64-point tile cannot hold.
                       style: Theme.of(context).textTheme.labelSmall?.copyWith(
                             color: AppColors.inkMuted,
+                            fontSize: 10,
+                            height: 1.2,
                           ),
                     ),
                   ),
