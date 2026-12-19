@@ -132,6 +132,177 @@ class _ShipperHomeScreenState extends ConsumerState<ShipperHomeScreen> {
     // A wide window composes: the move's facts sit beside the map instead of
     // stacked under a map that has been stretched into a letterbox band.
     final bool wide = MediaQuery.sizeOf(context).width >= AppBreakpoints.wide;
+    final Widget heroBand =                 Container(
+                    decoration: const BoxDecoration(
+                        color: AppColors.deepGreen,
+                        borderRadius:
+                            BorderRadius.vertical(bottom: Radius.circular(AppSpacing.radiusLg))),
+                    child: SafeArea(
+                        bottom: false,
+                        child: Center(
+                            child: ConstrainedBox(
+                                constraints: const BoxConstraints(maxWidth: AppWide.shell),
+                                child: Padding(
+                            padding: const EdgeInsets.fromLTRB(
+                                AppSpacing.md, AppSpacing.sm, AppSpacing.md, AppSpacing.lg),
+                            child:
+                                Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                              Row(children: [
+                                const Flexible(
+                                    child: MovziLockup(height: AppSpacing.mark)),
+                                const SizedBox(width: AppSpacing.sm),
+                                const Spacer(),
+                                if (current != null)
+                                  // At a large text scale the lockup and the pill
+                                  // together were 50 pixels wider than the row.
+                                  Flexible(
+                                    child: _HeaderAction(
+                                        label: l.newMove, onPressed: _openRequestFlow),
+                                  ),
+                              ]),
+                              const SizedBox(height: AppSpacing.md),
+                              if (!jobs.loadedOnce && jobs.error == null)
+                                const SkeletonList(rows: 1)
+                              else if (current != null) ...[
+                                // A move nobody has accepted yet is a request, not a
+                                // move in hand; the eyebrow said otherwise.
+                                Text(
+                                    current.status == JobStatus.requested
+                                        ? l.requestedMove
+                                        : l.activeMove,
+                                    style:
+                                        text.labelMedium?.copyWith(color: AppColors.onDarkMuted)),
+                                const SizedBox(height: AppSpacing.xxs),
+                                Text(jobStatusLabel(l, current.status),
+                                    style: text.headlineMedium?.copyWith(color: AppColors.onDark)),
+                                if (!current.hasDriver) ...[
+                                  const SizedBox(height: AppSpacing.xxs),
+                                  Text(l.awaitingDriverBody,
+                                      style: text.bodySmall
+                                          ?.copyWith(color: AppColors.onDarkMuted)),
+                                ],
+                                const SizedBox(height: AppSpacing.md),
+                                // The map is a fact about a driver on the road. While
+                                // the move is still looking for one it drew a band that
+                                // took most of the phone and pushed the one fact that
+                                // matters - that the request is waiting - off screen
+                                // (audit page 3). The card leads while searching; the
+                                // map joins it once somebody is driving.
+                                // Wide: the map is the top of the column and the trip's
+                                // facts sit under it, so the eye goes map, then the
+                                // number, then the button - and the button is as wide as
+                                // its column rather than the page (audit page 5).
+                                if (wide) ...[
+                                  if (current.hasDriver) ...[
+                                    _RoutePreview(job: current, mapHeight: AppWide.map),
+                                    const SizedBox(height: AppSpacing.md),
+                                  ],
+                                  Column(
+                                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                                      children: _moveCard(context, l, current, text)),
+                                ]
+                                else ...[
+                                  ..._moveCard(context, l, current, text),
+                                  if (current.hasDriver) ...[
+                                    const SizedBox(height: AppSpacing.md),
+                                    _RoutePreview(job: current),
+                                  ],
+                                ],
+                                // A second live move is a fact, not a row in the
+                                // history: say how many are running and let the tap
+                                // open the live list.
+                                if (jobs.active.length + jobs.offered.length > 1) ...[
+                                  const SizedBox(height: AppSpacing.sm),
+                                  TextButton(
+                                    onPressed: widget.onOpenHistory,
+                                    child: Text(
+                                      l.liveMovesCount(
+                                          '${jobs.active.length + jobs.offered.length}'),
+                                      style: text.bodySmall?.copyWith(color: AppColors.lime),
+                                    ),
+                                  ),
+                                ],
+                              ] else if (jobs.loadedOnce) ...[
+                                const Row(children: [
+                                  Icon(Icons.trip_origin_rounded, color: AppColors.onDarkMuted),
+                                  Expanded(child: Divider(color: AppColors.onDarkMuted)),
+                                  VehicleClassIcon(
+                                      code: 'V2',
+                                      size: AppSpacing.document,
+                                      color: AppColors.onDarkMuted),
+                                  Expanded(child: Divider(color: AppColors.onDarkMuted)),
+                                  Icon(Icons.location_on, color: AppColors.onDarkMuted)
+                                ]),
+                                Text(l.moveNow,
+                                    style: text.displaySmall?.copyWith(color: AppColors.onDark)),
+                                const SizedBox(height: AppSpacing.xs),
+                                Text(l.startHint,
+                                    style:
+                                        text.bodyLarge?.copyWith(color: AppColors.onDarkMuted)),
+                                const SizedBox(height: AppSpacing.lg),
+                                PrimaryActionButton(
+                                    label: l.newMove,
+                                    icon: Icons.add,
+                                    tone: ActionTone.lime,
+                                    onPressed: _openRequestFlow),
+                              ],
+                            ]))))));
+    final Widget historySection =                 // Same grid as the hero above: the list keeps the page's
+                // leading edge instead of centring itself in its own box.
+                WidePage(
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    child: WideColumn(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      if (jobs.error != null)
+                        ErrorView(message: errorMessage(context, jobs.error!), onRetry: refresh),
+                      if (recent.isNotEmpty) ...[
+                        Wrap(
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Text(l.recentMoves, style: text.titleLarge),
+                              TextButton(onPressed: widget.onOpenHistory, child: Text(l.seeAll))
+                            ]),
+                        for (final job in recent) ...[
+                          InkWell(
+                              onTap: () => _track(job),
+                              child: Container(
+                                  // Two lines of text came to 43: a row the thumb
+                                  // aims at is held at 48 like every other control.
+                                  constraints: const BoxConstraints(minHeight: 48),
+                                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+                                  child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                                      children: [
+                                        Text(_route(job, l), style: text.titleMedium),
+                                        const SizedBox(height: AppSpacing.xs),
+                                        Wrap(
+                                            alignment: WrapAlignment.spaceBetween,
+                                            spacing: AppSpacing.xs,
+                                            children: [
+                                              Text(jobStatusLabel(l, job.status),
+                                                  style: text.labelMedium?.copyWith(
+                                                      color: jobStatusColor(job.status))),
+                                              Text(
+                                                  CairoDate.dayOrDate(job.createdAt,
+                                                      arabic: l.isArabic),
+                                                  style: text.bodySmall),
+                                              MoneyText(job.total, arabic: l.isArabic)
+                                            ]),
+                                      ]))),
+                          const Divider(),
+                        ]
+                      ] else if (jobs.isEmpty) ...[
+                        Text(l.howItWorksTitle, style: text.titleLarge),
+                        for (final step in [l.howItWorks1, l.howItWorks2, l.howItWorks3].indexed)
+                          ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              leading: CircleAvatar(
+                                  backgroundColor: AppColors.greenTint,
+                                  child: Text('${step.$1 + 1}')),
+                              title: Text(step.$2)),
+                      ],
+                    ])));
     return Scaffold(
         body: RefreshIndicator(
             onRefresh: refresh,
@@ -140,184 +311,25 @@ class _ShipperHomeScreenState extends ConsumerState<ShipperHomeScreen> {
                 // it instead of running underneath the last row.
                 padding: const EdgeInsets.only(bottom: AppSpacing.navBarHeight),
                 physics: const AlwaysScrollableScrollPhysics(),
-                children: [
-                  Container(
-                      decoration: const BoxDecoration(
-                          color: AppColors.deepGreen,
-                          borderRadius:
-                              BorderRadius.vertical(bottom: Radius.circular(AppSpacing.radiusLg))),
-                      child: SafeArea(
-                          bottom: false,
-                          child: Center(
-                              child: ConstrainedBox(
-                                  constraints: const BoxConstraints(maxWidth: AppWide.shell),
-                                  child: Padding(
-                              padding: const EdgeInsets.fromLTRB(
-                                  AppSpacing.md, AppSpacing.sm, AppSpacing.md, AppSpacing.lg),
-                              child:
-                                  Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                                Row(children: [
-                                  const Flexible(
-                                      child: MovziLockup(height: AppSpacing.mark)),
-                                  const SizedBox(width: AppSpacing.sm),
-                                  const Spacer(),
-                                  if (current != null)
-                                    // At a large text scale the lockup and the pill
-                                    // together were 50 pixels wider than the row.
-                                    Flexible(
-                                      child: _HeaderAction(
-                                          label: l.newMove, onPressed: _openRequestFlow),
-                                    ),
-                                ]),
-                                const SizedBox(height: AppSpacing.md),
-                                if (!jobs.loadedOnce && jobs.error == null)
-                                  const SkeletonList(rows: 1)
-                                else if (current != null) ...[
-                                  // A move nobody has accepted yet is a request, not a
-                                  // move in hand; the eyebrow said otherwise.
-                                  Text(
-                                      current.status == JobStatus.requested
-                                          ? l.requestedMove
-                                          : l.activeMove,
-                                      style:
-                                          text.labelMedium?.copyWith(color: AppColors.onDarkMuted)),
-                                  const SizedBox(height: AppSpacing.xxs),
-                                  Text(jobStatusLabel(l, current.status),
-                                      style: text.headlineMedium?.copyWith(color: AppColors.onDark)),
-                                  if (!current.hasDriver) ...[
-                                    const SizedBox(height: AppSpacing.xxs),
-                                    Text(l.awaitingDriverBody,
-                                        style: text.bodySmall
-                                            ?.copyWith(color: AppColors.onDarkMuted)),
-                                  ],
-                                  const SizedBox(height: AppSpacing.md),
-                                  // The map is a fact about a driver on the road. While
-                                  // the move is still looking for one it drew a band that
-                                  // took most of the phone and pushed the one fact that
-                                  // matters - that the request is waiting - off screen
-                                  // (audit page 3). The card leads while searching; the
-                                  // map joins it once somebody is driving.
-                                  if (wide)
-                                    Row(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Expanded(
-                                              flex: 5,
-                                              child: Column(
-                                                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                                                  children: _moveCard(
-                                                      context, l, current, text))),
-                                          if (current.hasDriver) ...[
-                                            const SizedBox(width: AppSpacing.lg),
-                                            Expanded(
-                                                flex: 6,
-                                                child: _RoutePreview(
-                                                    job: current, mapHeight: AppWide.map)),
-                                          ],
-                                        ])
-                                  else ...[
-                                    ..._moveCard(context, l, current, text),
-                                    if (current.hasDriver) ...[
-                                      const SizedBox(height: AppSpacing.md),
-                                      _RoutePreview(job: current),
-                                    ],
-                                  ],
-                                  // A second live move is a fact, not a row in the
-                                  // history: say how many are running and let the tap
-                                  // open the live list.
-                                  if (jobs.active.length + jobs.offered.length > 1) ...[
-                                    const SizedBox(height: AppSpacing.sm),
-                                    TextButton(
-                                      onPressed: widget.onOpenHistory,
-                                      child: Text(
-                                        l.liveMovesCount(
-                                            '${jobs.active.length + jobs.offered.length}'),
-                                        style: text.bodySmall?.copyWith(color: AppColors.lime),
-                                      ),
-                                    ),
-                                  ],
-                                ] else if (jobs.loadedOnce) ...[
-                                  const Row(children: [
-                                    Icon(Icons.trip_origin_rounded, color: AppColors.onDarkMuted),
-                                    Expanded(child: Divider(color: AppColors.onDarkMuted)),
-                                    VehicleClassIcon(
-                                        code: 'V2',
-                                        size: AppSpacing.document,
-                                        color: AppColors.onDarkMuted),
-                                    Expanded(child: Divider(color: AppColors.onDarkMuted)),
-                                    Icon(Icons.location_on, color: AppColors.onDarkMuted)
-                                  ]),
-                                  Text(l.moveNow,
-                                      style: text.displaySmall?.copyWith(color: AppColors.onDark)),
-                                  const SizedBox(height: AppSpacing.xs),
-                                  Text(l.startHint,
-                                      style:
-                                          text.bodyLarge?.copyWith(color: AppColors.onDarkMuted)),
-                                  const SizedBox(height: AppSpacing.lg),
-                                  PrimaryActionButton(
-                                      label: l.newMove,
-                                      icon: Icons.add,
-                                      tone: ActionTone.lime,
-                                      onPressed: _openRequestFlow),
-                                ],
-                              ])))))),
-                  // Same grid as the hero above: the list keeps the page's
-                  // leading edge instead of centring itself in its own box.
-                  WidePage(
-                      padding: const EdgeInsets.all(AppSpacing.md),
-                      child: WideColumn(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                        if (jobs.error != null)
-                          ErrorView(message: errorMessage(context, jobs.error!), onRetry: refresh),
-                        if (recent.isNotEmpty) ...[
-                          Wrap(
-                              alignment: WrapAlignment.spaceBetween,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                Text(l.recentMoves, style: text.titleLarge),
-                                TextButton(onPressed: widget.onOpenHistory, child: Text(l.seeAll))
-                              ]),
-                          for (final job in recent) ...[
-                            InkWell(
-                                onTap: () => _track(job),
-                                child: Container(
-                                    // Two lines of text came to 43: a row the thumb
-                                    // aims at is held at 48 like every other control.
-                                    constraints: const BoxConstraints(minHeight: 48),
-                                    padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-                                    child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                                        children: [
-                                          Text(_route(job, l), style: text.titleMedium),
-                                          const SizedBox(height: AppSpacing.xs),
-                                          Wrap(
-                                              alignment: WrapAlignment.spaceBetween,
-                                              spacing: AppSpacing.xs,
-                                              children: [
-                                                Text(jobStatusLabel(l, job.status),
-                                                    style: text.labelMedium?.copyWith(
-                                                        color: jobStatusColor(job.status))),
-                                                Text(
-                                                    CairoDate.dayOrDate(job.createdAt,
-                                                        arabic: l.isArabic),
-                                                    style: text.bodySmall),
-                                                MoneyText(job.total, arabic: l.isArabic)
-                                              ]),
-                                        ]))),
-                            const Divider(),
-                          ]
-                        ] else if (jobs.isEmpty) ...[
-                          Text(l.howItWorksTitle, style: text.titleLarge),
-                          for (final step in [l.howItWorks1, l.howItWorks2, l.howItWorks3].indexed)
-                            ListTile(
-                                contentPadding: EdgeInsets.zero,
-                                leading: CircleAvatar(
-                                    backgroundColor: AppColors.greenTint,
-                                    child: Text('${step.$1 + 1}')),
-                                title: Text(step.$2)),
-                        ],
-                      ]))),
-                ])));
+                children: wide
+                    ? <Widget>[
+                        Padding(
+                          padding: const EdgeInsets.all(AppSpacing.md),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              // While the move is still a search there is no map worth
+                              // drawing, so the request takes the leading column and the
+                              // history sits beside it instead of under a band that had
+                              // been stretched across 1440 (audit page 5).
+                              Expanded(flex: 5, child: heroBand),
+                              const SizedBox(width: AppSpacing.lg),
+                              Expanded(flex: 6, child: historySection),
+                            ],
+                          ),
+                        ),
+                      ]
+                    : <Widget>[heroBand, historySection])));
   }
 
   /// The move's own facts: route, distance and pay, who is driving, and the
