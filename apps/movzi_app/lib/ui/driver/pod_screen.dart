@@ -46,6 +46,9 @@ class _PodScreenState extends ConsumerState<PodScreen> {
   static const double _geofenceMeters = AppLimits.deliveryRadiusMeters;
 
   final TextEditingController _code = TextEditingController();
+  // The code field keeps the focus when the code is wrong, so the driver can
+  // type again without hunting for the box he just filled.
+  final FocusNode _codeFocus = FocusNode();
   final SignatureController _signature = SignatureController();
   final List<String> _photos = <String>[];
   final GlobalKey _padKey = GlobalKey();
@@ -94,6 +97,7 @@ class _PodScreenState extends ConsumerState<PodScreen> {
   @override
   void dispose() {
     _code.dispose();
+    _codeFocus.dispose();
     _signature.removeListener(_onSignatureChanged);
     _signature.dispose();
     super.dispose();
@@ -151,6 +155,7 @@ class _PodScreenState extends ConsumerState<PodScreen> {
     final AppLocalizations l10n = AppLocalizations.of(context);
     if (_code.text.trim().length < AppLimits.deliveryDigits) {
       setState(() => _error = l10n.invalidCode);
+      _codeFocus.requestFocus();
       return;
     }
     setState(() {
@@ -525,6 +530,7 @@ class _PodScreenState extends ConsumerState<PodScreen> {
                       const SizedBox(height: AppSpacing.md),
                       TextField(
                         controller: _code,
+                        focusNode: _codeFocus,
                         keyboardType: TextInputType.number,
                         textAlign: TextAlign.center,
                         maxLength: AppLimits.deliveryDigits,
