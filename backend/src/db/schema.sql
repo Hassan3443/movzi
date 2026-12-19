@@ -181,6 +181,9 @@ CREATE TABLE IF NOT EXISTS jobs (
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
   assigned_at TEXT,
+  -- When the driver recorded arriving at the pickup: the fact a cancellation fee
+  -- before loading keys on (audit page 8, Hassan's three-tier policy).
+  at_pickup_at TEXT,
   picked_up_at TEXT,
   delivered_at TEXT,
   completed_at TEXT,
@@ -372,6 +375,8 @@ CREATE TABLE IF NOT EXISTS job_cancellations (
   compensation INTEGER NOT NULL,
   platform_fee INTEGER NOT NULL,
   channel TEXT NOT NULL CHECK (channel IN ('wallet','cash')),
+  -- free | trip_fee | after_loading: which of Hassan's three tiers this cancellation is.
+  tier TEXT NOT NULL DEFAULT 'free' CHECK (tier IN ('free','trip_fee','after_loading')),
   compensation_status TEXT NOT NULL CHECK (compensation_status IN ('not_due','owed','collected')),
   collected_at TEXT,
   collected_by TEXT,

@@ -140,39 +140,61 @@ export function writeJobLedger(db: DB, job: JobMoney): LedgerRow[] {
  * platform's share of it is not owed either (see `contingent` below), because a
  * driver cannot owe commission on money he has not been given.
  */
-export function writeCancellationLedger(db: DB, job: JobMoney, at = new Date().toISOString()): LedgerRow[] {
-  const digital = job.payment_method === 'online';
-  const channel: 'wallet' | 'cash' = digital ? 'wallet' : 'cash';
-  const rows: LedgerRow[] = [
-    {
+export function writeCancellationLedger(
+  db: DB,
+  job: JobMoney,
+  terms: {
+    charge: number;
+    compensation: number;
+    platformFee: number;
+    channel: 'wallet' | 'cash';
+    tier?: string;
+  },
+  at = new Date().toISOString(),
+): LedgerRow[] {
+  const digital = terms.channel === 'wallet';
+  const channel = terms.channel;
+  const tripFee = terms.tier === 'trip_fee';
+  const rows: LedgerRow[] = [];
+  // A trip fee is the driver's in full: the move never happened, so MOVZI takes nothing
+  // on it and there is no commission row at all.
+  if (terms.platformFee > 0) {
+    rows.push({
       id: newId('led'),
       job_id: job.id,
       driver_id: job.driver_id,
       kind: digital ? 'commission' : 'cash_commission_owed',
-      amount: job.commission,
+      amount: terms.platformFee,
       channel,
       status: digital ? 'settled' : 'pending',
       note: digital
-        ? `Platform share of a trip cancelled after pickup (${job.price_total} EGP charge)`
-        : `Platform share of a cash cancellation charge, due once the driver collects it (${job.price_total} EGP charge)`,
+        ? `Platform share of a trip cancelled after pickup (${terms.charge} EGP charge)`
+        : `Platform share of a cash cancellation charge, due once the driver collects it (${terms.charge} EGP charge)`,
       created_at: at,
       settled_at: digital ? at : null,
-    },
-    {
+    });
+  }
+  if (terms.compensation > 0) {
+    rows.push({
       id: newId('led'),
       job_id: job.id,
       driver_id: job.driver_id,
       kind: 'cancellation_fee',
-      amount: job.driver_payout,
+      amount: terms.compensation,
       channel,
       status: digital ? 'settled' : 'pending',
-      note: digital
-        ? `Compensation for a trip cancelled after pickup, to wallet (${job.driver_payout} EGP)`
-        : `Owed by the shipper to the driver for a trip cancelled after pickup (${job.driver_payout} EGP); not collected until a payment event says so`,
+      note: tripFee
+        ? digital
+          ? `Trip fee for a move cancelled at the door, to wallet (${terms.compensation} EGP)`
+          : `Trip fee owed by the shipper for a move cancelled at the door (${terms.compensation} EGP); not collected until a payment event says so`
+        : digital
+          ? `Compensation for a trip cancelled after pickup, to wallet (${terms.compensation} EGP)`
+          : `Owed by the shipper to the driver for a trip cancelled after pickup (${terms.compensation} EGP); not collected until a payment event says so`,
       created_at: at,
       settled_at: digital ? at : null,
-    },
-  ];
+    });
+  }
+  if (!rows.length) return rows;
   const insert = insertRow(db);
   db.transaction((list: LedgerRow[]) => list.forEach((r) => insert.run(r)))(rows);
   return rows;
@@ -691,12 +713,19 @@ export function checkJobLedgerInvariant(
        FROM ledger_entries WHERE job_id = ?`,
     )
     .get(jobId) as { platform: number; adjustment: number; allocated: number };
-  const expected = job.price_total - job.driver_payout - sums.adjustment;
+  // A cancelled move is judged on what the cancellation charged, not on the move's
+  // total: a free cancellation charges nothing, and a trip fee charges only the fee.
+  const cancellation = db
+    .prepare('SELECT charge, compensation FROM job_cancellations WHERE job_id = ?')
+    .get(jobId) as { charge: number; compensation: number } | undefined;
+  const charge = cancellation ? cancellation.charge : job.price_total;
+  const driverShare = cancellation ? cancellation.compensation : job.driver_payout;
+  const expected = charge - driverShare - sums.adjustment;
   return {
-    ok: sums.platform === expected && sums.allocated === job.price_total,
+    ok: sums.platform === expected && sums.allocated === charge,
     expected,
     actual: sums.platform,
     allocated: sums.allocated,
-    charge: job.price_total,
+    charge,
   };
 }

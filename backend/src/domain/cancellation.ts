@@ -40,6 +40,7 @@ export interface CancellationRow {
   collected_at: string | null;
   collected_by: string | null;
   collect_method: string | null;
+  tier: CancellationTier;
   return_required: number;
   returned_at: string | null;
   returned_by: string | null;
@@ -49,7 +50,10 @@ export interface CancellationRow {
   created_at: string;
 }
 
+export type CancellationTier = 'free' | 'trip_fee' | 'after_loading';
+
 export interface CancellationTerms {
+  tier: CancellationTier;
   charge: number;
   compensation: number;
   platformFee: number;
@@ -57,6 +61,20 @@ export interface CancellationTerms {
   compensationStatus: CompensationStatus;
   returnRequired: boolean;
   pickupRecordedAt: string | null;
+}
+
+/**
+ * The trip fee before loading: 10% of the move's total, floored at 30 EGP and capped at
+ * 100. Hassan's policy (19 Dec 2026), all of it to the driver: MOVZI takes no commission
+ * on a move that never happened. The fee pays for the trip to the door, not the move.
+ */
+export const TRIP_FEE_RATE = 0.1;
+export const TRIP_FEE_MIN_EGP = 30;
+export const TRIP_FEE_MAX_EGP = 100;
+
+export function tripFeeFor(priceTotal: number): number {
+  const raw = Math.round(priceTotal * TRIP_FEE_RATE);
+  return Math.min(TRIP_FEE_MAX_EGP, Math.max(TRIP_FEE_MIN_EGP, raw));
 }
 
 export function loadCancellation(db: DB, jobId: string): CancellationRow | undefined {
@@ -73,30 +91,55 @@ export function loadCancellation(db: DB, jobId: string): CancellationRow | undef
  */
 export function termsFor(job: JobRow): CancellationTerms {
   const pickupRecordedAt = job.picked_up_at ?? null;
-  const afterPickup = pickupRecordedAt !== null;
+  const atPickup = job.at_pickup_at ?? null;
   const channel: 'wallet' | 'cash' = job.payment_method === 'online' ? 'wallet' : 'cash';
-  if (!afterPickup) {
+  // The wallet is MOVZI's money: an online shipper paid at booking, so a charge is the
+  // driver's the moment it is made. Cash is not collected until a payment event says so.
+  const collected = channel === 'wallet' ? 'collected' : 'owed';
+
+  // After loading: the goods are on the van and have to go back. The shipper pays the
+  // move's total, the driver keeps his share and MOVZI takes its commission.
+  if (pickupRecordedAt) {
     return {
-      charge: 0,
-      compensation: 0,
+      tier: 'after_loading',
+      charge: job.price_total,
+      compensation: job.driver_payout,
+      platformFee: job.commission,
+      channel,
+      compensationStatus: collected,
+      returnRequired: true,
+      pickupRecordedAt,
+    };
+  }
+
+  // The driver made the trip to the door and nothing was loaded: a trip fee, all of it
+  // to him. Nothing moves, so there is no return.
+  if (atPickup) {
+    const fee = tripFeeFor(job.price_total);
+    return {
+      tier: 'trip_fee',
+      charge: fee,
+      compensation: fee,
       platformFee: 0,
       channel,
-      compensationStatus: 'not_due',
+      compensationStatus: collected,
       returnRequired: false,
       pickupRecordedAt: null,
     };
   }
+
+  // Nothing has been driven to the door yet: free, and nothing to return. This covers
+  // both "no driver assigned" and a driver who is still on his way, which Hassan's
+  // three tiers do not name separately; the fee starts when the arrival is recorded.
   return {
-    charge: job.price_total,
-    compensation: job.driver_payout,
-    platformFee: job.commission,
+    tier: 'free',
+    charge: 0,
+    compensation: 0,
+    platformFee: 0,
     channel,
-    // The wallet is MOVZI's money: an online shipper paid at booking, so the
-    // compensation is the driver's the moment it is charged. Cash is not collected
-    // until someone records that the shipper handed it over.
-    compensationStatus: channel === 'wallet' ? 'collected' : 'owed',
-    returnRequired: true,
-    pickupRecordedAt,
+    compensationStatus: 'not_due',
+    returnRequired: false,
+    pickupRecordedAt: null,
   };
 }
 
@@ -105,10 +148,10 @@ export function recordCancellation(db: DB, job: JobRow, at = nowIso()): Cancella
   const terms = termsFor(job);
   db.prepare(
     `INSERT INTO job_cancellations
-       (job_id, pickup_recorded_at, charge, compensation, platform_fee, channel,
+       (job_id, pickup_recorded_at, charge, compensation, platform_fee, channel, tier,
         compensation_status, collected_at, collected_by, collect_method,
         return_required, returned_at, returned_by, return_receiver, return_proof, return_note, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, ?, NULL, NULL, NULL, NULL, NULL, ?)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, ?, NULL, NULL, NULL, NULL, NULL, ?)
      ON CONFLICT(job_id) DO NOTHING`,
   ).run(
     job.id,
@@ -117,6 +160,7 @@ export function recordCancellation(db: DB, job: JobRow, at = nowIso()): Cancella
     terms.compensation,
     terms.platformFee,
     terms.channel,
+    terms.tier,
     terms.compensationStatus,
     // The wallet credit happens with the cancellation, so its own payment event is
     // the online payment that already happened at booking.
@@ -144,6 +188,7 @@ export function cancellationJson(db: DB, job: JobRow) {
   const row = loadCancellation(db, job.id);
   if (row) {
     return {
+      tier: row.tier,
       charge: row.charge,
       compensation: {
         amount: row.compensation,
@@ -172,6 +217,7 @@ export function cancellationJson(db: DB, job: JobRow) {
   }
   const legacyTerms = termsFor(job);
   return {
+    tier: legacyTerms.tier,
     charge: legacyTerms.charge,
     compensation: {
       amount: legacyTerms.compensation,

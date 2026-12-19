@@ -655,15 +655,25 @@ export function registerJobRoutes(
       // exactly what the database recorded.
       const terms = recordCancellation(db, done);
       if (terms.charge > 0 && done.driver_id) {
-        writeCancellationLedger(db, {
-          id: done.id,
-          driver_id: done.driver_id,
-          price_total: done.price_total,
-          commission: done.commission,
-          driver_payout: done.driver_payout,
-          payment_method: done.payment_method,
-          completed_at: null,
-        });
+        writeCancellationLedger(
+          db,
+          {
+            id: done.id,
+            driver_id: done.driver_id,
+            price_total: done.price_total,
+            commission: done.commission,
+            driver_payout: done.driver_payout,
+            payment_method: done.payment_method,
+            completed_at: null,
+          },
+          {
+            charge: terms.charge,
+            compensation: terms.compensation,
+            platformFee: terms.platform_fee,
+            channel: terms.channel,
+            tier: terms.tier,
+          },
+        );
       }
       if (child && childLive) {
         applyTransition(db, child, 'cancelled', actor, {

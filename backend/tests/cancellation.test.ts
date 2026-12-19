@@ -247,3 +247,91 @@ describe('a cancellation after a recorded pickup', () => {
     expect(phantom).toHaveLength(0);
   });
 });
+
+/**
+ * Hassan's three tiers (19 Dec 2026): free before a driver reaches the door, a trip fee
+ * of 10% of the move (30 EGP floor, 100 EGP ceiling, all to the driver, no commission)
+ * once he is there and nothing is loaded, and the move's total with a return after
+ * loading.
+ */
+describe('the trip fee before loading', () => {
+  /** A job whose driver has recorded the arrival at the pickup and not loaded. */
+  async function atPickup(payment: 'cod' | 'online' = 'cod') {
+    const job = await acceptedJob(payment);
+    for (const to of ['en_route_pickup', 'at_pickup']) await advance(job.id, to);
+    return job;
+  }
+
+  it('charges 10% of the move, all to the driver, with no return and no commission', async () => {
+    const job = await atPickup('cod');
+    const cancelled = await cancel(job.id);
+    expect(cancelled.statusCode).toBe(200);
+    const body = cancelled.json();
+    const expectedFee = Math.min(100, Math.max(30, Math.round(body.pricing.total * 0.1)));
+
+    expect(body.cancellation.tier).toBe('trip_fee');
+    expect(body.cancellation.charge).toBe(expectedFee);
+    expect(body.cancellation.compensation.amount).toBe(expectedFee);
+    expect(body.cancellation.compensation.status).toBe('owed');
+    expect(body.cancellation.platformFee.amount).toBe(0);
+    expect(body.cancellation.returnRequired).toBe(false);
+
+    const rows = h.db
+      .prepare('SELECT kind, amount, status FROM ledger_entries WHERE job_id = ?')
+      .all(job.id) as { kind: string; amount: number; status: string }[];
+    // One row: the fee. No commission, because MOVZI takes nothing on a move that
+    // never happened.
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ kind: 'cancellation_fee', amount: expectedFee, status: 'pending' });
+
+    const board = await h.app.inject({ method: 'GET', url: '/api/v1/ops/returns?status=all', headers: auth(ops) });
+    expect(board.json().returns.map((r: { id: string }) => r.id)).not.toContain(job.id);
+  });
+
+  it('settles the trip fee online, because the money is held', async () => {
+    const job = await atPickup('online');
+    const cancelled = await cancel(job.id);
+    const body = cancelled.json();
+    expect(body.cancellation.tier).toBe('trip_fee');
+    expect(body.cancellation.compensation.status).toBe('collected');
+    const row = h.db
+      .prepare("SELECT kind, status, channel FROM ledger_entries WHERE job_id = ?")
+      .get(job.id) as { kind: string; status: string; channel: string };
+    expect(row).toMatchObject({ kind: 'cancellation_fee', status: 'settled', channel: 'wallet' });
+  });
+
+  it('floors the fee at 30 and caps it at 100', async () => {
+    // The fee is a function of the move's total; exercise the boundaries directly so
+    // the arithmetic is pinned without having to book a 1,000 EGP move.
+    const { tripFeeFor } = await import('../src/domain/cancellation.js');
+    expect(tripFeeFor(200)).toBe(30); // 20 -> floored
+    expect(tripFeeFor(300)).toBe(30); // exactly the floor
+    expect(tripFeeFor(450)).toBe(45); // in the band
+    expect(tripFeeFor(1000)).toBe(100); // exactly the ceiling
+    expect(tripFeeFor(1400)).toBe(100); // capped
+  });
+
+  it('is free while the driver is still on his way, and free with no driver', async () => {
+    // Assigned, not arrived: the fee starts when the arrival is recorded.
+    const assigned = await acceptedJob('cod');
+    const first = await cancel(assigned.id);
+    expect(first.json().cancellation.tier).toBe('free');
+    expect(first.json().cancellation.charge).toBe(0);
+
+    // No driver at all.
+    const { job } = await makeJob(h.app, shipper, { paymentMethod: 'cod' });
+    const second = await cancel(job.id);
+    expect(second.json().cancellation.tier).toBe('free');
+    expect(second.json().cancellation.charge).toBe(0);
+  });
+
+  it('keeps the after-loading tier unchanged: the total, the share, the return', async () => {
+    const job = await loadedJob('cod');
+    const body = (await cancel(job.id)).json();
+    expect(body.cancellation.tier).toBe('after_loading');
+    expect(body.cancellation.charge).toBe(body.pricing.total);
+    expect(body.cancellation.compensation.amount).toBe(body.pricing.driverPayout);
+    expect(body.cancellation.platformFee.amount).toBe(body.pricing.commission);
+    expect(body.cancellation.returnRequired).toBe(true);
+  });
+});

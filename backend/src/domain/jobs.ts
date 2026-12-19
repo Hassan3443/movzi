@@ -46,6 +46,7 @@ export interface JobRow {
   created_at: string;
   updated_at: string;
   assigned_at: string | null;
+  at_pickup_at: string | null;
   picked_up_at: string | null;
   delivered_at: string | null;
   completed_at: string | null;
@@ -104,6 +105,9 @@ export function recordEvent(
 
 const STATE_TIMESTAMP: Partial<Record<JobState, string>> = {
   assigned: 'assigned_at',
+  // The arrival at the door is what a cancellation fee keys on before loading: the
+  // driver has made the trip but the goods never moved.
+  at_pickup: 'at_pickup_at',
   loaded: 'picked_up_at',
   delivered: 'delivered_at',
   completed: 'completed_at',
@@ -413,6 +417,7 @@ export function serializeJob(
     createdAt: job.created_at,
     updatedAt: job.updated_at,
     assignedAt: job.assigned_at,
+    atPickupAt: job.at_pickup_at,
     pickedUpAt: job.picked_up_at,
     deliveredAt: job.delivered_at,
     completedAt: job.completed_at,

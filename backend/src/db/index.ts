@@ -40,6 +40,8 @@ export function migrate(db: DB): void {
   // The key a reviewer sent with a decision, so a lost reply can be retried without
   // writing a second decision onto a dispute that is already closed.
   addColumnIfMissing(db, 'jobs', 'dispute_decision_key', 'TEXT');
+  // The arrival at the pickup, for the cancellation fee before loading.
+  addColumnIfMissing(db, 'jobs', 'at_pickup_at', 'TEXT');
   // The public tracking link used to be the job id. Existing rows get a token of their own
   // so no link that is already in someone's WhatsApp stops working.
   const addedToken = addColumnIfMissing(db, 'jobs', 'tracking_token', 'TEXT');
