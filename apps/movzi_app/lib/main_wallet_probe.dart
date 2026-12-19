@@ -10,10 +10,10 @@ import 'ui/driver/wallet_screen.dart';
 
 /// Mounts one screen, for looking at that screen.
 ///
-/// The wallet is two taps behind the driver's shell, and a tap in a screenshot
-/// harness is the least reliable part of the tool. This entry point signs in
-/// from the stored session and shows the wallet, so the screen can be read
-/// without driving the navigation that its own tests cover.
+/// The wallet is behind the driver's shell and a harness tap on the bottom bar
+/// is the least reliable step in a screenshot run. This bootstraps the session
+/// the way the app does - the restore, then a refresh of the account - and only
+/// then shows the wallet, so the screen has a token before its first request.
 ///
 ///   flutter run -t lib/main_wallet_probe.dart
 void main() {
@@ -21,14 +21,31 @@ void main() {
   runApp(const ProviderScope(child: _Probe()));
 }
 
-class _Probe extends ConsumerWidget {
+class _Probe extends ConsumerStatefulWidget {
   const _Probe();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    // Watching the session starts its restore from storage; without it the API
-    // client has no token and every call answers «الجلسة خلصت».
-    ref.watch(sessionProvider);
+  ConsumerState<_Probe> createState() => _ProbeState();
+}
+
+class _ProbeState extends ConsumerState<_Probe> {
+  bool _ready = false;
+
+  @override
+  void initState() {
+    super.initState();
+    Future<void>.microtask(() async {
+      try {
+        await ref.read(sessionProvider.notifier).refreshMe();
+      } on Object {
+        // No session in storage: the screen will say so itself.
+      }
+      if (mounted) setState(() => _ready = true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final Locale? chosen = ref.watch(localeProvider);
     return MaterialApp(
       title: 'MOVZI wallet probe',
@@ -41,7 +58,7 @@ class _Probe extends ConsumerWidget {
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
       ],
-      home: const WalletScreen(),
+      home: _ready ? const WalletScreen() : const Scaffold(body: Center(child: CircularProgressIndicator())),
     );
   }
 }
