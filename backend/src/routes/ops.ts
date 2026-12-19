@@ -6,8 +6,9 @@ import { badRequest, conflict, forbidden, notFound } from '../lib/errors.js';
 import { nowIso, startOfCairoDay } from '../lib/time.js';
 import { parse } from '../lib/validate.js';
 import { signedFilePath } from '../lib/signed.js';
-import { encodeCursor, keyset, parsePaging } from '../lib/http.js';
+import { encodeCursor, decodeCursor, keyset, parsePaging } from '../lib/http.js';
 import { makeAuth } from '../lib/auth.js';
+import { collectCompensation, recordReturn } from '../domain/cancellation.js';
 import {
   applyTransition,
   driverIneligibility,
@@ -33,6 +34,12 @@ const RejectBody = z.object({
   paper: z.enum(PAPERS).optional(),
 });
 const RemittanceRejectBody = z.object({ reason: z.string().min(3).max(300) });
+const ReturnBody = z.object({
+  receiver: z.string().min(2).max(120).optional(),
+  note: z.string().max(300).optional(),
+  proof: z.string().max(300).optional(),
+});
+const CollectBody = z.object({ method: z.enum(['cash', 'instapay', 'wallet']).optional() });
 const AssignBody = z.object({ driverId: z.string().min(1) });
 const ResolveBody = z.object({
   outcome: z.enum(['upheld_shipper', 'upheld_driver', 'split', 'no_action']),
@@ -51,6 +58,17 @@ const OPS_ACTIVE = [
 
 const sign = (path: string | null): string | null =>
   path && path.startsWith('/uploads/') ? signedFilePath(path.slice('/uploads/'.length)) : path;
+
+/** Oldest-first keyset paging, for a queue where the oldest open row matters most. */
+function ascKeyset(cursor: string | null, prefix = ''): { sql: string; params: string[] } {
+  const c = decodeCursor(cursor);
+  if (!c) return { sql: '', params: [] };
+  const p = prefix ? `${prefix}.` : '';
+  return {
+    sql: ` AND (${p}created_at > ? OR (${p}created_at = ? AND ${p}id > ?))`,
+    params: [c.createdAt, c.createdAt, c.id],
+  };
+}
 
 export function registerOpsRoutes(app: FastifyInstance, db: DB, auth: ReturnType<typeof makeAuth>) {
   app.get('/ops/kyc', { preHandler: [auth.requireRole('ops', 'admin')] }, async (req) => {
@@ -187,39 +205,141 @@ export function registerOpsRoutes(app: FastifyInstance, db: DB, auth: ReturnType
   });
 
   /**
-   * The returns board: moves cancelled after pickup, where the driver is holding
-   * goods that have to go back. A return is exactly what a dispute turns on
-   * later, so ops needs to see, per move, whether the goods came back or the van
-   * is still carrying someone's furniture.
+   * The returns board: moves cancelled after a recorded pickup, where the driver is
+   * holding goods that have to go back. A return is exactly what a dispute turns on
+   * later, so ops needs to see, per move, whether the goods came back or the van is
+   * still carrying someone's furniture.
+   *
+   * Two things the old board got wrong: it picked its rows by `driver_payout > 0`, a
+   * number every job has from booking, so a cancellation before pickup appeared here
+   * as a return; and it showed the newest 50 with no filter, so an open return quietly
+   * fell off the list. Now the rows come from the cancellation record, an open return
+   * never ages out, and the list pages with an explicit open/closed filter.
    */
-  app.get('/ops/returns', { preHandler: [auth.requireRole('ops', 'admin')] }, async () => {
+  app.get('/ops/returns', { preHandler: [auth.requireRole('ops', 'admin')] }, async (req) => {
+    const q = req.query as Record<string, unknown>;
+    const status = typeof q.status === 'string' && q.status ? q.status : 'open';
+    if (!['open', 'closed', 'all'].includes(status)) {
+      throw badRequest('status: one of open, closed, all');
+    }
+    const { limit, cursor } = parsePaging(q);
+    // Oldest first: a return that has been open longest is the one that needs a person.
+    const page = ascKeyset(cursor);
+    const openFilter =
+      status === 'open' ? ' AND c.returned_at IS NULL' : status === 'closed' ? ' AND c.returned_at IS NOT NULL' : '';
     const rows = db
       .prepare(
-        `SELECT j.*,
-                (SELECT MAX(e.at) FROM job_events e WHERE e.job_id = j.id AND e.type = 'returned') AS returned_at
+        `SELECT j.*, c.returned_at AS c_returned_at, c.returned_by, c.return_receiver, c.return_proof,
+                c.charge, c.compensation, c.platform_fee, c.channel AS c_channel,
+                c.compensation_status, c.collected_at, c.pickup_recorded_at, c.job_id AS c_job_id
            FROM jobs j
-          WHERE j.status = 'cancelled' AND COALESCE(j.driver_payout, 0) > 0
-          ORDER BY j.created_at DESC, j.id DESC
-          LIMIT 50`,
+           JOIN job_cancellations c ON c.job_id = j.id
+          WHERE j.status = 'cancelled' AND c.return_required = 1${openFilter}${page.sql}
+          ORDER BY j.created_at ASC, j.id ASC
+          LIMIT ?`,
       )
-      .all() as (JobRow & { returned_at: string | null })[];
+      .all(...page.params, limit + 1) as (JobRow & {
+      c_returned_at: string | null;
+      returned_by: string | null;
+      return_receiver: string | null;
+      return_proof: string | null;
+      charge: number;
+      compensation: number;
+      platform_fee: number;
+      c_channel: 'wallet' | 'cash';
+      compensation_status: string;
+      collected_at: string | null;
+      pickup_recorded_at: string | null;
+      c_job_id: string | null;
+    })[];
+    const pageRows = rows.slice(0, limit);
+    const nameOf = db.prepare('SELECT name FROM users WHERE id = ?');
     return {
-      returns: rows.map((r) => ({
+      returns: pageRows.map((r) => ({
         id: r.id,
         status: r.status,
         driverId: r.driver_id,
-        driverName:
-          (db.prepare('SELECT name FROM users WHERE id = ?').get(r.driver_id) as { name: string } | undefined)
-            ?.name ?? null,
+        driverName: (nameOf.get(r.driver_id) as { name: string } | undefined)?.name ?? null,
         pickupAddress: r.pickup_address,
         dropoffAddress: r.dropoff_address,
         cancelledAt: r.cancelled_at ?? null,
-        pickedUpAt: r.picked_up_at ?? null,
+        pickedUpAt: r.pickup_recorded_at ?? r.picked_up_at ?? null,
+        charge: r.charge,
+        compensation: r.compensation,
+        compensationStatus: r.compensation_status,
+        compensationCollectedAt: r.collected_at,
+        platformFee: r.platform_fee,
         payout: r.driver_payout,
-        returnedAt: r.returned_at,
+        returnedAt: r.c_returned_at,
+        returnedBy: r.returned_by,
+        receiver: r.return_receiver,
+        proof: r.return_proof,
+        open: r.c_returned_at === null,
       })),
+      counts: {
+        open: (
+          db
+            .prepare(
+              "SELECT count(*) AS n FROM job_cancellations WHERE return_required = 1 AND returned_at IS NULL",
+            )
+            .get() as { n: number }
+        ).n,
+        closed: (
+          db
+            .prepare(
+              "SELECT count(*) AS n FROM job_cancellations WHERE return_required = 1 AND returned_at IS NOT NULL",
+            )
+            .get() as { n: number }
+        ).n,
+      },
+      nextCursor:
+        rows.length > limit
+          ? encodeCursor(pageRows[pageRows.length - 1].created_at, pageRows[pageRows.length - 1].id)
+          : null,
     };
   });
+
+  /** Ops recording the return for a driver who cannot (or did not) use the app. */
+  app.post('/ops/jobs/:id/return', { preHandler: [auth.requireRole('ops', 'admin')] }, async (req) => {
+    const { id } = req.params as { id: string };
+    const body = parse(ReturnBody, req.body ?? {});
+    const job = loadJob(db, id);
+    if (!job) throw notFound('Job not found');
+    const row = db.transaction(() =>
+      recordReturn(db, job, body, { id: req.user!.id, role: req.user!.role as 'ops' | 'admin' }),
+    )();
+    return {
+      jobId: job.id,
+      returnedAt: row.returned_at,
+      returnedBy: row.returned_by,
+      receiver: row.return_receiver,
+      job: serializeJob(db, loadJob(db, job.id)!, req.user!, { events: true, otp: true }),
+    };
+  });
+
+  /** Ops recording that the shipper paid the driver the cash compensation. */
+  app.post(
+    '/ops/jobs/:id/cancellation/collect',
+    { preHandler: [auth.requireRole('ops', 'admin')] },
+    async (req) => {
+      const { id } = req.params as { id: string };
+      const body = parse(CollectBody, req.body ?? {});
+      const job = loadJob(db, id);
+      if (!job) throw notFound('Job not found');
+      const row = db.transaction(() =>
+        collectCompensation(db, job, { method: body.method ?? null }, {
+          id: req.user!.id,
+          role: req.user!.role as 'ops' | 'admin',
+        }),
+      )();
+      return {
+        jobId: job.id,
+        compensation: row.compensation,
+        collectedAt: row.collected_at,
+        method: row.collect_method,
+      };
+    },
+  );
 
   app.post('/ops/jobs/:id/assign', { preHandler: [auth.requireRole('ops', 'admin')] }, async (req) => {
     const { id } = req.params as { id: string };

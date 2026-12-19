@@ -356,3 +356,30 @@ CREATE TABLE IF NOT EXISTS job_conditions (
   captured_at TEXT NOT NULL,
   created_at TEXT NOT NULL
 );
+
+-- What a cancellation cost and who owes it (audit page 8). One row per cancelled
+-- job. A charge and a return exist only when a pickup was recorded: the driver has
+-- driven and is holding the goods. A cancellation before pickup writes a row of
+-- zeros, so the edges never have to infer anything from an amount.
+CREATE TABLE IF NOT EXISTS job_cancellations (
+  job_id TEXT PRIMARY KEY REFERENCES jobs(id),
+  -- jobs.picked_up_at at the moment of the cancellation: the fact that decides it.
+  pickup_recorded_at TEXT,
+  charge INTEGER NOT NULL,
+  compensation INTEGER NOT NULL,
+  platform_fee INTEGER NOT NULL,
+  channel TEXT NOT NULL CHECK (channel IN ('wallet','cash')),
+  compensation_status TEXT NOT NULL CHECK (compensation_status IN ('not_due','owed','collected')),
+  collected_at TEXT,
+  collected_by TEXT,
+  collect_method TEXT,
+  return_required INTEGER NOT NULL DEFAULT 0,
+  returned_at TEXT,
+  returned_by TEXT,
+  return_receiver TEXT,
+  return_proof TEXT,
+  return_note TEXT,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS job_cancellations_return_idx
+  ON job_cancellations (return_required, returned_at);

@@ -21,6 +21,7 @@ import {
 } from '../domain/jobs.js';
 import { TRANSPORT_STATES, isJobState, isLegal, type JobState } from '../domain/stateMachine.js';
 import { walletFor, writeCancellationLedger } from '../domain/ledger.js';
+import { recordCancellation, collectCompensation, recordReturn } from '../domain/cancellation.js';
 import { filesFor, readMultipart } from '../lib/multipart.js';
 import { config } from '../config.js';
 import { findZone } from '../domain/zones.js';
@@ -41,6 +42,12 @@ const AdvanceBody = z.object({
 });
 
 const CancelBody = z.object({ reason: z.string().min(2).max(300) });
+const ReturnBody = z.object({
+  receiver: z.string().min(2).max(120).optional(),
+  note: z.string().max(300).optional(),
+  proof: z.string().max(300).optional(),
+});
+const CollectBody = z.object({ method: z.enum(['cash', 'instapay', 'wallet']).optional() });
 const LocationBody = z.object({
   lat: zNum(z.number().min(-90).max(90)),
   lng: zNum(z.number().min(-180).max(180)),
@@ -634,9 +641,9 @@ export function registerJobRoutes(
     }
 
     // Past pickup the driver has already driven, so the cancel carries his compensation.
-    // The fee is the job's own payout - his full share of the trip - and it is written to
-    // the ledger with the platform's side, so a cancelled job still balances.
-    const afterPickup = ['loaded', 'in_transit', 'at_dropoff'].includes(job.status);
+    // The terms are decided once, from the recorded pickup (never from a status list or
+    // from an amount that exists from booking), and the row they produce is what every
+    // edge reads: the ops returns board, the driver's card, the shipper's screen.
     const cancelPair = db.transaction(() => {
       const done = applyTransition(db, job, 'cancelled', actor, {
         actorId: req.user!.id,
@@ -644,14 +651,17 @@ export function registerJobRoutes(
         payload: { reason: body.reason },
       });
       db.prepare('UPDATE jobs SET cancel_reason = ? WHERE id = ?').run(body.reason, job.id);
-      if (afterPickup && job.driver_id) {
+      // `done` carries the picked_up_at stamped before this call, so the terms see
+      // exactly what the database recorded.
+      const terms = recordCancellation(db, done);
+      if (terms.charge > 0 && done.driver_id) {
         writeCancellationLedger(db, {
-          id: job.id,
-          driver_id: job.driver_id,
-          price_total: job.price_total,
-          commission: job.commission,
-          driver_payout: job.driver_payout,
-          payment_method: job.payment_method,
+          id: done.id,
+          driver_id: done.driver_id,
+          price_total: done.price_total,
+          commission: done.commission,
+          driver_payout: done.driver_payout,
+          payment_method: done.payment_method,
           completed_at: null,
         });
       }
@@ -665,11 +675,82 @@ export function registerJobRoutes(
           `Parent job ${job.id} was cancelled`,
           child.id,
         );
+        // The return leg is cancelled with its parent, so it carries its own terms row:
+        // a cancelled move with no cancellation row would be read as a legacy record.
+        recordCancellation(db, loadJob(db, child.id)!);
       }
       return done;
     });
     const updated = cancelPair();
     return serializeJob(db, loadJob(db, updated.id)!, req.user!, { events: true, otp: true });
+  });
+
+  /**
+   * The goods are back with the sender. The app has always offered this button on a
+   * move cancelled after pickup, and until now there was no route behind it: the ops
+   * returns board read a `returned` event that nothing could write, so a return could
+   * never be closed. The assigned driver records it, and ops can record it for him.
+   */
+  app.post('/jobs/:id/return', async (req) => {
+    const { id } = req.params as { id: string };
+    const body = parse(ReturnBody, req.body ?? {});
+    const job = loadJob(db, id);
+    if (!job) throw notFound('Job not found');
+    const isOps = req.user!.role === 'ops' || req.user!.role === 'admin';
+    const isDriver = req.user!.role === 'driver' && job.driver_id === req.user!.id;
+    if (!isOps && !isDriver) {
+      throw forbidden('Only the driver carrying the goods or MOVZI ops can record a return');
+    }
+    const row = db.transaction(() =>
+      recordReturn(
+        db,
+        job,
+        { receiver: body.receiver, note: body.note, proof: body.proof },
+        { id: req.user!.id, role: isOps ? (req.user!.role as 'ops' | 'admin') : 'driver' },
+      ),
+    )();
+    return {
+      jobId: job.id,
+      returnedAt: row.returned_at,
+      returnedBy: row.returned_by,
+      receiver: row.return_receiver,
+      proof: row.return_proof,
+      job: serializeJob(db, loadJob(db, job.id)!, req.user!, { events: true, otp: true }),
+    };
+  });
+
+  /**
+   * The shipper handed over the cash compensation for a move cancelled after pickup.
+   * A payment event, recorded by the driver who received it (or by ops on his word):
+   * it settles the fee in the ledger and turns the platform's share into commission he
+   * owes. Before this, the fee was booked as collected the moment the move was cancelled,
+   * which is money nobody had been given.
+   */
+  app.post('/jobs/:id/cancellation/collect', async (req) => {
+    const { id } = req.params as { id: string };
+    const body = parse(CollectBody, req.body ?? {});
+    const job = loadJob(db, id);
+    if (!job) throw notFound('Job not found');
+    const isOps = req.user!.role === 'ops' || req.user!.role === 'admin';
+    const isDriver = req.user!.role === 'driver' && job.driver_id === req.user!.id;
+    if (!isOps && !isDriver) {
+      throw forbidden('Only the driver who was paid or MOVZI ops can record this payment');
+    }
+    const row = db.transaction(() =>
+      collectCompensation(
+        db,
+        job,
+        { method: body.method ?? null },
+        { id: req.user!.id, role: isOps ? (req.user!.role as 'ops' | 'admin') : 'driver' },
+      ),
+    )();
+    return {
+      jobId: job.id,
+      compensation: row.compensation,
+      collectedAt: row.collected_at,
+      method: row.collect_method,
+      job: serializeJob(db, loadJob(db, job.id)!, req.user!, { events: true, otp: true }),
+    };
   });
 
   /**

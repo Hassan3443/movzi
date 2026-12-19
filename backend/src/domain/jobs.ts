@@ -4,6 +4,7 @@ import { newId } from '../lib/ids.js';
 import { nowIso } from '../lib/time.js';
 import { findZone } from './zones.js';
 import { walletFor } from './ledger.js';
+import { cancellationJson } from './cancellation.js';
 import {
   assertTransition,
   nextStates,
@@ -321,7 +322,10 @@ export function serializeJob(
   // back to the sender, so the sender's phone stays reachable for exactly that
   // case. It is the same exception the driver's screen makes: the delivery is
   // over, but the return is not, and a driver with someone's sofa needs a number.
-  const returning = job.status === 'cancelled' && (job.driver_payout ?? 0) > 0;
+  // The test is the recorded return, not the driver's share: a free cancellation
+  // carries no amount and still needs the number until the goods are back.
+  const cancellation = cancellationJson(db, job);
+  const returning = cancellation !== null && cancellation.returnRequired && cancellation.return === null;
   const shipperContact =
     viewer.role === 'driver' && isAssignedDriver && (CALLABLE.has(job.status) || returning)
       ? (db.prepare('SELECT name, phone FROM users WHERE id = ?').get(job.shipper_id) as
@@ -359,6 +363,9 @@ export function serializeJob(
       adjustments: approvedAdjustments,
     },
     returnLeg: JSON.parse(job.return_leg),
+    // What the cancellation costs, who owes it and whether the goods go back. Null on a
+    // move that was not cancelled. This is the field the edges read instead of an amount.
+    cancellation,
     parentJobId: job.parent_job_id,
     isReturnLeg: Boolean(job.is_return_leg),
     returnLegJobId:
