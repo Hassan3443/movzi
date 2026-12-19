@@ -186,21 +186,74 @@ class _OpsShellState extends ConsumerState<OpsShell> with SingleTickerProviderSt
                             ),
                           ),
                         ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Row(children: <Widget>[
-                      Expanded(child: Text(entry.name, style: theme.textTheme.titleMedium)),
-                      Text(CairoDate.dayOrDate(entry.submittedAt, arabic: l.isArabic),
-                          style: theme.textTheme.bodySmall?.copyWith(color: AppColors.inkMuted)),
-                    ]),
-                    const SizedBox(height: AppSpacing.xxs),
-                    Text(
-                      '${isolateLtr(entry.phone)} · ${isolateLtr(entry.plate)} · ${_className(entry.vehicleCode)}',
-                      style: theme.textTheme.bodySmall?.copyWith(color: AppColors.inkMuted),
-                    ),
-                  ],
-                ),
+                // Four facts, four columns. Stretched across a desktop window the
+                // name sat at one edge and the date at the other with nothing
+                // between them, and the eye had to travel the width of the screen
+                // to pair a driver with the day he applied.
+                child: MediaQuery.sizeOf(context).width >= AppBreakpoints.wide
+                    ? Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Expanded(
+                            flex: 4,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                Text(entry.name, style: theme.textTheme.titleMedium),
+                                Text(isolateLtr(entry.phone),
+                                    style: theme.textTheme.bodySmall
+                                        ?.copyWith(color: AppColors.inkMuted)),
+                              ],
+                            ),
+                          ),
+                          Expanded(
+                            flex: 3,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                Text(_className(entry.vehicleCode),
+                                    style: theme.textTheme.bodyMedium),
+                                Text(isolateLtr(entry.plate),
+                                    style: theme.textTheme.bodySmall
+                                        ?.copyWith(color: AppColors.inkMuted)),
+                              ],
+                            ),
+                          ),
+                          Expanded(
+                            flex: 3,
+                            child: Text(
+                              CairoDate.dateTime(entry.submittedAt, arabic: l.isArabic),
+                              style: theme.textTheme.bodySmall,
+                            ),
+                          ),
+                          Expanded(
+                            flex: 2,
+                            child: Text(
+                              l.opsStatusPending,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: AppColors.warning,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      )
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Row(children: <Widget>[
+                            Expanded(child: Text(entry.name, style: theme.textTheme.titleMedium)),
+                            Text(CairoDate.dayOrDate(entry.submittedAt, arabic: l.isArabic),
+                                style: theme.textTheme.bodySmall
+                                    ?.copyWith(color: AppColors.inkMuted)),
+                          ]),
+                          const SizedBox(height: AppSpacing.xxs),
+                          Text(
+                            '${isolateLtr(entry.phone)} · ${isolateLtr(entry.plate)} · ${_className(entry.vehicleCode)}',
+                            style: theme.textTheme.bodySmall?.copyWith(color: AppColors.inkMuted),
+                          ),
+                        ],
+                      ),
               );
             },
           );

@@ -368,6 +368,7 @@ class AppLocalizations {
   String get opsRejectAllPapers => _s("opsRejectAllPapers");
   String get opsReasonRequired => _s("opsReasonRequired");
   String get opsDocuments => _s("opsDocuments");
+  String get opsStatusPending => _s("opsStatusPending");
   String get opsPaperUnavailable => _s("opsPaperUnavailable");
   String get opsPaperUnavailableBody => _s("opsPaperUnavailableBody");
   String get opsPlate => _s("opsPlate");
@@ -791,6 +792,7 @@ class AppLocalizations {
       "opsRejectAllPapers": "كل الأوراق",
       "opsReasonRequired": "اكتب سبب واضح، 3 حروف على الأقل",
       "opsDocuments": "الأوراق",
+      "opsStatusPending": "قيد المراجعة",
       "opsPaperUnavailable": "تعذر فتح الصورة",
       "opsPaperUnavailableBody": "الصورة نفسها ممكن تكون سليمة والمشكلة في التحميل. جرّب تاني قبل ما ترفض الورقة.",
       "opsPlate": "اللوحة",
@@ -1505,6 +1507,7 @@ class AppLocalizations {
       "opsRejectAllPapers": "All papers",
       "opsReasonRequired": "Write a clear reason, at least 3 characters",
       "opsDocuments": "Papers",
+      "opsStatusPending": "In review",
       "opsPaperUnavailable": "Could not open the image",
       "opsPaperUnavailableBody": "The paper may be fine and the download may have failed. Try again before rejecting it.",
       "opsPlate": "Plate",
