@@ -1,4 +1,5 @@
 import '../shared/bidi.dart';
+import '../shipper/tracking_screen.dart';
 import '../shared/primary_action_button.dart';
 import 'package:movzi_app/core/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -420,7 +421,18 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
         : amount < 0
             ? AppColors.danger
             : AppColors.success;
-    return Padding(
+    // The row opens the move; the reference chip inside it copies the reference.
+    // Two errands, two targets: a driver pasting a reference into a chat with
+    // support should not lose the page he was reading.
+    return InkWell(
+      onTap: entry.jobId == null
+          ? null
+          : () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => TrackingScreen(jobId: entry.jobId!),
+                ),
+              ),
+      child: Padding(
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Wrap(
@@ -481,7 +493,8 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
             ),
           const SizedBox(height: AppSpacing.xs),
           const Divider(),
-        ]));
+        ])),
+    );
   }
 
   String _periodLabel(AppLocalizations l10n, EarningsPeriod period) {

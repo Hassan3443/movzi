@@ -180,9 +180,23 @@ void main() {
     await tester.scrollUntilVisible(find.byType(MoveRef), 200,
         scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(MoveRef));
+    // The reference chip copies the reference; the card around it opens the
+    // move. Copying is a real errand - people paste it into a chat with the
+    // driver or into support - so it does not also navigate, and the test taps
+    // the two things separately.
+    // `.last` is the row's own InkWell; the first is the chip's.
+    await tester.tap(
+      find.ancestor(of: find.byType(MoveRef).first, matching: find.byType(InkWell)).last,
+    );
     await tester.pumpAndSettle();
     expect(find.byType(TrackingScreen), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byType(MoveRef), 200,
+        scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.byType(MoveRef).first);
+    await tester.pumpAndSettle();
+    expect(find.text(l.refCopied), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
   });
   testWidgets('compact Arabic wallet signs charges and offers trip details', (tester) async {
