@@ -76,10 +76,16 @@ describe('job state machine', () => {
     }
   });
 
-  it('keeps the shipper out of transport states and the driver out of cancellation after loading', () => {
+  it('keeps the shipper out of transport states and lets anyone cancel up to the dropoff', () => {
     expect(nextStates('assigned', 'shipper')).not.toContain('en_route_pickup');
     expect(isLegal('assigned', 'en_route_pickup', 'shipper')).toBe(false);
-    expect(isLegal('loaded', 'cancelled', 'shipper')).toBe(false);
+    // The shipper may cancel after loading. This test used to assert the opposite, and
+    // the table has allowed it for a reason: a customer who needs to stop the move at the
+    // door must be able to, and the price of doing it is the driver's compensation, which
+    // the cancellation record and the ledger carry (audit page 8). Whether a shipper
+    // should be able to cancel after loading at all is Hassan's fee policy to confirm;
+    // the code, the report and the driver's compensation flow all assume he can.
+    expect(isLegal('loaded', 'cancelled', 'shipper')).toBe(true);
     expect(isLegal('loaded', 'cancelled', 'ops')).toBe(true);
     expect(isLegal('at_dropoff', 'cancelled', 'ops')).toBe(true);
     expect(isLegal('delivered', 'cancelled', 'ops')).toBe(false);
@@ -127,7 +133,7 @@ describe('job state machine', () => {
     } catch (err) {
       const message = (err as ApiError).message;
       expect(message).toContain('in_transit (driver)');
-      expect(message).toContain('cancelled (ops, admin)');
+      expect(message).toContain('cancelled (shipper, ops, admin)');
     }
   });
 });

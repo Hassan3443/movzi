@@ -737,6 +737,11 @@ export function registerOpsRoutes(app: FastifyInstance, db: DB, auth: ReturnType
       currency: config.currency,
       jobsToday: today.n,
       gmv: completed.gmv,
+      gmvAllTime: (
+        db.prepare("SELECT COALESCE(SUM(price_total),0) AS n FROM jobs WHERE status IN ('completed','disputed')").get() as {
+          n: number;
+        }
+      ).n,
       takeRate: completed.gmv ? round(completed.commission / completed.gmv) : 0,
       takeRatePct: completed.gmv ? round((completed.commission / completed.gmv) * 100) : 0,
       fillRate: requested.jobs ? round(requested.filled / requested.jobs) : 0,
@@ -748,7 +753,15 @@ export function registerOpsRoutes(app: FastifyInstance, db: DB, auth: ReturnType
       openDisputes: openDisputes.n,
       jobsInFlight: inFlight.n,
       jobsTotal: allJobs.n,
+      // `completedJobs` is inside the 30-day window above (a live dashboard reads the
+      // recent past); the all-time figure is its own field, so nobody has to guess which
+      // one a number is.
       completedJobs: completed.jobs,
+      completedJobsAllTime: (
+        db.prepare("SELECT count(*) AS n FROM jobs WHERE status IN ('completed','disputed')").get() as {
+          n: number;
+        }
+      ).n,
       commission: completed.commission,
       driverPayout: completed.payout,
       avgRating: round(ratings.avg),

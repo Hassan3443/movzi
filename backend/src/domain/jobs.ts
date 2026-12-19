@@ -232,7 +232,10 @@ export function serializeJob(
   // code read out at booking time proved nothing. The shipper sees it once the van is at
   // the door; support can always read it out, which is the fallback when the receiver has
   // no phone to hand.
-  const otpDue = ['at_dropoff', 'delivered', 'completed'].includes(job.status);
+  // The code is readable from the moment the van is on its way to the door: the receiver
+  // has to have it in hand when the driver arrives, and a delivery that waits for the
+  // arrival ping to reach a phone with no signal is a delivery that cannot finish.
+  const otpDue = ['in_transit', 'at_dropoff', 'delivered', 'completed'].includes(job.status);
   const canSeeOtp = (isOwnerShipper || isOps) && opts.otp !== false && (isOps || otpDue);
 
   const pickup = zoneJson(job.pickup_zone_id);

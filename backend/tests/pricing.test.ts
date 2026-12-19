@@ -35,8 +35,12 @@ describe('pricing engine', () => {
       const p = priceJob({ vehicleCode: vehicle.code, distanceKm: 1 });
       expect(p.total).toBe(vehicle.minimum);
       expect(p.minimumApplied).toBe(true);
+      // The row is identified by its code, not by its sentence: the copy is reviewed
+      // and rewritten separately (audit page 14), so a test that keys on the English
+      // label fails every time the wording is improved.
       const last = p.lineItems[p.lineItems.length - 1];
-      expect(last.label).toContain('Minimum fare adjustment');
+      expect(last.code).toBe('minimum');
+      expect(last.label.length).toBeGreaterThan(0);
       expect(last.amount).toBe(vehicle.minimum - p.subtotal);
       expect(p.lineItems.reduce((s, li) => s + li.amount, 0)).toBe(p.total);
     }
@@ -50,12 +54,12 @@ describe('pricing engine', () => {
       stairsFloors: 3,
       waitingMinutes: 45,
     });
-    const byLabel = (needle: string) => p.lineItems.find((li) => li.label.includes(needle))?.amount;
-    expect(byLabel('Base fare')).toBe(120);
-    expect(byLabel('Distance')).toBe(190);
-    expect(byLabel('Loading help')).toBe(LOADING_HELP_FEE);
-    expect(byLabel('Stairs')).toBe(2 * STAIRS_FEE_PER_FLOOR);
-    expect(byLabel('Waiting')).toBe(25);
+    const byCode = (code: string) => p.lineItems.find((li) => li.code === code)?.amount;
+    expect(byCode('base')).toBe(120);
+    expect(byCode('distance')).toBe(190);
+    expect(byCode('loading')).toBe(LOADING_HELP_FEE);
+    expect(byCode('stairs')).toBe(2 * STAIRS_FEE_PER_FLOOR);
+    expect(byCode('waiting')).toBe(25);
     expect(p.total).toBe(120 + 190 + 100 + 80 + 25);
     expect(p.minimumApplied).toBe(false);
   });

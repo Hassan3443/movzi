@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { OPS_PHONE, auth, login, makeApp, type Harness } from './helpers.js';
 import { verifySeed } from '../src/seed/verify.js';
 import { walletFor } from '../src/domain/ledger.js';
+import { DRIVERS, JOB_SPECS, SHIPPERS } from '../src/seed/data.js';
 
 let h: Harness;
 let ops: string;
@@ -18,13 +19,21 @@ afterAll(async () => {
 describe('seed data', () => {
   it('passes its own consistency check', () => {
     const summary = verifySeed(h.db);
+    // The expectations come from the seed's own data, not from numbers copied once: the
+    // demo grew three drivers and three waiting jobs for the shared demo (Hassan hands
+    // the logins to friends), and a test pinned to the old counts failed for a reason
+    // that was not a bug (audit page 14).
+    const waiting = h.db.prepare("SELECT count(*) AS n FROM jobs WHERE status = 'requested'").get() as { n: number };
+    const completed = h.db
+      .prepare("SELECT count(*) AS n FROM jobs WHERE status IN ('completed','disputed')")
+      .get() as { n: number };
     expect(summary.zones).toBe(14);
-    expect(summary.drivers).toBe(6);
-    expect(summary.shippers).toBe(3);
+    expect(summary.drivers).toBe(DRIVERS.length);
+    expect(summary.shippers).toBe(SHIPPERS.length);
     expect(summary.kycOpen).toBe(2);
-    expect(summary.jobs).toBe(13);
-    expect(summary.jobsCompleted).toBe(11);
-    expect(summary.jobsWaiting).toBe(1);
+    expect(summary.jobs).toBe(JOB_SPECS.length + waiting.n);
+    expect(summary.jobsCompleted).toBe(completed.n);
+    expect(summary.jobsWaiting).toBe(waiting.n);
     expect(summary.ledgerRowsWithJob).toBe(summary.jobsCompleted * 2);
     expect(summary.takeRate).toBeCloseTo(0.15, 2);
   });
@@ -51,11 +60,31 @@ describe('seed data', () => {
     const completed = h.db
       .prepare("SELECT count(*) AS n, COALESCE(SUM(price_total),0) AS gmv FROM jobs WHERE status IN ('completed','disputed')")
       .get();
+    const windowed = h.db
+      .prepare(
+        "SELECT count(*) AS n FROM jobs WHERE status IN ('completed','disputed') AND completed_at >= ?",
+      )
+      .get(new Date(Date.now() - 30 * 86_400_000).toISOString());
     expect(stats.jobsTotal).toBe(jobs);
-    expect(stats.completedJobs).toBe(completed.n);
-    expect(stats.gmv).toBe(completed.gmv);
+    // The dashboard counts the 30-day window; the all-time figure is its own field, and
+    // the seed deliberately keeps one completed move from a previous month so the
+    // payments page can be shown filtering by month.
+    expect(stats.completedJobs).toBe(windowed.n);
+    expect(stats.completedJobsAllTime).toBe(completed.n);
+    expect(stats.gmv).toBe(
+      (h.db
+        .prepare(
+          "SELECT COALESCE(SUM(price_total),0) AS n FROM jobs WHERE status IN ('completed','disputed') AND completed_at >= ?",
+        )
+        .get(new Date(Date.now() - 30 * 86_400_000).toISOString()) as { n: number }).n,
+    );
+    expect(stats.gmvAllTime).toBe(completed.gmv);
     expect(stats.takeRate).toBeCloseTo(0.15, 2);
-    expect(stats.activeDrivers).toBe(3);
+    // Approved and available: the seed grew three demo drivers for the shared demo, so
+    // the number comes from the seed rather than from a copy of it.
+    expect(stats.activeDrivers).toBe(
+      DRIVERS.filter((d) => d.kyc === 'approved' && d.available).length,
+    );
     expect(stats.pendingKyc).toBe(2);
     expect(stats.openDisputes).toBe(2);
     expect(stats.ledger.commission).toBe(
@@ -92,8 +121,15 @@ describe('seed data', () => {
       url: '/api/v1/jobs?status=requested',
       headers: auth(driverToken),
     });
-    expect(res.json().jobs).toHaveLength(1);
-    expect(res.json().jobs[0].status).toBe('requested');
-    expect(res.json().jobs[0].dropoff.address).toBeNull();
+    // The feed is every waiting move in this driver's class: the shared demo seeds
+    // several so two friends opening the driver app at once do not take the same one.
+    const waiting = h.db
+      .prepare("SELECT count(*) AS n FROM jobs WHERE status = 'requested' AND vehicle_code = 'V1'")
+      .get() as { n: number };
+    expect(res.json().jobs).toHaveLength(waiting.n);
+    for (const job of res.json().jobs) {
+      expect(job.status).toBe('requested');
+      expect(job.dropoff.address).toBeNull();
+    }
   });
 });
