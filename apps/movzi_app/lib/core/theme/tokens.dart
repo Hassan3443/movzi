@@ -174,13 +174,23 @@ abstract final class AppSpacing {
 /// and declared in pubspec. Without it the phone falls back to the platform
 /// font and the two surfaces stop looking like the same product.
 abstract final class AppTypography {
-  /// The bundled family name. Every style below is built on it.
-  static const String family = 'Tajawal';
+  /// The bundled families. Both ship in the bundle so the swap can be looked at
+  /// and undone without touching anything else: [family] is the one the app
+  /// draws with, and every style below is built on it.
+  static const String familyTajawal = 'Tajawal';
+  static const String familyNoto = 'Noto Sans Arabic';
+  static const String family = familyTajawal;
 
-  static TextTheme shipper() => _base(scale: 1.0, weightBump: 0);
-  static TextTheme driver() => _base(scale: 1.12, weightBump: 100);
+  static TextTheme shipper({String? family}) =>
+      _base(family: family ?? AppTypography.family, scale: 1.0, weightBump: 0);
+  static TextTheme driver({String? family}) =>
+      _base(family: family ?? AppTypography.family, scale: 1.12, weightBump: 100);
 
-  static TextTheme _base({required double scale, required int weightBump}) {
+  static TextTheme _base({
+    required String family,
+    required double scale,
+    required int weightBump,
+  }) {
     FontWeight bump(FontWeight w) {
       final int index = FontWeight.values.indexOf(w);
       final int bumped = index + (weightBump >= 100 ? 1 : 0);
@@ -191,8 +201,10 @@ abstract final class AppTypography {
     }
 
     /// Tajawal ships 400, 500, 700 and 800 only, so a 600 request resolves to
-    /// the bold face here instead of to whatever each platform picks.
-    FontWeight resolve(FontWeight w) => w == FontWeight.w600 ? FontWeight.w700 : w;
+    /// the bold face here instead of to whatever each platform picks. Noto Sans
+    /// Arabic has a real SemiBold, so there the 600 stands.
+    FontWeight resolve(FontWeight w) =>
+        w == FontWeight.w600 && family == familyTajawal ? FontWeight.w700 : w;
 
     TextStyle s(double size, FontWeight weight, {double height = 1.35, double? letterSpacing}) {
       return TextStyle(
