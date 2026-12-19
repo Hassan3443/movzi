@@ -5,6 +5,15 @@ import 'package:movzi_app/core/theme/app_theme.dart';
 import 'package:movzi_app/data/models/job.dart';
 import 'package:movzi_app/l10n/app_localizations.dart';
 import 'package:movzi_app/ui/shared/job_card.dart';
+import 'package:movzi_app/ui/driver/wallet_screen.dart';
+import 'package:movzi_app/data/models/wallet.dart';
+import 'package:movzi_app/data/models/zone.dart';
+import 'package:movzi_app/data/state/driver_controller.dart';
+import 'package:movzi_app/data/state/providers.dart';
+import 'package:movzi_app/data/state/zones_controller.dart';
+import 'package:movzi_app/data/state/session_controller.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// The four widths and the two text scales the review asks for, on the widget
 /// that appears on the most screens.
@@ -61,6 +70,59 @@ void main() {
             ),
           ),
         );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
+  // The wallet hero is the screen whose strip overflowed at 1.6, so it gets the
+  // same eight cases. The providers are stubbed with the shapes the API sends,
+  // not with a real server.
+  for (final double width in <double>[320, 1440]) {
+    for (final double scale in <double>[1.0, 1.6]) {
+      testWidgets('the wallet lays out at $width wide, text scale $scale', (tester) async {
+        tester.view.physicalSize = Size(width * 3, 900 * 3);
+        tester.view.devicePixelRatio = 3;
+        addTearDown(tester.view.reset);
+        SharedPreferences.setMockInitialValues({'movzi.settings.locale': 'ar'});
+        await tester.pumpWidget(ProviderScope(
+          overrides: <Override>[
+            walletProvider.overrideWith((Ref ref) async => Wallet.fromJson(<String, Object?>{
+                  'balance': 12345,
+                  'pendingPayout': 300,
+                  'commissionOwed': 30,
+                  'entries': <Object?>[
+                    <String, Object?>{'amount': 30, 'kind': 'commission', 'jobId': 'job_123456'},
+                  ],
+                })),
+            earningsProvider.overrideWith((Ref ref) async => Earnings.fromJson(<String, Object?>{
+                  'totals': <String, Object?>{'jobs': 1, 'commission': 30, 'payout': 170},
+                  'jobs': <Object?>[
+                    <String, Object?>{'jobId': 'job_123456', 'commission': 30, 'payout': 170},
+                  ],
+                })),
+            zonesProvider.overrideWith((Ref ref) async => const <Zone>[]),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.driver(),
+            locale: const Locale('ar'),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+              AppLocalizations.delegate,
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            home: MediaQuery(
+              data: MediaQueryData(
+                size: Size(width, 900),
+                textScaler: TextScaler.linear(scale),
+              ),
+              child: const WalletScreen(),
+            ),
+          ),
+        ));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
       });
