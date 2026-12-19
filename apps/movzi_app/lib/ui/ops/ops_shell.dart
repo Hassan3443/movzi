@@ -241,8 +241,17 @@ class _OpsShellState extends ConsumerState<OpsShell> with SingleTickerProviderSt
           separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.sm),
           itemBuilder: (BuildContext context, int index) {
             final DisputeRow row = rows[index];
+            // The card used to be titled with the route, or with the word
+            // «الشكاوى» when the route was missing: a reader scanning the queue
+            // could not tell two disputes apart without opening both. The title
+            // is now the move and the first words of the complaint, which is
+            // what the reviewer is deciding about.
+            final String moveRef = MoveRef.shortRef(row.jobId).toUpperCase();
+            final String brief = row.reason.length <= 44
+                ? row.reason
+                : '${row.reason.substring(0, 44).trimRight()}…';
             return SectionCard(
-              title: row.route.isEmpty ? l.opsTabDisputes : row.route,
+              title: l.opsDisputeCardTitle(moveRef, brief),
               trailing: Text(
                 row.open ? l.opsDisputeOpen : l.opsDisputeResolved,
                 style: theme.textTheme.bodySmall?.copyWith(
@@ -253,15 +262,10 @@ class _OpsShellState extends ConsumerState<OpsShell> with SingleTickerProviderSt
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Text(l.opsDisputeReasonLabel, style: theme.textTheme.bodySmall),
+                  // The reason is the card's title now, so the card does not print
+                  // it a second time under a label. The untruncated sentence is one
+                  // tap away, in the review sheet.
                   const SizedBox(height: AppSpacing.micro),
-                  // The reason is free text: a tracking number or an English word
-                  // inside an Arabic sentence. It carries its own direction, or the
-                  // punctuation jumps to the wrong end of the line.
-                  Text(row.reason,
-                      style: theme.textTheme.bodyMedium,
-                      textDirection: TextDirection.rtl),
-                  const SizedBox(height: AppSpacing.xs),
                   Text(
                     <String>[
                       if (row.shipper != null) row.shipper!,
@@ -307,10 +311,14 @@ class _OpsShellState extends ConsumerState<OpsShell> with SingleTickerProviderSt
                     const SizedBox(height: AppSpacing.sm),
                     Align(
                       alignment: AlignmentDirectional.centerEnd,
+                      // Reading the complaint and deciding it are two steps. The
+                      // button used to open the decision dialog on its own, so a
+                      // reviewer met four outcome chips before re-reading what
+                      // the shipper actually said.
                       child: PrimaryActionButton(
-                        label: l.opsDisputeResolve,
+                        label: l.opsDisputeReview,
                         height: AppSpacing.driverTouch,
-                        onPressed: _busy ? null : () => _resolve(context, l, row),
+                        onPressed: _busy ? null : () => _review(context, l, row),
                       ),
                     ),
                   ],
@@ -321,6 +329,80 @@ class _OpsShellState extends ConsumerState<OpsShell> with SingleTickerProviderSt
         );
       },
     );
+  }
+
+  /// The complaint, read on its own, with the decision one tap further on.
+  Future<void> _review(BuildContext context, AppLocalizations l, DisputeRow row) async {
+    final bool? decide = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (BuildContext sheet) {
+        final TextTheme text = Theme.of(sheet).textTheme;
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              AppSpacing.none,
+              AppSpacing.md,
+              AppSpacing.md,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Text(l.opsDisputeReviewTitle(MoveRef.shortRef(row.jobId).toUpperCase()),
+                    style: text.titleLarge),
+                const SizedBox(height: AppSpacing.sm),
+                Text(l.opsDisputeReasonLabel, style: text.bodySmall),
+                Text(row.reason, style: text.bodyMedium, textDirection: TextDirection.rtl),
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  <String>[
+                    if (row.shipper != null) row.shipper!,
+                    if (row.driver != null) row.driver!,
+                    MoneyFormat.egp(row.amount, arabic: l.isArabic),
+                  ].join(' · '),
+                  style: text.bodySmall?.copyWith(color: AppColors.inkMuted),
+                ),
+                if (row.photos.isNotEmpty) ...<Widget>[
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(l.opsDisputePhotos, style: text.bodySmall),
+                  const SizedBox(height: AppSpacing.micro),
+                  Wrap(
+                    spacing: AppSpacing.xs,
+                    runSpacing: AppSpacing.xs,
+                    children: <Widget>[
+                      for (final String photo in row.photos)
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                          child: _PaperThumb(
+                            url: ref.read(apiClientProvider).resolveMediaUrl(photo),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+                const SizedBox(height: AppSpacing.md),
+                PrimaryActionButton(
+                  label: l.opsDisputeResolve,
+                  icon: Icons.gavel_rounded,
+                  onPressed: () => Navigator.of(sheet).pop(true),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                TextButton(
+                  onPressed: () => Navigator.of(sheet).pop(false),
+                  child: Text(l.close),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    if (decide != true) return;
+    if (!context.mounted) return;
+    await _resolve(context, l, row);
   }
 
   Future<void> _resolve(BuildContext context, AppLocalizations l, DisputeRow row) async {
@@ -635,26 +717,19 @@ class OpsReviewScreen extends ConsumerWidget {
                           InkWell(
                             onTap: () => Navigator.of(context).push(
                               MaterialPageRoute<void>(
-                                builder: (_) => Scaffold(
-                                  appBar: AppBar(title: Text(label)),
-                                  body: InteractiveViewer(
-                                    child: Center(
-                                      child: Image.network('$origin$path'),
-                                    ),
-                                  ),
+                                builder: (_) => _PaperViewer(
+                                  label: label,
+                                  url: '$origin$path',
                                 ),
                               ),
                             ),
                             child: ClipRRect(
                               borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-                              child: Image.network(
-                                '$origin$path',
-                                width: 88,
-                                height: 64,
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) =>
-                                    const Icon(Icons.broken_image_rounded),
-                              ),
+                              // A broken-image glyph says the file is bad. Most
+                              // of the time the file is fine and the fetch was
+                              // not, so the tile says what happened and offers
+                              // the retry instead of accusing the paper.
+                              child: _PaperThumb(url: '$origin$path'),
                             ),
                           ),
                       ],
@@ -681,6 +756,120 @@ class OpsReviewScreen extends ConsumerWidget {
             ),
           ]),
         ],
+      ),
+    );
+  }
+}
+
+/// One paper as a thumbnail, with its own failure state and a retry.
+class _PaperThumb extends StatefulWidget {
+  const _PaperThumb({required this.url});
+
+  final String url;
+
+  @override
+  State<_PaperThumb> createState() => _PaperThumbState();
+}
+
+class _PaperThumbState extends State<_PaperThumb> {
+  int _attempt = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 88,
+      height: 64,
+      child: Image.network(
+        widget.url,
+        key: ValueKey<int>(_attempt),
+        fit: BoxFit.cover,
+        errorBuilder: (BuildContext context, Object error, StackTrace? stack) {
+          final AppLocalizations l = AppLocalizations.of(context);
+          return InkWell(
+            onTap: () => setState(() => _attempt++),
+            child: Container(
+              color: AppColors.greenTint,
+              alignment: Alignment.center,
+              padding: const EdgeInsets.all(2),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: <Widget>[
+                  const Icon(Icons.image_not_supported_outlined,
+                      size: AppSpacing.iconSm, color: AppColors.inkMuted),
+                  Text(
+                    l.opsPaperUnavailable,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: AppColors.inkMuted,
+                        ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// One paper, full size. A failed fetch here used to paint an empty page with
+/// nothing on it, which a reviewer can read as "the paper is blank" - the one
+/// reading that ends a driver's application for no reason.
+class _PaperViewer extends StatefulWidget {
+  const _PaperViewer({required this.label, required this.url});
+
+  final String label;
+  final String url;
+
+  @override
+  State<_PaperViewer> createState() => _PaperViewerState();
+}
+
+class _PaperViewerState extends State<_PaperViewer> {
+  int _attempt = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l = AppLocalizations.of(context);
+    return Scaffold(
+      appBar: AppBar(title: Text(widget.label)),
+      body: Image.network(
+        widget.url,
+        key: ValueKey<int>(_attempt),
+        fit: BoxFit.contain,
+        loadingBuilder: (BuildContext context, Widget child, ImageChunkEvent? progress) {
+          if (progress == null) return InteractiveViewer(child: Center(child: child));
+          return const Center(child: CircularProgressIndicator());
+        },
+        errorBuilder: (BuildContext context, Object error, StackTrace? stack) {
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  const Icon(Icons.image_not_supported_outlined,
+                      size: AppSpacing.iconLg, color: AppColors.inkMuted),
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(l.opsPaperUnavailable, style: Theme.of(context).textTheme.titleMedium),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    l.opsPaperUnavailableBody,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  OutlinedButton.icon(
+                    onPressed: () => setState(() => _attempt++),
+                    icon: const Icon(Icons.refresh_rounded),
+                    label: Text(l.retry),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
   }

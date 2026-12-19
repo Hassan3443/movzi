@@ -368,6 +368,8 @@ class AppLocalizations {
   String get opsRejectAllPapers => _s("opsRejectAllPapers");
   String get opsReasonRequired => _s("opsReasonRequired");
   String get opsDocuments => _s("opsDocuments");
+  String get opsPaperUnavailable => _s("opsPaperUnavailable");
+  String get opsPaperUnavailableBody => _s("opsPaperUnavailableBody");
   String get opsPlate => _s("opsPlate");
   String get opsClass => _s("opsClass");
   String get opsSubmitted => _s("opsSubmitted");
@@ -412,6 +414,9 @@ class AppLocalizations {
   String get opsDisputeOpen => _s("opsDisputeOpen");
   String get opsDisputeResolved => _s("opsDisputeResolved");
   String get opsDisputeResolve => _s("opsDisputeResolve");
+  String get opsDisputeReview => _s("opsDisputeReview");
+  String opsDisputeCardTitle(String ref, String reason) => _s("opsDisputeCardTitle").replaceAll('{ref}', ref).replaceAll('{reason}', reason);
+  String opsDisputeReviewTitle(String ref) => _s("opsDisputeReviewTitle").replaceAll('{ref}', ref);
   String get opsDisputeOutcome => _s("opsDisputeOutcome");
   String get opsDisputeOutcomeHint => _s("opsDisputeOutcomeHint");
   String get opsDisputeResolveToast => _s("opsDisputeResolveToast");
@@ -783,6 +788,8 @@ class AppLocalizations {
       "opsRejectAllPapers": "كل الأوراق",
       "opsReasonRequired": "اكتب سبب واضح، ٣ حروف على الأقل",
       "opsDocuments": "الأوراق",
+      "opsPaperUnavailable": "تعذر فتح الصورة",
+      "opsPaperUnavailableBody": "الصورة نفسها ممكن تكون سليمة والمشكلة في التحميل. جرّب تاني قبل ما ترفض الورقة.",
       "opsPlate": "اللوحة",
       "opsClass": "الفئة",
       "opsSubmitted": "اتقدم",
@@ -1077,6 +1084,9 @@ class AppLocalizations {
       "opsDisputeOpen": "مفتوحة",
       "opsDisputeResolved": "اتحلت",
       "opsDisputeResolve": "حل الشكوى",
+      "opsDisputeReview": "راجع الشكوى",
+      "opsDisputeCardTitle": "شكوى على نقلة {ref} · {reason}",
+      "opsDisputeReviewTitle": "الشكوى على نقلة {ref}",
       "opsDisputeOutcome": "نتيجة المراجعة",
       "opsDisputeOutcomeHint": "اكتب اللي اتعمل في الشكوى",
       "opsDisputeResolveToast": "اتحلت الشكوى",
@@ -1489,6 +1499,8 @@ class AppLocalizations {
       "opsRejectAllPapers": "All papers",
       "opsReasonRequired": "Write a clear reason, at least 3 characters",
       "opsDocuments": "Papers",
+      "opsPaperUnavailable": "Could not open the image",
+      "opsPaperUnavailableBody": "The paper may be fine and the download may have failed. Try again before rejecting it.",
       "opsPlate": "Plate",
       "opsClass": "Class",
       "opsSubmitted": "Submitted",
