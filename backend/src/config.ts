@@ -38,6 +38,12 @@ export const config = {
   dbPath: process.env.MOVZI_DB ?? path.join(root, 'data', 'movzi.db'),
   uploadsDir: process.env.MOVZI_UPLOADS ?? path.join(root, 'data', 'uploads'),
   publicDir: path.join(root, 'public'),
+  /**
+   * The URL of an SMS gateway, if one is ever wired. Nothing dispatches a message
+   * today, so this is empty and the OTP response says `delivery: 'none'` instead of
+   * the client assuming a text arrived (audit page 13).
+   */
+  smsUrl: process.env.MOVZI_SMS_URL ?? '',
   /** MOVZI_DEV=1 returns the OTP code in the response so a local dev needs no SMS. */
   dev: process.env.MOVZI_DEV === '1',
   /**

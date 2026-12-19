@@ -786,6 +786,8 @@ class AppLocalizations {
   String get feedOfflineTitle => _s("feedOfflineTitle");
   String photosUploadFailed(String done, String total) => _s("photosUploadFailed").replaceAll('{done}', done).replaceAll('{total}', total);
   String get photoUploaded => _s("photoUploaded");
+  String get otpNoSms => _s("otpNoSms");
+  String get otpSendFailed => _s("otpSendFailed");
 
 // Hand-written localisation logic, spliced into lib/l10n/app_localizations.dart by
 // tool/gen_l10n.py. The strings themselves live in app_ar.arb / app_en.arb; what is here
@@ -1630,6 +1632,8 @@ class AppLocalizations {
       "feedOfflineTitle": "مش بنعرض عليك طلبات دلوقتي",
       "photosUploadFailed": "اترفع {done} من {total} صور. جرّب رفع الباقي قبل ما تأكّد.",
       "photoUploaded": "الصور مرفوعة",
+      "otpNoSms": "مفيش رسايل SMS متظبطة على السيرفر دلوقتي. الكود بيظهر هنا وبس",
+      "otpSendFailed": "مقدرناش نبعت الكود. جرّب تاني أو غيّر الرقم",
     },
     'en': <String, String>{
       "appName": "MOVZI",
@@ -2366,6 +2370,8 @@ class AppLocalizations {
       "feedOfflineTitle": "We are not offering you moves right now",
       "photosUploadFailed": "{done} of {total} photos uploaded. Retry the rest before you confirm.",
       "photoUploaded": "Uploaded",
+      "otpNoSms": "No SMS gateway is set up on the server. The code is shown here only",
+      "otpSendFailed": "The code could not be sent. Try again or change the number",
     },
   };
 }

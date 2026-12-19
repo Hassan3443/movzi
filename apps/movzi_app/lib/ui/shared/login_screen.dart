@@ -72,6 +72,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   String? _requestId;
   String? _devCode;
   String? _localError;
+
+  /// True only when the server confirmed a message was dispatched. The screen's
+  /// "we sent you a code" line hangs on this, not on the request having succeeded.
+  bool _sent = false;
   bool _demoBusy = false;
   bool _busy = false;
 
@@ -99,10 +103,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     setState(() {
       _busy = false;
       if (result == null) {
-        _localError = AppLocalizations.of(context).errNetwork;
+        _localError = AppLocalizations.of(context).otpSendFailed;
         return;
       }
       _requestId = result.requestId;
+      _sent = result.sent;
       _devCode = result.devCode;
       _codeLength = result.codeLength;
       _codePhase = true;
@@ -292,9 +297,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       Text(l10n.otpTitle, style: theme.textTheme.headlineSmall),
                       const SizedBox(height: AppSpacing.xs),
                       Text(
-                        // The number is isolated so the leading + stays in front
-                        // instead of being moved to the end by the Arabic paragraph.
-                        l10n.otpSubtitle(isolateLtr(_phone.text.trim())),
+                        // "We sent you a code" is said only when the server says a
+                        // message actually went to a gateway. With no SMS provider
+                        // configured the screen says where the code really is
+                        // instead of claiming a text (audit page 13).
+                        _sent
+                            // The number is isolated so the leading + stays in front
+                            // instead of being moved to the end by the Arabic paragraph.
+                            ? l10n.otpSubtitle(isolateLtr(_phone.text.trim()))
+                            : l10n.otpNoSms,
                         style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.inkMuted),
                       ),
                       const SizedBox(height: AppSpacing.lg),
@@ -343,9 +354,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           color: AppColors.dangerTint,
                           borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
                         ),
-                        child: Text(
-                          _localError!,
-                          style: theme.textTheme.bodySmall?.copyWith(color: AppColors.danger),
+                        // A screen reader has to be told, not only shown: the error
+                        // arrives after a tap, on a screen the reader has already
+                        // read through (audit page 12).
+                        child: Semantics(
+                          liveRegion: true,
+                          child: Text(
+                            _localError!,
+                            style: theme.textTheme.bodySmall?.copyWith(color: AppColors.danger),
+                          ),
                         ),
                       ),
                     ],

@@ -85,7 +85,11 @@ export function registerAuthRoutes(app: FastifyInstance, db: DB, auth: ReturnTyp
       // The length travels with the request so the client never hard-codes a
       // number the server can change: the two agree because the server says it.
       codeLength: code.length,
-      // Only in dev: the demo has no SMS gateway. Production sends the code by SMS.
+      // Whether a text actually went out. There is no gateway in this path, so
+      // this is 'none' and the screen stops saying it sent a code (audit page 13).
+      // The day MOVZI_SMS_URL is set and something dispatches, this becomes 'sms'.
+      delivery: config.smsUrl ? 'sms' : 'none',
+      // Only in dev: the demo has no SMS gateway, so the code is returned here.
       ...(config.dev ? { devCode: code } : {}),
     };
   });
@@ -377,6 +381,9 @@ export function registerAuthRoutes(app: FastifyInstance, db: DB, auth: ReturnTyp
       expiresAt,
       phone,
       codeLength: code.length,
+      // Same as the login route: nothing dispatches an SMS here, and the response
+      // says so rather than letting the screen claim a message went out.
+      delivery: config.smsUrl ? 'sms' : 'none',
       ...(config.dev ? { devCode: code } : {}),
     };
   });

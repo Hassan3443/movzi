@@ -898,5 +898,7 @@
   "receiptConfirmYes": "Yes, I received it complete",
   "feedOfflineTitle": "We are not offering you moves right now",
   "photosUploadFailed": "{done} of {total} photos uploaded. Retry the rest before you confirm.",
-  "photoUploaded": "Uploaded"
+  "photoUploaded": "Uploaded",
+  "otpNoSms": "No SMS gateway is set up on the server. The code is shown here only",
+  "otpSendFailed": "The code could not be sent. Try again or change the number"
 }

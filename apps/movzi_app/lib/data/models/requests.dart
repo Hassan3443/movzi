@@ -219,11 +219,19 @@ class OtpRequestResult {
     required this.expiresAt,
     this.devCode,
     this.codeLength = 0,
+    this.delivery = 'none',
   });
 
   final String requestId;
   final DateTime expiresAt;
   final String? devCode;
+
+  /// What the server did with the code: 'sms' when it handed a message to a
+  /// gateway, 'none' when it did not. The screen says "we sent you a code" only on
+  /// 'sms' - the audit found the app saying it with nothing behind it (page 13).
+  final String delivery;
+
+  bool get sent => delivery == 'sms';
 
   /// How many digits this server issues, or 0 when it did not say. It travels
   /// with the request so the field and the guard follow the server instead of a
@@ -237,6 +245,7 @@ class OtpRequestResult {
     return OtpRequestResult(
       requestId: readString(json['requestId']),
       expiresAt: readDateOr(json['expiresAt'], DateTime.now().toUtc().add(const Duration(minutes: 5))),
+      delivery: (json['delivery'] as String?) ?? 'none',
       devCode: readStringOrNull(json['devCode']),
       // 0 means this server did not say. The screen then accepts any sane
       // length instead of guessing a number and refusing a valid code.

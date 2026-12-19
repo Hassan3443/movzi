@@ -733,5 +733,7 @@
   "collectPrepaidTitle": "مدفوع",
   "collectPrepaidBody": "مدفوع — مفيش تحصيل كاش",
   "photosUploadFailed": "اترفع {done} من {total} صور. جرّب رفع الباقي قبل ما تأكّد.",
-  "photoUploaded": "الصور مرفوعة"
+  "photoUploaded": "الصور مرفوعة",
+  "otpNoSms": "مفيش رسايل SMS متظبطة على السيرفر دلوقتي. الكود بيظهر هنا وبس",
+  "otpSendFailed": "مقدرناش نبعت الكود. جرّب تاني أو غيّر الرقم"
 }
