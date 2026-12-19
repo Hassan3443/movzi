@@ -319,9 +319,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                             : Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: <Widget>[
-                                  for (final (WalletEntry entry, int before, int after)
-                                      in _withRunningBalance(wallet))
-                                    _movement(context, l10n, entry, before: before, after: after),
+                                  ..._movements(context, l10n, wallet),
                                 ],
                               ),
                       ),
@@ -376,6 +374,22 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
   /// balance on the card. The review asked for the effect of a movement on the
   /// balance on its own line: «التحصيل ٥٥٩، العمولة ٨٤، الصافي ٤٧٥» is correct
   /// arithmetic that still leaves the driver asking what the wallet is now.
+  /// The movement rows, with a key each. A move can carry two movements - its
+  /// payout and the commission taken on it - so a key built from the job id alone
+  /// repeats, and two rows sharing a key throw "Duplicate keys found" in debug. The
+  /// first row of a move keeps the plain job key; any further row for the same move
+  /// adds its ledger id.
+  List<Widget> _movements(BuildContext context, AppLocalizations l, Wallet w) {
+    final Set<String> seen = <String>{};
+    final List<Widget> out = <Widget>[];
+    for (final (WalletEntry entry, int before, int after) in _withRunningBalance(w)) {
+      final String base = 'wallet-row-${entry.jobId ?? entry.id}';
+      final String key = seen.add(base) ? base : '$base-${entry.id}';
+      out.add(_movement(context, l, entry, before: before, after: after, rowKey: key));
+    }
+    return out;
+  }
+
   static List<(WalletEntry, int, int)> _withRunningBalance(Wallet w) {
     final List<WalletEntry> rows = w.entries.where(_isMovement).toList(growable: false);
     final List<(WalletEntry, int, int)> out = <(WalletEntry, int, int)>[];
@@ -412,7 +426,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
   }
 
   Widget _movement(BuildContext context, AppLocalizations l, WalletEntry entry,
-      {required int before, required int after}) {
+      {required int before, required int after, String? rowKey}) {
     final text = Theme.of(context).textTheme;
     final marker = entry.kind == WalletEntryKind.payoutSettled;
     final amount = entry.driverAmount;
@@ -425,7 +439,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
     // Two errands, two targets: a driver pasting a reference into a chat with
     // support should not lose the page he was reading.
     return InkWell(
-      key: ValueKey<String>('wallet-row-${entry.jobId ?? entry.id}'),
+      key: ValueKey<String>(rowKey ?? 'wallet-row-${entry.jobId ?? entry.id}'),
       onTap: entry.jobId == null
           ? null
           : () => Navigator.of(context).push(
