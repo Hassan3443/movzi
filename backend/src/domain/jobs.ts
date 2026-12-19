@@ -61,6 +61,7 @@ export interface JobRow {
   dispute_note: string | null;
   resolved_at: string | null;
   resolved_by: string | null;
+  dispute_decision_key: string | null;
 }
 
 export interface Viewer {
@@ -272,6 +273,20 @@ export function serializeJob(
   const photosWaivedReason: string | null = waiverEvent
     ? ((JSON.parse(waiverEvent.payload) as { reason?: string }).reason ?? 'capture_failed')
     : null;
+  const settlementEvent = job.dispute_flagged
+    ? (db
+        .prepare(
+          "SELECT payload FROM job_events WHERE job_id = ? AND type = 'dispute_settlement' ORDER BY at DESC LIMIT 1",
+        )
+        .get(job.id) as { payload: string } | undefined)
+    : undefined;
+  const disputeSettlement = settlementEvent
+    ? (JSON.parse(settlementEvent.payload) as {
+        amount: number;
+        paidTo: 'shipper' | 'driver';
+        status: string;
+      })
+    : null;
   const proof = db.prepare('SELECT * FROM proofs WHERE job_id = ?').get(job.id) as
     | {
         id: string;
@@ -411,6 +426,10 @@ export function serializeJob(
           outcome: job.dispute_outcome,
           note: job.dispute_note,
           resolvedAt: job.resolved_at,
+          resolvedBy: job.resolved_by,
+          // What the decision moves and to whom, tracked until someone pays it. Null
+          // when the decision moved no money.
+          settlement: disputeSettlement,
         }
       : null,
     adjustments: adjustments.map((a) => ({

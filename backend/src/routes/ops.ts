@@ -4,7 +4,7 @@ import type { DB } from '../db/index.js';
 import { config } from '../config.js';
 import { badRequest, conflict, forbidden, notFound } from '../lib/errors.js';
 import { nowIso, startOfCairoDay } from '../lib/time.js';
-import { parse } from '../lib/validate.js';
+import { parse, zNum } from '../lib/validate.js';
 import { signedFilePath } from '../lib/signed.js';
 import { encodeCursor, decodeCursor, keyset, parsePaging } from '../lib/http.js';
 import { makeAuth } from '../lib/auth.js';
@@ -44,6 +44,13 @@ const AssignBody = z.object({ driverId: z.string().min(1) });
 const ResolveBody = z.object({
   outcome: z.enum(['upheld_shipper', 'upheld_driver', 'split', 'no_action']),
   note: z.string().min(3).max(600),
+  // What the decision moves, in EGP, and to whom. A decision that only records an
+  // outcome leaves the money it implies untracked, which is what the audit found.
+  amount: zNum(z.number().int().min(0).max(100_000)).optional(),
+  paidTo: z.enum(['shipper', 'driver']).optional(),
+  // A key for this decision, so the same request twice is one decision. The generic
+  // Idempotency-Key also works; this one is stored on the job and survives a lost reply.
+  decisionKey: z.string().min(4).max(120).optional(),
 });
 
 const OPS_ACTIVE = [
@@ -433,7 +440,10 @@ export function registerOpsRoutes(app: FastifyInstance, db: DB, auth: ReturnType
       .prepare(
         `SELECT j.*, r.stars, r.comment, su.name AS shipper_name, du.name AS driver_name,
                 pz.name AS pickup_name, pz.name_ar AS pickup_name_ar,
-                dz.name AS dropoff_name, dz.name_ar AS dropoff_name_ar
+                dz.name AS dropoff_name, dz.name_ar AS dropoff_name_ar,
+                (SELECT e.payload FROM job_events e
+                  WHERE e.job_id = j.id AND e.type = 'dispute_settlement'
+                  ORDER BY e.at DESC LIMIT 1) AS settlement
          FROM jobs j
          LEFT JOIN ratings r ON r.job_id = j.id
          LEFT JOIN users su ON su.id = j.shipper_id
@@ -464,6 +474,12 @@ export function registerOpsRoutes(app: FastifyInstance, db: DB, auth: ReturnType
         outcome: r.dispute_outcome,
         note: r.dispute_note,
         resolvedAt: r.resolved_at,
+        resolvedBy: r.resolved_by,
+        // What the decision moves, tracked until it is paid. A reviewer opening a
+        // closed dispute sees the money it promised, not only the sentence.
+        settlement: r.settlement
+          ? (JSON.parse(r.settlement) as { amount: number; paidTo: string; status: string })
+          : null,
         open: r.resolved_at === null,
         createdAt: r.created_at,
       })),
@@ -477,32 +493,97 @@ export function registerOpsRoutes(app: FastifyInstance, db: DB, auth: ReturnType
   app.post('/ops/jobs/:id/resolve', { preHandler: [auth.requireRole('ops', 'admin')] }, async (req) => {
     const { id } = req.params as { id: string };
     const body = parse(ResolveBody, req.body);
-    let job = loadJob(db, id);
-    if (!job) throw notFound('Job not found');
-    if (!job.dispute_flagged && job.status !== 'disputed') {
-      throw conflict('This job has no dispute to resolve');
-    }
     const at = nowIso();
-    if (job.status === 'disputed') {
-      job = applyTransition(db, job, 'completed', req.user!.role as 'ops' | 'admin', {
-        actorId: req.user!.id,
-        type: 'dispute_resolved',
-        payload: { outcome: body.outcome, note: body.note },
-        at,
-      });
-    }
-    db.prepare(
-      'UPDATE jobs SET dispute_outcome = ?, dispute_note = ?, resolved_at = ?, resolved_by = ? WHERE id = ?',
-    ).run(body.outcome, body.note, at, req.user!.id, id);
-    recordEvent(db, {
-      jobId: id,
-      type: 'dispute_resolved',
-      actorId: req.user!.id,
-      actorRole: req.user!.role,
-      payload: { outcome: body.outcome, note: body.note },
-      at,
-    });
-    return serializeJob(db, loadJob(db, id)!, req.user!, { events: true, otp: true });
+    const paidTo =
+      body.paidTo ??
+      (body.outcome === 'upheld_shipper' ? 'shipper' : body.outcome === 'upheld_driver' ? 'driver' : null);
+    // One decision, one state change, one event, one transaction. Bound to a dispute that
+    // is still open: two reviewers on the same complaint produce one decision, and the
+    // second is told what the first one decided instead of overwriting it.
+    const decided = db.transaction(() => {
+      const job = loadJob(db, id);
+      if (!job) throw notFound('Job not found');
+      if (!job.dispute_flagged && job.status !== 'disputed') {
+        throw conflict('This job has no dispute to resolve');
+      }
+      // A retry of the same decision is not a second decision: the key it was sent with
+      // is stored on the job, so the reviewer who lost the reply gets the saved result.
+      if (body.decisionKey && job.resolved_at && job.dispute_decision_key === body.decisionKey) {
+        return job;
+      }
+      if (job.resolved_at) {
+        throw conflict(
+          `This dispute is already closed: ${job.dispute_outcome ?? 'decided'} on ${job.resolved_at}. ` +
+            'A closed decision is not rewritten; reopen it through a new dispute.',
+          'dispute_already_resolved',
+          {
+            outcome: job.dispute_outcome,
+            note: job.dispute_note,
+            resolvedAt: job.resolved_at,
+            resolvedBy: job.resolved_by,
+          },
+        );
+      }
+      // The claim is the conditional write: if another request closed it between the read
+      // above and here, changes is 0 and nobody's decision is silently overwritten.
+      const claim = db
+        .prepare(
+          `UPDATE jobs SET dispute_outcome = ?, dispute_note = ?, resolved_at = ?, resolved_by = ?,
+                  dispute_decision_key = ?
+            WHERE id = ? AND resolved_at IS NULL`,
+        )
+        .run(body.outcome, body.note, at, req.user!.id, body.decisionKey ?? null, id);
+      if (claim.changes !== 1) {
+        const current = loadJob(db, id)!;
+        throw conflict(
+          `This dispute was closed by someone else: ${current.dispute_outcome ?? 'decided'}.`,
+          'dispute_already_resolved',
+          {
+            outcome: current.dispute_outcome,
+            note: current.dispute_note,
+            resolvedAt: current.resolved_at,
+            resolvedBy: current.resolved_by,
+          },
+        );
+      }
+      if ((body.amount ?? 0) > 0 && !paidTo) {
+        throw badRequest('paidTo: say whether the money goes to the shipper or the driver when an amount is set');
+      }
+      const settlement = (body.amount ?? 0) > 0 ? { amount: body.amount!, paidTo } : null;
+      // The event is written by applyTransition when the move changes state, so it is not
+      // written twice: `dispute_resolved` used to land twice for every decision.
+      const current = loadJob(db, id)!;
+      if (current.status === 'disputed') {
+        applyTransition(db, current, 'completed', req.user!.role as 'ops' | 'admin', {
+          actorId: req.user!.id,
+          type: 'dispute_resolved',
+          payload: { outcome: body.outcome, note: body.note, settlement },
+          at,
+        });
+      } else {
+        recordEvent(db, {
+          jobId: id,
+          type: 'dispute_resolved',
+          actorId: req.user!.id,
+          actorRole: req.user!.role,
+          payload: { outcome: body.outcome, note: body.note, settlement },
+          at,
+        });
+      }
+      // The money the decision moves is its own tracked line, not a sentence in a note.
+      if (settlement) {
+        recordEvent(db, {
+          jobId: id,
+          type: 'dispute_settlement',
+          actorId: req.user!.id,
+          actorRole: req.user!.role,
+          payload: { ...settlement, status: 'pending', outcome: body.outcome },
+          at,
+        });
+      }
+      return loadJob(db, id)!;
+    })();
+    return serializeJob(db, decided, req.user!, { events: true, otp: true });
   });
 
   /**

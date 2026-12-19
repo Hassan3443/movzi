@@ -39,6 +39,7 @@ export type ErrorCode =
   | 'money_owed'
   | 'dispute_not_allowed'
   | 'already_disputed'
+  | 'dispute_already_resolved'
   | 'commission_cap_reached'
   | 'payout_below_minimum'
   | 'payout_already_open'
@@ -56,7 +57,16 @@ export class ApiError extends Error {
     this.details = details;
   }
   toBody() {
-    return { error: { code: this.code, message: this.message } };
+    // `details` is what a caller needs to act on a refusal it did not cause - the
+    // decision another reviewer already saved, for instance. Omitted when absent, so
+    // every existing error body stays exactly as it was.
+    return {
+      error: {
+        code: this.code,
+        message: this.message,
+        ...(this.details === undefined ? {} : { details: this.details }),
+      },
+    };
   }
 }
 
@@ -66,6 +76,7 @@ export const unauthorized = (m = 'Missing or invalid bearer token') =>
 export const forbidden = (m = 'You do not have access to this resource') =>
   new ApiError(403, 'forbidden', m);
 export const notFound = (m = 'Not found') => new ApiError(404, 'not_found', m);
-export const conflict = (m: string, code: ErrorCode = 'conflict') => new ApiError(409, code, m);
+export const conflict = (m: string, code: ErrorCode = 'conflict', details?: unknown) =>
+  new ApiError(409, code, m, details);
 export const unprocessable = (m: string, code: ErrorCode = 'validation_error') =>
   new ApiError(422, code, m);
