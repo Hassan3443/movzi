@@ -628,9 +628,9 @@ class _PayoutCard extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               Text(
-                l10n.payoutTerms(
+                l10n.payoutTermsLine(
                   MoneyFormat.egp(info.minAmount, arabic: l10n.isArabic),
-                  MoneyFormat.egp(info.fee, arabic: l10n.isArabic),
+                  info.fee,
                 ),
                 style: text.bodySmall,
               ),

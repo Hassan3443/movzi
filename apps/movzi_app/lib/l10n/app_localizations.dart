@@ -11,6 +11,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import '../core/formatting/money_format.dart';
 import '../core/formatting/plural.dart';
 
 class AppLocalizations {
@@ -734,6 +735,12 @@ class AppLocalizations {
   String get payoutTitle => _s("payoutTitle");
   String get payoutUnavailable => _s("payoutUnavailable");
   String payoutTerms(String min, String fee) => _s("payoutTerms").replaceAll('{min}', min).replaceAll('{fee}', fee);
+
+  /// A fee of zero is a sentence, not a number: «والرسوم 0 ج.م» reads like a
+  /// charge that happens to be empty.
+  String payoutTermsLine(String min, int fee) => fee == 0
+      ? _s("payoutTermsFree").replaceAll('{min}', min)
+      : payoutTerms(min, MoneyFormat.egp(fee, arabic: isArabic));
   String get payoutRequest => _s("payoutRequest");
   String payoutSheetBody(String amount) => _s("payoutSheetBody").replaceAll('{amount}', amount);
   String get payoutInstapay => _s("payoutInstapay");
@@ -1474,6 +1481,7 @@ class AppLocalizations {
       "payoutTitle": "سحب الرصيد",
       "payoutUnavailable": "مقدرناش نجيب بيانات السحب دلوقتي. جرّب تاني.",
       "payoutTerms": "بيتحوّل على إنستاباي أو محفظة موبايل، من {min}، والرسوم {fee}، ويوصل تاني يوم عمل.",
+      "payoutTermsFree": "بيتحوّل على إنستاباي أو محفظة موبايل، من {min}، من غير رسوم، ويوصل تاني يوم عمل.",
       "payoutRequest": "اطلب سحب",
       "payoutSheetBody": "هيتبعت {amount} كامل. اختار فين يتحوّل.",
       "payoutInstapay": "إنستاباي",
@@ -2163,6 +2171,7 @@ class AppLocalizations {
       "payoutTitle": "Withdraw",
       "payoutUnavailable": "We could not load the payout details. Try again.",
       "payoutTerms": "Paid to InstaPay or a mobile wallet, from {min}. Fee {fee}. Next business day.",
+      "payoutTermsFree": "Paid to InstaPay or a mobile wallet, from {min}, with no fee. Next business day.",
       "payoutRequest": "Request a payout",
       "payoutSheetBody": "The whole {amount} goes. Where should it land?",
       "payoutInstapay": "InstaPay",
