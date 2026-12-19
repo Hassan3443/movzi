@@ -693,7 +693,7 @@ class _ResolveDisputeDialogState extends State<_ResolveDisputeDialog> {
 }
 
 /// One driver's papers, and the two buttons.
-class OpsReviewScreen extends ConsumerWidget {
+class OpsReviewScreen extends ConsumerStatefulWidget {
   const OpsReviewScreen({
     required this.submission,
     required this.busy,
@@ -706,6 +706,65 @@ class OpsReviewScreen extends ConsumerWidget {
   final bool Function() busy;
   final Future<void> Function() onApprove;
   final Future<void> Function(String reason, String? paper) onReject;
+
+  @override
+  ConsumerState<OpsReviewScreen> createState() => _OpsReviewScreenState();
+}
+
+class _OpsReviewScreenState extends ConsumerState<OpsReviewScreen> {
+  /// The papers whose image never loaded on this screen. Approving is still
+  /// allowed - a file that will not download must not trap a driver - but the
+  /// reviewer is told he is approving something he has not seen, and has to say
+  /// so once. A paper that loads clears itself out of the set.
+  final Set<String> _unseen = <String>{};
+
+  void _paperLoaded(String label, bool ok) {
+    // The image builders run on every rebuild, so a state change here has to be
+    // a real change or the rebuild it causes calls straight back into it.
+    if (ok != _unseen.contains(label)) {
+      return;
+    }
+    // And they run during layout, where a setState throws: the change lands on
+    // the frame after.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        if (ok) {
+          _unseen.remove(label);
+        } else {
+          _unseen.add(label);
+        }
+      });
+    });
+  }
+
+  Future<void> _approve(BuildContext context) async {
+    final AppLocalizations l = AppLocalizations.of(context);
+    if (_unseen.isNotEmpty) {
+      final bool? go = await showDialog<bool>(
+        context: context,
+        builder: (BuildContext context) => AlertDialog(
+          content: Text(l.opsApproveUnseen(_unseen.first)),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: Text(l.cancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: Text(l.opsApproveUnseenGo),
+            ),
+          ],
+        ),
+      );
+      if (go != true) {
+        return;
+      }
+    }
+    await widget.onApprove();
+  }
 
   Future<void> _reject(BuildContext context, ThemeData theme) async {
     final AppLocalizations l = AppLocalizations.of(context);
@@ -786,23 +845,23 @@ class OpsReviewScreen extends ConsumerWidget {
         );
       },
     );
-    if (answer != null) await onReject(answer.$1, answer.$2);
+    if (answer != null) await widget.onReject(answer.$1, answer.$2);
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final AppLocalizations l = AppLocalizations.of(context);
     final ThemeData theme = Theme.of(context);
     final String origin = ref.watch(apiClientProvider).origin;
     final List<(String, String?)> papers = <(String, String?)>[
-      (l.docIdFront, submission.documents['idFront']),
-      (l.docIdBack, submission.documents['idBack']),
-      (l.docLicence, submission.documents['licence']),
-      (l.docRegistration, submission.documents['vehicleRegistration']),
-      (l.docVehiclePhoto, submission.documents['vehiclePhoto']),
+      (l.docIdFront, widget.submission.documents['idFront']),
+      (l.docIdBack, widget.submission.documents['idBack']),
+      (l.docLicence, widget.submission.documents['licence']),
+      (l.docRegistration, widget.submission.documents['vehicleRegistration']),
+      (l.docVehiclePhoto, widget.submission.documents['vehiclePhoto']),
     ];
     return Scaffold(
-      appBar: AppBar(title: Text(submission.name)),
+      appBar: AppBar(title: Text(widget.submission.name)),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.screen),
         children: <Widget>[
@@ -812,11 +871,11 @@ class OpsReviewScreen extends ConsumerWidget {
               children: <Widget>[
                 // The name is in the bar above; the card starts with the facts
                 // the bar does not carry.
-                Text(isolateLtr(submission.phone), style: theme.textTheme.bodyMedium),
+                Text(isolateLtr(widget.submission.phone), style: theme.textTheme.bodyMedium),
                 const SizedBox(height: AppSpacing.xs),
-                Text('${l.opsPlate}: ${isolateLtr(submission.plate)} · ${l.opsClass}: ${_className(submission.vehicleCode)}',
+                Text('${l.opsPlate}: ${isolateLtr(widget.submission.plate)} · ${l.opsClass}: ${_className(widget.submission.vehicleCode)}',
                     style: theme.textTheme.bodySmall?.copyWith(color: AppColors.inkMuted)),
-                Text('${l.opsSubmitted}: ${CairoDate.dateTime(submission.submittedAt, arabic: l.isArabic)}',
+                Text('${l.opsSubmitted}: ${CairoDate.dateTime(widget.submission.submittedAt, arabic: l.isArabic)}',
                     style: theme.textTheme.bodySmall?.copyWith(color: AppColors.inkMuted)),
               ],
             ),
@@ -850,7 +909,10 @@ class OpsReviewScreen extends ConsumerWidget {
                               // of the time the file is fine and the fetch was
                               // not, so the tile says what happened and offers
                               // the retry instead of accusing the paper.
-                              child: _PaperThumb(url: '$origin$path'),
+                              child: _PaperThumb(
+                              url: '$origin$path',
+                              onLoaded: (bool ok) => _paperLoaded(label, ok),
+                            ),
                             ),
                           ),
                       ],
@@ -864,14 +926,14 @@ class OpsReviewScreen extends ConsumerWidget {
             Expanded(
               child: OutlinedButton(
                 style: OutlinedButton.styleFrom(foregroundColor: AppColors.danger),
-                onPressed: busy() ? null : () => _reject(context, theme),
+                onPressed: widget.busy() ? null : () => _reject(context, theme),
                 child: Text(l.opsReject),
               ),
             ),
             const SizedBox(width: AppSpacing.sm),
             Expanded(
               child: FilledButton(
-                onPressed: busy() ? null : () => onApprove(),
+                onPressed: widget.busy() ? null : () => _approve(context),
                 child: Text(l.opsApprove),
               ),
             ),
@@ -884,9 +946,13 @@ class OpsReviewScreen extends ConsumerWidget {
 
 /// One paper as a thumbnail, with its own failure state and a retry.
 class _PaperThumb extends StatefulWidget {
-  const _PaperThumb({required this.url});
+  const _PaperThumb({required this.url, this.onLoaded});
 
   final String url;
+
+  /// Reports whether the image made it. The review screen needs to know which
+  /// papers the reviewer has actually seen before it lets him approve.
+  final ValueChanged<bool>? onLoaded;
 
   @override
   State<_PaperThumb> createState() => _PaperThumbState();
@@ -904,7 +970,14 @@ class _PaperThumbState extends State<_PaperThumb> {
         widget.url,
         key: ValueKey<int>(_attempt),
         fit: BoxFit.cover,
+        frameBuilder: (BuildContext context, Widget child, int? frame, bool sync) {
+          if (frame != null) {
+            widget.onLoaded?.call(true);
+          }
+          return child;
+        },
         errorBuilder: (BuildContext context, Object error, StackTrace? stack) {
+          widget.onLoaded?.call(false);
           final AppLocalizations l = AppLocalizations.of(context);
           return InkWell(
             onTap: () => setState(() => _attempt++),
@@ -917,12 +990,20 @@ class _PaperThumbState extends State<_PaperThumb> {
                 children: <Widget>[
                   const Icon(Icons.image_not_supported_outlined,
                       size: AppSpacing.iconSm, color: AppColors.inkMuted),
-                  Text(
-                    l.opsPaperUnavailable,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: AppColors.inkMuted,
-                        ),
+                  // The tile is a fixed 88x64, so the sentence has to fit inside
+                  // it at any text scale: it takes what room is left and clips
+                  // rather than painting over the tile's edge. The tile as a
+                  // whole is the retry tap, and the viewer says the rest.
+                  Flexible(
+                    child: Text(
+                      l.opsPaperUnavailable,
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                            color: AppColors.inkMuted,
+                          ),
+                    ),
                   ),
                 ],
               ),

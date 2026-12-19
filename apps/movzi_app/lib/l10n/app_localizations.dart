@@ -464,6 +464,11 @@ class AppLocalizations {
   String get opsColSubmitted => _s("opsColSubmitted");
   String get opsColState => _s("opsColState");
   String get opsPaperUnavailable => _s("opsPaperUnavailable");
+  /// Approving while one paper never loaded. The paper's name is in the
+  /// sentence because "a paper" is not something a reviewer can act on.
+  String opsApproveUnseen(String label) =>
+      _s("opsApproveUnseen").replaceAll('{label}', label);
+  String get opsApproveUnseenGo => _s("opsApproveUnseenGo");
   String get opsPaperUnavailableBody => _s("opsPaperUnavailableBody");
   String get opsPlate => _s("opsPlate");
   String get opsClass => _s("opsClass");
@@ -897,6 +902,8 @@ class AppLocalizations {
       "opsColVehicle": "العربية",
       "opsColSubmitted": "تاريخ التقديم",
       "opsColState": "الحالة",
+      "opsApproveUnseen": "«{label}» لسه ما اتفتحتش. الاعتماد من غير ما تشوفها قرار على العمياني. متأكد؟",
+      "opsApproveUnseenGo": "اعتمد برضه",
       "opsPaperUnavailable": "تعذر فتح الصورة",
       "opsPaperUnavailableBody": "الصورة نفسها ممكن تكون سليمة والمشكلة في التحميل. جرّب تاني قبل ما ترفض الورقة.",
       "opsPlate": "اللوحة",
@@ -1622,6 +1629,8 @@ class AppLocalizations {
       "opsColVehicle": "Vehicle",
       "opsColSubmitted": "Submitted",
       "opsColState": "State",
+      "opsApproveUnseen": "\"{label}\" never opened. Approving without seeing it is a blind call. Are you sure?",
+      "opsApproveUnseenGo": "Approve anyway",
       "opsPaperUnavailable": "Could not open the image",
       "opsPaperUnavailableBody": "The paper may be fine and the download may have failed. Try again before rejecting it.",
       "opsPlate": "Plate",
