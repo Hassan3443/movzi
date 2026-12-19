@@ -4,6 +4,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../../data/models/job.dart';
+import '../../../data/local/address_book.dart';
 import '../../../data/models/zone.dart';
 import '../../../data/state/request_flow_controller.dart';
 import '../../../data/state/zones_controller.dart';
@@ -28,6 +29,11 @@ class StepWhere extends ConsumerStatefulWidget {
 class _StepWhereState extends ConsumerState<StepWhere> {
   final TextEditingController _pickup = TextEditingController();
   final TextEditingController _dropoff = TextEditingController();
+  final AddressBook _book = AddressBook();
+
+  /// Only addresses the customer answered yes to. Empty until then, which is the
+  /// point: a first booking has no chips and no surprises (audit page 6).
+  List<SavedAddress> _saved = <SavedAddress>[];
 
   @override
   void initState() {
@@ -35,6 +41,63 @@ class _StepWhereState extends ConsumerState<StepWhere> {
     final RequestDraft draft = ref.read(requestFlowProvider);
     _pickup.text = draft.pickupAddress;
     _dropoff.text = draft.dropoffAddress;
+    _loadSaved();
+  }
+
+  Future<void> _loadSaved() async {
+    final List<SavedAddress> saved = await _book.list();
+    if (!mounted) {
+      return;
+    }
+    setState(() => _saved = saved);
+  }
+
+  /// Fills the zone and the street from a kept address. The zone is looked up in
+  /// the catalogue rather than trusted from the saved copy, so a zone that has
+  /// since been renamed or retired fills nothing instead of quoting the wrong price.
+  void _useSaved(SavedAddress address, {required bool isPickup}) {
+    final List<Zone> zones = ref.read(zonesProvider).valueOrNull ?? const <Zone>[];
+    Zone? zone;
+    for (final Zone z in zones) {
+      if (z.id == address.zoneId) {
+        zone = z;
+        break;
+      }
+    }
+    if (zone == null) {
+      return;
+    }
+    final RequestFlowController controller = ref.read(requestFlowProvider.notifier);
+    if (isPickup) {
+      _pickup.text = address.text;
+      controller.setPickup(zone, address.text);
+    } else {
+      _dropoff.text = address.text;
+      controller.setDropoff(zone, address.text);
+    }
+  }
+
+  Widget _savedChips(AppLocalizations l10n, {required bool isPickup}) {
+    if (_saved.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+      child: Wrap(
+        spacing: AppSpacing.xs,
+        runSpacing: AppSpacing.xxs,
+        children: <Widget>[
+          for (final SavedAddress address in _saved)
+            ActionChip(
+              avatar: const Icon(Icons.bookmark_outline_rounded, size: AppSpacing.iconSm),
+              label: Text(address.text,
+                  maxLines: 1, overflow: TextOverflow.ellipsis),
+              tooltip: l10n.addressUseSaved(address.text),
+              onPressed: () => _useSaved(address, isPickup: isPickup),
+            ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -100,6 +163,7 @@ class _StepWhereState extends ConsumerState<StepWhere> {
                 onTap: () => _chooseZone(isPickup: true),
               ),
               const SizedBox(height: AppSpacing.sm),
+              _savedChips(l10n, isPickup: true),
               TextField(
                 controller: _pickup,
                 textDirection: RegExp(r'^[^a-zA-Z\u0621-\u064A]*[a-zA-Z]').hasMatch(_pickup.text)
@@ -132,6 +196,7 @@ class _StepWhereState extends ConsumerState<StepWhere> {
                 onTap: () => _chooseZone(isPickup: false),
               ),
               const SizedBox(height: AppSpacing.sm),
+              _savedChips(l10n, isPickup: false),
               TextField(
                 controller: _dropoff,
                 textDirection: RegExp(r'^[^a-zA-Z\u0621-\u064A]*[a-zA-Z]').hasMatch(_dropoff.text)

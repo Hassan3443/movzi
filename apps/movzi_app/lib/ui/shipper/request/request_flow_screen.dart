@@ -4,6 +4,7 @@ import 'package:movzi_app/core/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/tokens.dart';
+import '../../../data/local/address_book.dart';
 import '../../../data/models/job.dart';
 import '../../../data/state/jobs_controller.dart';
 import '../../../data/state/request_flow_controller.dart';
@@ -190,6 +191,10 @@ class _RequestFlowScreenState extends ConsumerState<RequestFlowScreen> {
     if (!mounted || job == null) {
       return;
     }
+    await _offerToKeepAddresses(job);
+    if (!mounted) {
+      return;
+    }
     controller.reset();
     ref.read(shipperJobsProvider.notifier).refresh();
     await Navigator.of(context).pushReplacement<void, void>(
@@ -197,6 +202,78 @@ class _RequestFlowScreenState extends ConsumerState<RequestFlowScreen> {
         builder: (_) => TrackingScreen(jobId: job.id),
       ),
     );
+  }
+
+  /// The one question the audit asks for on page 6: saving an address needs a
+  /// yes. It comes after the move is placed, never before, so nothing interrupts
+  /// a booking that has not happened yet - and a customer who says "not now" has
+  /// nothing written to the address book.
+  String _zoneName(String zoneId) {
+    final List<Zone> zones = ref.read(zonesProvider).valueOrNull ?? const <Zone>[];
+    for (final Zone z in zones) {
+      if (z.id == zoneId) {
+        return z.nameAr ?? z.name;
+      }
+    }
+    return '';
+  }
+
+  Future<void> _offerToKeepAddresses(Job job) async {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final AddressBook book = AddressBook();
+    final List<SavedAddress> existing = await book.list();
+    final List<SavedAddress> candidates = <SavedAddress>[
+      if ((job.pickupAddress ?? '').trim().isNotEmpty && job.pickupZoneId != null)
+        SavedAddress(
+          text: job.pickupAddress!.trim(),
+          zoneId: job.pickupZoneId!,
+          zoneName: _zoneName(job.pickupZoneId!),
+        ),
+      if ((job.dropoffAddress ?? '').trim().isNotEmpty && job.dropoffZoneId != null)
+        SavedAddress(
+          text: job.dropoffAddress!.trim(),
+          zoneId: job.dropoffZoneId!,
+          zoneName: _zoneName(job.dropoffZoneId!),
+        ),
+    ].where((SavedAddress a) => !existing.any((SavedAddress e) => e.samePlace(a))).toList();
+    if (candidates.isEmpty || !mounted) {
+      return;
+    }
+    final bool? keep = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) => AlertDialog(
+        title: Text(l10n.addressSaveTitle),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Text(l10n.addressSaveBody),
+            const SizedBox(height: AppSpacing.sm),
+            for (final SavedAddress a in candidates)
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.xxs),
+                child: Text('• ${a.text} — ${a.zoneName}'),
+              ),
+          ],
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.addressSaveNo),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l10n.addressSaveYes),
+          ),
+        ],
+      ),
+    );
+    if (keep != true) {
+      return;
+    }
+    for (final SavedAddress a in candidates) {
+      await book.save(a);
+    }
   }
 
   @override

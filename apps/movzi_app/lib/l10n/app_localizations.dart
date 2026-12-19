@@ -788,6 +788,12 @@ class AppLocalizations {
   String get photoUploaded => _s("photoUploaded");
   String get otpNoSms => _s("otpNoSms");
   String get otpSendFailed => _s("otpSendFailed");
+  String get savedAddresses => _s("savedAddresses");
+  String get addressSaveTitle => _s("addressSaveTitle");
+  String get addressSaveBody => _s("addressSaveBody");
+  String get addressSaveYes => _s("addressSaveYes");
+  String get addressSaveNo => _s("addressSaveNo");
+  String addressUseSaved(String address) => _s("addressUseSaved").replaceAll('{address}', address);
 
 // Hand-written localisation logic, spliced into lib/l10n/app_localizations.dart by
 // tool/gen_l10n.py. The strings themselves live in app_ar.arb / app_en.arb; what is here
@@ -1634,6 +1640,12 @@ class AppLocalizations {
       "photoUploaded": "الصور مرفوعة",
       "otpNoSms": "مفيش رسايل SMS متظبطة على السيرفر دلوقتي. الكود بيظهر هنا وبس",
       "otpSendFailed": "مقدرناش نبعت الكود. جرّب تاني أو غيّر الرقم",
+      "savedAddresses": "عناوين محفوظة",
+      "addressSaveTitle": "تحفظ العناوين دي؟",
+      "addressSaveBody": "هيظهروا كاختصارات في الحجز الجاي. إحنا مش بنحفظ عنوان من غير ما نسألك.",
+      "addressSaveYes": "احفظهم",
+      "addressSaveNo": "مش دلوقتي",
+      "addressUseSaved": "استخدم العنوان المحفوظ {address}",
     },
     'en': <String, String>{
       "appName": "MOVZI",
@@ -2372,6 +2384,12 @@ class AppLocalizations {
       "photoUploaded": "Uploaded",
       "otpNoSms": "No SMS gateway is set up on the server. The code is shown here only",
       "otpSendFailed": "The code could not be sent. Try again or change the number",
+      "savedAddresses": "Saved addresses",
+      "addressSaveTitle": "Keep these addresses?",
+      "addressSaveBody": "They show up as shortcuts next time. Nothing is saved without asking you.",
+      "addressSaveYes": "Keep them",
+      "addressSaveNo": "Not now",
+      "addressUseSaved": "Use the saved address {address}",
     },
   };
 }

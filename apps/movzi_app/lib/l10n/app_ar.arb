@@ -735,5 +735,11 @@
   "photosUploadFailed": "اترفع {done} من {total} صور. جرّب رفع الباقي قبل ما تأكّد.",
   "photoUploaded": "الصور مرفوعة",
   "otpNoSms": "مفيش رسايل SMS متظبطة على السيرفر دلوقتي. الكود بيظهر هنا وبس",
-  "otpSendFailed": "مقدرناش نبعت الكود. جرّب تاني أو غيّر الرقم"
+  "otpSendFailed": "مقدرناش نبعت الكود. جرّب تاني أو غيّر الرقم",
+  "savedAddresses": "عناوين محفوظة",
+  "addressSaveTitle": "تحفظ العناوين دي؟",
+  "addressSaveBody": "هيظهروا كاختصارات في الحجز الجاي. إحنا مش بنحفظ عنوان من غير ما نسألك.",
+  "addressSaveYes": "احفظهم",
+  "addressSaveNo": "مش دلوقتي",
+  "addressUseSaved": "استخدم العنوان المحفوظ {address}"
 }

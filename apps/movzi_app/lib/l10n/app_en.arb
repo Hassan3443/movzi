@@ -900,5 +900,11 @@
   "photosUploadFailed": "{done} of {total} photos uploaded. Retry the rest before you confirm.",
   "photoUploaded": "Uploaded",
   "otpNoSms": "No SMS gateway is set up on the server. The code is shown here only",
-  "otpSendFailed": "The code could not be sent. Try again or change the number"
+  "otpSendFailed": "The code could not be sent. Try again or change the number",
+  "savedAddresses": "Saved addresses",
+  "addressSaveTitle": "Keep these addresses?",
+  "addressSaveBody": "They show up as shortcuts next time. Nothing is saved without asking you.",
+  "addressSaveYes": "Keep them",
+  "addressSaveNo": "Not now",
+  "addressUseSaved": "Use the saved address {address}"
 }
