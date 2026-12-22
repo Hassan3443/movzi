@@ -146,11 +146,19 @@ class _BusinessNewShipmentScreenState extends ConsumerState<BusinessNewShipmentS
         final String? seedTemplate = widget.initialTemplateId;
         if (seedTemplate != null) {
           for (final ShipmentTemplate template in templates) {
-            if (template.id == seedTemplate) _templateId = template.id;
+            if (template.id == seedTemplate) {
+              _templateId = template.id;
+              _loadingHelp = template.loadingHelp;
+              if (widget.initialBranchId == null && branches.any((b) => b.id == template.preferredLocationId)) {
+                _branchId = template.preferredLocationId;
+              }
+            }
           }
         }
+        _pickupZone = _zoneFor(_branch?.area);
         _busy = false;
       });
+      if (_customer != null) _pickCustomer(_customer!);
     } catch (error) {
       setState(() {
         _busy = false;
@@ -183,6 +191,8 @@ class _BusinessNewShipmentScreenState extends ConsumerState<BusinessNewShipmentS
       _receiverName.text = customer.name;
       _receiverPhone.text = customer.phone;
       final CustomerAddress? address = customer.defaultAddress;
+      _dropoffAddress.clear();
+      _dropoffZone = null;
       if (address != null) {
         _dropoffAddress.text = '${address.address}، ${address.area}';
         _dropoffZone = _zoneFor(address.area);
@@ -201,7 +211,7 @@ class _BusinessNewShipmentScreenState extends ConsumerState<BusinessNewShipmentS
       setState(() => _error = l10n.bizNewReceiverRequired);
       return;
     }
-    if (_dropoffZone == null) {
+    if (_pickupZone == null || _dropoffZone == null) {
       setState(() => _error = l10n.bizNewAreaRequired);
       return;
     }
@@ -210,14 +220,15 @@ class _BusinessNewShipmentScreenState extends ConsumerState<BusinessNewShipmentS
       _error = null;
     });
     try {
-      final Zone pickup = _pickupZone ?? _zoneFor(branch.area) ?? _zones.first;
+      final Zone pickup = _pickupZone!;
       final List<QuoteItemBody> items = _templateId == null
           ? _pieces.entries
               .where((MapEntry<String, int> e) => e.value > 0)
               .map((MapEntry<String, int> e) => QuoteItemBody(category: e.key, quantity: e.value))
               .toList()
           : (_templates.firstWhere((ShipmentTemplate t) => t.id == _templateId).items
-              .map((TemplateItem i) => QuoteItemBody(category: i.category, quantity: i.quantity))
+              .map((TemplateItem i) => QuoteItemBody(category: i.category, quantity: i.quantity,
+                  lengthCm: i.lengthCm, widthCm: i.widthCm, heightCm: i.heightCm, weightKg: i.weightKg))
               .toList());
       final Quote quote = await ref.read(quoteRepositoryProvider).createQuote(
             QuoteRequestBody(
@@ -251,7 +262,11 @@ class _BusinessNewShipmentScreenState extends ConsumerState<BusinessNewShipmentS
     final String? orgId = ref.read(workspaceControllerProvider).activeOrganizationId;
     final Quote? quote = _quote;
     final OrgBranch? branch = _branch;
-    if (orgId == null || quote == null || branch == null) return;
+    if (orgId == null || quote == null || branch == null || _busy) return;
+    if (!CairoDate.now.isBefore(quote.expiresAt)) {
+      await _price();
+      return;
+    }
     setState(() {
       _busy = true;
       _error = null;
@@ -296,7 +311,17 @@ class _BusinessNewShipmentScreenState extends ConsumerState<BusinessNewShipmentS
       );
     }
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.bizNavNew)),
+      appBar: AppBar(
+        title: Text(l10n.bizNavNew),
+        leading: _step == 0 ? null : IconButton(
+          icon: const BackButtonIcon(),
+          onPressed: _busy ? null : () => setState(() {
+            _step--;
+            _error = null;
+            _quote = null;
+          }),
+        ),
+      ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.only(bottom: AppSpacing.xl),
@@ -347,6 +372,21 @@ class _BusinessNewShipmentScreenState extends ConsumerState<BusinessNewShipmentS
                 ),
         ),
       ),
+      if (branch != null)
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screen),
+          child: DropdownButtonFormField<Zone>(
+            key: ValueKey<String>(branch.id),
+            initialValue: _pickupZone,
+            isExpanded: true,
+            decoration: InputDecoration(labelText: l10n.isArabic ? 'منطقة التحميل' : 'Pickup area'),
+            items: <DropdownMenuItem<Zone>>[
+              for (final Zone zone in _zones)
+                DropdownMenuItem<Zone>(value: zone, child: Text(zone.displayName(l10n.isArabic))),
+            ],
+            onChanged: (Zone? zone) => setState(() => _pickupZone = zone),
+          ),
+        ),
       BusinessSection(
         title: l10n.bizNewSelectedCustomer,
         // One action per thing: the empty state is the button, so the heading does
@@ -450,7 +490,18 @@ class _BusinessNewShipmentScreenState extends ConsumerState<BusinessNewShipmentS
           ),
         ),
       ),
-      _nextButton(l10n, onPressed: () => setState(() => _step = 1)),
+      _nextButton(l10n, onPressed: () => setState(() {
+        if (_branch == null) {
+          _error = l10n.bizNewPickBranch;
+        } else if (_receiverName.text.trim().length < 2 || _receiverPhone.text.trim().length < 6) {
+          _error = l10n.bizNewReceiverRequired;
+        } else if (_pickupZone == null || _dropoffZone == null || _dropoffAddress.text.trim().isEmpty) {
+          _error = l10n.bizNewAreaRequired;
+        } else {
+          _error = null;
+          _step = 1;
+        }
+      })),
     ];
   }
 
@@ -594,7 +645,7 @@ class _BusinessNewShipmentScreenState extends ConsumerState<BusinessNewShipmentS
                             subtitle: Text(b.fullAddress),
                             selected: b.id == _branchId,
                             onTap: () {
-                              setState(() => _branchId = b.id);
+                              setState(() { _branchId = b.id; _pickupZone = _zoneFor(b.area); });
                               Navigator.of(context).pop();
                             },
                           ),
@@ -718,14 +769,20 @@ class _BusinessNewShipmentScreenState extends ConsumerState<BusinessNewShipmentS
                 RadioListTile<String?>(
                   value: template.id,
                   groupValue: _templateId,
-                  onChanged: (String? value) => setState(() => _templateId = value),
+                  onChanged: (String? value) => setState(() {
+                    _templateId = value;
+                    _loadingHelp = value != null && _templates.any((t) => t.id == value && t.loadingHelp);
+                  }),
                   title: Text(template.name),
                   subtitle: Text(businessCountLabel(l10n, BusinessCount.pieces, template.pieces)),
                 ),
               RadioListTile<String?>(
                 value: null,
                 groupValue: _templateId,
-                onChanged: (String? value) => setState(() => _templateId = value),
+                onChanged: (String? value) => setState(() {
+                    _templateId = value;
+                    _loadingHelp = value != null && _templates.any((t) => t.id == value && t.loadingHelp);
+                  }),
                 title: Text(l10n.bizNewCustomCargo),
               ),
             ],

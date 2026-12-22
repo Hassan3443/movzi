@@ -493,6 +493,8 @@ class _DetailsSection extends StatelessWidget {
     final JobCash? cash = job.cash;
     if (cash == null) return l10n.paymentStatusNotRecorded;
     if (cash.isCollected) return l10n.paymentStatusCollected;
+    if (cash.status == 'refused') return l10n.isArabic ? 'المستلم رفض الدفع' : 'Payment refused';
+    if (cash.status == 'wrong_amount') return l10n.isArabic ? 'المبلغ مختلف' : 'Amount mismatch';
     return l10n.paymentStatusPartial(
       MoneyFormat.egp(cash.collectedAmount ?? 0, arabic: l10n.isArabic),
       MoneyFormat.egp(cash.amount, arabic: l10n.isArabic),

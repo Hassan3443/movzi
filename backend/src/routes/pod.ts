@@ -408,11 +408,22 @@ export function registerPodRoutes(app: FastifyInstance, db: DB, auth: ReturnType
       // is not finished on the delivery alone: the driver has either confirmed what they
       // collected, or recorded an exception ops can settle. Both are refused here rather
       // than assumed, so no completion silently claims money that was never taken.
-      if (fresh.payment_method === 'cod' && !cashFor(db, fresh.id)) {
+      const collection = fresh.payment_method === 'cod' ? cashFor(db, fresh.id) : null;
+      if (fresh.payment_method === 'cod' && !collection) {
         throw conflict(
           'This is a cash job and the collection has not been recorded. Confirm the amount collected or report what happened at the door before completing the delivery.',
           'cash_collection_required',
         );
+      }
+      if (collection && (collection.status !== 'collected' || collection.amount !== fresh.price_total)) {
+        // Keep proof, but never treat an exception as a full cash payout.
+        const reason = 'Cash collection requires review: ' + collection.status;
+        db.prepare(`UPDATE jobs SET dispute_flagged=1, dispute_reason=?, dispute_photos='[]',
+          dispute_raised_by=?, dispute_raised_at=? WHERE id=?`).run(reason, fresh.driver_id, at, fresh.id);
+        return applyTransition(db, loadJob(db, fresh.id)!, 'disputed', 'system', {
+          type: 'dispute_raised', at,
+          payload: { category: 'cash_exception', reason, proofId, ledgerHeld: true },
+        });
       }
       // The move stops at delivered. The customer's confirmation completes it, and ops
       // can close it for a customer who never answers; the money is settled here either

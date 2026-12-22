@@ -405,6 +405,9 @@ export function registerJobRoutes(
       return serializeJob(db, loadJob(db, job.id)!, req.user!, { events: true, otp: isOps });
     }
 
+    if (['cancelled','expired','requested','quoted'].includes(job.status)) {
+      throw conflict('Cannot approve an adjustment at this stage', 'adjustment_not_allowed');
+    }
     // The charge grows; the driver's base payout does not. The adjustment is its own ledger
     // row and the driver is paid it once, from that row. Folding it into driver_payout as
     // well (which is what this used to do) counted the same money twice at completion and

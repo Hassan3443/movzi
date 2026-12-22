@@ -135,10 +135,7 @@ class SessionController extends StateNotifier<SessionState> {
       );
       _holder.set(session.token);
       await _store.save(token: session.token, user: session.user.toJson());
-      // A name on the verification step means this is a registration, not a
-      // sign-in. Only a new account is asked the personal-or-business question
-      // (spec section 4); an existing customer is never interrupted by it.
-      if (name != null && name.trim().isNotEmpty) {
+      if (session.isNewUser && session.user.role == UserRole.shipper) {
         final SharedPreferences prefs = await SharedPreferences.getInstance();
         await prefs.setBool('movzi.newAccount.${session.user.phone}', true);
       }

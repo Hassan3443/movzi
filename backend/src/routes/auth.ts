@@ -209,6 +209,7 @@ export function registerAuthRoutes(app: FastifyInstance, db: DB, auth: ReturnTyp
       .prepare('SELECT id, phone, name, role FROM users WHERE phone = ?')
       .get(row.phone) as { id: string; phone: string; name: string; role: Role } | undefined;
 
+    const isNewUser = !user;
     if (!user) {
       const role: Role = body.role ?? 'shipper';
       if (role === 'ops' || role === 'admin') {
@@ -237,7 +238,7 @@ export function registerAuthRoutes(app: FastifyInstance, db: DB, auth: ReturnTyp
       nowIso(),
     );
 
-    return { token, user: publicUser(user) };
+    return { token, user: publicUser(user), isNewUser };
   });
 
   // Demo account switcher. Only when MOVZI_DEMO=1: it names the seeded phones so

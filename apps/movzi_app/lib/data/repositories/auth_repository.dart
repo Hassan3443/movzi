@@ -5,7 +5,8 @@ import '../models/json_utils.dart';
 
 /// A verified sign-in: the bearer token plus the user it belongs to.
 class AuthSession {
-  const AuthSession({required this.token, required this.user});
+  const AuthSession({required this.token, required this.user, this.isNewUser = false});
+  final bool isNewUser;
 
   final String token;
   final User user;
@@ -57,6 +58,7 @@ class AuthRepository {
     );
     final Map<String, Object?> user = readMap(body['user']);
     return AuthSession(
+      isNewUser: body['isNewUser'] == true,
       token: readString(body['token']),
       user: User.fromJson(user),
     );

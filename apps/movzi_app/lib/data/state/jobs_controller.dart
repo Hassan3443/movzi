@@ -70,6 +70,7 @@ class JobListState {
       nextCursor: clearCursor ? null : (nextCursor ?? this.nextCursor),
       statusFilter: statusFilter ?? this.statusFilter,
       loadedOnce: loadedOnce ?? this.loadedOnce,
+      lastLoadedAt: lastLoadedAt ?? this.lastLoadedAt,
     );
   }
 }

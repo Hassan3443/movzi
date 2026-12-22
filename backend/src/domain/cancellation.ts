@@ -114,28 +114,33 @@ export function cancelJob(
       payload: { reason: input.reason },
     });
     db.prepare('UPDATE jobs SET cancel_reason = ? WHERE id = ?').run(input.reason, job.id);
-    const terms = recordCancellation(db, done);
-    if (terms.charge > 0 && done.driver_id) {
-      writeCancellationLedger(
-        db,
-        {
-          id: done.id,
-          driver_id: done.driver_id,
-          price_total: done.price_total,
-          commission: done.commission,
-          driver_payout: done.driver_payout,
-          payment_method: done.payment_method,
-          completed_at: null,
-        },
-        {
-          charge: terms.charge,
-          compensation: terms.compensation,
-          platformFee: terms.platform_fee,
-          channel: terms.channel,
-          tier: terms.tier,
-        },
-      );
-    }
+    const accountForCancellation = (move: JobRow) => {
+      db.prepare("UPDATE job_adjustments SET status = 'declined', decided_by = ?, decided_at = ? WHERE job_id = ? AND status = 'pending'")
+        .run(input.actorId, nowIso(), move.id);
+      const terms = recordCancellation(db, move);
+      if (terms.charge > 0 && move.driver_id) {
+        writeCancellationLedger(
+          db,
+          {
+            id: move.id,
+            driver_id: move.driver_id,
+            price_total: move.price_total,
+            commission: move.commission,
+            driver_payout: move.driver_payout,
+            payment_method: move.payment_method,
+            completed_at: null,
+          },
+          {
+            charge: terms.charge,
+            compensation: terms.compensation,
+            platformFee: terms.platform_fee,
+            channel: terms.channel,
+            tier: terms.tier,
+          },
+        );
+      }
+    };
+    accountForCancellation(done);
     if (child && childLive) {
       applyTransition(db, child, 'cancelled', actor, {
         actorId: input.actorId,
@@ -146,7 +151,7 @@ export function cancelJob(
         `Parent job ${job.id} was cancelled`,
         child.id,
       );
-      recordCancellation(db, loadJob(db, child.id)!);
+      accountForCancellation(loadJob(db, child.id)!);
     }
     return done;
   });
