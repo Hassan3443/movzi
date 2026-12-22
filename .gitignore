@@ -9,3 +9,5 @@ build/
 
 # Flutter golden-failure artefacts
 apps/movzi_app/test/failures/
+__pycache__/
+*.pyc
