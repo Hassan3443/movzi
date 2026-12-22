@@ -111,7 +111,7 @@ class _Body extends ConsumerWidget {
         // the question above already says it. The same sentence printed twice,
         // once above the request and once under it, read as two requests
         // (Hassan, section 14).
-        if (complaint.infoRequest == null || !complaint.isOpen)
+        if (complaint.infoRequest == null)
         SectionCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -27,6 +27,7 @@ import 'package:movzi_app/ui/driver/recipient_sign_screen.dart';
 import 'package:movzi_app/ui/shared/primary_action_button.dart';
 import 'package:movzi_app/ui/shared/signature_pad.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'flutter_root.dart';
 
 /// One render per page of the product, at 390x844, Arabic, through the real app
 /// root and the real navigation. The data comes from a seeded transport, so
@@ -1317,7 +1318,7 @@ Future<void> _faces() async {
     'assets/fonts/Tajawal-ExtraBold.ttf',
   ]);
   await load('MaterialIcons', <String>[
-    '/tmp/sdk/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+    '${resolveFlutterRoot()}/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
   ]);
 }
 

@@ -305,7 +305,7 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
                               style: theme.textTheme.bodySmall?.copyWith(
                                 // A position from an hour ago is not the van's
                                 // place now, and it should not read like one.
-                                color: positionOld ? AppColors.danger : null,
+                                color: positionOld ? AppColors.warning : null,
                                 fontWeight: positionOld ? FontWeight.w700 : null,
                               )),
                         ),
@@ -1047,9 +1047,9 @@ class _CancelDialogState extends State<_CancelDialog> {
           // payout, the same number the ledger writes - so the dialog names it
           // as a real amount instead of warning in the abstract.
           Text(
-            job.status.cancelCarriesDriverFee && job.driverPayout != null
+            job.status.cancelCarriesDriverFee || job.status == JobStatus.atPickup
                 ? l10n.cancelFeeBody(
-                    MoneyFormat.egp(job.driverPayout!, arabic: l10n.isArabic))
+                    MoneyFormat.egp(job.status == JobStatus.atPickup ? (job.total * 0.1).round() : job.total, arabic: l10n.isArabic))
                 : l10n.cancelJobBody,
           ),
           const SizedBox(height: AppSpacing.md),
@@ -1087,12 +1087,12 @@ class _CancelDialogState extends State<_CancelDialog> {
 }
 
 /// What cancelling this move costs, from the server's terms. A payload that
-/// predates the terms keeps the old reading: the driver's share once the van was
+/// predates the terms keeps the old reading: the trip total once the van was
 /// loaded, nothing before it.
 int _cancelCharge(Job job) {
   final JobCancellation? terms = job.cancellation;
   if (terms != null) return terms.charge;
-  return job.pickedUpAt != null ? (job.driverPayout ?? 0) : 0;
+  return job.pickedUpAt != null ? job.total : 0;
 }
 
 /// The furthest stage a move reached, read from its own events. Side states

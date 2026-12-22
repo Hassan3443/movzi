@@ -21,6 +21,7 @@ import 'package:movzi_app/ui/driver/wallet_screen.dart';
 import 'package:movzi_app/ui/shipper/home_screen.dart';
 import 'package:movzi_app/ui/shipper/tracking_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'flutter_root.dart';
 
 /// Renders the same three screens twice, once per bundled face, at the same
 /// size and with the same data, so the swap can be looked at instead of argued
@@ -160,7 +161,7 @@ void main() {
     ]);
     // Without the icon font every icon draws as an empty box, which says nothing
     // about the text and makes the images hard to read.
-    const String flutterRoot = String.fromEnvironment('FLUTTER_ROOT', defaultValue: '/tmp/sdk/flutter');
+    final String flutterRoot = resolveFlutterRoot();
     await _loadFace('MaterialIcons', <String>['$flutterRoot/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf']);
   });
 

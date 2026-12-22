@@ -454,7 +454,7 @@ export function registerPodRoutes(app: FastifyInstance, db: DB, auth: ReturnType
     const body = parse(RatingBody, req.body);
     const job = loadJob(db, id);
     if (!job) throw notFound('Job not found');
-    if (job.shipper_id !== req.user!.id) throw forbidden('This job belongs to another shipper');
+    if (job.organization_id || job.shipper_id !== req.user!.id) throw forbidden('This job belongs to another shipper');
     if (job.status !== 'completed') {
       throw conflict(`Only a completed job can be rated; this job is ${job.status}`, 'illegal_transition');
     }

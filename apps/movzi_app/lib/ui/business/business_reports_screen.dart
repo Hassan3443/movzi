@@ -200,15 +200,19 @@ class _BusinessReportsScreenState extends ConsumerState<BusinessReportsScreen> {
                           ),
                         ],
                       ),
-                      // Every shipment belongs to exactly one state, and the
-                      // states are the server's own. A sentence that lumped the
-                      // rest into «حالات تانية» told the reader nothing they could
-                      // act on, and made the four numbers look like they did not
-                      // add up.
-                      // The tiles above already count completed, active and
-                      // cancelled. The full breakdown is the detail behind
-                      // them, so it opens on request instead of printing the
-                      // same numbers a second time (Hassan, sections 14 and 18).
+                      if ((totals.byStatus['requested'] ?? 0) > 0)
+                        BusinessMetric(
+                          label: businessStatusLabel(l10n, 'requested'),
+                          value: '${totals.byStatus['requested']}',
+                          tone: AppColors.info,
+                        ),
+                      if (totals.shipments > totals.completed + totals.active + totals.cancelled +
+                          (totals.byStatus['requested'] ?? 0))
+                        BusinessMetric(
+                          label: l10n.isArabic ? 'حالات أخرى' : 'Other statuses',
+                          value: '${totals.shipments - totals.completed - totals.active - totals.cancelled - (totals.byStatus['requested'] ?? 0)}',
+                          tone: AppColors.inkMuted,
+                        ),
                       if (totals.byStatus.isNotEmpty)
                         Theme(
                           data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
@@ -241,61 +245,6 @@ class _BusinessReportsScreenState extends ConsumerState<BusinessReportsScreen> {
                                     ),
                                 ],
                               ),
-                            ],
-                          ),
-                        ),
-                      const SizedBox(height: AppSpacing.xs),
-                      Row(
-                        children: <Widget>[
-                          Expanded(
-                            child: BusinessMetric(
-                              label: l10n.bizReportsCompleted,
-                              value: '${totals.completed}',
-                              tone: AppColors.success,
-                            ),
-                          ),
-                          const SizedBox(width: AppSpacing.xs),
-                          Expanded(
-                            child: BusinessMetric(
-                              label: l10n.bizReportsActive,
-                              value: '${totals.active}',
-                              tone: AppColors.warning,
-                            ),
-                          ),
-                          const SizedBox(width: AppSpacing.xs),
-                          Expanded(
-                            child: BusinessMetric(
-                              label: l10n.bizReportsCancelled,
-                              value: '${totals.cancelled}',
-                              tone: AppColors.inkMuted,
-                            ),
-                          ),
-                        ],
-                      ),
-                      // Every shipment belongs to exactly one state, and the
-                      // states are the server's own. A sentence that lumped the
-                      // rest into «حالات تانية» told the reader nothing they could
-                      // act on, and made the four numbers look like they did not
-                      // add up.
-                      if (totals.byStatus.isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.only(top: AppSpacing.xs),
-                          child: BusinessListCard(
-                            children: <Widget>[
-                              for (final MapEntry<String, int> entry
-                                  in _sortedStatuses(totals.byStatus))
-                                BusinessRow(
-                                  icon: Icons.circle,
-                                  tone: businessStatusColor(entry.key),
-                                  title: businessStatusLabel(l10n, entry.key),
-                                  trailing: Text(
-                                    '${entry.value}',
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .titleSmall
-                                        ?.copyWith(fontWeight: FontWeight.w700),
-                                  ),
-                                ),
                             ],
                           ),
                         ),

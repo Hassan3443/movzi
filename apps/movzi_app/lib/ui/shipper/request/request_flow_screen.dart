@@ -100,7 +100,7 @@ class _RequestFlowScreenState extends ConsumerState<RequestFlowScreen> {
       case 0:
         return draft.hasItems;
       case 1:
-        return draft.hasZones && draft.hasAddresses;
+        return draft.hasZones && draft.hasAddresses && draft.stairsFloors <= 40;
       case 2:
         return draft.hasSchedule;
       case 3:

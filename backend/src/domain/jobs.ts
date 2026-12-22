@@ -18,6 +18,7 @@ export interface JobRow {
   id: string;
   quote_id: string | null;
   shipper_id: string;
+  organization_id?: string | null;
   driver_id: string | null;
   status: JobState;
   payment_method: 'cod' | 'online';
@@ -241,8 +242,8 @@ export function serializeJob(
   // The code is readable from the moment the van is on its way to the door: the receiver
   // has to have it in hand when the driver arrives, and a delivery that waits for the
   // arrival ping to reach a phone with no signal is a delivery that cannot finish.
-  const otpDue = ['in_transit', 'at_dropoff', 'delivered', 'completed'].includes(job.status);
-  const canSeeOtp = (isOwnerShipper || isOps) && opts.otp !== false && (isOps || otpDue);
+  const otpDue = !job.pod_otp_verified_at && ['in_transit', 'at_dropoff'].includes(job.status);
+  const canSeeOtp = (isOwnerShipper || isOps) && opts.otp !== false && otpDue;
 
   const pickup = zoneJson(job.pickup_zone_id);
   const dropoff = zoneJson(job.dropoff_zone_id);

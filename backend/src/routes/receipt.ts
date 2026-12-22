@@ -25,6 +25,10 @@ export function registerReceiptRoutes(app: FastifyInstance, db: DB) {
     { config: { rateLimit: { max: 120, timeWindow: '1 minute' } } },
     async (req, reply) => {
       reply.header('cache-control', 'no-store');
+      reply.header('content-security-policy', "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'");
+      reply.header('referrer-policy', 'no-referrer');
+      const escapeHtml = (value: string) => value.replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
       const { token } = req.params as { token: string };
 
       const job = db.prepare('SELECT * FROM jobs WHERE receipt_token = ?').get(token) as
@@ -66,11 +70,10 @@ export function registerReceiptRoutes(app: FastifyInstance, db: DB) {
       const when = (iso: string | null) => {
         if (!iso) return '—';
         const d = new Date(iso);
-        const months = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
-        const pad = (n: number) => String(n).padStart(2, '0');
-        const h = d.getHours();
-        const hour = h % 12 === 0 ? 12 : h % 12;
-        return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}، ${hour}:${pad(d.getMinutes())} ${h < 12 ? 'ص' : 'م'}`;
+        if (!Number.isFinite(d.getTime())) return '—';
+        return new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
+          timeZone: 'Africa/Cairo', dateStyle: 'long', timeStyle: 'short',
+        }).format(d);
       };
       const statusAr: Record<string, string> = {
         requested: 'تم الطلب',
@@ -88,7 +91,7 @@ export function registerReceiptRoutes(app: FastifyInstance, db: DB) {
       const status = statusAr[String(job.status)] ?? String(job.status);
       const method = job.payment_method === 'cod' ? 'كاش عند التسليم' : 'الدفع الإلكتروني';
       const row = (label: string, value: string) =>
-        `<div class="row"><span class="label">${label}</span><span class="value">${value}</span></div>`;
+        `<div class="row"><span class="label">${escapeHtml(label)}</span><span class="value">${escapeHtml(value)}</span></div>`;
 
       // The lines the customer agreed to, printed from the same stored rows the
       // quote used. A receipt that showed only the total left the reader to
@@ -111,7 +114,7 @@ export function registerReceiptRoutes(app: FastifyInstance, db: DB) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>إيصال نقل ${ref(String(job.id))}</title>
+<title>إيصال نقل ${escapeHtml(ref(String(job.id)))}</title>
 <style>
   @font-face { font-family: 'Tajawal'; src: url('/fonts/Tajawal-Regular.ttf') format('truetype'); font-weight: 400; }
   @font-face { font-family: 'Tajawal'; src: url('/fonts/Tajawal-Bold.ttf') format('truetype'); font-weight: 700; }
@@ -145,9 +148,9 @@ export function registerReceiptRoutes(app: FastifyInstance, db: DB) {
       <span class="brand">MOVZI</span>
       <span class="kind">إيصال نقل</span>
     </header>
-    <h1><span dir="ltr">نقلة ${ref(String(job.id))}</span></h1>
+    <h1><span dir="ltr">نقلة ${escapeHtml(ref(String(job.id)))}</span></h1>
     <div class="amount">
-      <span class="label">المبلغ المدفوع</span>
+      <span class="label">إجمالي النقلة</span>
       <span class="value">${egp(Number(job.price_total))}</span>
     </div>
     ${breakdown ? `<h1>تفاصيل الحساب</h1>${breakdown}${row('الإجمالي', egp(Number(job.price_total)))}` : ''}

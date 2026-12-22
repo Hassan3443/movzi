@@ -42,15 +42,20 @@ function assertSafeToSeed(): void {
 }
 
 try {
-  assertSafeToSeed();
-  seed(db);
-  const summary = verifySeed(db);
-  // eslint-disable-next-line no-console
-  console.log('MOVZI seed complete.\n');
-  console.table(summary);
-  console.log('\nDemo accounts (one tap in the web app, or OTP on any phone):');
-  for (const a of SEED_ACCOUNTS) console.log(`  ${a.role.padEnd(7)} ${a.phone}  ${a.name}`);
-  console.log('\nAll numbers above are checked against the jobs table by verifySeed().');
+  const existing = db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='users'").get();
+  if (config.demo && process.argv.includes('--if-empty') && existing) {
+    console.log('Existing demo schema found. Skipping destructive seed.');
+  } else {
+    assertSafeToSeed();
+    seed(db);
+    const summary = verifySeed(db);
+    // eslint-disable-next-line no-console
+    console.log('MOVZI seed complete.\n');
+    console.table(summary);
+    console.log('\nDemo accounts (one tap in the web app, or OTP on any phone):');
+    for (const a of SEED_ACCOUNTS) console.log(`  ${a.role.padEnd(7)} ${a.phone}  ${a.name}`);
+    console.log('\nAll numbers above are checked against the jobs table by verifySeed().');
+  }
 } catch (err) {
   // eslint-disable-next-line no-console
   console.error(err instanceof Error ? err.message : err);

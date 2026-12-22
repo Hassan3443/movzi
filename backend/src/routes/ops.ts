@@ -324,6 +324,7 @@ export function registerOpsRoutes(app: FastifyInstance, db: DB, auth: ReturnType
       .prepare("SELECT * FROM kyc_submissions WHERE driver_id = ? ORDER BY submitted_at DESC LIMIT 1")
       .get(driverId) as { id: string; status: string } | undefined;
     if (!submission) throw notFound('No KYC submission for this driver');
+    if (submission.status !== 'submitted') throw conflict('Only a submitted review can be rejected');
     const at = nowIso();
     const tx = db.transaction(() => {
       // Every paper is marked, because the driver's screen shows one row per
@@ -1209,13 +1210,15 @@ export function registerOpsRoutes(app: FastifyInstance, db: DB, auth: ReturnType
   app.get('/ops/appeals', { preHandler: [auth.requireRole('ops', 'admin')] }, async (req) => {
     const q = req.query as Record<string, unknown>;
     const status = typeof q.status === 'string' && q.status ? q.status : 'open';
-    if (!['open', 'upheld', 'overturned', 'all'].includes(status)) {
-      throw badRequest('status: one of open, upheld, overturned, all');
+    if (!['open', 'upheld', 'overturned', 'decided', 'all'].includes(status)) {
+      throw badRequest('status: one of open, upheld, overturned, decided, all');
     }
     const pq = parsePage(q);
     const where: string[] = [];
     const params: unknown[] = [];
-    if (status !== 'all') {
+    if (status === 'decided') {
+      where.push("a.status IN ('upheld','overturned')");
+    } else if (status !== 'all') {
       where.push('a.status = ?');
       params.push(status);
     }

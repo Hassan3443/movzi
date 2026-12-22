@@ -167,6 +167,7 @@ function shipperJobView() {
         .join('')}
     </ol>
     ${otp}
+    ${job.status === 'delivered' ? `<button class="btn" data-confirm-receipt>${lang() === 'ar' ? 'أكّد الاستلام' : 'Confirm receipt'}</button>` : ''}
     <div class="row wrap" style="margin-top:16px">
       <a class="btn outline" href="#/track/${ui.esc(job.trackingToken ?? '')}" target="_blank" rel="noopener">${ui.esc(t('trackShare'))}</a>
       <button class="btn lime sm" data-action="reset">${ui.esc(t('simReset'))}</button>
@@ -208,7 +209,7 @@ function driverView() {
   if (job.status === 'completed' || job.status === 'delivered') {
     return `${head}
       <div class="card tight" style="background:#F0FAD2;border-color:transparent">
-        <div class="between"><strong>${ui.esc(t('completed'))}</strong><span class="tnum">${ui.money(job.pricing.driverPayout)}</span></div>
+        <div class="between"><strong>${ui.esc(job.status === 'delivered' ? (lang() === 'ar' ? 'في انتظار تأكيد العميل' : 'Awaiting customer confirmation') : t('completed'))}</strong><span class="tnum">${ui.money(job.pricing.driverPayout)}</span></div>
         <div class="tiny muted" style="margin-top:4px">${ui.esc(t('payout'))}</div>
       </div>`;
   }
@@ -282,6 +283,15 @@ function bindForm() {
 }
 
 function bindShipperActions() {
+  document.querySelector('[data-confirm-receipt]')?.addEventListener('click', async (event) => {
+    const button = event.currentTarget;
+    if (!window.confirm(lang() === 'ar' ? 'استلمت حاجتك كاملة وسليمة؟' : 'Received everything in good condition?')) return;
+    button.disabled = true;
+    try {
+      await api(`/jobs/${state.jobId}/confirm-receipt`, { method: 'POST', body: {}, token: state.tokens.shipper });
+      await refresh();
+    } catch (err) { button.disabled = false; ui.toast(err.message, 'err'); }
+  });
   document.querySelector('[data-action="quote"]')?.addEventListener('click', (e) => withBusy(e.currentTarget, requestQuote));
   document.querySelector('[data-action="book"]')?.addEventListener('click', (e) => withBusy(e.currentTarget, bookJob));
   document.querySelector('[data-action="reset"]')?.addEventListener('click', () => {
@@ -448,7 +458,13 @@ function demoSignature() {
 
 async function submitPod() {
   const job = state.job;
-  await asDriver((token) =>
+  if (job.paymentMethod === 'cod' && !job.cash) {
+    if (!window.confirm((lang() === 'ar' ? 'حصّلت المبلغ بالكامل؟ ' : 'Collected in full? ') + ui.money(job.pricing.total))) { return; }
+    await asDriver((token) => api(`/driver/jobs/${job.id}/cash-collection`, {
+      method: 'POST', body: { status: 'collected', key: 'web-cash-' + job.id }, token
+    }));
+  }
+  if (!job.podOtpVerified) await asDriver((token) =>
     api(`/jobs/${job.id}/pod/otp`, { method: 'POST', body: { code: job.podOtp }, token }));
   const form = new FormData();
   form.append('photos', await demoPhoto('MOVZI · proof of delivery'));

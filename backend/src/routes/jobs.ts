@@ -84,7 +84,7 @@ export function jobListJson(db: DB, job: JobRow, viewer: Viewer) {
 
 function canViewJob(db: DB, job: JobRow, viewer: Viewer): boolean {
   if (viewer.role === 'ops' || viewer.role === 'admin') return true;
-  if (viewer.role === 'shipper') return job.shipper_id === viewer.id;
+  if (viewer.role === 'shipper') return !job.organization_id && job.shipper_id === viewer.id;
   if (job.driver_id === viewer.id) return true;
   // A driver may look at an unassigned offer if it is in their class.
   if (job.driver_id === null && job.status === 'requested') {
@@ -150,7 +150,7 @@ export function registerJobRoutes(
     const params: unknown[] = [];
 
     if (viewer.role === 'shipper') {
-      where.push('shipper_id = ?');
+      where.push('shipper_id = ? AND organization_id IS NULL');
       params.push(viewer.id);
     } else if (viewer.role === 'driver') {
       const d = db.prepare('SELECT vehicle_code FROM drivers WHERE user_id = ?').get(viewer.id) as
@@ -209,7 +209,7 @@ export function registerJobRoutes(
     const parent = loadJob(db, id);
     if (!parent) throw notFound('Job not found');
     const isOps = req.user!.role === 'ops' || req.user!.role === 'admin';
-    if (!isOps && !(req.user!.role === 'shipper' && parent.shipper_id === req.user!.id)) {
+    if (!isOps && !(req.user!.role === 'shipper' && !parent.organization_id && parent.shipper_id === req.user!.id)) {
       throw forbidden('Only the shipper who booked the job or MOVZI ops can add a return leg');
     }
     const parentQuote = parent.quote_id
@@ -378,7 +378,7 @@ export function registerJobRoutes(
     const job = loadJob(db, id);
     if (!job) throw notFound('Job not found');
     const isOps = req.user!.role === 'ops' || req.user!.role === 'admin';
-    if (!isOps && !(req.user!.role === 'shipper' && job.shipper_id === req.user!.id)) {
+    if (!isOps && !(req.user!.role === 'shipper' && !job.organization_id && job.shipper_id === req.user!.id)) {
       throw forbidden('Only the shipper who booked the job or MOVZI ops can decide an adjustment');
     }
     const adjustment = db.prepare('SELECT * FROM job_adjustments WHERE id = ? AND job_id = ?').get(adjustmentId, job.id) as
@@ -458,6 +458,9 @@ export function registerJobRoutes(
       throw forbidden('This job is assigned to another driver');
     }
     assertDriverEligible(db, req.user!.id, job);
+    if (db.prepare(`SELECT 1 FROM jobs WHERE driver_id = ? AND id <> ?
+      AND status IN ('assigned','en_route_pickup','at_pickup','loaded','in_transit','at_dropoff') LIMIT 1`)
+      .get(req.user!.id, id)) throw conflict('Finish the current move first', 'driver_busy');
     applyTransition(db, job, 'assigned', 'driver', {
       actorId: req.user!.id,
       type: 'accepted',
@@ -526,7 +529,7 @@ export function registerJobRoutes(
     const job = loadJob(db, id);
     if (!job) throw notFound('Job not found');
     const isOps = req.user!.role === 'ops' || req.user!.role === 'admin';
-    const isOwner = req.user!.role === 'shipper' && job.shipper_id === req.user!.id;
+    const isOwner = req.user!.role === 'shipper' && !job.organization_id && job.shipper_id === req.user!.id;
     if (!isOps && !isOwner) throw forbidden('Only the shipper who booked the job or MOVZI ops can cancel it');
     const updated = cancelJob(db, job, {
       actorId: req.user!.id,
@@ -619,7 +622,7 @@ export function registerJobRoutes(
     const job = loadJob(db, id);
     if (!job) throw notFound('Job not found');
     const isOps = req.user!.role === 'ops' || req.user!.role === 'admin';
-    const isOwner = req.user!.role === 'shipper' && job.shipper_id === req.user!.id;
+    const isOwner = req.user!.role === 'shipper' && !job.organization_id && job.shipper_id === req.user!.id;
     // A company's shipment belongs to the company: an owner, manager or the
     // dispatcher responsible for it can raise the complaint, under the same
     // membership rule as every other business route. Someone outside the company
@@ -680,6 +683,9 @@ export function registerJobRoutes(
         `A ${job.status} job cannot be disputed. Disputes open once the driver has delivered the load.`,
         'dispute_not_allowed',
       );
+    }
+    if (job.resolved_at || job.dispute_outcome) {
+      throw conflict('This complaint has been decided. Use the appeal process.', 'dispute_resolved');
     }
     if (job.dispute_flagged && job.status === 'disputed') {
       throw conflict('This job is already under dispute; MOVZI ops is reviewing it', 'already_disputed');
@@ -755,7 +761,7 @@ export function registerJobRoutes(
       const { id } = req.params as { id: string };
       const job = loadJob(db, id);
       if (!job) throw notFound('Job not found');
-      if (job.shipper_id !== req.user!.id) {
+      if (job.organization_id || job.shipper_id !== req.user!.id) {
         throw forbidden('Only the shipper who booked the move can confirm its receipt');
       }
       if (!['delivered', 'completed'].includes(job.status)) {
@@ -810,6 +816,7 @@ export function registerJobRoutes(
     const { id } = req.params as { id: string };
     const job = loadJob(db, id);
     if (!job) throw notFound('Job not found');
+    if (job.organization_id) throw notFound('Use the company case workflow');
     const contentType = String(req.headers['content-type'] ?? '');
     let reason = '';
     const urls: string[] = [];

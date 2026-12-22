@@ -62,7 +62,7 @@ class BusinessWorkspace {
   }
 
   factory BusinessWorkspace.fromJson(Map<String, Object?> json) => BusinessWorkspace(
-        organizationId: readString(json['organizationId']),
+        organizationId: readString(json['organizationId'] ?? json['id']),
         name: readString(json['name']),
         // No invented role: a body without one is 'unknown' with no capabilities,
         // so every screen that gates on a capability hides rather than guesses.
@@ -406,8 +406,8 @@ class BusinessShipment {
       orderRef: readStringOrNull(json['orderRef']),
       branchName: branch == null ? null : readStringOrNull(branch['name']),
       driverName: driver == null ? null : readStringOrNull(driver['name']),
-      pickupArea: readStringOrNull(pickup['name']),
-      dropoffArea: readStringOrNull(dropoff['name']),
+      pickupArea: readStringOrNull(pickup['zoneNameAr'] ?? pickup['zoneName'] ?? pickup['name']),
+      dropoffArea: readStringOrNull(dropoff['zoneNameAr'] ?? dropoff['zoneName'] ?? dropoff['name']),
       cost: readIntOrNull(json['cost']),
       quoteTotal: readIntOrNull(json['quoteTotal']),
       paymentResponsibility: readString(json['paymentResponsibility'], fallback: 'recipient'),

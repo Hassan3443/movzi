@@ -18,6 +18,7 @@ import 'package:movzi_app/data/state/zones_controller.dart';
 import 'package:movzi_app/l10n/app_localizations.dart';
 import 'package:movzi_app/ui/shipper/home_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'flutter_root.dart';
 
 class _Repository extends Fake implements JobRepository {
   _Repository(this.jobs);
@@ -92,7 +93,7 @@ void main() {
       'assets/fonts/Tajawal-Bold.ttf',
     ]);
     await _face('MaterialIcons', <String>[
-      '/tmp/sdk/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+      '${resolveFlutterRoot()}/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
     ]);
   });
 

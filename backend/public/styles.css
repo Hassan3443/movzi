@@ -428,3 +428,10 @@ table.tbl tr:last-child td{border-bottom:0}
   .sim-pane{display:none;min-height:0}
   .sim-pane.active{display:block}
 }
+
+@media (max-width: 600px) {
+  .sim-grid, .accounts, .hero {grid-template-columns:minmax(0,1fr)}
+  .sim-pane,.sim-kpi,.sim-pane .row > *,.account,.hero > * {min-width:0;overflow-wrap:anywhere}
+  .sim-pane .between,.sim-pane .row,.hero .row {flex-wrap:wrap}
+  .sim-pane canvas,.sim-pane input {max-width:100%}
+}

@@ -48,12 +48,19 @@ class _StepWhereState extends ConsumerState<StepWhere> {
   void initState() {
     super.initState();
     final RequestDraft draft = ref.read(requestFlowProvider);
+    _pickupFloor = draft.pickupFloor;
+    _pickupLift = draft.pickupLift;
+    _dropoffFloor = draft.dropoffFloor;
+    _dropoffLift = draft.dropoffLift;
     _pickup.text = draft.pickupAddress;
     _dropoff.text = draft.dropoffAddress;
     // A draft that came back from another step can already carry a floor in
     // its text; it is read once here so the selector agrees from the start.
-    _reconcileFloor(isPickup: true, field: _pickup, rebuild: false);
-    _reconcileFloor(isPickup: false, field: _dropoff, rebuild: false);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _reconcileFloor(isPickup: true, field: _pickup);
+      _reconcileFloor(isPickup: false, field: _dropoff);
+    });
     _loadSaved();
   }
 
@@ -61,6 +68,15 @@ class _StepWhereState extends ConsumerState<StepWhere> {
   /// read out of it and put there. Without this the screen can say «الدور
   /// الثالث» in the text and «أرضي» in the selector at the same time (Hassan,
   /// section 12: avoid contradictory address information).
+  void _saveAccess() {
+    if (_pickupFloor == 0) _pickupLift = false;
+    if (_dropoffFloor == 0) _dropoffLift = false;
+    ref.read(requestFlowProvider.notifier).setAccess(
+      pickup: _pickupFloor, dropoff: _dropoffFloor,
+      pickupLift: _pickupLift, dropoffLift: _dropoffLift,
+    );
+  }
+
   void _reconcileFloor({
     required bool isPickup,
     required TextEditingController field,
@@ -92,6 +108,7 @@ class _StepWhereState extends ConsumerState<StepWhere> {
       apply();
     }
     final RequestFlowController controller = ref.read(requestFlowProvider.notifier);
+    _saveAccess();
     if (isPickup) {
       controller.setPickupAddress(clean);
     } else {
@@ -243,7 +260,18 @@ class _StepWhereState extends ConsumerState<StepWhere> {
                       shape: const CircleBorder(
                           side: BorderSide(color: AppColors.outline)),
                       child: IconButton(
-                        onPressed: () => controller.swapEnds(),
+                        onPressed: () {
+                          controller.swapEnds();
+                          final RequestDraft swapped = ref.read(requestFlowProvider);
+                          setState(() {
+                            _pickup.text = swapped.pickupAddress;
+                            _dropoff.text = swapped.dropoffAddress;
+                            _pickupFloor = swapped.pickupFloor;
+                            _dropoffFloor = swapped.dropoffFloor;
+                            _pickupLift = swapped.pickupLift;
+                            _dropoffLift = swapped.dropoffLift;
+                          });
+                        },
                         icon: const Icon(Icons.swap_vert_rounded,
                             size: AppSpacing.iconMd, color: AppColors.deepGreen),
                         tooltip: l10n.swapEnds,
@@ -289,8 +317,8 @@ class _StepWhereState extends ConsumerState<StepWhere> {
               _AccessRow(
                 floor: _pickupFloor,
                 elevator: _pickupLift,
-                onFloor: (int value) => setState(() => _pickupFloor = value),
-                onElevator: (bool value) => setState(() => _pickupLift = value),
+                onFloor: (int value) { setState(() => _pickupFloor = value); _saveAccess(); },
+                onElevator: (bool value) { setState(() => _pickupLift = value); _saveAccess(); },
               ),
             ],
           ),
@@ -317,9 +345,12 @@ class _StepWhereState extends ConsumerState<StepWhere> {
               _AccessRow(
                 floor: _dropoffFloor,
                 elevator: _dropoffLift,
-                onFloor: (int value) => setState(() => _dropoffFloor = value),
-                onElevator: (bool value) => setState(() => _dropoffLift = value),
+                onFloor: (int value) { setState(() => _dropoffFloor = value); _saveAccess(); },
+                onElevator: (bool value) { setState(() => _dropoffLift = value); _saveAccess(); },
               ),
+              if (draft.stairsFloors > 40)
+                Text(l10n.isArabic ? 'الحد الأقصى 40 دور سلالم للعنوانين مع بعض' : 'Maximum 40 stair floors across both addresses.',
+                    style: const TextStyle(color: AppColors.danger)),
             ],
           ),
         ),

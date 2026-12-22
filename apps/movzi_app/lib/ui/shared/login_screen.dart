@@ -67,6 +67,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   bool _codeError = false;
 
   @override
+  void initState() {
+    super.initState();
+    _code.addListener(_refreshCodeButton);
+  }
+
+  void _refreshCodeButton() {
+    if (mounted) setState(() {});
+  }
+
+  @override
   void dispose() {
     _phone.dispose();
     _code.dispose();
@@ -184,7 +194,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final bool ok = await ref.read(sessionProvider.notifier).verifyOtp(
           requestId: requestId,
           code: typed,
-          role: UserRole.shipper,
+          role: widget.isDriver ? UserRole.driver : UserRole.shipper,
           name: null,
         );
     if (!mounted) {
@@ -245,7 +255,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         setState(() => _demoSlow = true);
       }
     });
-    final Object? error = await ref.read(sessionProvider.notifier).demoSignIn('+201000000010');
+    final Object? error = await ref.read(sessionProvider.notifier).demoSignIn(widget.isDriver ? '+201000000020' : '+201000000010');
     _demoSlowTimer?.cancel();
     if (!mounted) {
       return;

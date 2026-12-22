@@ -16,7 +16,7 @@ COPY --from=build /app/package.json ./package.json
 COPY public ./public
 # The demo needs MOVZI_DEMO=1 for the one-tap sign-in (POST /demo/session), and it must
 # never carry MOVZI_DEV=1: that flag echoes OTP codes to anyone who asks, and this image
-# is what a deployed instance runs. The DB is rebuilt from the seed on boot.
+# is what a deployed instance runs. Only a fresh demo database is seeded on boot.
 ENV MOVZI_DEMO=1 \
     MOVZI_DEV=0 \
     MOVZI_DB=/data/movzi.db \
@@ -25,4 +25,4 @@ ENV MOVZI_DEMO=1 \
 RUN mkdir -p /data && chown -R node:node /data
 USER node
 EXPOSE 4000
-CMD ["sh", "-c", "node dist/seed/run.js && node dist/server.js"]
+CMD ["sh", "-c", "node dist/seed/run.js --if-empty && node dist/server.js"]

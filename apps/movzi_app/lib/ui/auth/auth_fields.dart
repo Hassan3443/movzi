@@ -313,9 +313,9 @@ class _OtpInputFieldState extends State<OtpInputField> with SingleTickerProvider
                     maxLength: count,
                     style: const TextStyle(fontSize: 1, color: Colors.transparent),
                     inputFormatters: <TextInputFormatter>[
+                      const _ArabicDigitsFormatter(),
                       FilteringTextInputFormatter.digitsOnly,
                       LengthLimitingTextInputFormatter(count),
-                      const _ArabicDigitsFormatter(),
                     ],
                     decoration: const InputDecoration(
                       counterText: '',

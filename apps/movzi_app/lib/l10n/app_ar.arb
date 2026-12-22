@@ -320,7 +320,7 @@
   "compensationLabel": "مستحقاتك عن النقلة",
   "cancelJob": "إلغاء النقلة",
   "cancelJobTitle": "تأكيد إلغاء النقلة؟",
-  "cancelJobBody": "تقدر تلغي مجانًا قبل تحميل البضاعة",
+  "cancelJobBody": "الإلغاء مجاني قبل وصول السواق للتحميل، وبتدفع 10% بعد وصوله، والسعر كامل بعد التحميل.",
   "cancelReasonLabel": "سبب الإلغاء",
   "keepJob": "سيب النقلة زي ما هي",
   "cancelConfirm": "أكّد الإلغاء",
@@ -633,7 +633,7 @@
   "payOnlineShort": "أونلاين",
   "deliveryDisputedState": "انت بلّغت عن مشكلة",
   "deliveryDisputedBody": "النقلة مش هتقفل غير لما الشكوى تتحل",
-  "cancelFeeBody": "البضاعة اتحمّلت، فالسايق بياخد {amount} تعويض عن النقلة. ومش هينفع ترجع في الإلغاء.",
+  "cancelFeeBody": "رسوم الإلغاء {amount}. بعد التأكيد مش هتقدر ترجع في الإلغاء.",
   "driverCancelledTitle": "النقلة اتلغت",
   "driverCancelledBody": "العميل لغى النقلة بعد التحميل. تعويضك {amount}.",
   "cancelReasonRequired": "اكتب سبب الإلغاء الأول، السايق هيقراه",
@@ -746,7 +746,7 @@
   "iamReceiverHint": "هيستلم البضاعة على نفس الرقم اللي بتحجز منه.",
   "receiverElseHint": "اكتب اسم ورقم اللي هيستلم البضاعة.",
   "cancelPolicyTitle": "سياسة الإلغاء",
-  "cancelPolicyBody": "تقدر تلغي مجانًا قبل تحميل البضاعة.",
+  "cancelPolicyBody": "الإلغاء مجاني قبل وصول السواق للتحميل، وبتدفع 10% بعد وصوله، والسعر كامل بعد التحميل.",
   "confirmBookingAmount": "تأكيد الحجز — {amount}",
   "aboutPct": "{pct} تقريبًا",
   "refresh": "حدّث",
@@ -2069,7 +2069,7 @@
   "@bizShipmentsPeriodToday": {
     "description": "Business shipments"
   },
-  "bizShipmentsPeriodWeek": "آخر ٧ أيام",
+  "bizShipmentsPeriodWeek": "آخر 7 أيام",
   "@bizShipmentsPeriodWeek": {
     "description": "Business shipments"
   },
@@ -2141,7 +2141,7 @@
   "@bizReportsEmptyBody": {
     "description": "Business reports"
   },
-  "bizReportsWiderPeriod": "جرّب آخر ٣٠ يوم",
+  "bizReportsWiderPeriod": "جرّب آخر 30 يوم",
   "@bizReportsWiderPeriod": {
     "description": "Business reports"
   },
@@ -2264,7 +2264,7 @@
   "@opsBusinessSuspendedCount": {
     "description": "Operations business desk"
   },
-  "opsBusinessNew": "جديدة آخر ٣٠ يوم",
+  "opsBusinessNew": "جديدة آخر 30 يوم",
   "@opsBusinessNew": {
     "description": "Operations business desk"
   },

@@ -8,11 +8,24 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { openDb, migrate, type DB } from '../src/db/index.js';
 import { seed } from '../src/seed/seed.js';
 
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { config } from '../src/config.js';
+
 let db: DB;
 
 beforeAll(() => {
   db = openDb(':memory:');
-  seed(db);
+  const uploadsDir = config.uploadsDir;
+  const scratch = mkdtempSync(join(tmpdir(), 'movzi-migration-'));
+  try {
+    Object.assign(config, { uploadsDir: scratch });
+    seed(db);
+  } finally {
+    Object.assign(config, { uploadsDir });
+    rmSync(scratch, { recursive: true, force: true });
+  }
   // Make it look like a database from before the tracking token: no index, no column.
   db.exec('DROP INDEX IF EXISTS jobs_tracking_token');
   db.exec('ALTER TABLE jobs DROP COLUMN tracking_token');

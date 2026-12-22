@@ -337,9 +337,25 @@ export function recordRemittance(
   db.transaction(() => {
     for (const debt of debts) {
       if (left <= 0) break;
-      settle.run('settled', at, debt.id);
-      left -= debt.amount;
+      const applied = Math.min(left, debt.amount);
+      if (applied < debt.amount) {
+        // Keep the original row pending for the remainder. The settled slice
+        // preserves the job, channel and total amount for reconciliation.
+        db.prepare(`INSERT INTO ledger_entries
+          (id,job_id,driver_id,kind,amount,channel,status,note,created_at,settled_at)
+          SELECT ?,job_id,driver_id,kind,?,channel,'settled',note,created_at,?
+          FROM ledger_entries WHERE id=? AND status='pending'`)
+          .run(newId('led'), applied, at, debt.id);
+        db.prepare("UPDATE ledger_entries SET amount = amount - ? WHERE id = ? AND status = 'pending'")
+          .run(applied, debt.id);
+      } else {
+        settle.run('settled', at, debt.id);
+      }
+      left -= applied;
       settledRows += 1;
+    }
+    if (left !== 0 || !Number.isSafeInteger(amount) || amount < 0) {
+      throw new RangeError('Remittance must match outstanding whole EGP debt');
     }
     if (amount > 0 && entryId) {
       insertRow(db).run({
@@ -653,7 +669,7 @@ export function walletFor(db: DB, driverId: string): Wallet {
 
   let balance = 0;
   let pendingPayout = 0;
-  let commissionOwed = 0;
+  const commissionOwed = commissionOwedFor(db, driverId);
   let lifetimeEarnings = 0;
   let owedToYou = 0;
 
@@ -678,12 +694,6 @@ export function walletFor(db: DB, driverId: string): Wallet {
     if (r.kind === 'deduction' && r.status === 'settled') balance -= r.amount;
     // A paid payout leaves the wallet: one row, written when ops recorded the transfer.
     if (r.kind === 'payout_withdrawal' && r.status === 'settled') balance -= r.amount;
-    if (
-      r.status === 'pending' &&
-      (r.kind === 'cash_commission_owed' || r.kind === 'commission' || r.kind === 'deduction')
-    ) {
-      commissionOwed += r.amount;
-    }
   }
 
   const completed = db
@@ -725,7 +735,7 @@ export function ledgerTotals(db: DB) {
          COALESCE(SUM(CASE WHEN kind = 'remittance' THEN amount END), 0) AS remittance,
          COALESCE(SUM(CASE WHEN kind = 'deduction' AND status = 'settled' THEN amount END), 0) AS deducted,
          COALESCE(SUM(CASE WHEN kind = 'adjustment' THEN amount END), 0) AS adjustment,
-         COALESCE(SUM(CASE WHEN kind IN ('cash_commission_owed','commission') AND status = 'pending' THEN amount END), 0) AS commission_owed,
+         COALESCE(SUM(CASE WHEN kind IN ('cash_commission_owed','commission','deduction') AND status = 'pending' AND ${NOT_CONTINGENT} THEN amount END), 0) AS commission_owed,
          COUNT(DISTINCT job_id) AS jobs
        FROM ledger_entries`,
     )

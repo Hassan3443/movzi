@@ -32,6 +32,7 @@ import 'package:movzi_app/ui/business/business_shipments_screen.dart';
 import 'package:movzi_app/ui/business/business_switcher.dart';
 import 'package:movzi_app/ui/ops/ops_business_tab.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'flutter_root.dart';
 
 /// One render per Business screen, through the real widgets and the real
 /// localization, against a seeded transport.
@@ -894,7 +895,7 @@ Future<void> _faces() async {
     'assets/fonts/NotoSansArabic-Bold.ttf',
   ]);
   await load('MaterialIcons', <String>[
-    '/tmp/sdk/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+    '${resolveFlutterRoot()}/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
   ]);
 }
 

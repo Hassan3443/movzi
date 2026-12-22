@@ -88,29 +88,14 @@ String businessStatusLabel(AppLocalizations l10n, String status) {
   }
 }
 
-/// The colour a status carries. Live moves are green, a finished one is quiet,
-/// a cancelled one is grey, and anything waiting on a person is amber.
-Color businessStatusColor(String status) {
-  switch (status) {
-    case 'requested':
-    case 'at_dropoff':
-    case 'delivered':
-      return AppColors.warning;
-    case 'assigned':
-    case 'en_route_pickup':
-    case 'at_pickup':
-    case 'loaded':
-    case 'in_transit':
-      return AppColors.deepGreen;
-    case 'completed':
-      return AppColors.greenTint;
-    case 'cancelled':
-    case 'expired':
-      return AppColors.inkMuted;
-    default:
-      return AppColors.inkMuted;
-  }
-}
+Color businessStatusColor(String status) => switch (status) {
+  'completed' => AppColors.success,
+  'delivered' => AppColors.warning,
+  'disputed' => AppColors.danger,
+  'requested' || 'assigned' || 'en_route_pickup' || 'at_pickup' ||
+  'loaded' || 'in_transit' || 'at_dropoff' => AppColors.info,
+  _ => AppColors.inkMuted,
+};
 
 /// What kind of thing a count is counting.
 enum BusinessCount { branches, customers, templates, members, shipments, pieces }

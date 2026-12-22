@@ -106,6 +106,13 @@ class JobStageTracker extends StatelessWidget {
     final ThemeData theme = Theme.of(context);
     final bool side = isSideState(status);
     final JobStage stage = stageOfStatus(status);
+    String stageText(JobStage item, {bool short = false}) {
+      if (item == JobStage.comingToPickup &&
+          (status == JobStatus.loaded || status == JobStatus.atPickup)) {
+        return jobStatusLabel(l10n, status, asDriver: asDriver);
+      }
+      return short ? jobStageShortLabel(l10n, item) : jobStageLabel(l10n, item);
+    }
     // A delivered trip has passed every stage, including the last one: leaving the last
     // dot in the "current" ink reads as still in progress on a finished trip.
     // The dot and the chip must say the same thing. at_dropoff is the delivery
@@ -175,7 +182,7 @@ class JobStageTracker extends StatelessWidget {
                 children: <Widget>[
                   for (int i = 0; i < stages.length; i++)
                     _StageRow(
-                      label: jobStageLabel(l10n, stages[i]),
+                      label: stageText(stages[i]),
                       done: reached >= 0 && i < reached,
                       current: reached >= 0 && i == reached,
                       last: i == stages.length - 1,
@@ -190,7 +197,7 @@ class JobStageTracker extends StatelessWidget {
                 for (int i = 0; i < stages.length; i++)
                   Expanded(
                     child: _StagePip(
-                      label: jobStageShortLabel(l10n, stages[i]),
+                      label: stageText(stages[i], short: true),
                       done: reached >= 0 && i < reached,
                       current: reached >= 0 && i == reached,
                       first: i == 0,
@@ -211,7 +218,7 @@ class JobStageTracker extends StatelessWidget {
         // للتسليم» under a lit «في الطريق» is the same sentence twice (Hassan,
         // section 7).
         if (jobStatusLabel(l10n, status, asDriver: asDriver) !=
-            jobStageLabel(l10n, stage)) ...<Widget>[
+            stageText(stage)) ...<Widget>[
           const SizedBox(height: AppSpacing.sm),
           Text(
             jobStatusLabel(l10n, status, asDriver: asDriver),

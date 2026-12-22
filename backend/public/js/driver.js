@@ -382,7 +382,7 @@ function walletPane(wallet) {
           <div class="between small" style="padding:8px 0;border-bottom:1px solid var(--line)">
             <div><div>${ui.esc(ui.ledgerKindText(e.kind))}</div>
               <div class="tiny muted"><span dir="ltr">${ui.esc(ui.dt(e.createdAt))}</span> · ${ui.esc(ui.ledgerStateText(e.status))}</div></div>
-            <strong class="tnum">${e.kind === 'payout' ? '+' : '−'}${ui.money(e.amount)}</strong>
+            <strong class="tnum">${e.amount === 0 || e.kind === 'payout_settled' ? '' : e.amount < 0 || ['commission','cash_commission_owed','deduction','remittance','payout_withdrawal'].includes(e.kind) ? '−' : '+'}${ui.money(Math.abs(e.amount))}</strong>
           </div>`).join('')}
       </div>
     </div>`;
@@ -526,8 +526,15 @@ async function load(host) {
         form.append('signature', canvas.toDataURL('image/png'));
         form.append('lat', String(fix.lat));
         form.append('lng', String(fix.lng));
+        const job = await api(`/jobs/${id}`);
+        if (job.paymentMethod === 'cod' && !job.cash) {
+          if (!window.confirm((lang() === 'ar' ? 'حصّلت المبلغ بالكامل؟ ' : 'Collected in full? ') + ui.money(job.pricing.total))) { btn.disabled = false; return; }
+          await api(`/driver/jobs/${job.id}/cash-collection`, {
+            method: 'POST', body: { status: 'collected', key: 'web-cash-' + job.id }
+          });
+        }
         await api(`/jobs/${id}/pod`, { method: 'POST', form });
-        ui.toast(t('completed'), 'ok');
+        ui.toast(lang() === 'ar' ? 'تم تسجيل التسليم' : 'Delivery recorded', 'ok');
         load(host);
       } catch (err) { ui.toast(err.message, 'err'); btn.disabled = false; }
     }),

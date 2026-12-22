@@ -133,7 +133,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
               SegmentedButton<String>(
                 segments: <ButtonSegment<String>>[
                   ButtonSegment<String>(value: 'cash', label: Text(l10n.commissionCash)),
-                  ButtonSegment<String>(value: 'transfer', label: Text(l10n.commissionTransfer)),
+                  ButtonSegment<String>(value: 'bank', label: Text(l10n.commissionTransfer)),
                 ],
                 selected: <String>{method},
                 onSelectionChanged: (Set<String> value) => update(() => method = value.first),
@@ -337,9 +337,10 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
               title: l10n.statementCashSection,
               note: l10n.statementCashNote,
               totalLabel: l10n.statementCashNet,
-              // Cash fares collected minus the commission owed on them: the two
-              // signs are already in the rows, so the total is their sum.
-              total: cashRows.fold<int>(0, (int sum, WalletEntry e) => sum + e.driverAmount),
+              // Cash payout entries are already net of platform commission.
+              total: cashRows.where((e) => e.kind != WalletEntryKind.cashCommissionOwed &&
+                  e.kind != WalletEntryKind.commission)
+                  .fold<int>(0, (sum, e) => sum + e.driverAmount),
               arabic: l10n.isArabic,
               hidden: _hidden,
               rows: cashRows,

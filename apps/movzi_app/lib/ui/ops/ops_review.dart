@@ -47,14 +47,16 @@ class _OpsReviewScreenState extends ConsumerState<OpsReviewScreen> {
   void _retryPapers() {
     setState(() {
       _unseen.clear();
+      _seen.clear();
       _fetchRound++;
     });
   }
 
   void _paperLoaded(String label, bool ok) {
-    if (ok != _unseen.contains(label)) return;
+    if (ok ? _seen.contains(label) : _unseen.contains(label)) return;
+    final int round = _fetchRound;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
+      if (!mounted || round != _fetchRound) return;
       setState(() {
         if (ok) {
           _unseen.remove(label);
@@ -85,6 +87,7 @@ class _OpsReviewScreenState extends ConsumerState<OpsReviewScreen> {
       ),
     );
     if (go != true) return;
+    if (!mounted || _seen.length != 5 || _unseen.isNotEmpty) return;
     await widget.onApprove(_seen.toList(growable: false));
   }
 
@@ -326,7 +329,13 @@ class _OpsReviewScreenState extends ConsumerState<OpsReviewScreen> {
                         child: _PaperThumb(
                           url: '$origin$path',
                           fetchRound: _fetchRound,
-                          onLoaded: (bool ok) => _paperLoaded(label, ok),
+                          onLoaded: (bool ok) => _paperLoaded(switch (label) {
+                            _ when label == l.docIdFront => 'idFront',
+                            _ when label == l.docIdBack => 'idBack',
+                            _ when label == l.docLicence => 'licence',
+                            _ when label == l.docRegistration => 'vehicleRegistration',
+                            _ => 'vehiclePhoto',
+                          }, ok),
                         ),
                       ),
                     ),
@@ -381,7 +390,8 @@ class _OpsReviewScreenState extends ConsumerState<OpsReviewScreen> {
     // The server's rule, on the screen that would break it: every required paper
     // present, readable and reviewed. A submission carrying nothing has nothing to
     // approve, which is the case this button used to offer anyway.
-    final bool canApprove = hasPapers && unresolvedPapers.isEmpty && _unseen.isEmpty;
+    final bool canApprove = hasPapers && missingPapers.isEmpty &&
+        unresolvedPapers.isEmpty && _unseen.isEmpty && _seen.length == papers.length;
 
     final Widget decision = decided
         ? const SizedBox.shrink()

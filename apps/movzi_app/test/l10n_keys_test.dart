@@ -47,7 +47,7 @@ void main() {
     for (final FileSystemEntity entity in Directory('lib').listSync(recursive: true)) {
       if (entity is! File || !entity.path.endsWith('.dart')) continue;
       // The generated class and its catalogue are the answer, not a call site.
-      if (entity.path.contains('lib/l10n/')) continue;
+      if (entity.path.replaceAll('\\', '/').contains('lib/l10n/')) continue;
       final String source = entity.readAsStringSync();
       for (final RegExpMatch match in usage.allMatches(source)) {
         final String name = match.group(1)!;

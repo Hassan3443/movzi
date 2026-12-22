@@ -7,7 +7,7 @@ services:
     region: frankfurt
     rootDir: backend
     buildCommand: npm ci && npm run build
-    startCommand: npm run seed:prod && npm start
+    startCommand: npm run seed:prod -- --if-empty && npm start
     envVars:
       - key: NODE_VERSION
         value: "22"

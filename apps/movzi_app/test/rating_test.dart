@@ -59,5 +59,5 @@ void main() {
 
 class _Repo extends Fake implements JobRepository {
   @override
-  Future<Job> byId(String id) async => throw Exception('offline');
+  Future<Job> getJob(String id) async => throw Exception('offline');
 }

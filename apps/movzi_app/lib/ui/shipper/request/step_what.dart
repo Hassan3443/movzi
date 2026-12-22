@@ -263,32 +263,6 @@ class StepWhat extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: AppSpacing.md),
-        // The floor question belongs to a place, not to the load, and it moves to
-        // the address step with the pickup and drop-off floors split apart. Until
-        // the server prices two floors, it stays here and stays one number: the
-        // screen does not ask for a second floor it cannot charge for.
-        SectionCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: Text(l10n.stairsLabel, style: theme.textTheme.titleSmall),
-                  ),
-                  _Stepper(
-                    value: draft.stairsFloors,
-                    onChanged: (int value) => controller.setExtras(stairsFloors: value),
-                    semanticDecrease: l10n.remove,
-                    semanticIncrease: l10n.add,
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.micro),
-              Text(l10n.stairsHint, style: theme.textTheme.bodySmall),
-            ],
-          ),
-        ),
       ],
     );
   }

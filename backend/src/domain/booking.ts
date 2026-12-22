@@ -93,8 +93,10 @@ export function bookFromQuote(db: DB, input: BookInput): JobRow {
     | { city: string }
     | undefined;
   // Long inter-city corridors are also open to bids (SPEC §2).
+  const metro = new Set(['Cairo', 'Giza']);
   const biddable =
-    Boolean(pickupZone && dropoffZone && pickupZone.city !== dropoffZone.city) ||
+    Boolean(pickupZone && dropoffZone && pickupZone.city !== dropoffZone.city &&
+      !(metro.has(pickupZone.city) && metro.has(dropoffZone.city))) ||
     quote.distance_km >= 120;
 
   const id = newId('job');

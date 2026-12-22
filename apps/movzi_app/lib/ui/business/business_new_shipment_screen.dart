@@ -264,6 +264,7 @@ class _BusinessNewShipmentScreenState extends ConsumerState<BusinessNewShipmentS
             receiverName: _receiverName.text.trim(),
             receiverPhone: _receiverPhone.text.trim(),
             paymentResponsibility: _payment,
+            paymentMethod: _payment == 'recipient' ? 'cod' : 'online',
             orderRef: _orderRef.text.trim().isEmpty ? null : _orderRef.text.trim(),
             driverInstructions: _driverNote.text.trim().isEmpty ? null : _driverNote.text.trim(),
             internalNotes: _internalNote.text.trim().isEmpty ? null : _internalNote.text.trim(),

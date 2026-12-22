@@ -18,6 +18,7 @@ import 'package:movzi_app/data/state/providers.dart';
 import 'package:movzi_app/l10n/app_localizations.dart';
 import 'package:movzi_app/ui/shared/login_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'flutter_root.dart';
 
 /// Real renders of the redesigned sign-in and code screens, for the deliverable
 /// PDF. Every image in test/goldens/auth is this app drawn by the test renderer
@@ -88,7 +89,7 @@ Future<void> _faces() async {
     'assets/fonts/Tajawal-ExtraBold.ttf',
   ]);
   await load('MaterialIcons', <String>[
-    '/tmp/sdk/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+    '${resolveFlutterRoot()}/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
   ]);
 }
 

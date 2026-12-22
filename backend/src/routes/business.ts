@@ -7,7 +7,7 @@ import { hours, isPast, nowIso, startOfCairoDay } from '../lib/time.js';
 import { IsoDate, parse, zBool, zNum } from '../lib/validate.js';
 import { makeAuth, normalizePhone } from '../lib/auth.js';
 import { bookFromQuote, loadQuote } from '../domain/booking.js';
-import { serializeJob } from '../domain/jobs.js';
+import { applyTransition, loadJob, serializeJob } from '../domain/jobs.js';
 import { cancelJob } from '../domain/cancellation.js';
 import { ensureReference } from '../domain/references.js';
 import {
@@ -448,6 +448,7 @@ export function businessShipmentJson(
   // lives and that hiding it is a rendering choice; a missing key says the server
   // never sent it, which is the only version of this a client cannot undo.
   delete out.internalNotes;
+  delete out.receiptToken;
   delete out.pricing;
   delete out.cash;
   if (out.cancellation && typeof out.cancellation === 'object') {
@@ -532,6 +533,7 @@ export function registerBusinessRoutes(app: FastifyInstance, db: DB, auth: Retur
    * company back instead of a second one, which is what a double tap deserves.
    */
   app.post('/business/organizations', async (req) => {
+    if (req.user!.role !== 'shipper') throw forbidden('A customer account is required.');
     const body = parse(CreateOrgBody, req.body);
     const userId = req.user!.id;
     const existing = db
@@ -1745,6 +1747,9 @@ export function registerBusinessShipmentRoutes(
     const verdict = mayConfirmReceipt(m.role, responsibility, req.user!.id);
     if (!verdict.allowed) throw forbiddenForRole(verdict.reason!);
 
+    if (!['delivered', 'completed'].includes(row.status)) {
+      throw conflict('There is no delivery to confirm yet.', 'receipt_not_confirmable');
+    }
     // The three things a confirmation must never stand in for.
     const proof = db.prepare('SELECT id FROM proofs WHERE job_id = ?').get(jobId);
     if (!proof) {
@@ -1807,20 +1812,12 @@ export function registerBusinessShipmentRoutes(
         });
       }
       if (row.status === 'delivered') {
-        db.prepare(
-          "UPDATE jobs SET status = 'completed', completed_at = ?, updated_at = ? WHERE id = ?",
-        ).run(at, at, jobId);
-        db.prepare(
-          `INSERT INTO job_events (id, job_id, type, actor_id, actor_role, from_state, to_state, payload, at)
-           VALUES (?, ?, 'receipt_confirmed', ?, ?, 'delivered', 'completed', ?, ?)`,
-        ).run(
-          newId('jevt'),
-          jobId,
-          req.user!.id,
-          m.role,
-          JSON.stringify({ by: 'organization' }),
+        applyTransition(db, loadJob(db, jobId)!, 'completed', 'shipper', {
+          actorId: req.user!.id,
+          type: 'receipt_confirmed',
+          payload: { by: 'organization', organizationRole: m.role },
           at,
-        );
+        });
       }
       return db.prepare('SELECT id FROM jobs WHERE id = ?').get(jobId) as { id: string };
     })();
@@ -2357,6 +2354,7 @@ export function registerBusinessOverviewRoutes(
   });
 
   app.post('/business/invitations/:invitationId/accept', async (req) => {
+    if (req.user!.role !== 'shipper') throw forbidden('A customer account is required.');
     const { invitationId } = req.params as { invitationId: string };
     const me = db.prepare('SELECT phone FROM users WHERE id = ?').get(req.user!.id) as
       | { phone: string }
@@ -2566,6 +2564,7 @@ export function reportRange(q: Record<string, unknown>): { from: string; to: str
 
 /** One CSV cell, quoted when it has to be. */
 function csvCell(value: string): string {
-  const text = String(value ?? '');
+  const raw = String(value ?? '');
+  const text = /^[\s\uFEFF]*[=+@-]/.test(raw) ? "'" + raw : raw;
   return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }

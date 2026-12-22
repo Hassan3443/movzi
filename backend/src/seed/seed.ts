@@ -121,24 +121,24 @@ export function seed(db: DB): void {
       d.kyc === 'approved' ? OPS_ID : null,
       d.kyc === 'approved'
         ? JSON.stringify({
-            id_front: { status: 'approved' },
-            id_back: { status: 'approved' },
+            idFront: { status: 'approved' },
+            idBack: { status: 'approved' },
             licence: { status: 'approved' },
-            vehicle_registration: { status: 'approved' },
-            vehicle_photo: { status: 'approved' },
+            vehicleRegistration: { status: 'approved' },
+            vehiclePhoto: { status: 'approved' },
           })
         : !rejectedPaperSeeded
             ? (() => {
                 rejectedPaperSeeded = true;
                 return JSON.stringify({
-                  id_front: { status: 'approved' },
-                  id_back: { status: 'approved' },
+                  idFront: { status: 'approved' },
+                  idBack: { status: 'approved' },
                   licence: {
                     status: 'rejected',
                     reason: 'رقم الرخصة مش واضح، صوّرها تاني في إضاءة أحسن',
                   },
-                  vehicle_registration: { status: 'approved' },
-                  vehicle_photo: { status: 'pending' },
+                  vehicleRegistration: { status: 'approved' },
+                  vehiclePhoto: { status: 'pending' },
                 });
               })()
             : null,

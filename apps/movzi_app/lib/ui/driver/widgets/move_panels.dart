@@ -62,7 +62,7 @@ class DriverStageHeader extends StatelessWidget {
                 ),
               ),
               if (nextStep != null && nextStep!.trim().isNotEmpty)
-                Text(nextStep!,
+                Text('${l10n.isArabic ? "الخطوة الجاية" : "Next"} · $nextStep',
                     style: text.bodySmall?.copyWith(color: AppColors.inkMuted),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis),

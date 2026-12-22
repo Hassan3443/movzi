@@ -197,6 +197,7 @@ function demoPage() {
       const host = document.getElementById('accounts');
       if (!host) return;
       host.innerHTML = accounts
+        .filter((account) => !/^\+20100000005[1-4]$/.test(account.phone))
         .map(
           (a) => `
         <button class="account" data-phone="${ui.esc(a.phone)}">

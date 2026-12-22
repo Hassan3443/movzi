@@ -75,6 +75,8 @@ class RequestDraft {
     this.scheduledNow = true,
     this.scheduledAt,
     this.needsLoadingHelp = false,
+    this.pickupFloor = 0, this.dropoffFloor = 0,
+    this.pickupLift = false, this.dropoffLift = false,
     this.stairsFloors = 0,
     this.quote,
     this.selectedVehicleCode,
@@ -123,6 +125,8 @@ class RequestDraft {
   final DateTime? scheduledAt;
 
   final bool needsLoadingHelp;
+  final int pickupFloor, dropoffFloor;
+  final bool pickupLift, dropoffLift;
   final int stairsFloors;
 
   final Quote? quote;
@@ -181,7 +185,7 @@ class RequestDraft {
     if (!hasItems) {
       return 0;
     }
-    if (!hasZones || !hasAddresses) {
+    if (!hasZones || !hasAddresses || stairsFloors > 40) {
       return 1;
     }
     if (!hasSchedule) {
@@ -205,6 +209,8 @@ class RequestDraft {
     bool? scheduledNow,
     DateTime? scheduledAt,
     bool? needsLoadingHelp,
+    int? pickupFloor, int? dropoffFloor,
+    bool? pickupLift, bool? dropoffLift,
     int? stairsFloors,
     Quote? quote,
     String? selectedVehicleCode,
@@ -239,6 +245,8 @@ class RequestDraft {
       scheduledNow: scheduledNow ?? this.scheduledNow,
       scheduledAt: scheduledAt ?? this.scheduledAt,
       needsLoadingHelp: needsLoadingHelp ?? this.needsLoadingHelp,
+      pickupFloor: pickupFloor ?? this.pickupFloor, dropoffFloor: dropoffFloor ?? this.dropoffFloor,
+      pickupLift: pickupLift ?? this.pickupLift, dropoffLift: dropoffLift ?? this.dropoffLift,
       stairsFloors: stairsFloors ?? this.stairsFloors,
       quote: clearQuote ? null : (quote ?? this.quote),
       // A new price is a new booking attempt; the old key must not be replayed onto it.
@@ -428,6 +436,8 @@ class RequestFlowController extends StateNotifier<RequestDraft> {
     state = state.copyWith(
       pickupZone: dropoffZone,
       dropoffZone: pickupZone,
+      pickupFloor: state.dropoffFloor, dropoffFloor: state.pickupFloor,
+      pickupLift: state.dropoffLift, dropoffLift: state.pickupLift,
       pickupAddress: dropoffAddress,
       dropoffAddress: pickupAddress,
       clearQuote: true,
@@ -483,6 +493,16 @@ class RequestFlowController extends StateNotifier<RequestDraft> {
   }
 
   // --- step 4: vehicle and price -----------------------------------------
+
+  void setAccess({required int pickup, required int dropoff,
+      required bool pickupLift, required bool dropoffLift}) {
+    state = state.copyWith(
+      pickupFloor: pickup, dropoffFloor: dropoff,
+      pickupLift: pickupLift, dropoffLift: dropoffLift,
+      stairsFloors: (pickupLift ? 0 : pickup) + (dropoffLift ? 0 : dropoff),
+      clearQuote: true, clearVehicle: true,
+    );
+  }
 
   void setExtras({bool? needsLoadingHelp, int? stairsFloors}) {
     state = state.copyWith(

@@ -866,6 +866,7 @@ export async function renderJobDetail(host, id) {
           ${timeline(job)}
         </div>
         ${otp}
+    ${job.status === 'delivered' ? `<button class="btn" data-confirm-receipt>${lang() === 'ar' ? 'أكّد الاستلام' : 'Confirm receipt'}</button>` : ''}
         ${driver}
         ${proofBlock}
         ${adjustmentsBlock(job)}
@@ -966,6 +967,15 @@ export async function renderJobDetail(host, id) {
     });
   });
 
+  host.querySelector('[data-confirm-receipt]')?.addEventListener('click', async (event) => {
+    const button = event.currentTarget;
+    if (!window.confirm(lang() === 'ar' ? 'استلمت حاجتك كاملة وسليمة؟' : 'Received everything in good condition?')) return;
+    button.disabled = true;
+    try {
+      await api(`/jobs/${id}/confirm-receipt`, { method: 'POST', body: {} });
+      await renderJobDetail(host, id);
+    } catch (err) { button.disabled = false; ui.toast(err.message, 'err'); }
+  });
   host.querySelector('[data-action="cancel"]')?.addEventListener('click', () => {
     const m = ui.modal(`<h2>${ui.esc(t('cancel'))}</h2>
       <div class="field" style="margin-top:12px"><label>${ui.esc(t('cancelReason'))}</label><input class="input" id="cancel-reason" value="${ui.esc(t('cancelReasonDefault'))}" /></div>
