@@ -1,6 +1,7 @@
 import 'package:http/http.dart' as http;
 
 import '../api/api_client.dart';
+import '../models/appeal.dart';
 import '../models/job.dart';
 import '../models/json_utils.dart';
 import '../models/paginated.dart';
@@ -91,12 +92,26 @@ class JobRepository {
     return Job.fromJson(_unwrapJob(body));
   }
 
+  /// The customer's own confirmation that the goods arrived. The driver's POD
+  /// closes the move; this records the other party's word that the delivery was
+  /// accepted. Idempotent server-side: a second call returns the same job and
+  /// writes nothing.
+  Future<Job> confirmReceipt(String jobId) async {
+    final Map<String, Object?> body = await _api.post(
+      '/jobs/$jobId/confirm-receipt',
+      body: const <String, Object?>{},
+      idempotencyKey: ApiClient.newIdempotencyKey(),
+    );
+    return Job.fromJson(_unwrapJob(body));
+  }
+
   /// Raises a dispute: the shipper's sentence is required, the photos are not.
   /// The job moves to `disputed` server-side, so both sides stop treating it as
   /// a normal move until ops resolves it.
   Future<Job> raiseDispute({
     required String jobId,
     required String reason,
+    String? category,
     List<String> photoPaths = const <String>[],
   }) async {
     final List<http.MultipartFile> files = <http.MultipartFile>[
@@ -105,11 +120,40 @@ class JobRepository {
     ];
     final Map<String, Object?> body = await _api.postMultipart(
       '/jobs/$jobId/dispute',
-      fields: <String, String>{'reason': reason},
+      fields: <String, String>{
+        'reason': reason,
+        if (category != null && category.isNotEmpty) 'category': category,
+      },
       files: files,
       idempotencyKey: ApiClient.newIdempotencyKey(),
     );
     return Job.fromJson(_unwrapJob(body));
+  }
+
+  /// The appeal state of a resolved complaint: whether this customer may appeal,
+  /// how long is left, and what happened to an appeal already raised.
+  Future<AppealState> appealState(String jobId) async {
+    final Map<String, Object?> body = await _api.get('/jobs/$jobId/appeal');
+    return AppealState.fromJson(body);
+  }
+
+  /// Appeals a decided complaint. The reason is required; photos are not.
+  Future<AppealState> appeal({
+    required String jobId,
+    required String reason,
+    List<String> photoPaths = const <String>[],
+  }) async {
+    final List<http.MultipartFile> files = <http.MultipartFile>[
+      for (int i = 0; i < photoPaths.length; i++)
+        await _api.file('photos', photoPaths[i], filename: 'appeal-$i.jpg'),
+    ];
+    final Map<String, Object?> body = await _api.postMultipart(
+      '/jobs/$jobId/appeal',
+      fields: <String, String>{'reason': reason},
+      files: files,
+      idempotencyKey: ApiClient.newIdempotencyKey(),
+    );
+    return AppealState.fromJson(body);
   }
 
   /// One tracking ping. The caller supplies the key so a queued ping retried

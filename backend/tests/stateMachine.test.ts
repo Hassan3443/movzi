@@ -34,7 +34,7 @@ describe('job state machine', () => {
 
   it('walks the whole happy path', () => {
     for (let i = 0; i < HAPPY_PATH.length - 1; i++) {
-      const actor: ActorRole = HAPPY_PATH[i + 1] === 'quoted' ? 'shipper' : HAPPY_PATH[i + 1] === 'completed' ? 'system' : HAPPY_PATH[i + 1] === 'assigned' ? 'driver' : HAPPY_PATH[i + 1] === 'requested' ? 'shipper' : 'driver';
+      const actor: ActorRole = HAPPY_PATH[i + 1] === 'quoted' ? 'shipper' : HAPPY_PATH[i + 1] === 'completed' ? 'shipper' : HAPPY_PATH[i + 1] === 'assigned' ? 'driver' : HAPPY_PATH[i + 1] === 'requested' ? 'shipper' : 'driver';
       expect(() => assertTransition(HAPPY_PATH[i], HAPPY_PATH[i + 1], actor)).not.toThrow();
     }
   });
@@ -76,10 +76,16 @@ describe('job state machine', () => {
     }
   });
 
-  it('keeps the shipper out of transport states and the driver out of cancellation after loading', () => {
+  it('keeps the shipper out of transport states and lets anyone cancel up to the dropoff', () => {
     expect(nextStates('assigned', 'shipper')).not.toContain('en_route_pickup');
     expect(isLegal('assigned', 'en_route_pickup', 'shipper')).toBe(false);
-    expect(isLegal('loaded', 'cancelled', 'shipper')).toBe(false);
+    // The shipper may cancel after loading. This test used to assert the opposite, and
+    // the table has allowed it for a reason: a customer who needs to stop the move at the
+    // door must be able to, and the price of doing it is the driver's compensation, which
+    // the cancellation record and the ledger carry (audit page 8). Whether a shipper
+    // should be able to cancel after loading at all is Hassan's fee policy to confirm;
+    // the code, the report and the driver's compensation flow all assume he can.
+    expect(isLegal('loaded', 'cancelled', 'shipper')).toBe(true);
     expect(isLegal('loaded', 'cancelled', 'ops')).toBe(true);
     expect(isLegal('at_dropoff', 'cancelled', 'ops')).toBe(true);
     expect(isLegal('delivered', 'cancelled', 'ops')).toBe(false);
@@ -90,7 +96,7 @@ describe('job state machine', () => {
     expect(isLegal('requested', 'assigned', 'shipper')).toBe(false);
     expect(isLegal('at_pickup', 'loaded', 'ops')).toBe(false);
     expect(isLegal('at_dropoff', 'delivered', 'driver')).toBe(true);
-    expect(isLegal('delivered', 'completed', 'system')).toBe(true);
+    expect(isLegal('delivered', 'completed', 'shipper')).toBe(true);
   });
 
   it('lets ops release a vanished driver back onto the board', () => {
@@ -103,11 +109,13 @@ describe('job state machine', () => {
     expect(isLegal('at_pickup', 'cancelled', 'ops')).toBe(true);
   });
 
-  it('gives delivered to completed to the system, not to a role', () => {
-    expect(isLegal('delivered', 'completed', 'system')).toBe(true);
-    for (const actor of ['driver', 'shipper', 'ops', 'admin'] as ActorRole[]) {
-      expect(isLegal('delivered', 'completed', actor)).toBe(false);
-    }
+  it('gives delivered to completed to the customer, and to ops when he never answers', () => {
+    expect(isLegal('delivered', 'completed', 'shipper')).toBe(true);
+    expect(isLegal('delivered', 'completed', 'ops')).toBe(true);
+    expect(isLegal('delivered', 'completed', 'admin')).toBe(true);
+    // The driver's own act stops at delivered: he cannot close a move he drove.
+    expect(isLegal('delivered', 'completed', 'driver')).toBe(false);
+    expect(isLegal('delivered', 'completed', 'system')).toBe(false);
   });
 
   it('lets the system replay a late at_dropoff ping after an offline proof', () => {
@@ -127,7 +135,7 @@ describe('job state machine', () => {
     } catch (err) {
       const message = (err as ApiError).message;
       expect(message).toContain('in_transit (driver)');
-      expect(message).toContain('cancelled (ops, admin)');
+      expect(message).toContain('cancelled (shipper, ops, admin)');
     }
   });
 });

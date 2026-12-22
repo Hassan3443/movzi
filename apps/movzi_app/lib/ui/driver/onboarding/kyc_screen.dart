@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:movzi_app/core/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -72,14 +74,120 @@ class _KycScreenState extends ConsumerState<KycScreen> {
   // The gallery leads on this screen: nobody photographs an ID card live at a
   // counter, they pick the picture they already took. The camera is still one
   // tap away, once, under the grid - not a button on each of the five papers.
-  Future<void> _capture(void Function(String path) assign, {bool fromGallery = true}) async {
+  /// Camera or gallery, asked every time. The tile used to open the gallery
+  /// directly, which is the wrong answer for a driver standing at his car being
+  /// told to photograph his registration: the camera was one screen away and
+  /// nothing said so.
+  Future<void> _capture(void Function(String path) assign) async {
+    final bool? camera = await showModalBottomSheet<bool>(
+      context: context,
+      showDragHandle: true,
+      builder: (BuildContext sheet) {
+        final AppLocalizations l10n = AppLocalizations.of(sheet);
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              // The guidance sits before the camera opens, which is the only
+              // moment it can change the photo. A frame drawn over the viewfinder
+              // would need a custom camera plugin; this is the honest version.
+              Padding(
+                padding: const EdgeInsets.fromLTRB(AppSpacing.md, 0, AppSpacing.md, AppSpacing.xs),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(l10n.kycFrameGuide, style: Theme.of(sheet).textTheme.bodyMedium),
+                    const SizedBox(height: 2),
+                    Text(
+                      l10n.kycReflectionGuide,
+                      style: Theme.of(sheet)
+                          .textTheme
+                          .bodySmall
+                          ?.copyWith(color: AppColors.inkMuted),
+                    ),
+                  ],
+                ),
+              ),
+              ListTile(
+                leading: const Icon(Icons.photo_camera_outlined),
+                title: Text(l10n.kycOpenCamera),
+                onTap: () => Navigator.of(sheet).pop(true),
+              ),
+              ListTile(
+                leading: const Icon(Icons.photo_library_outlined),
+                title: Text(l10n.kycFromGallery),
+                onTap: () => Navigator.of(sheet).pop(false),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+            ],
+          ),
+        );
+      },
+    );
+    if (camera == null || !mounted) return;
     const PhotoPicker picker = PhotoPicker();
-    final String? path =
-        fromGallery ? await picker.pickFromGallery() : await picker.pickFromCamera();
-    if (path == null || !mounted) {
-      return;
+    bool fromCamera = camera;
+    while (true) {
+      final String? path =
+          fromCamera ? await picker.pickFromCamera() : await picker.pickFromGallery();
+      if (!mounted) return;
+      if (path == null) {
+        // A denied camera used to be silence, and an empty tile reads as a broken
+        // app rather than a permission the driver can grant.
+        await showCaptureFailure(context);
+        return;
+      }
+      // The look before it counts: full size, zoomable, and the choice to take it
+      // again. A blurred ID used to reach the server and be refused days later.
+      final CaptureDecision decision = await showCapturePreview(context, path: path);
+      if (!mounted) return;
+      if (decision == CaptureDecision.use) {
+        setState(() => assign(path));
+        return;
+      }
+      if (decision == CaptureDecision.cancel) return;
+      fromCamera = true;
     }
+  }
+
+  /// Straight to the camera, for the retake control: a driver who is told his
+  /// photo is unclear is already holding the phone up.
+  Future<void> _retake(void Function(String path) assign) async {
+    const PhotoPicker picker = PhotoPicker();
+    final String? path = await picker.pickFromCamera();
+    if (path == null || !mounted) return;
     setState(() => assign(path));
+  }
+
+  /// The photo he just took, full screen. The thumbnail on the tile is 56 points
+  /// across, which is not enough to see whether the ID number is legible.
+  void _view(String path) {
+    showDialog<void>(
+      context: context,
+      builder: (BuildContext dialog) => Dialog.fullscreen(
+        backgroundColor: AppColors.ink,
+        child: Stack(
+          children: <Widget>[
+            Positioned.fill(
+              child: InteractiveViewer(
+                maxScale: 4,
+                child: Image.file(File(path), fit: BoxFit.contain),
+              ),
+            ),
+            SafeArea(
+              child: Align(
+                alignment: AlignmentDirectional.topStart,
+                child: IconButton(
+                  onPressed: () => Navigator.of(dialog).pop(),
+                  icon: const Icon(Icons.close_rounded, color: AppColors.surface),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   /// The paper the camera control fills: the first one still missing a photo.
@@ -110,6 +218,12 @@ class _KycScreenState extends ConsumerState<KycScreen> {
   }
 
   bool _complete(AppLocalizations l10n) => _missingPapers(l10n).isEmpty;
+
+  /// The bar's job is the consequence, not the count: how many papers are left
+  /// is already on the counter above the list, and saying it three times on one
+  /// screen is noise a driver has to read past.
+  String _remainingLine(AppLocalizations l10n) =>
+      _complete(l10n) ? l10n.kycReadyToSend : l10n.kycBarIncomplete;
 
   /// What is missing in one stage. The footer names the stage's own gaps while he
   /// is in it, and the whole list on the review step.
@@ -334,15 +448,18 @@ class _KycScreenState extends ConsumerState<KycScreen> {
               ),
               const SizedBox(height: AppSpacing.xs),
             ],
-            // The page asks for the missing items beside the button, not only a
-            // greyed control: a disabled button with no list makes the driver
-            // scroll the whole form to work out what is left.
-            if (_missingInStage(l10n, _step).isNotEmpty)
+            // What is left, counted, in neutral ink. The list of names in red used
+            // to be here from the moment the page opened, which tells a driver he
+            // has already done something wrong before he has touched anything.
+            // Red is for a submission that failed, and that message is above.
+            if (_error == null)
               Padding(
                 padding: const EdgeInsets.only(bottom: AppSpacing.xs),
                 child: Text(
-                  l10n.kycMissingNext(_missingInStage(l10n, _step).join('، ')),
-                  style: theme.textTheme.bodySmall?.copyWith(color: AppColors.danger),
+                  _remainingLine(l10n),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: _complete(l10n) ? AppColors.success : AppColors.inkMuted,
+                  ),
                   textAlign: TextAlign.center,
                 ),
               ),
@@ -360,7 +477,10 @@ class _KycScreenState extends ConsumerState<KycScreen> {
               else
                 PrimaryActionButton(
                   label: l10n.kycNext,
-                  icon: Icons.arrow_back_rounded,
+                  // Forward, so it points the way the layout reads: Material's
+                  // arrow icons mirror themselves, and arrow_back in an RTL page
+                  // points right - backwards.
+                  icon: Icons.arrow_forward_rounded,
                   onPressed: _missingInStage(l10n, _step).isEmpty
                       ? () => setState(() => _step += 1)
                       : null,
@@ -411,7 +531,9 @@ class _KycScreenState extends ConsumerState<KycScreen> {
         children: <Widget>[
           Text(l10n.onboardingTitle, style: theme.textTheme.headlineSmall),
           const SizedBox(height: AppSpacing.xxs),
-          Text(l10n.onboardingSubtitle, style: theme.textTheme.bodyMedium),
+          // What the page is for. It used to repeat the document count, which
+          // the counter below already states, and the bar stated it a third time.
+          Text(l10n.kycPurpose, style: theme.textTheme.bodyMedium),
           const SizedBox(height: AppSpacing.lg),
           if (profile.kycStatus == KycStatus.rejected) ...<Widget>[
             Container(
@@ -447,7 +569,9 @@ class _KycScreenState extends ConsumerState<KycScreen> {
               ),
             ),
           ],
-          Text(l10n.kycSubtitle, style: theme.textTheme.bodyMedium),
+          // No second welcome here: the page already opens with «اشتغل مع موڤزي»
+          // and one supporting line, and a repeat of both read as a rendering
+          // fault rather than a greeting.
           const SizedBox(height: AppSpacing.sm),
           _StageRow(step: _step),
           const SizedBox(height: AppSpacing.sm),
@@ -479,9 +603,12 @@ class _KycScreenState extends ConsumerState<KycScreen> {
                   state: widget.profile.papers['id_front'],
                   kept: _kept.contains('id_front'),
                   path: _idFront,
-                  hint: l10n.kycPhotoHint,
+                  hint: l10n.kycCaptureHint,
                   retake: l10n.kycRetake,
                   onTap: () => _capture((String path) => _idFront = path),
+                  onRetake: () => _retake((String path) => _idFront = path),
+                  onView: _idFront == null ? null : () => _view(_idFront!),
+                  onDelete: _idFront == null ? null : () => setState(() => _idFront = null),
                 ),
               ),
             ),
@@ -495,9 +622,12 @@ class _KycScreenState extends ConsumerState<KycScreen> {
                   state: widget.profile.papers['id_back'],
                   kept: _kept.contains('id_back'),
                   path: _idBack,
-                  hint: l10n.kycPhotoHint,
+                  hint: l10n.kycCaptureHint,
                   retake: l10n.kycRetake,
                   onTap: () => _capture((String path) => _idBack = path),
+                  onRetake: () => _retake((String path) => _idBack = path),
+                  onView: _idBack == null ? null : () => _view(_idBack!),
+                  onDelete: _idBack == null ? null : () => setState(() => _idBack = null),
                 ),
               ),
             ),
@@ -511,9 +641,12 @@ class _KycScreenState extends ConsumerState<KycScreen> {
                   state: widget.profile.papers['licence'],
                   kept: _kept.contains('licence'),
                   path: _licence,
-                  hint: l10n.kycPhotoHint,
+                  hint: l10n.kycCaptureHint,
                   retake: l10n.kycRetake,
                   onTap: () => _capture((String path) => _licence = path),
+                  onRetake: () => _retake((String path) => _licence = path),
+                  onView: _licence == null ? null : () => _view(_licence!),
+                  onDelete: _licence == null ? null : () => setState(() => _licence = null),
                 ),
               ),
             ),
@@ -527,9 +660,12 @@ class _KycScreenState extends ConsumerState<KycScreen> {
                   state: widget.profile.papers['vehicle_registration'],
                   kept: _kept.contains('vehicle_registration'),
                   path: _registration,
-                  hint: l10n.kycPhotoHint,
+                  hint: l10n.kycCaptureHint,
                   retake: l10n.kycRetake,
                   onTap: () => _capture((String path) => _registration = path),
+                  onRetake: () => _retake((String path) => _registration = path),
+                  onView: _registration == null ? null : () => _view(_registration!),
+                  onDelete: _registration == null ? null : () => setState(() => _registration = null),
                 ),
               ),
             ),
@@ -543,9 +679,12 @@ class _KycScreenState extends ConsumerState<KycScreen> {
                   state: widget.profile.papers['vehicle_photo'],
                   kept: _kept.contains('vehicle_photo'),
                   path: _vehiclePhoto,
-                  hint: l10n.kycPhotoHint,
+                  hint: l10n.kycCaptureHint,
                   retake: l10n.kycRetake,
                   onTap: () => _capture((String path) => _vehiclePhoto = path),
+                  onRetake: () => _retake((String path) => _vehiclePhoto = path),
+                  onView: _vehiclePhoto == null ? null : () => _view(_vehiclePhoto!),
+                  onDelete: _vehiclePhoto == null ? null : () => setState(() => _vehiclePhoto = null),
                 ),
               ),
             ),
@@ -558,7 +697,7 @@ class _KycScreenState extends ConsumerState<KycScreen> {
                 onPressed: () {
                   final void Function(String path)? slot = _firstEmptyPaper;
                   if (slot != null) {
-                    _capture(slot, fromGallery: false);
+                    _retake(slot);
                   }
                 },
                 icon: const Icon(Icons.photo_camera_rounded),
@@ -711,9 +850,18 @@ class _PaperRow extends StatelessWidget {
     required this.hint,
     required this.retake,
     required this.onTap,
+    this.onRetake,
+    this.onView,
+    this.onDelete,
     this.state,
     this.kept = false,
   });
+
+  /// Straight to the camera, and the two controls that act on a photo already
+  /// taken. Null on a tile that cannot offer them.
+  final VoidCallback? onRetake;
+  final VoidCallback? onView;
+  final VoidCallback? onDelete;
 
   /// A paper already accepted on the server. There is no local file to show, so
   /// the tile says it is kept rather than trying to load a URL as an image: a
@@ -842,6 +990,23 @@ class _PaperRow extends StatelessWidget {
             ),
           ],
         ),
+        // The photo is taken, so the tile stops asking for one and offers what a
+        // driver actually wants next: look at it, shoot it again, or drop it.
+        Wrap(
+          spacing: AppSpacing.xxs,
+          children: <Widget>[
+            if (onView != null)
+              TextButton(onPressed: onView, child: Text(l10n.kycViewPhoto)),
+            if (onRetake != null)
+              TextButton(onPressed: onRetake, child: Text(l10n.kycReplacePhoto)),
+            if (onDelete != null)
+              TextButton(
+                onPressed: onDelete,
+                style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+                child: Text(l10n.kycDeletePhoto),
+              ),
+          ],
+        ),
         if (paper != null)
           Padding(
             padding: const EdgeInsets.only(top: AppSpacing.micro),
@@ -890,21 +1055,56 @@ class _StageRow extends StatelessWidget {
       l10n.kycReviewTitle,
     ];
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         for (int i = 0; i < names.length; i++) ...<Widget>[
           if (i > 0)
             Expanded(
               child: Container(
                 height: 2,
-                margin: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+                // Centred on the circles rather than on the labels: the line has
+                // to join the numbers, and the labels below them are two lines
+                // tall in one case and one in another.
+                margin: const EdgeInsets.only(top: 15, left: AppSpacing.xs, right: AppSpacing.xs),
                 color: i <= step ? AppColors.greenMid : AppColors.greenTint,
               ),
             ),
-          Text(
-            '${i + 1}. ${names[i]}',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: i == step ? AppColors.deepGreen : AppColors.inkMuted,
-              fontWeight: i == step ? FontWeight.w700 : null,
+          SizedBox(
+            width: 88,
+            child: Column(
+              children: <Widget>[
+                Container(
+                  width: 32,
+                  height: 32,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: i < step
+                        ? AppColors.deepGreen
+                        : i == step
+                            ? AppColors.deepGreen
+                            : AppColors.greenTint,
+                  ),
+                  child: i < step
+                      ? const Icon(Icons.check_rounded, size: 18, color: AppColors.surface)
+                      : Text(
+                          '${i + 1}',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: i == step ? AppColors.surface : AppColors.inkMuted,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  names[i],
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: i <= step ? AppColors.deepGreen : AppColors.inkMuted,
+                    fontWeight: i == step ? FontWeight.w700 : null,
+                  ),
+                ),
+              ],
             ),
           ),
         ],

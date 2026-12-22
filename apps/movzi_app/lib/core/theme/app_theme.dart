@@ -9,21 +9,26 @@ import 'tokens.dart';
 /// because a driver reads this on a cheap Android phone in direct sun with
 /// one thumb.
 abstract final class AppTheme {
-  static ThemeData shipper() => _build(
-        textTheme: AppTypography.shipper(),
+  /// [family] picks the bundled face; it is the one switch the type comparison
+  /// needs, and every caller that omits it gets the app's chosen face.
+  static ThemeData shipper({String? family}) => _build(
+        family: family,
+        textTheme: AppTypography.shipper(family: family),
         minTouch: AppSpacing.touchMin,
         screenPadding: AppSpacing.screen,
         mutedText: AppColors.inkMuted,
       );
 
-  static ThemeData driver() => _build(
-        textTheme: AppTypography.driver(),
+  static ThemeData driver({String? family}) => _build(
+        family: family,
+        textTheme: AppTypography.driver(family: family),
         minTouch: AppSpacing.driverTouch,
         screenPadding: AppSpacing.driverScreen,
         mutedText: AppColors.greenMid,
       );
 
   static ThemeData _build({
+    String? family,
     required TextTheme textTheme,
     required double minTouch,
     required double screenPadding,
@@ -68,7 +73,7 @@ abstract final class AppTheme {
       // asks Material for a text style we do not define still has to come back
       // in Tajawal, or Android fills the gap with Roboto and one screen ends up
       // in a different face from the one next to it.
-      fontFamily: AppTypography.family,
+      fontFamily: family ?? AppTypography.family,
       textTheme: themed,
       visualDensity: VisualDensity.standard,
       // Padded, not the platform default: on web and desktop Material shrinks

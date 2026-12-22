@@ -2,6 +2,8 @@ import 'package:movzi_app/core/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'core/config/env.dart';
+import 'core/product.dart';
 import 'core/theme/tokens.dart';
 import 'core/theme/app_theme.dart';
 import 'data/state/providers.dart';
@@ -13,17 +15,23 @@ import 'ui/driver/driver_shell.dart';
 import 'ui/shared/brand_mark.dart';
 import 'ui/shared/login_screen.dart';
 import 'ui/ops/ops_shell.dart';
-import 'ui/shipper/shipper_shell.dart';
+import 'ui/business/business_choice_gate.dart';
 
 /// The root of the app. One product, one install: the surface comes from the
 /// account's role, not from which entry point was compiled. [isDriver] is only
 /// the look of the sign-in screen before anyone is signed in, so the driver
 /// build does not flash a customer's palette at a driver.
 class MovziApp extends ConsumerWidget {
-  const MovziApp({this.isDriver = false, super.key});
+  const MovziApp({this.isDriver = false, this.showDemoDoor, super.key});
 
   /// The pre-sign-in look only. Once someone is signed in, the account decides.
   final bool isDriver;
+
+  /// The hosted demo's door. Null means whatever this build was compiled with,
+  /// [Env.isDev]. It is a parameter so a test can exercise the door through the
+  /// real root without `--dart-define=MOVZI_DEV=true` on the command line: a
+  /// suite that only passes with a flag nobody passes stops running in silence.
+  final bool? showDemoDoor;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -55,7 +63,7 @@ class MovziApp extends ConsumerWidget {
       // switches language, and that choice is stored.
       localeResolutionCallback: (Locale? device, Iterable<Locale> supported) =>
           chosen ?? const Locale('ar'),
-      home: const AuthGate(),
+      home: AuthGate(isDriver: isDriver, showDemoDoor: showDemoDoor),
     );
   }
 }
@@ -64,7 +72,14 @@ class MovziApp extends ConsumerWidget {
 /// session is read, the sign-in screen when there is none, the role's shell
 /// when there is.
 class AuthGate extends ConsumerWidget {
-  const AuthGate({super.key});
+  const AuthGate({this.isDriver = false, this.showDemoDoor, super.key});
+
+  /// The app's pre-sign-in look. It only decides which words the sign-in screen
+  /// uses; the account decides everything after that.
+  final bool isDriver;
+
+  /// Null means the build's own answer, [Env.isDev].
+  final bool? showDemoDoor;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -74,22 +89,41 @@ class AuthGate extends ConsumerWidget {
       case SessionStatus.booting:
         return const _SplashScreen();
       case SessionStatus.signedOut:
-        return const LoginScreen();
+        return LoginScreen(
+          isDriver: isDriver,
+          showDemoDoor: showDemoDoor ?? Env.isDev,
+        );
       case SessionStatus.signedIn:
         // The account decides the surface: a driver signing in on the same
         // install lands in the driver shell, ops in the review queue, everyone
         // else in the customer app. No entry point can put someone somewhere
         // their account is not entitled to, and the server refuses the calls
         // either way.
-        switch (session.user?.role) {
+        final UserRole role = session.user?.role ?? UserRole.shipper;
+        // The product comes first, then the account. A driver install signs a
+        // driver in and nothing else; the customer app never opens the driver's
+        // board, and neither of them opens operations. This is the app-level half
+        // of the separation; the server's role checks are the half that counts.
+        if (Product.isDriverApp && role != UserRole.driver) {
+          return const WrongAppScreen(expected: MovziProduct.driver);
+        }
+        if (Product.isCustomerApp && role == UserRole.driver) {
+          return const WrongAppScreen(expected: MovziProduct.customer);
+        }
+        if (Product.isOpsApp && role != UserRole.ops && role != UserRole.admin) {
+          return const WrongAppScreen(expected: MovziProduct.operations);
+        }
+        switch (role) {
           case UserRole.driver:
             return const DriverShell();
           case UserRole.ops:
           case UserRole.admin:
             return const OpsShell();
           case UserRole.shipper:
-          case null:
-            return const ShipperShell();
+            // A person with a company works in the company's workspace; the
+            // workspace controller has already dropped one they were removed
+            // from, so this only ever opens a company they are in.
+            return const BusinessChoiceGate();
         }
     }
   }

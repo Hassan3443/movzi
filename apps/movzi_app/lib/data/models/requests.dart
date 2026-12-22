@@ -75,6 +75,8 @@ class QuoteRequestBody {
     required this.needsLoadingHelp,
     required this.stairsFloors,
     required this.photoIds,
+    this.weightKg,
+    this.volumeM3,
   });
 
   final String pickupZoneId;
@@ -87,6 +89,11 @@ class QuoteRequestBody {
   final int stairsFloors;
   final List<String> photoIds;
 
+  /// What the person said the load weighs and measures. Null means the estimate
+  /// stands; anything here replaces it, and the price follows.
+  final double? weightKg;
+  final double? volumeM3;
+
   Map<String, Object?> toJson() => <String, Object?>{
         'pickupZoneId': pickupZoneId,
         'dropoffZoneId': dropoffZoneId,
@@ -97,6 +104,8 @@ class QuoteRequestBody {
         'needsLoadingHelp': needsLoadingHelp,
         'stairsFloors': stairsFloors,
         'photoIds': photoIds,
+        if (weightKg != null) 'weightKg': weightKg,
+        if (volumeM3 != null) 'volumeM3': volumeM3,
       };
 }
 
@@ -219,11 +228,19 @@ class OtpRequestResult {
     required this.expiresAt,
     this.devCode,
     this.codeLength = 0,
+    this.delivery = 'none',
   });
 
   final String requestId;
   final DateTime expiresAt;
   final String? devCode;
+
+  /// What the server did with the code: 'sms' when it handed a message to a
+  /// gateway, 'none' when it did not. The screen says "we sent you a code" only on
+  /// 'sms' - the audit found the app saying it with nothing behind it (page 13).
+  final String delivery;
+
+  bool get sent => delivery == 'sms';
 
   /// How many digits this server issues, or 0 when it did not say. It travels
   /// with the request so the field and the guard follow the server instead of a
@@ -237,6 +254,7 @@ class OtpRequestResult {
     return OtpRequestResult(
       requestId: readString(json['requestId']),
       expiresAt: readDateOr(json['expiresAt'], DateTime.now().toUtc().add(const Duration(minutes: 5))),
+      delivery: (json['delivery'] as String?) ?? 'none',
       devCode: readStringOrNull(json['devCode']),
       // 0 means this server did not say. The screen then accepts any sane
       // length instead of guessing a number and refusing a valid code.

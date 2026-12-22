@@ -63,6 +63,17 @@ async function completeJob(payment: 'cod' | 'online') {
   for (const to of ['loaded', 'in_transit', 'at_dropoff']) await advance(to);
   const view = await h.app.inject({ method: 'GET', url: `/api/v1/jobs/${job.id}`, headers: auth(shipper) });
   const { podOtp, dropoff } = view.json();
+  if (payment === 'cod') {
+    // The door no longer closes on an unrecorded collection: the driver confirms what
+    // was taken, and only then is the delivery completed.
+    const cash = await h.app.inject({
+      method: 'POST',
+      url: `/api/v1/driver/jobs/${job.id}/cash-collection`,
+      headers: auth(driver),
+      payload: { status: 'collected', key: `test-${job.id}` },
+    });
+    expect(cash.statusCode).toBe(200);
+  }
   await h.app.inject({
     method: 'POST',
     url: `/api/v1/jobs/${job.id}/pod/otp`,

@@ -83,7 +83,7 @@ describe('the demo flow reaches a delivered move', () => {
       payload: body.payload,
     });
     expect(proof.statusCode).toBe(200);
-    expect((await view(job.id, shipper)).status).toBe('completed');
+    expect((await view(job.id, shipper)).status).toBe('delivered');
   });
 
   it('refuses the pickup baseline at the door, where it would prove nothing', async () => {

@@ -8,6 +8,16 @@ import 'package:intl/intl.dart';
 /// published Egyptian rule rather than hard-coded. This is the one place to
 /// swap for a tz-database package if the rule changes.
 abstract final class CairoDate {
+  /// A pinned "now", for the screenshot harness. Null in the app, where the
+  /// clock is the device's. The harness sets it once per test so that two runs
+  /// of the same screen say the same thing: "من 6 دقايق" turning into "من 7
+  /// دقايق" between writing a golden and checking it is not a product bug, but
+  /// it makes a document that cannot be reproduced.
+  static DateTime? pinnedNow;
+
+  /// The current instant, honouring [pinnedNow] when a test has set one.
+  static DateTime get now => pinnedNow ?? DateTime.now();
+
   static const int _standardOffsetHours = 2;
   static const int _dstOffsetHours = 3;
 
@@ -64,6 +74,12 @@ abstract final class CairoDate {
   }
 
   /// `الأحد 14 ديسمبر` / `Sun 14 Dec`.
+  /// The weekday on its own, for a chip that already says the date elsewhere.
+  static String weekdayName(DateTime instant, {required bool arabic}) {
+    final DateTime local = toCairo(instant);
+    return arabic ? _arabicWeekdays[local.weekday - 1] : _englishWeekdays[local.weekday - 1];
+  }
+
   static String dayMonth(DateTime instant, {required bool arabic}) {
     final DateTime local = toCairo(instant);
     final String weekday = arabic
@@ -106,7 +122,7 @@ abstract final class CairoDate {
   /// the date is the fact while the weekday is the courtesy.
   static String dayOrDate(DateTime instant,
       {required bool arabic, DateTime? now, bool weekday = true}) {
-    final DateTime reference = now ?? DateTime.now();
+    final DateTime reference = now ?? CairoDate.now;
     final DateTime local = toCairo(instant);
     final DateTime today = toCairo(reference);
     final int dayDelta = _dateOnly(local).difference(_dateOnly(today)).inDays;
@@ -130,37 +146,55 @@ abstract final class CairoDate {
     return dateTime(instant, arabic: arabic);
   }
 
-  /// `قبل 5 دقائق` / `5 min ago`, `الآن` / `now`.
+  /// How long ago, in the words an Egyptian speaker uses: «من دقيقتين»,
+  /// «من 3 ساعات», «امبارح». The old wording glued a number to a singular
+  /// («قبل 3 يوم»), which is not Arabic anyone says.
   static String relative(DateTime instant, {required bool arabic, DateTime? now}) {
-    final DateTime reference = now ?? DateTime.now();
+    final DateTime reference = now ?? CairoDate.now;
     final Duration diff = reference.toUtc().difference(instant.toUtc());
+    final bool past = !diff.isNegative;
     if (diff.inSeconds.abs() < 45) {
-      return arabic ? 'الآن' : 'now';
+      return arabic ? 'دلوقتي' : 'now';
     }
-    if (diff.inMinutes.abs() < 60) {
-      final int minutes = diff.inMinutes.abs();
-      if (arabic) {
-        return diff.isNegative ? 'خلال $minutes دقيقة' : 'قبل $minutes دقيقة';
-      }
-      return diff.isNegative ? 'in $minutes min' : '$minutes min ago';
+    if (!arabic) {
+      final int m = diff.inMinutes.abs();
+      if (m < 60) return past ? '$m min ago' : 'in $m min';
+      final int h = diff.inHours.abs();
+      if (h < 24) return past ? '$h h ago' : 'in $h h';
+      final int d = diff.inDays.abs();
+      if (d < 30) return past ? '$d d ago' : 'in $d d';
+      return dayMonth(instant, arabic: false);
     }
-    if (diff.inHours.abs() < 24) {
-      final int hours = diff.inHours.abs();
-      if (arabic) {
-        return diff.isNegative ? 'خلال $hours ساعة' : 'قبل $hours ساعة';
-      }
-      return diff.isNegative ? 'in $hours h' : '$hours h ago';
+    String span(int value, String one, String two, String few, String many) {
+      final String word = value == 1
+          ? one
+          : value == 2
+              ? two
+              : (value >= 3 && value <= 10 ? few : many);
+      return past ? 'من $value $word' : 'خلال $value $word';
+    }
+
+    final int minutes = diff.inMinutes.abs();
+    if (minutes < 60) {
+      return span(minutes, 'دقيقة', 'دقيقتين', 'دقايق', 'دقيقة');
+    }
+    final int hours = diff.inHours.abs();
+    if (hours < 24) {
+      return span(hours, 'ساعة', 'ساعتين', 'ساعات', 'ساعة');
     }
     final int days = diff.inDays.abs();
-    if (arabic) {
-      return diff.isNegative ? 'خلال $days يوم' : 'قبل $days يوم';
+    if (days == 1 && past) {
+      return 'امبارح';
     }
-    return diff.isNegative ? 'in $days d' : '$days d ago';
+    if (days < 30) {
+      return span(days, 'يوم', 'يومين', 'أيام', 'يوم');
+    }
+    return dayMonth(instant, arabic: true);
   }
 
   /// Countdown for a quote that expires: `8:12` (mm:ss) or `انتهت`.
   static String countdown(DateTime expiresAt, {required bool arabic, DateTime? now}) {
-    final Duration left = expiresAt.toUtc().difference((now ?? DateTime.now()).toUtc());
+    final Duration left = expiresAt.toUtc().difference((now ?? CairoDate.now).toUtc());
     if (left.isNegative || left.inSeconds == 0) {
       return arabic ? 'انتهت' : 'expired';
     }
@@ -176,8 +210,9 @@ abstract final class CairoDate {
   /// A Cairo wall-clock date and hour as the UTC instant the API wants. The
   /// offset depends on the instant (Egypt runs summer time), so it is resolved at
   /// the candidate instant rather than assumed from today.
-  static DateTime wallToInstant(int year, int month, int day, int hour) {
-    final DateTime naive = DateTime.utc(year, month, day, hour);
+  static DateTime wallToInstant(int year, int month, int day, int hour,
+      [int minute = 0]) {
+    final DateTime naive = DateTime.utc(year, month, day, hour, minute);
     final DateTime firstGuess = naive.subtract(Duration(hours: offsetHoursAt(naive)));
     return naive.subtract(Duration(hours: offsetHoursAt(firstGuess)));
   }

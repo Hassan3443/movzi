@@ -1,3 +1,4 @@
+import '../../core/formatting/cairo_date.dart';
 import '../../core/config/vehicle_classes.dart';
 import 'json_utils.dart';
 
@@ -143,7 +144,7 @@ class Quote {
   final double volumeM3;
   final double weightKg;
 
-  bool get isExpired => DateTime.now().toUtc().isAfter(expiresAt.toUtc());
+  bool get isExpired => CairoDate.now.toUtc().isAfter(expiresAt.toUtc());
 
   /// The alternative for a given class, if the server offered one. The chosen
   /// class itself is not in [alternatives]; it is [total].
@@ -164,7 +165,7 @@ class Quote {
     final DateTime? expires = readDate(json['expiresAt']);
     return Quote(
       quoteId: readString(json['quoteId'] ?? json['id']),
-      expiresAt: expires ?? DateTime.now().toUtc().add(const Duration(minutes: 15)),
+      expiresAt: expires ?? CairoDate.now.toUtc().add(const Duration(minutes: 15)),
       distanceKm: readDouble(json['distanceKm']),
       vehicle: VehicleChoice.fromJson(vehicleJson),
       lineItems: readMapList(json['lineItems'])

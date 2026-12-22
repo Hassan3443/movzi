@@ -111,10 +111,10 @@ async function load(host) {
               <div class="tiny muted">${ui.esc(k.vehicleCode)} · ${ui.esc(k.plate)}</div></div>
               <span class="badge amber">${ui.esc(t('waitingReview'))}</span></div>
             <div class="kyc-docs">
-              ${Object.values(k.documents).filter(Boolean).map((u) => `<button class="kyc-doc" data-doc="${ui.esc(u)}">${ui.fileImg(u, 'doc')}</button>`).join('')}
+              ${Object.entries(k.documents).filter(([, u]) => u).map(([paper, u]) => `<button class="kyc-doc" data-doc="${ui.esc(u)}" data-paper="${ui.esc(paper)}" data-driver="${ui.esc(k.driverId)}">${ui.fileImg(u, 'doc')}</button>`).join('')}
             </div>
             <div class="row" style="margin-top:12px">
-              <button class="btn lime grow" data-approve="${k.driverId}">${ui.esc(t('approve'))}</button>
+              <button class="btn lime grow" data-approve="${k.driverId}" data-papers="${ui.esc(JSON.stringify(k.documents))}" disabled>${ui.esc(t('approve'))}</button>
               <button class="btn danger" data-reject="${k.driverId}">${ui.esc(t('reject'))}</button>
             </div>
           </div>`).join('') : ui.empty(t('kycNone'))}
@@ -230,10 +230,39 @@ async function load(host) {
   // KYC images are behind auth now: fetch them with the token instead of <img src>.
   void hydrateFiles(host);
 
+  // Approving is a statement that someone opened every paper. Each tile counts as
+  // seen when its full-size view is opened, and the approve button stays disabled
+  // until they all have been: the server refuses the rest (audit page 11).
+  const seen = new Map();
+  host.querySelectorAll('[data-paper]').forEach((b) => {
+    if (!seen.has(b.dataset.driver)) seen.set(b.dataset.driver, new Set());
+    b.addEventListener('click', () => seen.get(b.dataset.driver).add(b.dataset.paper));
+  });
+  const refreshApprove = (driverId) => {
+    const button = host.querySelector(`[data-approve="${driverId}"]`);
+    if (!button) return;
+    const papers = JSON.parse(button.dataset.papers || '{}');
+    const required = Object.keys(papers).filter((k) => papers[k]);
+    const got = seen.get(driverId) || new Set();
+    const missing = required.filter((k) => !got.has(k));
+    button.disabled = missing.length > 0;
+    button.textContent = missing.length
+      ? `${t('approve')} · ${missing.length} ${t('unreadPapers')}`
+      : t('approve');
+  };
+  host.querySelectorAll('[data-paper]').forEach((b) =>
+    b.addEventListener('click', () => refreshApprove(b.dataset.driver)),
+  );
+
   host.querySelectorAll('[data-approve]').forEach((b) =>
     b.addEventListener('click', async () => {
-      try { await api(`/ops/kyc/${b.dataset.approve}/approve`, { method: 'POST', body: {} }); ui.toast(t('saved'), 'ok'); load(host); }
-      catch (err) { ui.toast(err.message, 'err'); }
+      const papers = JSON.parse(b.dataset.papers || '{}');
+      const reviewedPapers = Object.keys(papers).filter((k) => papers[k]);
+      try {
+        await api(`/ops/kyc/${b.dataset.approve}/approve`, { method: 'POST', body: { reviewedPapers } });
+        ui.toast(t('saved'), 'ok');
+        load(host);
+      } catch (err) { ui.toast(err.message, 'err'); }
     }),
   );
   host.querySelectorAll('[data-reject]').forEach((b) =>

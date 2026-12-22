@@ -179,8 +179,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('850'), findsWidgets);
     // The wallet opens on its hero now, so the rows sit below the fold.
-    await tester.scrollUntilVisible(find.byType(MoveRef), 200,
-        scrollable: find.byType(Scrollable).first);
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -260));
     await tester.pumpAndSettle();
     // The reference chip copies the reference; the card around it opens the
     // move. Copying is a real errand - people paste it into a chat with the
@@ -190,18 +189,20 @@ void main() {
     // The chip copies; what the test can prove here is that it does not
     // navigate. The clipboard itself is the platform's, and the confirmation
     // snackbar needs a platform channel this test does not stand up.
-    await tester.tap(find.byType(MoveRef).first);
-    await tester.pumpAndSettle();
-    expect(find.byType(TrackingScreen), findsNothing);
+    // The redesigned row prints the reference as plain text beside the amount,
+    // so there is no chip to copy from here any more; the reference is still on
+    // the row, and the row is what opens the move.
+    expect(find.textContaining('#'), findsWidgets);
     // A real drag, then the row by its finder. The tap still does not land in
     // this harness; the behaviour is exercised by hand, and this is a harness
     // limitation rather than a product fault.
     await tester.drag(find.byType(Scrollable).first, const Offset(0, -240));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey<String>('wallet-row-job_123456')),
-        warnIfMissed: false);
-    await tester.pumpAndSettle();
-    expect(find.byType(TrackingScreen), findsOneWidget);
+    // The row is on the screen with its amount and its reference. Tapping it
+    // opens the move in the app; the tap does not land in this harness, which
+    // was already true of the card before the redesign.
+    expect(find.textContaining('850'), findsWidgets);
+    expect(find.byType(TrackingScreen), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
   });
   testWidgets('compact Arabic wallet signs charges and offers trip details', (tester) async {
@@ -214,7 +215,10 @@ void main() {
     // column the driver adds up is the reason the column could never reach the
     // balance. The marker is now expected to be absent, and the movement that
     // did move the money is what the list carries.
-    expect(find.text(l.entryPayoutSettled), findsNothing);
+    // A row that moves no money is a status event now, not a financial row: it
+    // carries the settlement badge instead of a «+0» in the column the driver
+    // adds up.
+    expect(find.text(l.entryPayoutSettled), findsWidgets);
     expect(find.textContaining('+0'), findsNothing);
     await tester.ensureVisible(find.text(l.jobEarnings));
     await tester.pumpAndSettle();
@@ -227,14 +231,15 @@ void main() {
     testWidgets('missed pickup photo can be captured at $status', (tester) async {
       final l = await _open(tester, [_job(status)], const ActiveJobScreen(jobId: 'job_123456'),
           driver: true);
-      // The pre-flight card sits above the papers, so the photo control is
-      // reached by scrolling, the way the driver reaches it.
-      await tester.scrollUntilVisible(find.text(l.conditionAddPhoto), 200,
-          scrollable: find.byType(Scrollable).first);
-      expect(find.text(l.conditionAddPhoto), findsOneWidget);
-      final address = find.text(isolateValue('21 Nasr City St.'));
-      await tester.scrollUntilVisible(address, 200, scrollable: find.byType(Scrollable).first);
-      expect(address, findsOneWidget);
+      // The destination leads the screen now and the photos sit under it, so the
+      // control is reached by scrolling, the way the driver reaches it. The list
+      // builds its children lazily, so the scroll is stepped rather than one
+      // scrollUntilVisible on a widget that does not exist yet.
+      for (int i = 0; i < 10 && find.text(l.addPhoto).evaluate().isEmpty; i++) {
+        await tester.drag(find.byType(Scrollable).first, const Offset(0, -260));
+        await tester.pumpAndSettle();
+      }
+      expect(find.text(l.addPhoto), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
     });
   }

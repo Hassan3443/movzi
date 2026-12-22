@@ -1,0 +1,13 @@
+# The wrapper is committed on purpose: `flutter build apk` from a fresh clone
+# has to work without a Gradle install.
+/.gradle
+/captures/
+/local.properties
+GeneratedPluginRegistrant.java
+.cxx/
+
+# Remember to never publicly share your keystore.
+# See https://flutter.dev/to/reference-keystore
+key.properties
+**/*.keystore
+**/*.jks

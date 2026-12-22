@@ -13,6 +13,49 @@ export function parsePaging(q: Record<string, unknown>): Paging {
   return { limit, cursor };
 }
 
+/**
+ * A page of a queue, as the operations desks ask for it (decision 4). The desks offer
+ * 20, 50 and 100 records; anything else is clamped to the default rather than trusted,
+ * because a caller asking for 10 000 rows is asking for the whole table in memory.
+ */
+export interface PageQuery {
+  page: number;
+  pageSize: number;
+  search: string | null;
+}
+
+export const PAGE_SIZES = [20, 50, 100] as const;
+export const DEFAULT_PAGE_SIZE = 20;
+
+export function parsePage(q: Record<string, unknown>): PageQuery {
+  const rawSize = Number(q.pageSize ?? 20);
+  const pageSize = (PAGE_SIZES as readonly number[]).includes(rawSize) ? rawSize : DEFAULT_PAGE_SIZE;
+  const rawPage = Number(q.page ?? 1);
+  const page = Number.isFinite(rawPage) ? Math.max(1, Math.floor(rawPage)) : 1;
+  const rawSearch = typeof q.q === 'string' ? q.q.trim() : '';
+  return { page, pageSize, search: rawSearch ? rawSearch.slice(0, 120) : null };
+}
+
+export interface PageMeta {
+  page: number;
+  pageSize: number;
+  total: number;
+  pages: number;
+  hasMore: boolean;
+}
+
+/** The counts the desk shows beside the rows: current page, total, whether more follow. */
+export function pageMeta(total: number, q: PageQuery): PageMeta {
+  const pages = Math.max(1, Math.ceil(total / q.pageSize));
+  return {
+    page: q.page,
+    pageSize: q.pageSize,
+    total,
+    pages,
+    hasMore: q.page * q.pageSize < total,
+  };
+}
+
 export function encodeCursor(createdAt: string, id: string): string {
   return Buffer.from(`${createdAt}|${id}`, 'utf8').toString('base64url');
 }

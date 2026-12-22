@@ -44,6 +44,10 @@ const QuoteBody = z.object({
   needsLoadingHelp: zBool(false),
   stairsFloors: zNum(z.number().int().min(0).max(40)).default(0),
   photoIds: z.array(z.string()).max(8).default([]),
+  // The person's own estimate of the load, when they have one. It replaces the
+  // rule-of-thumb figures, and the vehicle and the price are chosen from it.
+  weightKg: zNum(z.number().positive().max(20000)).optional(),
+  volumeM3: zNum(z.number().positive().max(200)).optional(),
 });
 
 export interface QuoteRow {
@@ -233,7 +237,12 @@ export function registerQuoteRoutes(
     }
 
     const distance = distanceBetween(pickup.id, dropoff.id, db);
-    const est = estimate({ items: body.items, photoIds: body.photoIds });
+    const est = estimate({
+      items: body.items,
+      photoIds: body.photoIds,
+      declaredWeightKg: body.weightKg,
+      declaredVolumeM3: body.volumeM3,
+    });
     const price = priceJob({
       vehicleCode: est.vehicleCode,
       distanceKm: distance.km,

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/formatting/cairo_date.dart';
 import '../api/api_exception.dart';
+import '../models/driver_areas.dart';
 import '../models/driver_profile.dart';
 import '../models/requests.dart';
 import '../models/wallet.dart';
@@ -92,6 +93,12 @@ final StateNotifierProvider<DriverProfileController, AsyncValue<DriverProfile>>
   return DriverProfileController(ref.watch(driverRepositoryProvider));
 });
 
+/// The driver's working areas. A FutureProvider so the account screen can show
+/// the current answer on its row and the preferences screen can edit it.
+final FutureProvider<DriverAreas> driverAreasProvider = FutureProvider<DriverAreas>((Ref ref) async {
+  return ref.watch(driverRepositoryProvider).areas();
+});
+
 final FutureProvider<PayoutInfo> payoutsProvider = FutureProvider<PayoutInfo>((Ref ref) async {
   return ref.watch(driverRepositoryProvider).payouts();
 });
@@ -120,6 +127,14 @@ extension EarningsPeriodX on EarningsPeriod {
 
 final StateProvider<EarningsPeriod> earningsPeriodProvider =
     StateProvider<EarningsPeriod>((Ref ref) => EarningsPeriod.week);
+
+/// Today's earnings, on Cairo's own day boundary. The home summary reads this
+/// rather than counting the moves it happens to have loaded: a driver who did
+/// ten loads and can see three must still be told ten.
+final FutureProvider<Earnings> todayEarningsProvider = FutureProvider<Earnings>((Ref ref) async {
+  final (DateTime from, DateTime to) = EarningsPeriod.today.range(DateTime.now());
+  return ref.watch(driverRepositoryProvider).earnings(from: from, to: to);
+});
 
 final FutureProvider<Earnings> earningsProvider = FutureProvider<Earnings>((Ref ref) async {
   final EarningsPeriod period = ref.watch(earningsPeriodProvider);

@@ -113,6 +113,17 @@ List<Map<String, Object?>> readMapList(Object? value) {
   return const <Map<String, Object?>>[];
 }
 
+/// A count per key, for the status breakdown a report carries. A body without
+/// one is empty rather than invented.
+Map<String, int> readIntMap(Object? value) {
+  if (value is! Map) return const <String, int>{};
+  final Map<String, int> out = <String, int>{};
+  value.forEach((Object? k, Object? v) {
+    if (k is String && v is num) out[k] = v.round();
+  });
+  return out;
+}
+
 List<String> readStringList(Object? value) {
   if (value is List) {
     return value

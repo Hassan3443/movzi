@@ -1,11 +1,8 @@
 import 'package:movzi_app/core/material.dart';
 
-/// The MOVZI palette. Deep green is the brand ground, lime is the action
-/// colour, off-white is the surface. Nothing else is invented here: every
-/// screen pulls from this class so a palette change is one file.
-abstract final /// Where the layout stops being a phone screen. A wide window gets its own
+/// Where the layout stops being a phone screen. A wide window gets its own
 /// arrangement (a side rail and composed columns), never a stretched phone.
-class AppBreakpoints {
+abstract final class AppBreakpoints {
   /// The review's four ranges, as one place: a phone screen under [compact], a
   /// medium window up to [medium], the two-column layout from [medium], and a
   /// roomy window from [roomy] where a side rail can carry words as well as
@@ -52,9 +49,13 @@ class AppWide {
   /// The list pane of a two-pane screen: wide enough for a route and a price,
   /// narrow enough that the detail pane still has the window.
   static const double listPane = 420;
+
 }
 
-class AppColors {
+/// The MOVZI palette. Deep green is the brand ground, lime is the action
+/// colour, off-white is the surface. Nothing else is invented here: every
+/// screen pulls from this class so a palette change is one file.
+abstract final class AppColors {
   /// Brand ground. Primary actions, headers, the driver app's chrome.
   static const Color deepGreen = Color(0xFF0B3D2E);
 
@@ -92,11 +93,33 @@ class AppColors {
   /// Status fills, for chips and banners.
   static const Color successTint = Color(0xFFE3F3EA);
   static const Color warningTint = Color(0xFFFBF0DA);
-  static const Color dangerTint = Color(0xFFFBE6E6);
+  static const Color dangerTint = Color(0xFFFCE8E6);
   static const Color infoTint = Color(0xFFE4EEF5);
 
   static const Color glass = Color(0x1FFFFFFF);
+
+  /// A hairline between rows. Decorative: it never has to be seen to be
+  /// understood, so it stays light.
   static const Color divider = Color(0xFFDCE3DE);
+
+  /// The outline of a control that is meant to be recognised as one: an input,
+  /// a switch, an unselected chip, a secondary button. Darker than a divider on
+  /// purpose - a control has to clear 3:1 against its own surface to read as
+  /// something you can press.
+  static const Color outline = Color(0xFF788B82);
+
+  /// The outline of a field that has the keyboard.
+  static const Color focus = deepGreen;
+
+  /// A selected option: a subtle green fill inside a dark-green outline. Used
+  /// by the booking steps' choice cards and by filters.
+  static const Color selectedFill = limeTint;
+  static const Color selectedOutline = deepGreen;
+
+  /// The stars on a rating. Gold, not lime: a rating is a judgement, and the
+  /// brand action colour is for the thing the app wants you to do next.
+  static const Color star = Color(0xFFB8860B);
+  static const Color starFill = Color(0xFFF4C542);
 }
 
 /// The 4-point spacing scale. Screens use these names, never raw numbers,
@@ -104,6 +127,9 @@ class AppColors {
 abstract final class AppSpacing {
   static const double none = 0, visible = 1, disabled = .6;
   static const Size signature = Size(320, 180);
+
+  /// The facts panel beside a case's documents on a wide screen.
+  static const double opsPanel = 380;
   static const double hairline = 1, micro = 2, progress = 6, progressThin = 5;
   static const double iconTiny = 14,
       iconSm = 18,
@@ -157,9 +183,17 @@ abstract final class AppSpacing {
 
   /// Minimum touch targets. Material's floor is 48; the driver app uses 56
   /// and 64 for primary actions so a thumb hits it on a moving vehicle.
-  /// The driver shell's bottom bar. Lists inside the shell keep this much room
-  /// at the end so their last row is never under it.
-  static const double navBarHeight = 80;
+  /// How much room a scrolling page keeps at its end when a sticky action bar
+  /// sits over it: the driver's next-step bar (64) and the booking review's
+  /// confirm bar, with their own padding and a gap. A page that reserved less
+  /// put its last card - the money, usually - under the button.
+  static const double stickyAction = 104;
+
+  /// The tallest bottom bar a shell draws: the personal and business bars carry
+  /// a 56 disc that rises 12 above the surface, over a label. Lists inside a
+  /// shell keep this much room at the end so their last row is never under it,
+  /// and a bar without the disc just leaves a little air under the content.
+  static const double navBarHeight = 96;
 
   static const double touchMin = 48;
   static const double driverTouch = 56;
@@ -174,13 +208,23 @@ abstract final class AppSpacing {
 /// and declared in pubspec. Without it the phone falls back to the platform
 /// font and the two surfaces stop looking like the same product.
 abstract final class AppTypography {
-  /// The bundled family name. Every style below is built on it.
-  static const String family = 'Tajawal';
+  /// The bundled families. Both ship in the bundle so the swap can be looked at
+  /// and undone without touching anything else: [family] is the one the app
+  /// draws with, and every style below is built on it.
+  static const String familyTajawal = 'Tajawal';
+  static const String familyNoto = 'Noto Sans Arabic';
+  static const String family = familyNoto;
 
-  static TextTheme shipper() => _base(scale: 1.0, weightBump: 0);
-  static TextTheme driver() => _base(scale: 1.12, weightBump: 100);
+  static TextTheme shipper({String? family}) =>
+      _base(family: family ?? AppTypography.family, scale: 1.0, weightBump: 0);
+  static TextTheme driver({String? family}) =>
+      _base(family: family ?? AppTypography.family, scale: 1.12, weightBump: 100);
 
-  static TextTheme _base({required double scale, required int weightBump}) {
+  static TextTheme _base({
+    required String family,
+    required double scale,
+    required int weightBump,
+  }) {
     FontWeight bump(FontWeight w) {
       final int index = FontWeight.values.indexOf(w);
       final int bumped = index + (weightBump >= 100 ? 1 : 0);
@@ -191,13 +235,23 @@ abstract final class AppTypography {
     }
 
     /// Tajawal ships 400, 500, 700 and 800 only, so a 600 request resolves to
-    /// the bold face here instead of to whatever each platform picks.
-    FontWeight resolve(FontWeight w) => w == FontWeight.w600 ? FontWeight.w700 : w;
+    /// the bold face here instead of to whatever each platform picks. Noto Sans
+    /// Arabic has a real SemiBold, so there the 600 stands.
+    FontWeight resolve(FontWeight w) =>
+        w == FontWeight.w600 && family == familyTajawal ? FontWeight.w700 : w;
+
+    /// Noto Sans Arabic sets a shade tighter than Tajawal in these line boxes, so
+    /// every step gains one point and nothing reads smaller than it did. The gain is
+    /// the same on each step, which leaves the gaps between steps exactly as they
+    /// were (2, 2, 3, 5 and 8 points from caption to display) and keeps the ranking
+    /// a ranking - at 12 points the point is worth 8% and at 32 it is worth 3%, so
+    /// the bottom of the scale gains most, which is where small text is read.
+    final double stepBump = family == familyNoto ? 1 : 0;
 
     TextStyle s(double size, FontWeight weight, {double height = 1.35, double? letterSpacing}) {
       return TextStyle(
         fontFamily: family,
-        fontSize: size * scale,
+        fontSize: (size + stepBump) * scale,
         fontWeight: resolve(bump(weight)),
         height: height,
         letterSpacing: letterSpacing,
@@ -213,6 +267,10 @@ abstract final class AppTypography {
     final TextStyle display = s(32, FontWeight.w700, height: 1.6);
     final TextStyle title = s(24, FontWeight.w700, height: 1.6);
     final TextStyle heading = s(19, FontWeight.w600, height: 1.6);
+    // A row's own name is smaller than the section it sits in. Both used to be the same
+    // 19 bold, so a list of rows read as a list of headings and nothing on the screen
+    // outranked anything else (audit page 4).
+    final TextStyle row = s(16, FontWeight.w500, height: 1.6);
     final TextStyle body = s(16, FontWeight.w400, height: 1.6);
     final TextStyle label = s(14, FontWeight.w500, height: 1.6);
     final TextStyle caption = s(12, FontWeight.w400, height: 1.6);
@@ -226,10 +284,10 @@ abstract final class AppTypography {
       // Title: the screen's own name.
       headlineMedium: title,
       headlineSmall: title,
-      // Heading: a section inside the screen.
+      // Heading: a section inside the screen; a row's name is one step below it.
       titleLarge: heading,
-      titleMedium: heading,
-      titleSmall: heading,
+      titleMedium: row,
+      titleSmall: row,
       // Body, label, caption.
       bodyLarge: body,
       bodyMedium: body,

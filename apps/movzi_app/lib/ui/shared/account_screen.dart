@@ -14,6 +14,8 @@ import '../../data/state/jobs_controller.dart';
 import '../../data/state/providers.dart';
 import '../../data/state/session_controller.dart';
 import '../../l10n/app_localizations.dart';
+import '../../data/state/workspace_controller.dart';
+import '../business/business_switcher.dart';
 import 'async_state_view.dart';
 import 'policy_content.dart';
 import 'policy_screens.dart';
@@ -22,6 +24,12 @@ import 'section_card.dart';
 import 'wide_page.dart';
 import '../driver/onboarding/kyc_screen.dart';
 import '../driver/wallet_screen.dart';
+import 'language_sheet.dart';
+import 'movzi_dialog.dart';
+import 'settings_tile.dart';
+import 'change_phone_screen.dart';
+import 'contact_screen.dart';
+import 'help_center_screen.dart';
 
 /// The account tab, shared by both apps: who you are, the language switch,
 /// and the way out. Small on purpose.
@@ -31,16 +39,6 @@ class AccountScreen extends ConsumerWidget {
   final bool isDriver;
 
 
-
-  /// A taken number is the common failure here, and it is the one the API
-  /// reports as a bare conflict: say what happened in the user's language
-  /// instead of showing the exception.
-  String _phoneError(BuildContext context, AppLocalizations l10n, Object error) {
-    if (error is ApiException && error.failure == ApiFailure.conflict) {
-      return l10n.phoneChangeTaken;
-    }
-    return errorMessage(context, error);
-  }
 
   /// Closing the account. Signing out is leaving the app; this is giving it up,
   /// and the two blockers are the ones that would leave someone else stranded:
@@ -132,102 +130,6 @@ class AccountScreen extends ConsumerWidget {
   /// Two steps: a code to the new number, then the number itself. The old one
   /// keeps working until the code comes back, which is the point of verifying
   /// the number being added rather than the one being replaced.
-  Future<void> _changePhone(
-    BuildContext context,
-    WidgetRef ref,
-    AppLocalizations l10n,
-    User? user,
-  ) async {
-    final TextEditingController phone = TextEditingController();
-    final TextEditingController code = TextEditingController();
-    String? requestId;
-    String? error;
-    final bool? done = await showDialog<bool>(
-      context: context,
-      builder: (BuildContext context) {
-        return StatefulBuilder(
-          builder: (BuildContext context, StateSetter setState) {
-            Future<void> send() async {
-              setState(() => error = null);
-              try {
-                final Map<String, Object?> result =
-                    await ref.read(sessionProvider.notifier).requestPhoneChange(phone.text.trim());
-                setState(() => requestId = result['requestId'] as String?);
-              } on Object catch (e) {
-                final String message = _phoneError(context, l10n, e);
-                if (!context.mounted) return;
-                setState(() => error = message);
-                announceError(context, message);
-              }
-            }
-
-            Future<void> confirm() async {
-              if (requestId == null) return;
-              final Object? failure = await ref
-                  .read(sessionProvider.notifier)
-                  .verifyPhoneChange(requestId!, code.text.trim());
-              if (failure != null) {
-                if (!context.mounted) return;
-                final String message = _phoneError(context, l10n, failure);
-                setState(() => error = message);
-                announceError(context, message);
-                return;
-              }
-              if (context.mounted) Navigator.of(context).pop(true);
-            }
-
-            return AlertDialog(
-              title: Text(l10n.phoneChangeTitle),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  Text(l10n.phoneChangeBody, style: Theme.of(context).textTheme.bodySmall),
-                  const SizedBox(height: AppSpacing.sm),
-                  TextField(
-                    controller: phone,
-                    keyboardType: TextInputType.phone,
-                    enabled: requestId == null,
-                    decoration: InputDecoration(labelText: l10n.phoneChangeNew),
-                  ),
-                  if (requestId != null) ...<Widget>[
-                    const SizedBox(height: AppSpacing.sm),
-                    TextField(
-                      controller: code,
-                      keyboardType: TextInputType.number,
-                      autofocus: true,
-                      decoration: InputDecoration(labelText: l10n.phoneChangeCode),
-                    ),
-                  ],
-                  if (error != null) ...<Widget>[
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(error!, style: Theme.of(context).textTheme.bodySmall
-                        ?.copyWith(color: AppColors.danger)),
-                  ],
-                ],
-              ),
-              actions: <Widget>[
-                TextButton(
-                  onPressed: () => Navigator.of(context).pop(false),
-                  child: Text(l10n.cancel),
-                ),
-                FilledButton(
-                  onPressed: requestId == null ? send : confirm,
-                  child: Text(requestId == null ? l10n.phoneChangeSend : l10n.phoneChangeConfirm),
-                ),
-              ],
-            );
-          },
-        );
-      },
-    );
-    phone.dispose();
-    code.dispose();
-    if (done == true && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.phoneChanged)));
-    }
-  }
-
   /// Editing the two facts this screen owns. The phone is the login and is not
   /// a field here: changing it needs a fresh verification of the new number,
   /// which is its own flow.
@@ -311,6 +213,252 @@ class AccountScreen extends ConsumerWidget {
     email.dispose();
   }
 
+
+  /// The customer's account, as grouped settings rather than a card per row.
+  ///
+  /// The driver keeps the arrangement below: it carries a wallet, papers and a
+  /// vehicle, which this customer does not have.
+  List<Widget> _customerSections(
+    BuildContext context,
+    WidgetRef ref,
+    AppLocalizations l10n,
+    ThemeData theme,
+    bool arabic,
+    User? user,
+    bool wide,
+  ) {
+    final String languageValue = arabic ? 'العربية' : 'English';
+    final Widget profile = Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
+        border: Border.all(color: AppColors.divider),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: <Widget>[
+          Container(
+            width: 64,
+            height: 64,
+            decoration: const BoxDecoration(
+                color: AppColors.deepGreen, shape: BoxShape.circle),
+            child: const Icon(Icons.person_rounded,
+                size: AppSpacing.iconLg, color: AppColors.onDark),
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(user?.displayName ?? '—',
+                    maxLines: 2,
+                    style: theme.textTheme.titleLarge
+                        ?.copyWith(fontSize: 21, fontWeight: FontWeight.w700)),
+                const SizedBox(height: AppSpacing.xxs),
+                Text(isolateLtr(user?.phone ?? ''),
+                    style: theme.textTheme.bodyMedium
+                        ?.copyWith(fontSize: 15, color: AppColors.inkMuted)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+
+    final Widget profileBlock = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        profile,
+        const SizedBox(height: AppSpacing.xs),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: SizedBox(
+            width: 172,
+            child: OutlinedButton.icon(
+            onPressed: () => _editProfile(context, ref, l10n, user),
+              icon: const Icon(Icons.edit_outlined, size: AppSpacing.iconSm),
+              label: Text(l10n.editData),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.deepGreen,
+                side: const BorderSide(color: AppColors.divider),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+
+    Widget policy(String label, PolicyDoc doc) => SettingsTile(
+          icon: Icons.description_outlined,
+          label: label,
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => PolicyScreen(doc: doc)),
+          ),
+        );
+
+    final List<Widget> sections = <Widget>[
+      profileBlock,
+      const SizedBox(height: AppSpacing.lg),
+      SettingsSection(
+        title: l10n.accountGroup,
+        children: <Widget>[
+          SettingsTile(
+            icon: Icons.person_outline_rounded,
+            label: l10n.personalData,
+            onTap: () => _editProfile(context, ref, l10n, user),
+          ),
+          SettingsTile(
+            icon: Icons.phone_iphone_rounded,
+            label: l10n.phoneChangeTitle,
+            // The number is on the profile card at the top of this screen. The
+            // row is an action, and printing the same number twice made the
+            // screen look like it held two of them (Hassan, section 8).
+            value: null,
+            // A screen, not a dialog: this is the one setting that can hand the
+            // account to someone else if it is done carelessly.
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => ChangePhoneScreen(currentPhone: user?.phone),
+              ),
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: AppSpacing.lg),
+      SettingsSection(
+        title: l10n.preferencesGroup,
+        children: <Widget>[
+          // A company is a workspace, not a second account: the way into one is
+          // here, beside the language and the notifications, because that is
+          // where a person looks for "who am I signed in as".
+          if (!isDriver)
+            SettingsTile(
+              icon: Icons.business_center_outlined,
+              label: l10n.bizWorkspaceTitle,
+              subtitle: ref.watch(workspaceControllerProvider).active?.name ??
+                  l10n.bizWorkspacePersonal,
+              onTap: () => showBusinessSwitcher(context, ref),
+            ),
+          SettingsTile(
+            icon: Icons.language_rounded,
+            label: l10n.language,
+            value: languageValue,
+            onTap: () async {
+              final String? code = await showLanguageSheet(
+                context,
+                arabic: arabic,
+                title: l10n.languageSheetTitle,
+              );
+              if (code != null) ref.read(localeProvider.notifier).setLanguage(code);
+            },
+          ),
+          SettingsTile(
+            icon: Icons.notifications_none_rounded,
+            label: l10n.notifications,
+            subtitle: l10n.notificationsBody,
+          ),
+        ],
+      ),
+      const SizedBox(height: AppSpacing.lg),
+      SettingsSection(
+        title: l10n.paymentGroup,
+        children: <Widget>[
+          SettingsTile(
+            icon: Icons.payments_outlined,
+            label: l10n.paymentMethod,
+            value: l10n.payCod,
+          ),
+        ],
+      ),
+      const SizedBox(height: AppSpacing.lg),
+      SettingsSection(
+        title: l10n.helpGroup,
+        children: <Widget>[
+          SettingsTile(
+            icon: Icons.help_outline_rounded,
+            label: l10n.helpCenter,
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const HelpCenterScreen()),
+            ),
+          ),
+          SettingsTile(
+            icon: Icons.report_outlined,
+            label: l10n.complaintsTitle,
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const ComplaintsScreen()),
+            ),
+          ),
+          SettingsTile(
+            icon: Icons.support_agent_rounded,
+            label: l10n.contactTitle,
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const ContactScreen()),
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: AppSpacing.lg),
+      SettingsSection(
+        title: l10n.aboutGroup,
+        children: <Widget>[
+          policy(termsDoc.title(arabic), termsDoc),
+          policy(privacyPolicy.title(arabic), privacyPolicy),
+          policy(cancellationPolicy.title(arabic), cancellationPolicy),
+          SettingsTile(
+            icon: Icons.info_outline_rounded,
+            label: l10n.aboutApp,
+            value: 'MOVZI v1.0.0',
+          ),
+        ],
+      ),
+      const SizedBox(height: AppSpacing.lg),
+      SettingsSection(
+        title: l10n.accountGroup,
+        children: <Widget>[
+          SettingsTile(
+            icon: Icons.logout_rounded,
+            label: l10n.logout,
+            destructive: true,
+            onTap: () async {
+              final bool go = await showMovziConfirm(
+                context,
+                title: l10n.logout,
+                message: l10n.logoutConfirmBody,
+                confirmLabel: l10n.logout,
+                cancelLabel: l10n.cancel,
+                tone: DialogTone.danger,
+              );
+              if (go == true) {
+                await ref.read(sessionProvider.notifier).signOut();
+              }
+            },
+          ),
+          SettingsTile(
+            icon: Icons.person_off_outlined,
+            label: l10n.accountDelete,
+            destructive: true,
+            onTap: () => _deleteAccount(context, ref, l10n),
+          ),
+        ],
+      ),
+      const SizedBox(height: AppSpacing.lg),
+    ];
+
+    if (!wide) return sections;
+    final int half = (sections.length / 2).ceil();
+    return <Widget>[
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Expanded(child: Column(children: sections.sublist(0, half))),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(child: Column(children: sections.sublist(half))),
+        ],
+      ),
+    ];
+  }
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = AppLocalizations.of(context);
@@ -368,7 +516,11 @@ class AccountScreen extends ConsumerWidget {
                 // The number is the login, so it is changed through a code sent
                 // to the new one rather than typed over the old one.
                 TextButton(
-                  onPressed: () => _changePhone(context, ref, l10n, user),
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => ChangePhoneScreen(currentPhone: user?.phone),
+                    ),
+                  ),
                   style: TextButton.styleFrom(
                     padding: EdgeInsets.zero,
                     minimumSize: const Size(0, AppSpacing.md),
@@ -438,7 +590,21 @@ class AccountScreen extends ConsumerWidget {
       title: arabic ? 'المساعدة والسياسات' : 'Help and policies',
       child: Column(
         children: <Widget>[
-          linkRow(helpDoc.title(arabic), helpDoc),
+          InkWell(
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const HelpCenterScreen()),
+            ),
+            borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+              child: Row(
+                children: <Widget>[
+                  Expanded(child: Text(l10n.helpCenter, style: theme.textTheme.bodyLarge)),
+                  const Icon(Icons.chevron_left_rounded, color: AppColors.inkMuted),
+                ],
+              ),
+            ),
+          ),
           if (!isDriver)
             InkWell(
               onTap: () => Navigator.of(context).push(
@@ -461,7 +627,21 @@ class AccountScreen extends ConsumerWidget {
           linkRow(privacyPolicy.title(arabic), privacyPolicy),
           linkRow(cancellationPolicy.title(arabic), cancellationPolicy),
           linkRow(termsDoc.title(arabic), termsDoc),
-          linkRow(contactDoc.title(arabic), contactDoc),
+          InkWell(
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const ContactScreen()),
+            ),
+            borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+              child: Row(
+                children: <Widget>[
+                  Expanded(child: Text(l10n.contactTitle, style: theme.textTheme.bodyLarge)),
+                  const Icon(Icons.chevron_left_rounded, color: AppColors.inkMuted),
+                ],
+              ),
+            ),
+          ),
           const SizedBox(height: AppSpacing.sm),
           Align(
             alignment: AlignmentDirectional.centerStart,
@@ -676,7 +856,7 @@ class AccountScreen extends ConsumerWidget {
 
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.accountTitle)),
+      appBar: AppBar(title: Text(isDriver ? l10n.accountTitle : l10n.myAccountTitle)),
       // The version sits at the foot of the page, not at the end of the list:
       // after the cards it reads as a stray line floating in the empty half.
       body: Column(
@@ -690,7 +870,9 @@ class AccountScreen extends ConsumerWidget {
             // Phone: one reading column. Wide: two columns of groups, identity
             // and the way out on the leading side, the language beside them, so
             // the page is composed for the window instead of hugging an edge.
-            if (wide)
+            if (!isDriver)
+              ..._customerSections(context, ref, l10n, theme, arabic, user, wide)
+            else if (wide)
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[

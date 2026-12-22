@@ -30,6 +30,44 @@ export const SEED_ACCOUNTS: SeedAccount[] = [
     note: 'Light truck · approved KYC · Nile Transport',
     noteAr: 'ربع نقل · توثيق مقبول · نيل ترانسبورت',
   },
+  // MOVZI Business: the four people of the demo company. One number each, because a
+  // business is a membership, not a second account (section 3).
+  {
+    phone: '+201000000051',
+    name: 'حسن أشرف',
+    role: 'shipper',
+    label: 'Business owner',
+    labelAr: 'صاحب شركة',
+    note: 'السعداوي للأثاث · مالك الحساب',
+    noteAr: 'السعداوي للأثاث · مالك الحساب',
+  },
+  {
+    phone: '+201000000052',
+    name: 'منى عبد الرحمن',
+    role: 'shipper',
+    label: 'Manager',
+    labelAr: 'مدير',
+    note: 'السعداوي للأثاث · مدير',
+    noteAr: 'السعداوي للأثاث · مدير',
+  },
+  {
+    phone: '+201000000053',
+    name: 'أحمد شعبان',
+    role: 'shipper',
+    label: 'Dispatcher',
+    labelAr: 'منظّم نقلات',
+    note: 'السعداوي للأثاث · منظّم نقلات',
+    noteAr: 'السعداوي للأثاث · منظّم نقلات',
+  },
+  {
+    phone: '+201000000054',
+    name: 'سارة فؤاد',
+    role: 'shipper',
+    label: 'Accountant',
+    labelAr: 'محاسب',
+    note: 'السعداوي للأثاث · محاسب',
+    noteAr: 'السعداوي للأثاث · محاسب',
+  },
   // Hassan's own demo logins: three customers and three drivers he can hand to
   // anyone. They exist in the seed, not only through the API, because the hosted
   // demo re-seeds on a cold start and anything written over HTTP is gone with it.
@@ -142,6 +180,9 @@ export const SHIPPERS: ShipperSeed[] = [
   { id: 'usr_shp_salma', name: 'Salma Fathy', phone: '+201000000031', company: null, b2b: false },
   { id: 'usr_shp_karim', name: 'Karim Adel', phone: '+201000000032', company: null, b2b: false },
   { id: 'usr_shp_yasmine', name: 'Yasmine Hosny', phone: '+201000000033', company: null, b2b: false },
+  // Booked nothing yet: the home a new customer sees, which the demo needs to be
+  // able to show without emptying everyone else's history to get it.
+  { id: 'usr_shp_new', name: 'Nour El Sayed', phone: '+201000000034', company: null, b2b: false },
 ];
 
 export interface JobSpec {
@@ -156,15 +197,41 @@ export interface JobSpec {
   stairs: number;
   receiver: { name: string; phone: string };
   notes?: string;
-  outcome: 'completed' | 'cancelled' | 'disputed';
+  /// `awaiting_confirmation` is the state a delivered move sits in until the
+  /// customer says he has the goods: the demo needs one, because it is the state
+  /// the customer's confirmation exists to end.
+  outcome: 'completed' | 'cancelled' | 'disputed' | 'awaiting_confirmation';
   stars?: number;
   comment?: string;
   tags?: string[];
   late?: boolean;
   disputeReason?: string;
+  /// Cancelled after the goods were loaded: the goods are on the van, so the
+  /// return is required and the case belongs on the returns board.
+  cancelledAfterPickup?: boolean;
 }
 
 export const JOB_SPECS: JobSpec[] = [
+  {
+    // Delivered and waiting on the customer: the state the confirmation exists to
+    // end, and the only one of Hassan's twenty demo cases the seed could not show.
+    shipper: 'usr_shp_karim', driver: 'usr_drv_tarek', pickup: 'zn_dokki', dropoff: 'zn_mohandessin',
+    items: [{ category: 'furniture', quantity: 2 }, { category: 'cartons', quantity: 3 }],
+    hoursAgo: 5, payment: 'cod', loadingHelp: false, stairs: 0,
+    receiver: { name: 'Omar Tarek', phone: '+201000000061' },
+    notes: 'الراجل مستني في الشقة، الدور التاني.',
+    outcome: 'awaiting_confirmation',
+  },
+  {
+    // Cancelled with the load already on the van: the goods have to come back, so
+    // this is the case the returns board is for.
+    shipper: 'usr_shp_yasmine', driver: 'usr_drv_amr_gamal', pickup: 'zn_heliopolis', dropoff: 'zn_maadi',
+    items: [{ category: 'appliance', quantity: 1 }],
+    hoursAgo: 26, payment: 'online', loadingHelp: true, stairs: 1,
+    receiver: { name: 'Rana Fouad', phone: '+201000000062' },
+    notes: 'الغسالة اتشالت على العربية وبعدها العميل لغى.',
+    outcome: 'cancelled', cancelledAfterPickup: true,
+  },
   {
     shipper: 'usr_shp_mona', driver: 'usr_drv_mahmoud', pickup: 'zn_nasr_city', dropoff: 'zn_heliopolis',
     items: [{ category: 'appliance', quantity: 1 }, { category: 'cartons', quantity: 6 }],

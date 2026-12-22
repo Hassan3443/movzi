@@ -102,8 +102,26 @@ describe('proof of delivery arriving while the job changes underneath it', () =>
 
     const after = h.db.prepare('SELECT status FROM jobs WHERE id = ?').get(job.id) as { status: string };
     expect(after.status).toBe('cancelled');
-    const ledger = h.db.prepare('SELECT count(*) AS n FROM ledger_entries WHERE job_id = ?').get(job.id) as { n: number };
-    expect(ledger.n).toBe(0);
+    // The job was loaded when ops cancelled it, so the cancellation carries the driver's
+    // compensation and the platform's share - two ledger rows, and no payout: the trip
+    // never finished. The test used to expect no rows at all, which was true only while a
+    // cancellation at the door was free; the audit (page 8) is explicit that a cancel after
+    // a recorded pickup costs the shipper and pays the driver.
+    const ledger = h.db
+      .prepare('SELECT kind, status FROM ledger_entries WHERE job_id = ? ORDER BY kind')
+      .all(job.id) as { kind: string; status: string }[];
+    const cash = job.paymentMethod === 'cod';
+    expect(ledger.map((r) => r.kind)).toEqual([
+      'cancellation_fee',
+      cash ? 'cash_commission_owed' : 'commission',
+    ]);
+    // Online: MOVZI held the money from booking, so both rows are settled. Cash: the
+    // shipper owes the driver, and nothing is collected until a payment event says so.
+    expect(ledger.every((r) => r.status === (cash ? 'pending' : 'settled'))).toBe(true);
+    const payout = h.db
+      .prepare("SELECT count(*) AS n FROM ledger_entries WHERE job_id = ? AND kind = 'payout'")
+      .get(job.id) as { n: number };
+    expect(payout.n).toBe(0);
     const proofs = h.db.prepare('SELECT count(*) AS n FROM proofs WHERE job_id = ?').get(job.id) as { n: number };
     expect(proofs.n).toBe(0);
   });
@@ -121,6 +139,6 @@ describe('proof of delivery arriving while the job changes underneath it', () =>
       payload: body.payload,
     });
     expect(res.statusCode).toBe(200);
-    expect(res.json().job.status).toBe('completed');
+    expect(res.json().job.status).toBe('delivered');
   });
 });

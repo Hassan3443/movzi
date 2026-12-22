@@ -4,6 +4,9 @@ import { newId } from '../lib/ids.js';
 import { nowIso } from '../lib/time.js';
 import { findZone } from './zones.js';
 import { walletFor } from './ledger.js';
+import { cancellationJson } from './cancellation.js';
+import { jobBusinessBlock } from './organizations.js';
+import { ensureReference } from './references.js';
 import {
   assertTransition,
   nextStates,
@@ -45,6 +48,7 @@ export interface JobRow {
   created_at: string;
   updated_at: string;
   assigned_at: string | null;
+  at_pickup_at: string | null;
   picked_up_at: string | null;
   delivered_at: string | null;
   completed_at: string | null;
@@ -60,6 +64,7 @@ export interface JobRow {
   dispute_note: string | null;
   resolved_at: string | null;
   resolved_by: string | null;
+  dispute_decision_key: string | null;
 }
 
 export interface Viewer {
@@ -102,6 +107,9 @@ export function recordEvent(
 
 const STATE_TIMESTAMP: Partial<Record<JobState, string>> = {
   assigned: 'assigned_at',
+  // The arrival at the door is what a cancellation fee keys on before loading: the
+  // driver has made the trip but the goods never moved.
+  at_pickup: 'at_pickup_at',
   loaded: 'picked_up_at',
   delivered: 'delivered_at',
   completed: 'completed_at',
@@ -230,7 +238,10 @@ export function serializeJob(
   // code read out at booking time proved nothing. The shipper sees it once the van is at
   // the door; support can always read it out, which is the fallback when the receiver has
   // no phone to hand.
-  const otpDue = ['at_dropoff', 'delivered', 'completed'].includes(job.status);
+  // The code is readable from the moment the van is on its way to the door: the receiver
+  // has to have it in hand when the driver arrives, and a delivery that waits for the
+  // arrival ping to reach a phone with no signal is a delivery that cannot finish.
+  const otpDue = ['in_transit', 'at_dropoff', 'delivered', 'completed'].includes(job.status);
   const canSeeOtp = (isOwnerShipper || isOps) && opts.otp !== false && (isOps || otpDue);
 
   const pickup = zoneJson(job.pickup_zone_id);
@@ -270,6 +281,20 @@ export function serializeJob(
     .get(job.id) as { payload: string } | undefined;
   const photosWaivedReason: string | null = waiverEvent
     ? ((JSON.parse(waiverEvent.payload) as { reason?: string }).reason ?? 'capture_failed')
+    : null;
+  const settlementEvent = job.dispute_flagged
+    ? (db
+        .prepare(
+          "SELECT payload FROM job_events WHERE job_id = ? AND type = 'dispute_settlement' ORDER BY at DESC LIMIT 1",
+        )
+        .get(job.id) as { payload: string } | undefined)
+    : undefined;
+  const disputeSettlement = settlementEvent
+    ? (JSON.parse(settlementEvent.payload) as {
+        amount: number;
+        paidTo: 'shipper' | 'driver';
+        status: string;
+      })
     : null;
   const proof = db.prepare('SELECT * FROM proofs WHERE job_id = ?').get(job.id) as
     | {
@@ -321,7 +346,10 @@ export function serializeJob(
   // back to the sender, so the sender's phone stays reachable for exactly that
   // case. It is the same exception the driver's screen makes: the delivery is
   // over, but the return is not, and a driver with someone's sofa needs a number.
-  const returning = job.status === 'cancelled' && (job.driver_payout ?? 0) > 0;
+  // The test is the recorded return, not the driver's share: a free cancellation
+  // carries no amount and still needs the number until the goods are back.
+  const cancellation = cancellationJson(db, job);
+  const returning = cancellation !== null && cancellation.returnRequired && cancellation.return === null;
   const shipperContact =
     viewer.role === 'driver' && isAssignedDriver && (CALLABLE.has(job.status) || returning)
       ? (db.prepare('SELECT name, phone FROM users WHERE id = ?').get(job.shipper_id) as
@@ -329,8 +357,47 @@ export function serializeJob(
           | undefined)
       : undefined;
 
+  // What the driver confirmed at the door (decision 2) and the customer's appeal, if
+  // any (decision 3). Both are read here so every edge shows the same fact: a job that
+  // says it is completed while the cash is unrecorded would be the app disagreeing
+  // with its own backend.
+  const cash = db
+    .prepare('SELECT * FROM cash_collections WHERE job_id = ?')
+    .get(job.id) as
+    | {
+        amount: number;
+        status: string;
+        collected_amount: number | null;
+        note: string | null;
+        confirmed_at: string;
+      }
+    | undefined;
+  const appeal = db
+    .prepare('SELECT * FROM dispute_appeals WHERE job_id = ? ORDER BY created_at DESC LIMIT 1')
+    .get(job.id) as
+    | {
+        id: string;
+        status: string;
+        reason: string;
+        evidence: string | null;
+        created_at: string;
+        decided_at: string | null;
+        decided_by: string | null;
+        decision_note: string | null;
+        original_decision_by: string | null;
+      }
+    | undefined;
+
   return {
     id: job.id,
+    // What a person says out loud: MVZ-2481, not job_01J8XK. Minted on first read, so a
+    // job created before references existed gets one the first time anyone looks at it.
+    reference: ensureReference(db, 'job', job.id),
+    // The company behind a business move, for the driver's card and for ops. Null on a
+    // personal one, which is every job booked before this existed. It carries the
+    // branch, the company's own order number and what the driver may read; never the
+    // company's internal notes or its prices (section 20).
+    business: jobBusinessBlock(db, job.id),
     status: job.status,
     quoteId: job.quote_id,
     shipperId: job.shipper_id,
@@ -359,6 +426,45 @@ export function serializeJob(
       adjustments: approvedAdjustments,
     },
     returnLeg: JSON.parse(job.return_leg),
+    // What the cancellation costs, who owes it and whether the goods go back. Null on a
+    // move that was not cancelled. This is the field the edges read instead of an amount.
+    cancellation,
+    // A complaint is the dispute on this move, and it has its own reference: the same
+    // move can be MVZ-2481 and CMP-1024, and support reads one or the other depending
+    // on what the customer called about.
+    complaintReference: job.dispute_flagged ? ensureReference(db, 'complaint', job.id) : null,
+    // The cash the driver says they took. Null on a prepaid job and on a cash job whose
+    // collection nobody has confirmed yet.
+    cash: cash
+      ? {
+          status: cash.status,
+          amount: cash.amount,
+          collectedAmount: cash.collected_amount,
+          note: cash.note,
+          confirmedAt: cash.confirmed_at,
+          outstanding:
+            cash.status === 'partial'
+              ? Math.max(0, cash.amount - (cash.collected_amount ?? 0))
+              : cash.status === 'collected'
+                ? 0
+                : cash.amount,
+        }
+      : null,
+    appeal: appeal
+      ? {
+          id: appeal.id,
+          reference: ensureReference(db, 'appeal', appeal.id),
+          status: appeal.status,
+          reason: appeal.reason,
+          evidence: appeal.evidence ? (JSON.parse(appeal.evidence) as string[]) : [],
+          createdAt: appeal.created_at,
+          decidedAt: appeal.decided_at,
+          decidedBy: appeal.decided_by,
+          decisionNote: appeal.decision_note,
+          reviewedByOriginalOperator:
+            appeal.decided_by !== null && appeal.decided_by === appeal.original_decision_by,
+        }
+      : null,
     parentJobId: job.parent_job_id,
     isReturnLeg: Boolean(job.is_return_leg),
     returnLegJobId:
@@ -388,7 +494,20 @@ export function serializeJob(
     createdAt: job.created_at,
     updatedAt: job.updated_at,
     assignedAt: job.assigned_at,
+    atPickupAt: job.at_pickup_at,
     pickedUpAt: job.picked_up_at,
+    // The customer's own confirmation that the goods arrived, recorded as an event
+    // because it is a fact about the delivery, not a state the move passes through.
+    // The driver's POD closes the move; this says the person who owns the goods
+    // accepted them. Null on every move nobody has confirmed yet.
+    shipperConfirmedAt:
+      (
+        db
+          .prepare(
+            "SELECT at FROM job_events WHERE job_id = ? AND type = 'shipper_confirmed' ORDER BY at ASC LIMIT 1",
+          )
+          .get(job.id) as { at: string } | undefined
+      )?.at ?? null,
     deliveredAt: job.delivered_at,
     completedAt: job.completed_at,
     cancelledAt: job.cancelled_at,
@@ -398,12 +517,35 @@ export function serializeJob(
       ? {
           flagged: true,
           reason: job.dispute_reason,
+          // The category the customer picked when they reported it, from the event
+          // that raised the complaint. Null on complaints raised before the app
+          // asked, and on any that came in without one.
+          category: (() => {
+            const row = db
+              .prepare(
+                "SELECT payload FROM job_events WHERE job_id = ? AND type = 'dispute_raised' ORDER BY at DESC LIMIT 1",
+              )
+              .get(job.id) as { payload: string } | undefined;
+            if (!row) return null;
+            try {
+              const parsed = JSON.parse(row.payload) as { category?: unknown };
+              return typeof parsed.category === 'string' && parsed.category.length
+                ? parsed.category
+                : null;
+            } catch {
+              return null;
+            }
+          })(),
           photos: job.dispute_photos ? (JSON.parse(job.dispute_photos) as string[]) : [],
           raisedBy: job.dispute_raised_by,
           raisedAt: job.dispute_raised_at,
           outcome: job.dispute_outcome,
           note: job.dispute_note,
           resolvedAt: job.resolved_at,
+          resolvedBy: job.resolved_by,
+          // What the decision moves and to whom, tracked until someone pays it. Null
+          // when the decision moved no money.
+          settlement: disputeSettlement,
         }
       : null,
     adjustments: adjustments.map((a) => ({

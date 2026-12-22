@@ -1,6 +1,7 @@
 import 'package:http/http.dart' as http;
 
 import '../api/api_client.dart';
+import '../models/driver_areas.dart';
 import '../models/driver_profile.dart';
 import '../models/json_utils.dart';
 import '../models/requests.dart';
@@ -15,6 +16,21 @@ class DriverRepository {
     final Map<String, Object?> body = await _api.get('/driver/profile');
     final Object? nested = body['driverProfile'] ?? body['profile'];
     return DriverProfile.fromJson(nested is Map ? readMap(nested) : body);
+  }
+
+  /// The areas this driver takes work in, and the supported list beside them.
+  Future<DriverAreas> areas() async {
+    return DriverAreas.fromJson(await _api.get('/driver/areas'));
+  }
+
+  /// Replaces the list. `all: true` means every supported area and ignores the ids.
+  Future<DriverAreas> saveAreas({required bool all, List<String> zoneIds = const <String>[]}) async {
+    return DriverAreas.fromJson(
+      await _api.put('/driver/areas', body: <String, Object?>{
+        'all': all,
+        'zoneIds': zoneIds,
+      }),
+    );
   }
 
   Future<DriverProfile> updateProfile(DriverProfilePatch patch) async {
@@ -68,6 +84,24 @@ class DriverRepository {
     return DriverProfile.fromJson(nested is Map ? readMap(nested) : body);
   }
 
+  /// The driver says what they took at the door. The amount is the job's, sent by
+  /// the server; the app sends only the status and, for a part payment, the sum.
+  /// [key] makes a queued retry the same confirmation rather than a second one.
+  Future<void> recordCashCollection({
+    required String jobId,
+    required String status,
+    int? collectedAmount,
+    String? note,
+    String? key,
+  }) async {
+    await _api.post('/driver/jobs/$jobId/cash-collection', body: <String, Object?>{
+      'status': status,
+      if (collectedAmount != null) 'collectedAmount': collectedAmount,
+      if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
+      if (key != null) 'key': key,
+    });
+  }
+
   Future<Wallet> wallet() async {
     final Map<String, Object?> body = await _api.get('/driver/wallet');
     return Wallet.fromJson(body);
@@ -94,6 +128,23 @@ class DriverRepository {
       'canRequest': false,
       'requests': <Object?>[body['request']],
     });
+  }
+
+  /// The driver says they paid commission back. This is a claim the server
+  /// records, not a settlement: the debt clears when ops confirms the money
+  /// arrived, so the screen must not show it as paid.
+  Future<void> requestRemittance({
+    required int amount,
+    String? method,
+    String? reference,
+    String? note,
+  }) async {
+    await _api.post('/driver/remittance', body: <String, Object?>{
+      'amount': amount,
+      if (method != null) 'method': method,
+      if (reference != null) 'reference': reference,
+      if (note != null) 'note': note,
+    }, idempotencyKey: ApiClient.newIdempotencyKey());
   }
 
   Future<Earnings> earnings({DateTime? from, DateTime? to}) async {

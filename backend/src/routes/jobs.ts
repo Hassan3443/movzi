@@ -21,11 +21,17 @@ import {
 } from '../domain/jobs.js';
 import { TRANSPORT_STATES, isJobState, isLegal, type JobState } from '../domain/stateMachine.js';
 import { walletFor, writeCancellationLedger } from '../domain/ledger.js';
+import { cancelJob, collectCompensation, recordReturn } from '../domain/cancellation.js';
 import { filesFor, readMultipart } from '../lib/multipart.js';
 import { config } from '../config.js';
+import { bookFromQuote, loadQuote } from '../domain/booking.js';
 import { findZone } from '../domain/zones.js';
 import { distanceBetween } from '../domain/distance.js';
 import { RETURN_LEG_MULTIPLIER, priceReturnLeg } from '../domain/pricing.js';
+import { can, type OrgRole } from '../domain/organizations.js';
+import { shipmentResponsibility } from '../domain/businessShipments.js';
+import { openOfferAreas } from '../domain/areas.js';
+import { appealEligibility, appealJson, raiseAppeal } from '../domain/appeals.js';
 import type { VehicleCode } from '../domain/vehicles.js';
 
 const JobBody = z.object({
@@ -36,11 +42,21 @@ const JobBody = z.object({
   notes: z.string().max(500).optional(),
 });
 
+const AppealBody = z.object({
+  reason: z.string().min(1).max(1000),
+});
+
 const AdvanceBody = z.object({
   to: z.enum(['en_route_pickup', 'at_pickup', 'loaded', 'in_transit', 'at_dropoff']),
 });
 
 const CancelBody = z.object({ reason: z.string().min(2).max(300) });
+const ReturnBody = z.object({
+  receiver: z.string().min(2).max(120).optional(),
+  note: z.string().max(300).optional(),
+  proof: z.string().max(300).optional(),
+});
+const CollectBody = z.object({ method: z.enum(['cash', 'instapay', 'wallet']).optional() });
 const LocationBody = z.object({
   lat: zNum(z.number().min(-90).max(90)),
   lng: zNum(z.number().min(-180).max(180)),
@@ -109,129 +125,20 @@ export function registerJobRoutes(
 ) {
   app.post('/jobs', { preHandler: [auth.requireRole('shipper', 'ops', 'admin')] }, async (req) => {
     const body = parse(JobBody, req.body);
-    const quote = db.prepare('SELECT * FROM quotes WHERE id = ?').get(body.quoteId) as
-      | (Record<string, any> & { id: string; shipper_id: string; status: string; expires_at: string })
-      | undefined;
-    if (!quote) throw notFound('Quote not found');
+    const quote = loadQuote(db, body.quoteId);
     if (req.user!.role === 'shipper' && quote.shipper_id !== req.user!.id) {
       throw forbidden('This quote belongs to another shipper');
     }
-    if (quote.status === 'booked') {
-      throw conflict('This quote has already been booked into a job', 'quote_already_used');
-    }
-    if (quote.status !== 'quoted') {
-      throw conflict(`This quote is ${quote.status} and cannot be booked`);
-    }
-    if (isPast(quote.expires_at)) {
-      throw conflict('This quote has expired. Request a fresh quote.', 'quote_expired');
-    }
-
-    const pickupZone = db.prepare('SELECT city FROM zones WHERE id = ?').get(quote.pickup_zone_id) as
-      | { city: string }
-      | undefined;
-    const dropoffZone = db.prepare('SELECT city FROM zones WHERE id = ?').get(quote.dropoff_zone_id) as
-      | { city: string }
-      | undefined;
-    // Long inter-city corridors are also open to bids (SPEC §2).
-    const biddable =
-      Boolean(pickupZone && dropoffZone && pickupZone.city !== dropoffZone.city) || quote.distance_km >= 120;
-
-    const id = newId('job');
-    const at = nowIso();
-    const podOtp = newPodOtp();
-    const book = db.transaction(() => {
-      // Claim the quote with one conditional write: a second booking of the same quote,
-      // however it is raced, changes no rows and gets a 409 instead of a second job. If
-      // anything below this line fails, the claim rolls back with it and the quote is
-      // bookable again, so a half-made booking can no longer eat the quote or leave a job
-      // stuck in 'quoted'.
-      const claim = db
-        .prepare("UPDATE quotes SET status = 'booked' WHERE id = ? AND status = 'quoted'")
-        .run(quote.id);
-      if (claim.changes !== 1) {
-        throw conflict('This quote has already been booked into a job', 'quote_already_used');
-      }
-      db.prepare(
-        `INSERT INTO jobs (id, quote_id, shipper_id, driver_id, status, payment_method, receiver_name, receiver_phone,
-          notes, pickup_zone_id, dropoff_zone_id, pickup_address, dropoff_address, scheduled_at, distance_km,
-          vehicle_code, items, line_items, price_subtotal, price_total, commission, driver_payout, return_leg,
-          pod_otp, tracking_token, receipt_token, biddable, created_at, updated_at)
-         VALUES (@id, @quote_id, @shipper_id, NULL, 'quoted', @payment_method, @receiver_name, @receiver_phone,
-          @notes, @pickup_zone_id, @dropoff_zone_id, @pickup_address, @dropoff_address, @scheduled_at, @distance_km,
-          @vehicle_code, @items, @line_items, @price_subtotal, @price_total, @commission, @driver_payout, @return_leg,
-          @pod_otp, @tracking_token, @receipt_token, @biddable, @created_at, @updated_at)`,
-      ).run({
-        id,
-        quote_id: quote.id,
-        shipper_id: quote.shipper_id,
-        payment_method: body.paymentMethod,
-        receiver_name: body.receiverName,
-        receiver_phone: body.receiverPhone,
-        notes: body.notes ?? null,
-        pickup_zone_id: quote.pickup_zone_id,
-        dropoff_zone_id: quote.dropoff_zone_id,
-        pickup_address: quote.pickup_address,
-        dropoff_address: quote.dropoff_address,
-        scheduled_at: quote.scheduled_at,
-        distance_km: quote.distance_km,
-        vehicle_code: quote.vehicle_code,
-        items: quote.items,
-        line_items: quote.line_items,
-        price_subtotal: quote.subtotal,
-        price_total: quote.total,
-        commission: quote.commission,
-        driver_payout: quote.driver_payout,
-        return_leg: quote.return_leg,
-        pod_otp: podOtp,
-        tracking_token: newTrackingToken(),
-        receipt_token: newTrackingToken(),
-        biddable: biddable ? 1 : 0,
-        created_at: at,
-        updated_at: at,
-      });
-
-      recordEvent(db, {
-        jobId: id,
-        type: 'created',
-        actorId: req.user!.id,
-        actorRole: req.user!.role,
-        to: 'quoted',
-        payload: { quoteId: quote.id, total: quote.total },
-      });
-
-      let job = loadJob(db, id)!;
-      job = applyTransition(db, job, 'requested', 'shipper', {
-        actorId: req.user!.id,
-        type: 'booked',
-        payload: { paymentMethod: body.paymentMethod, biddable },
-      });
-
-      const eligible = db
-        .prepare(
-          `SELECT count(*) AS n FROM drivers d JOIN users u ON u.id = d.user_id
-           WHERE d.kyc_status = 'approved' AND d.vehicle_code = ? AND d.available = 1`,
-        )
-        .get(quote.vehicle_code) as { n: number };
-      recordEvent(db, {
-        jobId: id,
-        type: 'offered',
-        actorRole: 'system',
-        payload: { eligibleDrivers: eligible.n, vehicleCode: quote.vehicle_code, biddable },
-      });
-      return job;
+    // The row, the state machine and the events all come from one shared booking path, so
+    // a business booking and this one cannot become two different engines.
+    const booked = bookFromQuote(db, {
+      quote,
+      actor: req.user!,
+      receiverName: body.receiverName,
+      receiverPhone: body.receiverPhone,
+      notes: body.notes ?? null,
+      paymentMethod: body.paymentMethod,
     });
-    let booked: JobRow;
-    try {
-      booked = book();
-    } catch (err) {
-      // The unique index on quote_id is the last line of defence behind the conditional
-      // claim. If it fires, the quote already has a job and the answer is the same 409.
-      const e = err as { code?: string; message?: string };
-      if (e.code === 'SQLITE_CONSTRAINT_UNIQUE' && String(e.message).includes('jobs.quote_id')) {
-        throw conflict('This quote has already been booked into a job', 'quote_already_used');
-      }
-      throw err;
-    }
     return serializeJob(db, booked, req.user!, { events: true, otp: true });
   });
 
@@ -249,8 +156,13 @@ export function registerJobRoutes(
       const d = db.prepare('SELECT vehicle_code FROM drivers WHERE user_id = ?').get(viewer.id) as
         | { vehicle_code: string | null }
         | undefined;
-      where.push('(driver_id = ? OR (driver_id IS NULL AND status = ? AND vehicle_code = ?))');
-      params.push(viewer.id, 'requested', d?.vehicle_code ?? '∅');
+      // An open offer reaches only the drivers who work in its pickup area (decision
+      // 1A). The filter sits on the unassigned branch on purpose: a job this driver has
+      // already accepted stays on their list whatever they do to their areas later.
+      const areas = openOfferAreas(db, viewer.id);
+      const areaClause = areas.length ? ` AND pickup_zone_id IN (${areas.map(() => '?').join(',')})` : '';
+      where.push(`(driver_id = ? OR (driver_id IS NULL AND status = ? AND vehicle_code = ?${areaClause}))`);
+      params.push(viewer.id, 'requested', d?.vehicle_code ?? '∅', ...areas);
     }
 
     if (typeof q.status === 'string' && q.status) {
@@ -616,60 +528,80 @@ export function registerJobRoutes(
     const isOps = req.user!.role === 'ops' || req.user!.role === 'admin';
     const isOwner = req.user!.role === 'shipper' && job.shipper_id === req.user!.id;
     if (!isOps && !isOwner) throw forbidden('Only the shipper who booked the job or MOVZI ops can cancel it');
-    const actor = isOps ? (req.user!.role as 'ops' | 'admin') : 'shipper';
-    // A discounted return leg is one booking with its parent: cancelling the parent must
-    // not leave the cheap second half live. The two move together or neither does.
-    const child = db.prepare('SELECT * FROM jobs WHERE parent_job_id = ?').get(job.id) as
-      | JobRow
-      | undefined;
-    const childLive = Boolean(
-      child && !['completed', 'cancelled', 'expired', 'disputed'].includes(child.status),
-    );
-    if (child && childLive && !isLegal(child.status, 'cancelled', actor)) {
-      throw conflict(
-        `This job's return leg (${child.id}) is ${child.status} and only MOVZI ops can cancel it from there. ` +
-          'Cancel the return leg first, or ask ops to cancel the pair.',
-        'return_leg_in_flight',
-      );
-    }
-
-    // Past pickup the driver has already driven, so the cancel carries his compensation.
-    // The fee is the job's own payout - his full share of the trip - and it is written to
-    // the ledger with the platform's side, so a cancelled job still balances.
-    const afterPickup = ['loaded', 'in_transit', 'at_dropoff'].includes(job.status);
-    const cancelPair = db.transaction(() => {
-      const done = applyTransition(db, job, 'cancelled', actor, {
-        actorId: req.user!.id,
-        type: 'cancelled',
-        payload: { reason: body.reason },
-      });
-      db.prepare('UPDATE jobs SET cancel_reason = ? WHERE id = ?').run(body.reason, job.id);
-      if (afterPickup && job.driver_id) {
-        writeCancellationLedger(db, {
-          id: job.id,
-          driver_id: job.driver_id,
-          price_total: job.price_total,
-          commission: job.commission,
-          driver_payout: job.driver_payout,
-          payment_method: job.payment_method,
-          completed_at: null,
-        });
-      }
-      if (child && childLive) {
-        applyTransition(db, child, 'cancelled', actor, {
-          actorId: req.user!.id,
-          type: 'cancelled_with_parent',
-          payload: { reason: `Parent job ${job.id} was cancelled`, parentJobId: job.id },
-        });
-        db.prepare('UPDATE jobs SET cancel_reason = ? WHERE id = ?').run(
-          `Parent job ${job.id} was cancelled`,
-          child.id,
-        );
-      }
-      return done;
+    const updated = cancelJob(db, job, {
+      actorId: req.user!.id,
+      actorRole: isOps ? (req.user!.role as 'ops' | 'admin') : 'shipper',
+      reason: body.reason,
     });
-    const updated = cancelPair();
     return serializeJob(db, loadJob(db, updated.id)!, req.user!, { events: true, otp: true });
+  });
+
+  /**
+   * The goods are back with the sender. The app has always offered this button on a
+   * move cancelled after pickup, and until now there was no route behind it: the ops
+   * returns board read a `returned` event that nothing could write, so a return could
+   * never be closed. The assigned driver records it, and ops can record it for him.
+   */
+  app.post('/jobs/:id/return', async (req) => {
+    const { id } = req.params as { id: string };
+    const body = parse(ReturnBody, req.body ?? {});
+    const job = loadJob(db, id);
+    if (!job) throw notFound('Job not found');
+    const isOps = req.user!.role === 'ops' || req.user!.role === 'admin';
+    const isDriver = req.user!.role === 'driver' && job.driver_id === req.user!.id;
+    if (!isOps && !isDriver) {
+      throw forbidden('Only the driver carrying the goods or MOVZI ops can record a return');
+    }
+    const row = db.transaction(() =>
+      recordReturn(
+        db,
+        job,
+        { receiver: body.receiver, note: body.note, proof: body.proof },
+        { id: req.user!.id, role: isOps ? (req.user!.role as 'ops' | 'admin') : 'driver' },
+      ),
+    )();
+    return {
+      jobId: job.id,
+      returnedAt: row.returned_at,
+      returnedBy: row.returned_by,
+      receiver: row.return_receiver,
+      proof: row.return_proof,
+      job: serializeJob(db, loadJob(db, job.id)!, req.user!, { events: true, otp: true }),
+    };
+  });
+
+  /**
+   * The shipper handed over the cash compensation for a move cancelled after pickup.
+   * A payment event, recorded by the driver who received it (or by ops on his word):
+   * it settles the fee in the ledger and turns the platform's share into commission he
+   * owes. Before this, the fee was booked as collected the moment the move was cancelled,
+   * which is money nobody had been given.
+   */
+  app.post('/jobs/:id/cancellation/collect', async (req) => {
+    const { id } = req.params as { id: string };
+    const body = parse(CollectBody, req.body ?? {});
+    const job = loadJob(db, id);
+    if (!job) throw notFound('Job not found');
+    const isOps = req.user!.role === 'ops' || req.user!.role === 'admin';
+    const isDriver = req.user!.role === 'driver' && job.driver_id === req.user!.id;
+    if (!isOps && !isDriver) {
+      throw forbidden('Only the driver who was paid or MOVZI ops can record this payment');
+    }
+    const row = db.transaction(() =>
+      collectCompensation(
+        db,
+        job,
+        { method: body.method ?? null },
+        { id: req.user!.id, role: isOps ? (req.user!.role as 'ops' | 'admin') : 'driver' },
+      ),
+    )();
+    return {
+      jobId: job.id,
+      compensation: row.compensation,
+      collectedAt: row.collected_at,
+      method: row.collect_method,
+      job: serializeJob(db, loadJob(db, job.id)!, req.user!, { events: true, otp: true }),
+    };
   });
 
   /**
@@ -688,8 +620,35 @@ export function registerJobRoutes(
     if (!job) throw notFound('Job not found');
     const isOps = req.user!.role === 'ops' || req.user!.role === 'admin';
     const isOwner = req.user!.role === 'shipper' && job.shipper_id === req.user!.id;
+    // A company's shipment belongs to the company: an owner, manager or the
+    // dispatcher responsible for it can raise the complaint, under the same
+    // membership rule as every other business route. Someone outside the company
+    // gets the same not-found a stranger gets everywhere else.
+    let viaBusiness = false;
     if (!isOps && !isOwner) {
-      throw forbidden('Only the shipper who booked the job or MOVZI ops can dispute it');
+      // The job row carries the company; the responsibility row is the one place
+      // that reads it back with the same shape every business route uses.
+      const organizationId = shipmentResponsibility(db, job.id).organizationId;
+      const membership = organizationId
+        ? (db
+            .prepare(
+              `SELECT role FROM organization_memberships
+                WHERE organization_id = ? AND user_id = ? AND status = 'active'`,
+            )
+            .get(organizationId, req.user!.id) as { role: OrgRole } | undefined)
+        : undefined;
+      if (membership && can(membership.role, 'complaints.create')) {
+        if (membership.role === 'dispatcher') {
+          const responsibility = shipmentResponsibility(db, job.id);
+          if (responsibility.assignedEmployeeId !== req.user!.id) {
+            throw forbidden('A dispatcher can raise a complaint on the shipments they are responsible for');
+          }
+        }
+        viaBusiness = true;
+      }
+    }
+    if (!isOps && !isOwner && !viaBusiness) {
+      throw notFound('Job not found');
     }
     const body = await readMultipart(req);
     const reason = (body.fields.reason ?? '').trim();
@@ -699,6 +658,22 @@ export function registerJobRoutes(
     if (reason.length > 500) throw badRequest('Keep the reason under 500 characters');
     const photos = filesFor(body, 'photos');
     if (photos.length > 4) throw badRequest(`Too many photos (${photos.length}). Attach up to 4.`);
+    // A stable identifier, not a label: the app localises the words, and ops reads
+    // the same category whatever language the customer was using.
+    const category = (body.fields.category ?? '').trim();
+    const categories = [
+      'damaged',
+      'missing',
+      'not_delivered',
+      'amount',
+      'driver',
+      'other',
+    ];
+    if (category && !categories.includes(category)) {
+      throw badRequest(`Unknown problem category "${category}"`);
+    }
+    // The transition is the customer's own dispute from the state machine's point
+    // of view: the company is the customer here, whichever of its people filed it.
     const actor = isOps ? (req.user!.role as 'ops' | 'admin') : 'shipper';
     if (!isLegal(job.status, 'disputed', actor)) {
       throw conflict(
@@ -730,11 +705,136 @@ export function registerJobRoutes(
       return applyTransition(db, loadJob(db, job.id)!, 'disputed', actor, {
         actorId: req.user!.id,
         type: 'dispute_raised',
-        payload: { reason, photos: urls.length },
+        payload: { reason, photos: urls.length, category: category || null },
         at,
       });
     })();
     return serializeJob(db, loadJob(db, updated.id)!, req.user!, { events: true, otp: true });
+  });
+
+  /**
+   * The complaint's appeal state (decision 3): whether this customer can appeal, how
+   * long is left, and what happened to an appeal already raised. The app shows this
+   * instead of deciding for itself whether the button belongs on the screen.
+   */
+  app.get('/jobs/:id/appeal', async (req) => {
+    const { id } = req.params as { id: string };
+    const job = loadJob(db, id);
+    if (!job) throw notFound('Job not found');
+    if (!canViewJob(db, job, req.user!)) {
+      // Same answer as an id that does not exist. A 403 here told the caller that
+      // this move is real and belongs to someone else, which is an existence oracle
+      // for every job id in the system.
+      throw notFound('Job not found');
+    }
+    const check = appealEligibility(db, job);
+    return {
+      eligible: check.eligible,
+      reason: check.reason,
+      windowHours: check.windowHours,
+      perComplaint: check.perComplaint,
+      appealsUsed: check.appealsUsed,
+      resolvedAt: check.resolvedAt,
+      deadline: check.deadline,
+      appeal: check.appeal,
+    };
+  });
+
+  /**
+   * The customer's own confirmation that the goods arrived. The driver's POD closes the
+   * move; this records that the person who owns the goods accepted them - until now the
+   * button existed and called nothing, so the only party on record was the driver.
+   *
+   * A fact, not a transition: nothing moves, nothing is released, the driver's flow is
+   * untouched. Calling it twice changes nothing and returns the same job.
+   */
+  app.post(
+    '/jobs/:id/confirm-receipt',
+    { preHandler: [auth.requireRole('shipper')] },
+    async (req) => {
+      const { id } = req.params as { id: string };
+      const job = loadJob(db, id);
+      if (!job) throw notFound('Job not found');
+      if (job.shipper_id !== req.user!.id) {
+        throw forbidden('Only the shipper who booked the move can confirm its receipt');
+      }
+      if (!['delivered', 'completed'].includes(job.status)) {
+        throw conflict(
+          `A ${job.status} move has no delivery to confirm yet`,
+          'receipt_not_confirmable',
+        );
+      }
+      // A complaint under review is not something a confirmation can paper over: the
+      // goods are in dispute, and only the decision closes that. Confirming receipt
+      // stays possible once the complaint is decided.
+      if (job.dispute_flagged && !job.resolved_at) {
+        throw conflict(
+          'This move has a complaint under review. Confirming receipt cannot close it; the decision does.',
+          'already_disputed',
+        );
+      }
+      const existing = db
+        .prepare(
+          "SELECT at FROM job_events WHERE job_id = ? AND type = 'shipper_confirmed' LIMIT 1",
+        )
+        .get(job.id) as { at: string } | undefined;
+      const at = nowIso();
+      const updated = db.transaction(() => {
+        if (!existing) {
+          recordEvent(db, {
+            jobId: job.id,
+            type: 'shipper_confirmed',
+            actorId: req.user!.id,
+            actorRole: 'shipper',
+            payload: { status: job.status },
+            at,
+          });
+        }
+        // The consequence: the move is finished. What it does not do is just as much the
+        // rule - it moves no money, releases no compensation and touches no complaint.
+        if (job.status === 'delivered') {
+          return applyTransition(db, loadJob(db, job.id)!, 'completed', 'shipper', {
+            actorId: req.user!.id,
+            type: 'receipt_confirmed',
+            payload: { by: 'shipper' },
+            at,
+          });
+        }
+        return loadJob(db, job.id)!;
+      })();
+      return serializeJob(db, updated, req.user!, { events: true, otp: true });
+    },
+  );
+
+  app.post('/jobs/:id/appeal', { preHandler: [auth.requireRole('shipper')] }, async (req) => {
+    const { id } = req.params as { id: string };
+    const job = loadJob(db, id);
+    if (!job) throw notFound('Job not found');
+    const contentType = String(req.headers['content-type'] ?? '');
+    let reason = '';
+    const urls: string[] = [];
+    if (contentType.includes('multipart/form-data')) {
+      const body = await readMultipart(req);
+      reason = (body.fields.reason ?? '').trim();
+      const photos = filesFor(body, 'photos');
+      if (photos.length > 4) throw badRequest(`Too many photos (${photos.length}). Attach up to 4.`);
+      if (photos.length) {
+        fs.mkdirSync(config.uploadsDir, { recursive: true });
+        for (const photo of photos) {
+          const photoId = newId('apl');
+          const ext = photo.mime.includes('png') ? 'png' : 'jpg';
+          fs.writeFileSync(path.join(config.uploadsDir, `${photoId}.${ext}`), photo.buffer);
+          urls.push(`/uploads/${photoId}.${ext}`);
+        }
+      }
+    } else {
+      reason = parse(AppealBody, req.body).reason;
+    }
+    const row = raiseAppeal(db, { job, userId: req.user!.id, reason, evidence: urls });
+    return {
+      appeal: appealJson(row),
+      job: serializeJob(db, loadJob(db, id)!, req.user!, { events: true, otp: true }),
+    };
   });
 
   app.post('/jobs/:id/location', { preHandler: [auth.requireRole('driver')] }, async (req) => {

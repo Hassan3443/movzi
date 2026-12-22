@@ -1,5 +1,6 @@
 import type { DB } from '../db/index.js';
 import { walletFor, ledgerTotals, checkJobLedgerInvariant } from '../domain/ledger.js';
+import { BUSINESS_SEED } from './business.js';
 
 export interface SeedSummary {
   zones: number;
@@ -67,7 +68,9 @@ export function verifySeed(db: DB): SeedSummary {
   // 3. The ledger total equals the jobs total.
   const jobTotals = db
     .prepare(
-      "SELECT COALESCE(SUM(commission),0) AS commission, COALESCE(SUM(driver_payout),0) AS payout, COALESCE(SUM(price_total),0) AS gmv FROM jobs WHERE status IN ('completed','disputed')",
+      // Delivered is in this set because the ledger is written at delivery: the
+      // driver is paid for the move whether or not the customer has confirmed it.
+      "SELECT COALESCE(SUM(commission),0) AS commission, COALESCE(SUM(driver_payout),0) AS payout, COALESCE(SUM(price_total),0) AS gmv FROM jobs WHERE status IN ('completed','disputed','delivered')",
     )
     .get() as { commission: number; payout: number; gmv: number };
   const totals = ledgerTotals(db);
@@ -82,16 +85,22 @@ export function verifySeed(db: DB): SeedSummary {
 
   // 4. Completed jobs carry proof, a rating and full timestamps.
   const missingProof = count(
-    "SELECT count(*) AS n FROM jobs j LEFT JOIN proofs p ON p.job_id = j.id WHERE j.status IN ('completed','disputed') AND p.id IS NULL",
+    "SELECT count(*) AS n FROM jobs j LEFT JOIN proofs p ON p.job_id = j.id WHERE j.status IN ('completed','disputed','delivered') AND p.id IS NULL",
   );
   if (missingProof) fail(`${missingProof} completed job(s) without a proof of delivery`);
   const missingRating = count(
     "SELECT count(*) AS n FROM jobs j LEFT JOIN ratings r ON r.job_id = j.id WHERE j.status IN ('completed','disputed') AND r.id IS NULL",
   );
   if (missingRating) fail(`${missingRating} completed job(s) without a rating`);
+  // A delivered move has no completed_at by design: the customer's confirmation is
+  // what completes it. It is required of the ones that got there.
   const missingStamps = count(
     "SELECT count(*) AS n FROM jobs WHERE status IN ('completed','disputed') AND (assigned_at IS NULL OR delivered_at IS NULL OR completed_at IS NULL)",
   );
+  const missingDeliveredStamps = count(
+    "SELECT count(*) AS n FROM jobs WHERE status = 'delivered' AND (assigned_at IS NULL OR delivered_at IS NULL)",
+  );
+  if (missingDeliveredStamps) fail(`${missingDeliveredStamps} delivered job(s) missing state timestamps`);
   if (missingStamps) fail(`${missingStamps} completed job(s) missing state timestamps`);
 
   // 5. Driver rating aggregates equal the ratings.
@@ -150,7 +159,9 @@ export function verifySeed(db: DB): SeedSummary {
     fleets: count('SELECT count(*) AS n FROM fleets'),
     kycOpen: count("SELECT count(*) AS n FROM kyc_submissions WHERE status = 'submitted'"),
     jobs: count('SELECT count(*) AS n FROM jobs'),
-    jobsCompleted: count("SELECT count(*) AS n FROM jobs WHERE status IN ('completed','disputed')"),
+    // Moves that reached the door and were paid for: a delivered move carries the
+    // same two ledger rows as a completed one, because the money settles at delivery.
+    jobsCompleted: count("SELECT count(*) AS n FROM jobs WHERE status IN ('completed','disputed','delivered')"),
     jobsInFlight: count(
       "SELECT count(*) AS n FROM jobs WHERE status IN ('requested','assigned','en_route_pickup','at_pickup','loaded','in_transit','at_dropoff')",
     ),
@@ -174,11 +185,24 @@ export function verifySeed(db: DB): SeedSummary {
 
   if (summary.zones !== 14) fail(`expected 14 zones, got ${summary.zones}`);
   if (summary.drivers !== 9) fail(`expected 9 drivers, got ${summary.drivers}`);
-  if (summary.shippers !== 6) fail(`expected 6 shippers, got ${summary.shippers}`);
+  // Seven now: one of them has booked nothing, which is the state a new customer's
+  // home shows and the demo has to be able to open.
+  if (summary.shippers !== 7 + BUSINESS_SEED.shippers) {
+    fail(`expected ${7 + BUSINESS_SEED.shippers} shippers, got ${summary.shippers}`);
+  }
   if (summary.kycOpen !== 2) fail(`expected 2 open KYC submissions, got ${summary.kycOpen}`);
-  if (summary.jobsWaiting !== 5) fail(`expected 5 jobs waiting for a driver, got ${summary.jobsWaiting}`);
-  if (summary.jobs !== 18) fail(`expected 18 jobs (13 historical + 5 waiting), got ${summary.jobs}`);
-  if (summary.jobsCompleted !== 12) fail(`expected 12 completed jobs, got ${summary.jobsCompleted}`);
+  if (summary.jobsWaiting !== 5 + BUSINESS_SEED.waiting) {
+    fail(`expected ${5 + BUSINESS_SEED.waiting} jobs waiting for a driver, got ${summary.jobsWaiting}`);
+  }
+  // Two more historical cases: one delivered and waiting on the customer's
+  // confirmation, one cancelled after loading so the returns board has a case.
+  if (summary.jobs !== 20 + BUSINESS_SEED.jobs) {
+    fail(`expected ${20 + BUSINESS_SEED.jobs} jobs (the personal demo plus the Business workspace), got ${summary.jobs}`);
+  }
+  // 13 with the delivered move, which is paid for and not yet confirmed.
+  if (summary.jobsCompleted !== 13 + BUSINESS_SEED.completed) {
+    fail(`expected ${13 + BUSINESS_SEED.completed} completed jobs, got ${summary.jobsCompleted}`);
+  }
   if (summary.ledgerRowsWithJob !== summary.jobsCompleted * 2) {
     fail(`expected ${summary.jobsCompleted * 2} job-linked ledger rows, got ${summary.ledgerRowsWithJob}`);
   }

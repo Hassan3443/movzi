@@ -15,6 +15,7 @@ import { validateProof } from '../domain/pod.js';
 import { findZone } from '../domain/zones.js';
 import { metresFromZone } from '../domain/distance.js';
 import { writeJobLedger } from '../domain/ledger.js';
+import { cashFor } from '../domain/cash.js';
 
 const OtpBody = z.object({ code: z.string().min(4).max(6) });
 const RatingBody = z.object({
@@ -41,7 +42,7 @@ export function registerPodRoutes(app: FastifyInstance, db: DB, auth: ReturnType
   app.post('/jobs/:id/pod/otp', { preHandler: [auth.requireRole('driver')] }, async (req) => {
     const { id } = req.params as { id: string };
     const body = parse(OtpBody, req.body);
-    const job = loadJob(db, id);
+    let job = loadJob(db, id);
     if (!job) throw notFound('Job not found');
     if (job.driver_id !== req.user!.id) throw forbidden('Only the assigned driver can verify delivery');
     if (job.pod_otp_verified_at) return { ok: true, verifiedAt: job.pod_otp_verified_at };
@@ -50,6 +51,19 @@ export function registerPodRoutes(app: FastifyInstance, db: DB, auth: ReturnType
         `The receiver OTP can only be verified at the dropoff; this job is ${job.status}`,
         'illegal_transition',
       );
+    }
+    // One point where verification starts (audit page 9): the arrival. A driver whose
+    // status ping never landed - the app's advance is a network call - can still be at
+    // the door with the code in his hand, so the server records the arrival itself
+    // before it checks the code, and the job the customer reads is at_dropoff from
+    // then on. The old code verified in transit and left the state behind, so the
+    // state machine and the route disagreed about when the code exists at all.
+    if (job.status === 'in_transit') {
+      const arrived = applyTransition(db, job, 'at_dropoff', 'system', {
+        type: 'at_dropoff_recorded',
+        payload: { reason: 'the receiver code was verified at the door before the status ping arrived' },
+      });
+      job = arrived;
     }
     const failed = db
       .prepare("SELECT count(*) AS n FROM job_events WHERE job_id = ? AND type = 'pod_otp_failed'")
@@ -233,7 +247,10 @@ export function registerPodRoutes(app: FastifyInstance, db: DB, auth: ReturnType
         'illegal_transition',
       );
     }
-    if (replayed && Math.abs(Date.now() - capturedAt.getTime()) > GRACE_MS) {
+    // The grace window bounds how old a queued capture may be, whichever status the job
+    // is in: once the arrival is recorded at the door (see the OTP route) a proof can
+    // arrive "after arrival" and still be a three-hour-old queue entry.
+    if (Math.abs(Date.now() - capturedAt.getTime()) > GRACE_MS) {
       throw conflict(
         `Proof arrived more than ${GRACE_MS / 3_600_000} hours after it was captured; it cannot be replayed onto this job.`,
         'pod_stale',
@@ -387,12 +404,19 @@ export function registerPodRoutes(app: FastifyInstance, db: DB, auth: ReturnType
       });
       db.prepare('UPDATE jobs SET on_time = ? WHERE id = ?').run(onTime ? 1 : 0, fresh.id);
 
-      updated = applyTransition(db, updated, 'completed', 'system', {
-        type: 'completed',
-        payload: { proofId, commission: fresh.commission, payout: fresh.driver_payout },
-        at,
-      });
-
+      // Delivering the goods and taking the cash are two facts (decision 2). A cash job
+      // is not finished on the delivery alone: the driver has either confirmed what they
+      // collected, or recorded an exception ops can settle. Both are refused here rather
+      // than assumed, so no completion silently claims money that was never taken.
+      if (fresh.payment_method === 'cod' && !cashFor(db, fresh.id)) {
+        throw conflict(
+          'This is a cash job and the collection has not been recorded. Confirm the amount collected or report what happened at the door before completing the delivery.',
+          'cash_collection_required',
+        );
+      }
+      // The move stops at delivered. The customer's confirmation completes it, and ops
+      // can close it for a customer who never answers; the money is settled here either
+      // way, because the driver's earnings do not wait for a confirmation.
       writeJobLedger(db, {
         id: fresh.id,
         driver_id: fresh.driver_id!,

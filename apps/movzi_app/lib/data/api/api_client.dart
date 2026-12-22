@@ -177,6 +177,56 @@ class ApiClient {
     }
   }
 
+  /// A whole preference replaced, not a field patched: the working areas are a
+  /// list, and sending the list is how a removal is expressed.
+  Future<Map<String, Object?>> put(
+    String path, {
+    Map<String, Object?>? body,
+  }) async {
+    final Uri uri = _uri(path);
+    try {
+      final http.Response response = await _http
+          .put(
+            uri,
+            headers: _headers(),
+            body: jsonEncode(body ?? const <String, Object?>{}),
+          )
+          .timeout(_timeout);
+      return readMap(_decode(response));
+    } on TimeoutException {
+      onConnection?.call(false);
+      throw const ApiException(
+        failure: ApiFailure.timeout,
+        message: 'The request timed out.',
+      );
+    } on http.ClientException catch (error) {
+      onConnection?.call(false);
+      throw ApiException(failure: ApiFailure.network, message: error.message);
+    }
+  }
+
+  /// Removing something the server keeps a row for anyway: a member from a
+  /// company, a person's access. The answer is usually an envelope, and a
+  /// 204 with no body is read as one.
+  Future<Map<String, Object?>> delete(String path) async {
+    final Uri uri = _uri(path);
+    try {
+      final http.Response response =
+          await _http.delete(uri, headers: _headers()).timeout(_timeout);
+      final Object? body = _decode(response);
+      return body == null ? <String, Object?>{} : readMap(body);
+    } on TimeoutException {
+      onConnection?.call(false);
+      throw const ApiException(
+        failure: ApiFailure.timeout,
+        message: 'The request timed out.',
+      );
+    } on http.ClientException catch (error) {
+      onConnection?.call(false);
+      throw ApiException(failure: ApiFailure.network, message: error.message);
+    }
+  }
+
   /// Multipart for load photos, KYC papers and proof of delivery.
   ///
   /// The caller builds the files, because only it knows the field names the

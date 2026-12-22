@@ -30,7 +30,8 @@ export type LedgerKind =
   | 'remittance'
   | 'reversal'
   | 'adjustment'
-  | 'cancellation_fee';
+  | 'cancellation_fee'
+  | 'payout_withdrawal';
 
 export interface JobMoney {
   id: string;
@@ -60,6 +61,16 @@ const insertRow = (db: DB) =>
     `INSERT INTO ledger_entries (id, job_id, driver_id, kind, amount, channel, status, note, created_at, settled_at)
      VALUES (@id, @job_id, @driver_id, @kind, @amount, @channel, @status, @note, @created_at, @settled_at)`,
   );
+
+/**
+ * A commission row that rides on a cash cancellation the driver has not collected
+ * yet is not a debt: he has not been handed the money it is a share of. Every read
+ * of "what the driver owes" excludes those rows until the payment event lands.
+ */
+const NOT_CONTINGENT = `NOT (kind = 'cash_commission_owed' AND job_id IN (
+  SELECT job_id FROM job_cancellations
+   WHERE channel = 'cash' AND compensation_status = 'owed'
+))`;
 
 export function writeJobLedger(db: DB, job: JobMoney): LedgerRow[] {
   const at = job.completed_at ?? new Date().toISOString();
@@ -121,41 +132,70 @@ export function writeJobLedger(db: DB, job: JobMoney): LedgerRow[] {
  * written as their own rows, which is what keeps the per-job invariant true for a job that
  * never completed.
  *
- * A wallet fee is settled at once: the driver is owed it now, not after a payout window.
- * A cash fee is in the driver's hand, and the platform's share of it becomes commission he
- * remits with the rest of his cash jobs.
+ * A wallet fee is settled at once: the shipper paid MOVZI online at booking, so the
+ * platform is holding the money and the driver's share is his now.
+ *
+ * A cash fee is NOT collected. The shipper owes the driver, and nothing has been
+ * handed over until a payment event says so: the row is written pending, and
+ * `collectCompensation` in domain/cancellation.ts settles it. Until then the
+ * platform's share of it is not owed either (see `contingent` below), because a
+ * driver cannot owe commission on money he has not been given.
  */
-export function writeCancellationLedger(db: DB, job: JobMoney, at = new Date().toISOString()): LedgerRow[] {
-  const digital = job.payment_method === 'online';
-  const channel: 'wallet' | 'cash' = digital ? 'wallet' : 'cash';
-  const rows: LedgerRow[] = [
-    {
+export function writeCancellationLedger(
+  db: DB,
+  job: JobMoney,
+  terms: {
+    charge: number;
+    compensation: number;
+    platformFee: number;
+    channel: 'wallet' | 'cash';
+    tier?: string;
+  },
+  at = new Date().toISOString(),
+): LedgerRow[] {
+  const digital = terms.channel === 'wallet';
+  const channel = terms.channel;
+  const tripFee = terms.tier === 'trip_fee';
+  const rows: LedgerRow[] = [];
+  // A trip fee is the driver's in full: the move never happened, so MOVZI takes nothing
+  // on it and there is no commission row at all.
+  if (terms.platformFee > 0) {
+    rows.push({
       id: newId('led'),
       job_id: job.id,
       driver_id: job.driver_id,
       kind: digital ? 'commission' : 'cash_commission_owed',
-      amount: job.commission,
+      amount: terms.platformFee,
       channel,
       status: digital ? 'settled' : 'pending',
-      note: `Platform share of a trip cancelled after pickup (${job.price_total} EGP charge)`,
+      note: digital
+        ? `Platform share of a trip cancelled after pickup (${terms.charge} EGP charge)`
+        : `Platform share of a cash cancellation charge, due once the driver collects it (${terms.charge} EGP charge)`,
       created_at: at,
       settled_at: digital ? at : null,
-    },
-    {
+    });
+  }
+  if (terms.compensation > 0) {
+    rows.push({
       id: newId('led'),
       job_id: job.id,
       driver_id: job.driver_id,
       kind: 'cancellation_fee',
-      amount: job.driver_payout,
+      amount: terms.compensation,
       channel,
-      status: 'settled',
-      note: digital
-        ? `Compensation for a trip cancelled after pickup, to wallet (${job.driver_payout} EGP)`
-        : `Compensation for a trip cancelled after pickup, collected in cash (${job.driver_payout} EGP)`,
+      status: digital ? 'settled' : 'pending',
+      note: tripFee
+        ? digital
+          ? `Trip fee for a move cancelled at the door, to wallet (${terms.compensation} EGP)`
+          : `Trip fee owed by the shipper for a move cancelled at the door (${terms.compensation} EGP); not collected until a payment event says so`
+        : digital
+          ? `Compensation for a trip cancelled after pickup, to wallet (${terms.compensation} EGP)`
+          : `Owed by the shipper to the driver for a trip cancelled after pickup (${terms.compensation} EGP); not collected until a payment event says so`,
       created_at: at,
-      settled_at: at,
-    },
-  ];
+      settled_at: digital ? at : null,
+    });
+  }
+  if (!rows.length) return rows;
   const insert = insertRow(db);
   db.transaction((list: LedgerRow[]) => list.forEach((r) => insert.run(r)))(rows);
   return rows;
@@ -182,6 +222,7 @@ function recoverDebtFromPayout(
       `SELECT id, amount FROM ledger_entries
        WHERE driver_id = ? AND status = 'pending'
          AND kind IN ('cash_commission_owed','commission','deduction')
+         AND ${NOT_CONTINGENT}
        ORDER BY created_at ASC, id ASC`,
     )
     .all(driverId) as { id: string; amount: number }[];
@@ -282,6 +323,7 @@ export function recordRemittance(
       `SELECT id, amount FROM ledger_entries
        WHERE driver_id = ? AND status = 'pending'
          AND kind IN ('cash_commission_owed','commission','deduction')
+         AND ${NOT_CONTINGENT}
        ORDER BY created_at ASC, id ASC`,
     )
     .all(driverId) as { id: string; amount: number }[];
@@ -421,6 +463,57 @@ export function remittanceClaims(db: DB, status: RemittanceStatus | 'all' = 'pen
 }
 
 /**
+ * One page of remittance claims, with the total the desk shows beside it. The rows and
+ * the count run the same WHERE, so the number never disagrees with the list under it.
+ */
+export function remittanceClaimsPage(
+  db: DB,
+  status: RemittanceStatus | 'all',
+  opts: { limit: number; offset: number; search?: string | null },
+): { claims: OpsRemittanceClaim[]; total: number } {
+  const where: string[] = [];
+  const params: unknown[] = [];
+  if (status !== 'all') {
+    where.push('c.status = ?');
+    params.push(status);
+  }
+  if (opts.search) {
+    where.push('(u.name LIKE ? OR u.phone LIKE ? OR c.reference LIKE ?)');
+    const like = `%${opts.search}%`;
+    params.push(like, like, like);
+  }
+  const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
+  const total = (
+    db
+      .prepare(
+        `SELECT count(*) AS n FROM remittance_claims c JOIN users u ON u.id = c.driver_id ${whereSql}`,
+      )
+      .get(...params) as { n: number }
+  ).n;
+  const rows = db
+    .prepare(
+      `SELECT c.*, u.name AS driver_name, u.phone AS driver_phone
+       FROM remittance_claims c JOIN users u ON u.id = c.driver_id
+       ${whereSql}
+       ORDER BY (c.status = 'pending') DESC, c.created_at ASC, c.id ASC
+       LIMIT ? OFFSET ?`,
+    )
+    .all(...params, opts.limit, opts.offset) as (ClaimRow & {
+    driver_name: string;
+    driver_phone: string;
+  })[];
+  return {
+    total,
+    claims: rows.map((r) => ({
+      ...toClaim(r),
+      driverName: r.driver_name,
+      driverPhone: r.driver_phone,
+      commissionOwed: commissionOwedFor(db, r.driver_id),
+    })),
+  };
+}
+
+/**
  * The driver says they paid commission back. This writes no ledger row: a claim is a
  * request for ops to check, and until they confirm it the debt stands. That is what
  * stops a driver from clearing their own debt by typing a number.
@@ -494,7 +587,8 @@ export function commissionOwedFor(db: DB, driverId: string): number {
     .prepare(
       `SELECT COALESCE(SUM(amount), 0) AS owed FROM ledger_entries
        WHERE driver_id = ? AND status = 'pending'
-         AND kind IN ('cash_commission_owed','commission','deduction')`,
+         AND kind IN ('cash_commission_owed','commission','deduction')
+         AND ${NOT_CONTINGENT}`,
     )
     .get(driverId) as { owed: number };
   return row.owed;
@@ -519,7 +613,23 @@ export interface Wallet {
   commissionCap: number;
   jobsCompleted: number;
   lifetimeEarnings: number;
+  /** Compensation a shipper still owes in cash for a cancelled-after-pickup move. */
+  owedToYou: number;
+  /** Money held for a payout request that has not been paid or failed yet. */
+  reserved: number;
+  /** What the driver can actually ask for: balance minus what is already reserved. */
+  available: number;
   entries: WalletEntry[];
+}
+
+/** A payout request that is still holding money: requested or being processed. */
+export function reservedFor(db: DB, driverId: string): number {
+  const row = db
+    .prepare(
+      "SELECT COALESCE(SUM(amount), 0) AS n FROM payout_requests WHERE driver_id = ? AND status IN ('requested','processing')",
+    )
+    .get(driverId) as { n: number };
+  return row.n;
 }
 
 export function walletFor(db: DB, driverId: string): Wallet {
@@ -545,6 +655,7 @@ export function walletFor(db: DB, driverId: string): Wallet {
   let pendingPayout = 0;
   let commissionOwed = 0;
   let lifetimeEarnings = 0;
+  let owedToYou = 0;
 
   for (const r of rows) {
     if (r.kind === 'payout' || r.kind === 'adjustment') {
@@ -559,7 +670,14 @@ export function walletFor(db: DB, driverId: string): Wallet {
     if ((r.kind === 'reversal' || r.kind === 'cancellation_fee') && r.status === 'settled' && r.channel === 'wallet') {
       balance += r.amount;
     }
+    // A cash cancellation fee that nobody has collected yet is money owed to the
+    // driver, not money he has: it is reported on its own line.
+    if (r.kind === 'cancellation_fee' && r.status === 'pending' && r.channel === 'cash') {
+      owedToYou += r.amount;
+    }
     if (r.kind === 'deduction' && r.status === 'settled') balance -= r.amount;
+    // A paid payout leaves the wallet: one row, written when ops recorded the transfer.
+    if (r.kind === 'payout_withdrawal' && r.status === 'settled') balance -= r.amount;
     if (
       r.status === 'pending' &&
       (r.kind === 'cash_commission_owed' || r.kind === 'commission' || r.kind === 'deduction')
@@ -572,6 +690,7 @@ export function walletFor(db: DB, driverId: string): Wallet {
     .prepare("SELECT count(*) AS n FROM jobs WHERE driver_id = ? AND status IN ('completed','disputed')")
     .get(driverId) as { n: number };
 
+  const reserved = reservedFor(db, driverId);
   return {
     balance,
     pendingPayout,
@@ -579,6 +698,9 @@ export function walletFor(db: DB, driverId: string): Wallet {
     commissionCap: config.commissionCapEgp,
     jobsCompleted: completed.n,
     lifetimeEarnings,
+    owedToYou,
+    reserved,
+    available: Math.max(0, balance - reserved),
     entries: rows.map((r) => ({
       id: r.id,
       jobId: r.job_id,
@@ -662,12 +784,19 @@ export function checkJobLedgerInvariant(
        FROM ledger_entries WHERE job_id = ?`,
     )
     .get(jobId) as { platform: number; adjustment: number; allocated: number };
-  const expected = job.price_total - job.driver_payout - sums.adjustment;
+  // A cancelled move is judged on what the cancellation charged, not on the move's
+  // total: a free cancellation charges nothing, and a trip fee charges only the fee.
+  const cancellation = db
+    .prepare('SELECT charge, compensation FROM job_cancellations WHERE job_id = ?')
+    .get(jobId) as { charge: number; compensation: number } | undefined;
+  const charge = cancellation ? cancellation.charge : job.price_total;
+  const driverShare = cancellation ? cancellation.compensation : job.driver_payout;
+  const expected = charge - driverShare - sums.adjustment;
   return {
-    ok: sums.platform === expected && sums.allocated === job.price_total,
+    ok: sums.platform === expected && sums.allocated === charge,
     expected,
     actual: sums.platform,
     allocated: sums.allocated,
-    charge: job.price_total,
+    charge,
   };
 }

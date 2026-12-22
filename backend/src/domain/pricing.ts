@@ -8,6 +8,11 @@ export const RETURN_LEG_MULTIPLIER = 0.6;
 export const COMMISSION_RATE = 0.15;
 
 export interface LineItem {
+  /**
+   * What the row is, independent of the words it is written in. The copy changes with
+   * every identity pass; a client or a test that keys on the sentence breaks each time.
+   */
+  code: 'base' | 'distance' | 'loading' | 'stairs' | 'waiting' | 'minimum' | 'return_leg';
   label: string;
   labelAr: string;
   amount: number;
@@ -60,6 +65,7 @@ export function priceJob(input: PriceInput): PriceBreakdown {
     // The row is the vehicle's own base fare, so the vehicle and its code are
     // already the answer: «أجرة ربع نقل الأساسية» reads as one sentence instead
     // of a bracket with an internal code in it.
+    code: 'base',
     label: `${v.nameEn} base fare`,
     labelAr: `أجرة ${v.name} الأساسية`,
     amount: v.baseFare,
@@ -75,18 +81,20 @@ export function priceJob(input: PriceInput): PriceBreakdown {
   lineItems.push({
     // The row already is the distance line: «مسافة» carried nothing and cost a
     // wrapped line at 320.
+    code: 'distance',
     label: `${distanceKm} km × ${v.perKm} EGP/km${rounded ? ' ≈' : ''}`,
     labelAr: `${distanceKm} كم × ${v.perKm} ج.م/كم${rounded ? ' ≈' : ''}`,
     amount: distanceAmount,
   });
 
   if (input.needsLoadingHelp) {
-    lineItems.push({ label: 'Loading help', labelAr: 'مساعد تحميل', amount: LOADING_HELP_FEE });
+    lineItems.push({ code: 'loading', label: 'Loading help', labelAr: 'مساعد تحميل', amount: LOADING_HELP_FEE });
   }
 
   const floors = Math.max(0, Math.floor(input.stairsFloors ?? 0));
   if (floors > 1) {
     lineItems.push({
+      code: 'stairs',
       label: `Stairs — ${floors - 1} floor${floors - 1 > 1 ? 's' : ''} above the first`,
       labelAr: `سلالم — ${floors - 1} دور بعد الأول`,
       amount: stairsFee(floors),
@@ -96,6 +104,7 @@ export function priceJob(input: PriceInput): PriceBreakdown {
   if (input.waitingMinutes && input.waitingMinutes > WAITING_GRACE_MINUTES) {
     const billable = Math.ceil((input.waitingMinutes - WAITING_GRACE_MINUTES) / 15);
     lineItems.push({
+      code: 'waiting',
       label: `Waiting — ${billable} × 15 min after the first 30`,
       labelAr: `انتظار — ${billable} × ١٥ دقيقة بعد أول ٣٠`,
       amount: waitingFee(input.waitingMinutes),
@@ -109,6 +118,7 @@ export function priceJob(input: PriceInput): PriceBreakdown {
 
   if (minimumApplied) {
     lineItems.push({
+      code: 'minimum',
       // «تعديل» reads as a change to a number the customer never agreed to;
       // this is the top-up that brings the total to the minimum fare.
       label: `Top-up to the ${v.minimum} EGP minimum fare`,
@@ -143,17 +153,19 @@ export function priceReturnLeg(input: {
   const distanceKm = Math.round(input.distanceKm * 10) / 10;
   const lineItems: LineItem[] = [
     {
+      code: 'return_leg',
       label: `Return leg ${distanceKm} km × ${v.perKm} EGP/km × ${RETURN_LEG_MULTIPLIER}`,
       labelAr: `رحلة العودة ${distanceKm} كم × ${v.perKm} ج.م/كم × ${RETURN_LEG_MULTIPLIER}`,
       amount: Math.round(v.perKm * distanceKm * RETURN_LEG_MULTIPLIER),
     },
   ];
   if (input.needsLoadingHelp) {
-    lineItems.push({ label: 'Loading help', labelAr: 'مساعد تحميل', amount: LOADING_HELP_FEE });
+    lineItems.push({ code: 'loading', label: 'Loading help', labelAr: 'مساعد تحميل', amount: LOADING_HELP_FEE });
   }
   const floors = Math.max(0, Math.floor(input.stairsFloors ?? 0));
   if (floors > 1) {
     lineItems.push({
+      code: 'stairs',
       label: `Stairs — ${floors - 1} floor${floors - 1 > 1 ? 's' : ''} above the first`,
       labelAr: `سلالم — ${floors - 1} دور بعد الأول`,
       amount: stairsFee(floors),

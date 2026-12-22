@@ -42,7 +42,11 @@ describe('the receiver tracking link', () => {
     expect(res.statusCode).toBe(200);
 
     const body = res.json();
-    expect(body.jobId).toBe(job.id);
+    // The job id is deliberately not in this response: it is the credential other routes
+    // treat as sensitive, the link is handed to a receiver who forwards it, and the page
+    // never reads it. The test used to require it (audit page 14: an old test expecting a
+    // field that was removed on purpose).
+    expect(body).not.toHaveProperty('jobId');
     expect(body.status).toBe('requested');
     expect(body.pickup.name).toBe('Nasr City');
     expect(body.pickup.nameAr).toBe('مدينة نصر');
@@ -160,7 +164,10 @@ describe('the receiver tracking link', () => {
     const first = await tokenFor(job.id);
     await h.app.inject({ method: 'POST', url: `/api/v1/jobs/${job.id}/accept`, headers: auth(driver), payload: {} });
     expect(await tokenFor(job.id)).toBe(first);
-    expect((await track(first)).json().jobId).toBe(job.id);
+    // Same link, same move, and still no job id in it.
+    const body = (await track(first)).json();
+    expect(body.status).toBe('assigned');
+    expect(body).not.toHaveProperty('jobId');
   });
 });
 
@@ -175,6 +182,9 @@ describe('the position the tracking map draws', () => {
     expect(body.pickupPoint).toMatchObject({ lat: expect.any(Number), lng: expect.any(Number) });
     expect(body.dropoffPoint).toMatchObject({ lat: expect.any(Number), lng: expect.any(Number) });
 
+    // The position is drawn only while the van is on the road: `assigned` is before the
+    // driver sets off, so a ping recorded there is not shown. The move has to be
+    // en_route_pickup for the map to have a dot at all.
     for (const [lat, lng] of [[30.05, 31.3], [30.06, 31.31]]) {
       await h.app.inject({
         method: 'POST',
@@ -183,6 +193,14 @@ describe('the position the tracking map draws', () => {
         payload: { lat, lng },
       });
     }
+    body = (await track(await tokenFor(job.id))).json();
+    expect(body.lastPosition).toBeNull();
+    await h.app.inject({
+      method: 'POST',
+      url: `/api/v1/jobs/${job.id}/advance`,
+      headers: auth(driver),
+      payload: { to: 'en_route_pickup' },
+    });
     body = (await track(await tokenFor(job.id))).json();
     expect(body.lastPosition.lat).toBeCloseTo(30.06, 5);
     expect(body.lastPosition.lng).toBeCloseTo(31.31, 5);

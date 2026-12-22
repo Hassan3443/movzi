@@ -82,17 +82,19 @@ class SyncService {
             idempotencyKey: op.id,
           );
         } else if (op.kind == QueuedOpKind.condition) {
+          final List<Object?> queued =
+              op.payload['photoPaths'] as List<Object?>? ?? const <Object?>[];
           final List<String> photoPaths =
-              (op.payload['photoPaths'] as List<Object?>? ?? const <Object?>[])
-                  .map((Object? e) => '$e')
-                  .where((String path) => localFileExists(path))
-                  .toList(growable: false);
-          if (photoPaths.isEmpty) {
+              queued.map((Object? e) => '$e').where(localFileExists).toList(growable: false);
+          // A file the OS cleared is not a file we can send. Uploading the ones that are
+          // left would hand the server a proof that looks complete and is not - the
+          // driver only finds out when someone asks for the missing photo, long after he
+          // left the address (audit page 9). The op is dropped and the job is reported
+          // as needing a retake instead.
+          if (photoPaths.isEmpty || photoPaths.length < queued.length) {
             await _queue.remove(op.id);
             failed += 1;
-            if (op.kind != QueuedOpKind.locationPing) {
-              failedProofs.add(op.jobId);
-            }
+            failedProofs.add(op.jobId);
             continue;
           }
           await _jobs.submitConditionPhotos(
@@ -104,14 +106,21 @@ class SyncService {
             idempotencyKey: op.id,
           );
         } else {
+          final List<Object?> queued =
+              op.payload['photoPaths'] as List<Object?>? ?? const <Object?>[];
           final List<String> photoPaths =
-              (op.payload['photoPaths'] as List<Object?>? ?? const <Object?>[])
-                  .map((Object? e) => '$e')
-                  .where((String path) => localFileExists(path))
-                  .toList(growable: false);
-          if (photoPaths.isEmpty) {
-            // The OS cleared the cache. The proof cannot be rebuilt, so the
-            // driver is sent back to capture it rather than sending a lie.
+              queued.map((Object? e) => '$e').where(localFileExists).toList(growable: false);
+          if (photoPaths.isEmpty || photoPaths.length < queued.length) {
+            // The OS cleared some or all of the cache. The proof cannot be rebuilt, so
+            // the driver is sent back to capture it rather than sending a lie: a proof
+            // with two of three photos is a proof nobody can tell is incomplete.
+            await _queue.remove(op.id);
+            failed += 1;
+            failedProofs.add(op.jobId);
+            continue;
+          }
+          final String? signature = op.payload['signature'] as String?;
+          if (signature == null || signature.isEmpty) {
             await _queue.remove(op.id);
             failed += 1;
             failedProofs.add(op.jobId);
@@ -120,7 +129,7 @@ class SyncService {
           await _jobs.submitPod(
             jobId: op.jobId,
             photoPaths: photoPaths,
-            signaturePng: base64Decode('${op.payload['signature']}'),
+            signaturePng: base64Decode(signature),
             lat: _num(op.payload['lat']),
             lng: _num(op.payload['lng']),
             // Ops queued before this was recorded fall back to when the record

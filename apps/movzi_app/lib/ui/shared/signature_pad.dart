@@ -34,6 +34,18 @@ class SignatureController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Take back the last stroke only. A receiver who starts in the wrong place
+  /// should not have to wipe a signature he has already half written.
+  void undo() {
+    if (_strokes.isEmpty) {
+      return;
+    }
+    _strokes.removeLast();
+    notifyListeners();
+  }
+
+  bool get canUndo => _strokes.isNotEmpty;
+
   /// White ground, black ink, 3x scale. The receiver's finger is the pen, so
   /// the stroke is thick and the canvas is the full width of the phone.
   Future<Uint8List?> toPng({required Size size, double pixelRatio = 3}) async {
@@ -83,17 +95,42 @@ class SignaturePad extends StatefulWidget {
   const SignaturePad({
     required this.controller,
     this.height = 180,
+    this.placeholder,
     super.key,
   });
 
   final SignatureController controller;
   final double height;
 
+  /// Shown on the empty canvas, under a faint baseline. The pad used to be a
+  /// blank white box: nothing said it was for a finger, or where to start.
+  final String? placeholder;
+
   @override
   State<SignaturePad> createState() => _SignaturePadState();
 }
 
 class _SignaturePadState extends State<SignaturePad> {
+  @override
+  void initState() {
+    super.initState();
+    // The hint belongs to the empty canvas. Left up, it printed through the
+    // receiver's own strokes - a word under the signature he just wrote.
+    widget.controller.addListener(_onInk);
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_onInk);
+    super.dispose();
+  }
+
+  void _onInk() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -112,9 +149,42 @@ class _SignaturePadState extends State<SignaturePad> {
         onPanUpdate: (DragUpdateDetails details) {
           widget.controller.extendStroke(details.localPosition);
         },
-        child: CustomPaint(
-          painter: _SignaturePainter(controller: widget.controller),
-          size: Size.infinite,
+        child: Stack(
+          children: <Widget>[
+            Positioned.fill(
+              child: CustomPaint(
+                painter: _SignaturePainter(controller: widget.controller),
+              ),
+            ),
+            // The baseline and the hint are decoration for the receiver, not
+            // ink: they live outside the painter so they never reach the PNG
+            // the server stores as the signature.
+            Positioned(
+              left: AppSpacing.md,
+              right: AppSpacing.md,
+              bottom: AppSpacing.md,
+              child: IgnorePointer(
+                child: Container(height: 1, color: AppColors.divider),
+              ),
+            ),
+            if (widget.placeholder != null && widget.controller.isEmpty)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppSpacing.sm),
+                      child: Text(
+                        widget.placeholder!,
+                        style: Theme.of(context)
+                            .textTheme
+                            .bodyMedium
+                            ?.copyWith(color: AppColors.inkMuted),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
         ),
       ),
     );

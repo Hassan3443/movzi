@@ -165,38 +165,48 @@ class _StepPriceState extends ConsumerState<StepPrice> {
                   style: theme.textTheme.bodySmall?.copyWith(color: AppColors.onDarkMuted),
                 ),
               ],
-              const SizedBox(height: AppSpacing.sm),
+              const SizedBox(height: AppSpacing.xxs),
+              // What the amount covers, in the same breath as the amount. Only
+              // said when it is true: the loading hand is in this total because
+              // the customer asked for it, not as a claim about every quote.
               Text(
-                '${l10n.distanceLabel} ${MoneyFormat.distanceKm(quote.distanceKm, arabic: l10n.isArabic)}',
+                draft.needsLoadingHelp
+                    ? '${l10n.distanceLabel} ${MoneyFormat.distanceKm(quote.distanceKm, arabic: l10n.isArabic)} · ${l10n.includesLoading}'
+                    : '${l10n.distanceLabel} ${MoneyFormat.distanceKm(quote.distanceKm, arabic: l10n.isArabic)}',
                 style: theme.textTheme.bodySmall?.copyWith(color: AppColors.onDarkMuted),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              // The countdown belongs to the number it governs, not to a row of
+              // its own under the card: a price with a timer somewhere else is
+              // read as two unrelated facts.
+              Row(
+                children: <Widget>[
+                  Icon(
+                    expired ? Icons.timer_off_rounded : Icons.timer_outlined,
+                    size: AppSpacing.iconSm,
+                    color: expired ? AppColors.onDark : AppColors.onDarkMuted,
+                  ),
+                  const SizedBox(width: AppSpacing.xxs),
+                  Expanded(
+                    child: Text(
+                      expired
+                          ? l10n.quoteExpired
+                          : l10n.quoteExpiresIn(
+                              CairoDate.countdown(quote.expiresAt, arabic: l10n.isArabic),
+                            ),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: expired ? AppColors.onDark : AppColors.onDarkMuted,
+                        fontWeight: expired ? FontWeight.w700 : FontWeight.w400,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
         ),
         const SizedBox(height: AppSpacing.sm),
         if (comparing) Text(l10n.comparisonOnly, style: theme.textTheme.bodyLarge),
-        Row(
-          children: <Widget>[
-            Icon(
-              expired ? Icons.timer_off_rounded : Icons.timer_outlined,
-              size: AppSpacing.md,
-              color: expired ? AppColors.danger : AppColors.inkMuted,
-            ),
-            const SizedBox(width: AppSpacing.xs),
-            Expanded(
-              child: Text(
-                expired
-                    ? l10n.quoteExpired
-                    : l10n.quoteExpiresIn(
-                        CairoDate.countdown(quote.expiresAt, arabic: l10n.isArabic),
-                      ),
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: expired ? AppColors.danger : AppColors.inkMuted,
-                ),
-              ),
-            ),
-          ],
-        ),
         const SizedBox(height: AppSpacing.sm),
         if (quote.volumeM3 > 0 || quote.weightKg > 0) ...<Widget>[
           const SizedBox(height: AppSpacing.md),
@@ -335,7 +345,7 @@ class _StepPriceState extends ConsumerState<StepPrice> {
     );
   }
 
-  /// A volume with one decimal only when it has one: 0.9 m³, 3 m³.
+  /// A volume with one decimal only when it has one: 0.9, 3.
   String _volume(double value) =>
       MoneyFormat.number(value, decimals: value == value.roundToDouble() ? 0 : 1);
 }
