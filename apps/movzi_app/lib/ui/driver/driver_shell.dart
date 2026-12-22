@@ -2,7 +2,7 @@ import 'package:movzi_app/core/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../shared/destination_bar.dart';
-import '../shared/account_screen.dart';
+import 'driver_account_screen.dart';
 import '../../data/models/driver_profile.dart';
 import '../../data/models/job.dart';
 import '../../data/state/jobs_controller.dart';
@@ -100,9 +100,12 @@ class _DriverTabsState extends ConsumerState<_DriverTabs> {
         },
         pages: [
           (
-            icon: Icons.local_shipping_rounded,
-            label: l.navActive,
-            screen: ActiveJobsTab(onBrowse: () => setState(() => _page = _DriverPage.offers))
+            icon: Icons.home_rounded,
+            label: l.navHome,
+            screen: ActiveJobsTab(
+              onBrowse: () => setState(() => _page = _DriverPage.offers),
+              onAccount: () => setState(() => _page = _DriverPage.account),
+            )
           ),
           (icon: Icons.list_alt_rounded, label: l.navOffers, screen: const JobFeedScreen()),
           (
@@ -112,8 +115,8 @@ class _DriverTabsState extends ConsumerState<_DriverTabs> {
           ),
           (
             icon: Icons.person_rounded,
-            label: l.accountTitle,
-            screen: const AccountScreen(isDriver: true)
+            label: l.myAccountTitle,
+            screen: const DriverAccountScreen()
           ),
         ]);
   }

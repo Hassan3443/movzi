@@ -1,11 +1,76 @@
 {
+  "proofUnavailable": "الصور مش متاحة دلوقتي، جرّب تفتح إثبات التسليم",
+  "proofSignatureOnFile": "فيه توقيع المستلم محفوظ",
+  "trackCompletedAt": "تم التسليم في {when}",
+  "@trackCompletedAt": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "deliveryCodeTitle": "كود التسليم",
+  "deliveryCodeHint": "متديش الكود للسواق غير لما تستلم حاجتك.",
+  "includesLoading": "شامل مساعد تحميل",
+  "dayAfterTomorrow": "بعد بكرة",
+  "slotExpired": "المعاد ده فات، اختار معاد تاني",
+  "swapEnds": "اعكس الاتجاه",
+  "pickupDetailsTitle": "تفاصيل التحميل",
+  "dropoffDetailsTitle": "تفاصيل التسليم",
+  "floorLabel": "الدور",
+  "floorGround": "أرضي",
+  "floorNumber": "الدور {n}",
+  "@floorNumber": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "elevatorQuestion": "فيه أسانسير مناسب للحمولة؟",
+  "mapApproximate": "الخريطة تقريبية: بتحط مركز المنطقة، مش العنوان بالظبط",
+  "furnitureTable": "ترابيزة",
+  "furnitureChair": "كرسي",
+  "furnitureDesk": "مكتب",
+  "applianceFridge": "تلاجة",
+  "applianceWasher": "غسالة",
+  "applianceOven": "بوتاجاز",
+  "applianceAc": "تكييف",
+  "applianceTv": "شاشة",
+  "itemsSelectedTitle": "الحاجات اللي هتنقلها",
+  "addAnotherItem": "ضيف حاجة تانية",
+  "addToLoad": "إضافة للحمولة",
+  "saveEdits": "حفظ التعديلات",
+  "dimensionsToggle": "إضافة المقاسات",
+  "dimensionsHint": "لو القطعة كبيرة أو مقاسها غير معتاد، ضيف المقاسات علشان نختار العربية الصح",
+  "loadingHelpFee": "100 ج.م",
+  "hintAddItem": "ضيف حاجة واحدة على الأقل",
+  "hintPickupAddress": "اكتب عنوان التحميل والتسليم",
+  "hintChooseTime": "اختار الميعاد اللي يناسبك",
+  "stepCounterCompact": "{step} من {total}",
+  "bookingStepItems": "الحمولة",
+  "bookingStepAddresses": "العناوين",
+  "bookingStepSchedule": "الموعد",
+  "bookingStepPrice": "السعر",
+  "actionToAddresses": "متابعة للعناوين",
+  "actionPickTime": "اختار الميعاد",
+  "actionSeePrice": "اعرف السعر",
   "@@locale": "ar",
-  "appName": "موفزي",
+  "appName": "موڤزي",
   "appTagline": "نقل بضائعك داخل مصر",
   "roleShipper": "عميل",
-  "roleDriver": "سائق",
+  "roleDriver": "سواق",
   "continueLabel": "التالي",
   "back": "رجوع",
+  "capturePreviewTitle": "الصورة اللي صورتها",
+  "captureUse": "استخدم الصورة",
+  "captureRetake": "صوّر تاني",
+  "captureDeniedTitle": "الكاميرا مقفولة للتطبيق",
+  "captureDeniedBody": "من إعدادات الموبايل: التطبيقات / MOVZI / الأذونات / الكاميرا / السماح. بعدها ارجع للتطبيق وصوّر تاني.",
+  "captureNoCameraTitle": "مفيش كاميرا متاحة",
+  "captureNoCameraBody": "الموبايل مش لاقي كاميرا. اختار الصورة من المعرض بدل الكاميرا.",
+  "captureFailedTitle": "الصورة ما اتسجلتش",
+  "captureFailedBody": "جرّب تاني. لو المشكلة فضلت، اقفل التطبيق وافتحه وجرّب صورة تانية.",
   "cancel": "إلغاء",
   "confirm": "تأكيد",
   "retry": "حاول تاني",
@@ -55,7 +120,7 @@
   "conditionMaxReached": "الحد الأقصى 4 صور",
   "verifyCode": "تأكيد",
   "resendCode": "ابعت الكود تاني",
-  "devCodeNotice": "كود النسخة التجريبية {code}",
+  "devCodeNotice": "كود الدخول التجريبي: {code}",
   "nameLabel": "اسمك",
   "nameHint": "محمد عادل",
   "signInAsDriver": "اشتغل كسواق",
@@ -72,19 +137,14 @@
   "recentMoves": "آخر النقلات",
   "seeAll": "عرض الكل",
   "priceFrom": "من {amount}",
-  "howItWorksTitle": "إزاي موفزي بيشتغل؟",
-  "howItWorks1": "حدّد نوع البضاعة وكميتها",
-  "howItWorks2": "اختار عنوان التحميل والتسليم والموعد",
-  "howItWorks3": "راجع السعر وأكّد الحجز",
   "stepOf": "خطوة {step} من {total}",
   "stepWhat": "هتنقل إيه؟",
   "stepWhere": "العناوين",
   "stepWhen": "تحب ننقل إمتى؟",
-  "stepPrice": "العربية",
+  "stepPrice": "العربية والسعر",
   "vehicleShort": "العربية",
   "stepConfirm": "تأكيد الحجز",
   "whatTitle": "هتنقل إيه؟",
-  "whatSubtitle": "ضيف كل نوع على حدة، الصور تساعدنا في تقدير الحجم",
   "itemCategoryLabel": "نوع الحمولة",
   "addItem": "ضيف حاجة",
   "itemQuantity": "العدد",
@@ -114,16 +174,15 @@
   "unitCartonOne": "كرتونة واحدة",
   "unitCartonTwo": "كرتونتين",
   "unitCartonMany": "{count} كراتين",
-  "photosTitle": "صور البضاعة",
-  "photosSubtitle": "صورة واضحة لأكبر قطعة تكفي، وتقدر تضيف لحد 4 صور",
+  "photosTitle": "صور الحاجة (اختياري)",
+  "photosSubtitle": "صورة واضحة لأكبر قطعة تكفي",
   "addPhoto": "صوّر",
   "photosCount": "{count} من 4",
   "needsLoadingHelp": "محتاج مساعد في التحميل؟",
-  "needsLoadingHelpHint": "يحضر عامل مع السائق مقابل 100 جنيه إضافية",
+  "needsLoadingHelpHint": "يحضر عامل مع السواق مقابل 100 جنيه إضافية",
   "stairsLabel": "عدد الأدوار",
   "stairsHint": "اكتب 0 للدور الأرضي، وتُضاف 40 جنيهًا لكل دور بعد الأول. العدد من غير أسانسير.",
   "whereTitle": "العناوين",
-  "whereSubtitle": "اختار المنطقة ثم اكتب الشارع ورقم العمارة، يظهر العنوان للسائق بعد قبول النقلة",
   "pickupLabel": "منطقة التحميل",
   "pickupHint": "اختار منطقة التحميل",
   "dropoffLabel": "منطقة التسليم",
@@ -137,11 +196,12 @@
   "distanceLabel": "المسافة",
   "sameZoneWarning": "التحميل والتسليم في نفس المنطقة",
   "whenTitle": "تحب ننقل إمتى؟",
-  "whenSubtitle": "يمكن للسائق التحرك فور قبول النقلة أو في الموعد المحدد",
+  "whenSubtitle": "يقدر السواق يتحرك فور قبول النقلة أو في الموعد المحدد",
   "whenNow": "دلوقتي",
-  "whenNowHint": "هنبدأ ندور على سواق أول ما تأكد الحجز، وهنوضح وقت وصوله لما يقبل النقلة.",
+  "whenNowHint": "هنبدأ ندوّر على سواق فورًا.",
   "whenScheduled": "اختار ميعاد",
-  "whenScheduledHint": "الموعد اللي تختاره هو وقت التحميل، وبنبدأ ندور على سواق قبله.",
+  "whenRow": "الميعاد",
+  "whenScheduledHint": "حدّد يوم ووقت التحميل.",
   "pickDate": "اختار التاريخ",
   "dayToday": "النهاردة",
   "dayTomorrow": "بكرة",
@@ -158,9 +218,9 @@
   "nearCeilingBody": "اكتب مقاس أكبر قطعة قبل ما تأكد، عشان نتأكد إن العربية دي هي الصح.",
   "nearCeilingAction": "اكتب المقاس",
   "whyThisVehicle": "ليه اخترناها؟",
-  "whyThisVehicleBody": "حجم البضاعة نحو {volume} م³ ووزنها {weight} كجم، وسعة {vehicle} تصل إلى {capacity} م³ بحمولة {payload} كجم",
+  "whyThisVehicleBody": "حجم البضاعة نحو {volume} متر مكعب ووزنها {weight} كجم، وسعة {vehicle} تصل إلى {capacity} متر مكعب بحمولة {payload} كجم",
   "changeVehicle": "غيّر السيارة",
-  "vehicleCapacity": "حتى {payload} كجم و{volume} م³",
+  "vehicleCapacity": "حتى {payload} كجم و{volume} متر مكعب",
   "stageRequested": "تم الطلب",
   "stageComingToPickup": "السواق في طريقه للتحميل",
   "stageOnTheWay": "في الطريق",
@@ -184,7 +244,7 @@
   "waitingCharge": "الانتظار",
   "returnLeg": "نقلة الرجوع",
   "totalLabel": "الإجمالي",
-  "commissionLabel": "عمولة موفزي",
+  "commissionLabel": "عمولة موڤزي",
   "driverPayoutLabel": "صافي أرباحك",
   "alternativesTitle": "سيارات أخرى",
   "quoteExpiresIn": "السعر ثابت لمدة {time}",
@@ -194,10 +254,9 @@
   "returnLegAvailable": "فيه نقلة رجوع متاحة",
   "returnLegNote": "توجد سيارة عائدة في نفس الاتجاه، تقدر تطلب نقلة رجوع بسعر أقل",
   "confirmTitle": "تأكيد الحجز",
-  "confirmSubtitle": "راجع بيانات النقلة قبل تأكيد الحجز",
   "paymentMethod": "طريقة الدفع",
   "payCash": "كاش عند التسليم",
-  "payCashHint": "ادفع للسائق عند التسليم",
+  "payCashHint": "ادفع للسواق عند التسليم",
   "payOnline": "الدفع الإلكتروني",
   "payOnlineHint": "الدفع بالبطاقة غير متاح دلوقتي",
   "payOnlineUnavailable": "اختار الدفع كاش عند التسليم",
@@ -207,7 +266,7 @@
   "receiverPhone": "موبايل المستلم",
   "receiverNameRow": "الاسم",
   "receiverPhoneRow": "الموبايل",
-  "notesLabel": "ملاحظات للسائق",
+  "notesLabel": "ملاحظات للسواق",
   "notesHint": "رمز البوابة، أي مدخل، قابل للكسر، اتصل قبل ما توصل",
   "summaryTitle": "الملخص",
   "detailsUnavailable": "تعذر تحميل التفاصيل",
@@ -217,35 +276,40 @@
   "quoteExpiredNotice": "صلاحية السعر انتهت. حدّث السعر قبل الحجز.",
   "quotePriceChanged": "السعر اتحدّث من {was} لـ {now} ج.م. راجع السعر الجديد قبل التأكيد",
   "bookingSuccess": "اتحجزت",
-  "bookingSuccessBody": "نعرض نقلتك على السائقين القريبين، وتقدر تتابع موقع السائق بعد القبول",
+  "bookingSuccessBody": "نعرض نقلتك على السواقين القريبين، وتقدر تتابع موقع السواق بعد القبول",
   "viewTracking": "تابع النقلة",
-  "trackingTitle": "نقلتك",
+  "trackingTitle": "تتبّع النقلة",
   "statusTimeline": "المراحل",
   "statusDraft": "مسودة",
   "statusQuoted": "تم تحديد السعر",
   "statusRequested": "بندوّر على سواق قريب",
   "statusAssigned": "السواق قبل النقلة",
   "statusEnRoutePickup": "السواق في طريقه للتحميل",
-  "statusAtPickup": "السائق عند التحميل",
+  "statusAtPickup": "السواق عند التحميل",
   "statusLoaded": "تم التحميل",
   "statusInTransit": "في الطريق للتسليم",
   "statusAtDropoff": "السواق وصل لمكان التسليم",
-  "statusDelivered": "تم التسليم",
-  "statusCompleted": "مكتملة",
+  "statusDelivered": "السواق سجّل التسليم",
+  "statusCompleted": "النقلة اكتملت",
   "statusCancelled": "ملغية",
   "statusExpired": "ملقيناش سواق قريب",
   "statusDisputed": "تحت المراجعة",
-  "driverLabel": "السائق",
-  "callDriver": "اتصل بالسائق",
+  "driverLabel": "السواق",
+  "callDriver": "اتصل بالسواق",
   "jobOtpTitle": "كود الاستلام",
-  "jobOtpBody": "يستخدم السائق كود الاستلام لتأكيد التسليم",
+  "jobOtpBody": "يستخدم السواق كود الاستلام لتأكيد التسليم",
   "cancelCardTitle": "النقلة اتلغت {when}",
   "cancelFeeLabel": "رسوم الإلغاء",
   "cancelPaidLabel": "المدفوع",
   "cancelRefundLabel": "المسترجع",
   "cancelNothingPaid": "مفيش مبلغ مدفوع، الدفع كان كاش عند التسليم",
+  "statusDriverRecorded": "السواق سجّل التسليم",
+  "statusDriverRecordedBody": "راجع صور التسليم.",
+  "cancelReturnLabel": "حالة البضاعة",
+  "cancelReturnOpen": "رجعت مع السواق لعنوان التحميل",
+  "cancelReturnDone": "وصلت لعنوان التحميل",
   "rebookedFrom": "جاي من نقلة {ref}",
-  "rebookAction": "احجز تاني",
+  "rebookAction": "احجز نقلة تانية",
   "searchAgainAction": "دوّر تاني",
   "returnTitle": "رجّع الحاجة",
   "returnBody": "النقلة اتلغت بعد ما حمّلت. رجّع الحاجة لعنوان التحميل، والمستحقات بتاعتك محسوبة لوحدها.",
@@ -263,25 +327,70 @@
   "requestedAt": "طلبت النقلة {when}",
   "trackPositionOld": "الموقع ده قديم، حدّثه",
   "lastSyncAt": "آخر اتصال بالسيرفر {when}",
-  "trackLastUpdate": "آخر تحديث للمشوار {when}",
+  "trackLastUpdate": "آخر تحديث للنقلة {when}",
   "awaitingDriver": "بندوّر على سواق قريب",
-  "awaitingDriverBody": "نعرض طلبك على السائقين القريبين",
+  "awaitingDriverBody": "نعرض طلبك على السواقين القريبين",
   "noTrackYet": "موقع السواق مش متاح حاليًا",
   "pickupLabelShort": "التحميل",
   "dropoffLabelShort": "التسليم",
-  "otpShareHint": "شارك كود الاستلام مع السائق بعد استلام البضاعة فقط",
+  "otpShareHint": "شارك كود الاستلام مع السواق بعد استلام البضاعة فقط",
   "otpFallback": "لو المستلم مش قادر يديك الكود، كلّم الدعم وهما يقدرروا يأكدوا الاستلام بدلًا منه.",
-  "deliveryConfirmTitle": "استلمت حاجتك كاملة وسليمة؟",
+  "deliveryConfirmHeader": "تأكيد الاستلام",
+  "deliveryPhotosCount": "{count} صور",
+  "deliveryVerifiedBadge": "تم التحقق بكود التسليم",
+  "deliveryDestinationLabel": "مكان التسليم",
+  "deliveryTimeLabel": "وقت التسليم",
+  "deliveryTotalLabel": "إجمالي النقلة",
+  "paymentStatusLabel": "حالة الدفع",
+  "paymentStatusPaid": "مدفوع",
+  "paymentStatusNotRecorded": "لسه ما اتسجّلش",
+  "paymentStatusCollected": "اتحصّل",
+  "paymentStatusPartial": "اتحصّل {paid} من {due}",
+  "moveRefLabel": "نقلة",
+  "copyReference": "نسخ رقم النقلة",
+  "referenceCopied": "رقم النقلة اتنسخ",
+  "confirmReceiptPrimary": "تأكيد الاستلام",
+  "confirmReceiptDialogTitle": "تأكيد استلام النقلة",
+  "confirmReceiptDialogBody": "اتأكد إن كل حاجتك وصلت كاملة وسليمة قبل ما تأكد الاستلام.",
+  "confirmReceiptFailed": "مش قادرين نسجّل التأكيد دلوقتي، جرّب تاني.",
+  "reviewAgain": "راجع تاني",
+  "rateAction": "قيّم السواق",
+  "receiptConfirmedTitle": "تم تأكيد الاستلام",
+  "receiptConfirmedBody": "شكرًا إنك أكّدت إن حاجتك وصلت.",
   "deliveryConfirmBody": "راجع الصور وأكّد الاستلام",
-  "deliveryConfirmState": "السائق سجّل التسليم",
+  "deliveryConfirmState": "السواق سجّل التسليم",
   "confirmReceipt": "أكّد الاستلام",
   "reportProblem": "بلّغ عن مشكلة",
   "proofPhotos": "صور التسليم",
   "deliveredAt": "تم التسليم {when}",
-  "rateDriver": "قيّم السائق",
+  "rateDriver": "قيّم السواق",
   "ratingTitle": "النقلة كانت عاملة إيه؟",
+  "ratingHeader": "قيّم تجربتك",
+  "ratingSkip": "تخطي",
+  "ratingFeedback1": "تجربة سيئة جدًا",
+  "ratingFeedback2": "محتاجين نتحسن",
+  "ratingFeedback3": "تجربة متوسطة",
+  "ratingFeedback4": "تجربة كويسة",
+  "ratingFeedback5": "تجربة ممتازة",
+  "ratingTagsPositiveQ": "إيه أكتر حاجة عجبتك؟",
+  "ratingTagsNeutralQ": "إيه اللي ممكن نحسّنه؟",
+  "ratingTagsNegativeQ": "إيه اللي ضايقك؟",
+  "tagEasyContact": "التواصل كان سهل",
+  "tagPunctuality": "الالتزام بالميعاد",
+  "tagManner": "التعامل",
+  "tagCare": "الحفاظ على الحاجة",
+  "tagPrice": "السعر",
+  "tagCommunication": "التواصل",
+  "tagBookingEase": "سهولة الحجز",
+  "tagLateDriver": "السواق اتأخر",
+  "tagDamaged": "الحاجة اتضررت",
+  "tagBadManner": "التعامل كان سيئ",
+  "tagPriceIssue": "مشكلة في السعر",
+  "tagContactIssue": "صعوبة التواصل",
+  "tagOtherIssue": "مشكلة تانية",
+  "ratingSupportTitle": "فيه مشكلة محتاجة حل؟",
   "ratingSubtitle": "يساعدنا تقييمك في تحسين الخدمة",
-  "ratingCommentHint": "اكتب تعليقك (اختياري)",
+  "ratingCommentHint": "تحب تضيف تعليق؟",
   "ratingCommentFieldHint": "اكتب ملاحظتك هنا",
   "ratingTagsTitle": "إيه أكتر حاجة عجبتك؟",
   "tagOnTime": "في الميعاد",
@@ -294,7 +403,7 @@
   "ratingThanksBody": "شكرًا لمشاركة تجربتك معنا",
   "backToHome": "ارجع للرئيسية",
   "starsLabel": "{count} من 5",
-  "historyTitle": "نقلاتك",
+  "historyTitle": "نقلاتي",
   "historyEmpty": "مفيش نقلات حتى الآن",
   "historyEmptyBody": "احجز أول نقلة لمتابعة تفاصيلها هنا",
   "filterAll": "الكل",
@@ -303,9 +412,9 @@
   "filterCancelled": "ملغية",
   "jobNumber": "نقلة {id}",
   "repeatJob": "تكرار الحجز",
-  "onboardingTitle": "اشتغل مع موفزي",
+  "onboardingTitle": "اشتغل مع موڤزي",
   "onboardingSubtitle": "أرسل 5 صور وبيانات السيارة للمراجعة",
-  "kycTitle": "المستندات",
+  "kycTitle": "تفعيل حساب السواق",
   "kycSubtitle": "صوّر المستند بالكامل في إضاءة واضحة دون انعكاس",
   "kycIdFront": "وجه بطاقة الرقم القومي",
   "kycIdBack": "ظهر بطاقة الرقم القومي",
@@ -373,13 +482,13 @@
   "podStepPhotos": "الصور",
   "podStepSignature": "التوقيع",
   "podOtpTitle": "كود الاستلام",
-  "podOtpBody": "اطلب من المستلم كود الاستلام المكوّن من 4 أرقام",
+  "podOtpBody": "اطلب من المستلم كود الاستلام اللي ظاهر في تطبيقه.",
   "podOtpHint": "4 أرقام",
   "podOtpVerify": "اتأكد من كود الاستلام",
   "podOtpWrong": "الكود مش صحيح، راجعه وجرّب تاني",
-  "podOtpOk": "تم التحقق من كود الاستلام",
-  "podPhotosTitle": "صور البضاعة بعد التسليم",
-  "podPhotosBody": "ضيف صورة أو أكتر لحد 4 صور توضح البضاعة ومكان التسليم",
+  "podOtpOk": "تم التحقق من كود التسليم",
+  "podPhotosTitle": "صوّر الحاجة بعد التسليم",
+  "podPhotosBody": "خد صور واضحة للحاجة ومكان التسليم.",
   "podPhotoUnavailable": "مقدرناش نفتح الكاميرا ولا الصور. اسمح للكاميرا من إعدادات الموبايل، أو اختار صورة من المعرض.",
   "podPhotoFromGallery": "من المعرض",
   "podSignatureTitle": "توقيع على الشاشة",
@@ -455,7 +564,7 @@
   "selectedVehicle": "السيارة المختارة",
   "lastPosition": "آخر تحديث للموقع",
   "lastPositionFrom": "آخر موقع وصلنا من السواق {when}",
-  "trackFailed": "مقدرناش نحدّث موقع السائق",
+  "trackFailed": "مقدرناش نحدّث موقع السواق",
   "ratingFailed": "مقدرناش نرسل التقييم، جرّب تاني",
   "photoMissing": "الصورة غير متاحة",
   "checkStatus": "راجع حالة الطلب",
@@ -474,29 +583,50 @@
   "conditionRetry": "ارجع للنقلة الحالية واحفظ صورة حالة البضاعة وجرّب تاني",
   "verificationStatus": "حالة التحقق",
   "navHome": "الرئيسية",
-  "navJobs": "النقلات",
+  "navJobs": "نقلاتي",
   "navActive": "نقلتي",
   "navOffers": "الطلبات",
-  "moveNow": "ابدأ نقلة جديدة",
-  "startHint": "حدّد البضاعة والعناوين واعرف السعر قبل الحجز",
-  "paymentHistory": "مدفوعات النقلات",
+  "moveNow": "هتنقل إيه النهارده؟",
+  "paymentHistory": "سجل المدفوعات",
   "paymentHistoryHint": "قيمة كل نقلة مكتملة وطريقة الدفع",
   "routeHint": "مكان التحميل والتسليم",
   "trackAwaitingDriver": "هنعرض موقع السواق هنا أول ما يقبل النقلة",
   "mapMissing": "موقع النقلة غير متاح دلوقتي",
+  "mapUnavailable": "الخريطة مش متاحة دلوقتي",
+  "mapUnavailableBody": "عنوان التحميل والتسليم تحت. جرّب تاني لما الشبكة ترجع.",
+  "mapRetry": "جرّب تاني",
+  "complaintAwaitingInfoTitle": "مستنيين ردك",
+  "complaintAwaitingInfoBody": "محتاجين منك معلومات زيادة.",
+  "complaintAddInfoAction": "ابعت المعلومات المطلوبة",
+  "complaintInfoFieldLabel": "اكتب اللي اتطلب منك",
+  "complaintInfoAddPhoto": "ضيف صورة",
+  "complaintInfoSend": "ابعت المعلومات",
+  "complaintInfoSent": "استلمنا ردك وهنكمل مراجعة الشكوى.",
+  "complaintInfoSendFailed": "الرد ماتبعتش. جرّب تاني.",
+  "opsCaseMoveRef": "النقلة {ref}",
+  "opsCaseAssignedTo": "مسندة لـ",
+  "opsCaseUnassigned": "غير مسندة",
+  "opsCaseInfoRequested": "معلومات إضافية مطلوبة",
+  "opsCaseWaitingOnCustomer": "الحالة مستنية رد العميل.",
+  "opsCaseRequestInfo": "طلب معلومات إضافية",
+  "opsCaseRequestInfoHint": "اكتب اللي محتاجه من العميل، هيوصله في التطبيق.",
+  "opsCaseRequestInfoSend": "ابعت الطلب",
+  "opsCaseRequestInfoSent": "الطلب اتبعت للعميل.",
+  "opsCaseTakeCase": "خد الحالة",
+  "opsCaseReleaseCase": "سيبها للفريق",
   "cashEarnings": "صافي الأجر نقدًا",
   "pendingEarnings": "أجر قيد التسوية",
   "noPayments": "بعد أول نقلة هتلاقي تفاصيل الدفع هنا",
   "otherCharge": "رسوم أخرى",
-  "loginCodeError": "راجع كود الدخول أو اطلب كود جديد",
-  "unreachable": "مقدرناش نوصل لموفزي",
+  "loginCodeError": "راجع كود الدخول المكوّن من 6 أرقام أو اطلب كود جديد",
+  "unreachable": "مقدرناش نوصل لموڤزي",
   "notVerified": "لسه ما اتأكدش",
   "photoAddHint": "صوّر البضاعة بوضوح قبل حفظ الحالة",
   "tripCount": "عدد النقلات",
   "reloadMap": "حمّل الخريطة تاني",
   "lowRatingHint": "اكتب تفاصيل المشكلة لمساعدة فريقنا في مراجعة النقلة",
   "shipperSpentLabel": "إجمالي المدفوعات",
-  "shipperSpentHint": "مجموع اللي دفعته على النقلات اللي خلصت. اللي لسه شغالة مش محسوب هنا.",
+  "shipperSpentHint": "النقلات المكتملة بس",
   "shipperExpected": "قيمة النقلات الجارية",
   "shipperCompletedMoves": "نقلات مكتملة",
   "payCashShort": "كاش",
@@ -507,14 +637,13 @@
   "driverCancelledTitle": "النقلة اتلغت",
   "driverCancelledBody": "العميل لغى النقلة بعد التحميل. تعويضك {amount}.",
   "cancelReasonRequired": "اكتب سبب الإلغاء الأول، السايق هيقراه",
-  "driverCancelledReturn": "البضاعة بترجع لعنوان التحميل: {address}، والتعويض بيغطي المشوار ده.",
-  "driverCancelledReturnNoAddress": "البضاعة بترجع لعنوان التحميل اللي استلمتها منه، والتعويض بيغطي المشوار ده.",
+  "driverCancelledReturn": "البضاعة بترجع لعنوان التحميل: {address}، والتعويض بيغطي النقلة دي.",
+  "driverCancelledReturnNoAddress": "البضاعة بترجع لعنوان التحميل اللي استلمتها منه، والتعويض بيغطي النقلة دي.",
   "shipperCancelledPaidTitle": "اتلغت ودفعت {amount}",
-  "shipperCancelledPaidBody": "التعويض ده راح للسايق عن النقلة اللي اتحمّلت. البضاعة بترجع لعنوان التحميل، والتعويض بيغطي مشوار الرجوع.",
+  "shipperCancelledPaidBody": "التعويض ده راح للسواق عن النقلة اللي اتحمّلت. البضاعة بترجع لعنوان التحميل، والتعويض بيغطي نقلة الرجوع.",
   "shipperCancelledReasonLabel": "السبب اللي كتبته",
-  "moveRefLabel": "نقلة",
   "trackCancelledNoMap": "النقلة اتلغت، ومفيش موقع بيتحدّث بعد كده",
-  "trackExpiredNoMap": "مفيش سائق على النقلة، فمفيش موقع",
+  "trackExpiredNoMap": "مفيش سواق على النقلة، فمفيش موقع",
   "trackCancelledAt": "{time}",
   "trackExpiredAt": "{time}",
   "editProfile": "تعديل البيانات",
@@ -576,8 +705,20 @@
   "docVehiclePhoto": "صورة السيارة",
   "handoverCode": "كود التسليم لصاحب الصلاحية",
   "liveMovesCount": "عندك {count} نقلات جارية",
+  "liveMovesZero": "مفيش نقلات شغالة دلوقتي",
+  "liveMovesOne": "عندك نقلة شغالة دلوقتي",
+  "liveMovesTwo": "عندك نقلتين شغالين دلوقتي",
+  "liveMovesFew": "عندك {count} نقلات شغالين دلوقتي",
+  "liveMovesMany": "عندك {count} نقلة شغالة دلوقتي",
+  "liveMovesOther": "عندك {count} نقلة شغالة دلوقتي",
+  "waitingMovesZero": "مفيش طلبات بتدوّر على سواق",
+  "waitingMovesOne": "فيه طلب واحد لسه بيدوّر على سواق",
+  "waitingMovesTwo": "فيه طلبين لسه بيدوّرين على سواق",
+  "waitingMovesFew": "فيه {count} طلبات لسه بيدوّرين على سواق",
+  "waitingMovesMany": "فيه {count} طلب لسه بيدوّرين على سواق",
+  "waitingMovesOther": "فيه {count} طلب لسه بيدوّرين على سواق",
   "conditionNeedTwo": "صورتين على الأقل عشان الحالة تتحفظ",
-  "conditionPhotoRule": "عندك {count} — صورتين كفاية، و4 الحد الأقصى",
+  "conditionPhotoRule": "{count} من 4 صور",
   "requestArrivedBeforePause": "وصل قبل الإيقاف",
   "nameRequired": "اكتب اسمك، هو اللي العميل هيشوفه",
   "kycMissingNext": "ناقص: {items}",
@@ -591,7 +732,7 @@
   "kycPaperRejected": "مرفوض",
   "kycPaperRetake": "لازم ترفعها تاني",
   "kycPaperKept": "صورة محفوظة عندنا",
-  "kycReviewNote": "مستنداتك بيشوفها فريق موفزي بس، للتحقق منك قبل ما تستلم نقلات.",
+  "kycReviewNote": "مستنداتك بيشوفها فريق موڤزي بس، للتحقق منك قبل ما تستلم نقلات.",
   "itemLine": "{category} • {count}",
   "piecesOne": "قطعة واحدة",
   "piecesTwo": "قطعتين",
@@ -615,6 +756,23 @@
   "undo": "تراجع",
   "statusAssignedToMe": "النقلة معاك",
   "disputeTitle": "إيه اللي حصل؟",
+  "disputeSheetTitle": "بلّغ عن مشكلة",
+  "disputeSubtitle": "قولنا إيه اللي حصل عشان نقدر نساعدك.",
+  "disputeCategoryLabel": "نوع المشكلة",
+  "disputeCategoryRequired": "اختار نوع المشكلة الأول",
+  "disputeCatDamaged": "حاجة اتكسرت أو اتخدشت",
+  "disputeCatMissing": "حاجة ناقصة",
+  "disputeCatNotDelivered": "الحاجة موصلتش",
+  "disputeCatAmount": "مشكلة في المبلغ",
+  "disputeCatDriver": "مشكلة مع السواق",
+  "disputeCatOther": "مشكلة تانية",
+  "disputeDetailsLabel": "تفاصيل المشكلة",
+  "disputeDetailsHint": "احكيلنا إيه اللي حصل بالتفصيل...",
+  "disputePhotosTitle": "ضيف صور توضح المشكلة",
+  "disputePhotosHelp": "الصور بتساعدنا نفهم المشكلة بشكل أسرع.",
+  "disputeSuccessTitle": "استلمنا بلاغك",
+  "disputeSuccessBody": "تقدر تتابع حالة البلاغ من الشكاوى.",
+  "disputeFollowUpAction": "متابعة البلاغ",
   "disputeReasonHint": "اكتب المشكلة بالتفصيل: إيه الناقص أو التالف",
   "disputeReasonRequired": "لازم تكتب المشكلة الأول",
   "disputePhotosOptional": "صور (اختياري)",
@@ -648,17 +806,21 @@
   "opsDisputeReasonLabel": "الشكوى",
   "opsDisputePhotos": "صور الشكوى",
   "opsDisputeRaisedBy": "اللي رفعها",
-  "opsOutcomeShipper": "الشكوى صح: العميل بياخد فلوسه",
-  "opsOutcomeDriver": "الشكوى غلط: السائق بياخد مستحقاته",
-  "opsOutcomeSplit": "المسؤولية مقسومة: الفلوس بينهم",
-  "opsOutcomeNone": "مفيش تعويض: مفيش فلوس بتتحرك",
+  "opsOutcomeShipper": "قبول الشكوى",
+  "opsOutcomeShipperHint": "التعويض بيتحول للعميل، والفلوس بتخرج من محفظة موقزي.",
+  "opsOutcomeDriver": "رفض الشكوى",
+  "opsOutcomeDriverHint": "مفيش تعويض، والسواق مستحقاته زي ما هي.",
+  "opsOutcomeSplit": "تقسيم المسؤولية",
+  "opsOutcomeSplitHint": "التعويض بيتقسم: المبلغ اللي هتحدده للعميل، والباقي على موقزي.",
+  "opsOutcomeNone": "إغلاق دون تعويض",
+  "opsOutcomeNoneHint": "الشكوى بتتقفل من غير أي حركة فلوس، والعميل بيقرا السبب.",
   "opsDisputePickOutcome": "اختار النتيجة",
   "statusArrivedMyself": "وصلت لمكان التسليم",
   "keepMove": "كمّل النقلة",
   "deliveryConfirmBodyWaived": "مفيش صور على النقلة دي، أكّد الاستلام وخلاص",
   "receiptOpen": "افتح الإيصال",
   "receiptQuestion": "استلمت حاجتك كاملة وسليمة؟",
-  "receiptConfirmBody": "التأكيد بيقفل النقلة. لو فيه حاجة ناقصة أو تالفة، قولنا الأول من «فيه مشكلة».",
+  "receiptConfirmBody": "التأكيد بيقفل النقلة. لو فيه حاجة ناقصة أو تالفة، قولنا الأول من «بلّغ عن مشكلة».",
   "receiptConfirmYes": "أيوه، استلمتها كاملة",
   "pickStars": "اختار كام نجمة الأول",
   "searchMovesHint": "دوّر برقم النقلة أو العنوان",
@@ -684,28 +846,28 @@
   "proofWaivedCaptureFailed": "محاولة التصوير فشلت",
   "proofWaivedNote": "السواق أكّد إنه مقدرش ياخد صورة، والتسليم اتسجل من غيرها.",
   "reviewProof": "راجع إثبات التسليم",
-  "preflightTitle": "قبل ما تبدأ",
+  "preflightTitle": "اتأكد من دول الأول",
   "preflightCondition": "صور حالة البضاعة",
   "preflightLocation": "الموقع",
   "preflightCode": "كود الاستلام",
-  "preflightOk": "تمام",
-  "preflightMissing": "ناقصة",
+  "preflightOk": "الموقع متاح",
+  "preflightMissing": "محتاج تضيف صور",
   "preflightChecking": "بنتأكد…",
   "preflightCodeHint": "هتجيبه من المستلم",
   "openLocationSettings": "افتح إعدادات الموقع",
   "podReceiverFallback": "المستلم",
   "podAgreement": "{name}، توقيعك معناه إن النقلة وصلت ومطابقة للوصف اللي اتحجز.",
   "podCashToDriver": "وبتسلّم السواق {amount} كاش قبل ما تمشي.",
-  "podProblem": "فيه مشكلة",
+  "podProblem": "بلّغ عن مشكلة",
   "podProblemTitle": "المستلم مش راضي يستلم أو يمضي",
   "podProblemBody": "التسليم مش بيتقفل من غير توقيع. كلّم صاحب الشحنة، وهو اللي بيقرر يعمل إيه.",
   "podProblemNoNumber": "مفيش رقم لصاحب الشحنة على النقلة دي.",
   "podSignFirst": "وقّع في المربع الأول، وبعدها أكّد التسليم.",
   "myPayments": "مدفوعاتي",
   "walletBalanceAround": "الرصيد قبلها {before} · بعدها {after}",
-  "payoutStateRequested": "مطلوب",
-  "payoutStateProcessing": "قيد التنفيذ",
-  "payoutStatePaid": "اتم",
+  "payoutStateRequested": "تم استلام طلب السحب",
+  "payoutStateProcessing": "جاري التحويل",
+  "payoutStatePaid": "تم التحويل",
   "payoutRequestedOn": "اتطلب {at}",
   "payoutPaidOn": "اتدفع {at}",
   "payoutTitle": "سحب الرصيد",
@@ -716,7 +878,7 @@
   "payoutSheetBody": "هيتبعت {amount} كامل. اختار فين يتحوّل.",
   "payoutBank": "تحويل بنكي",
   "payoutBankAccount": "رقم الحساب أو الـIBAN",
-  "payoutStateFailed": "اترفض",
+  "payoutStateFailed": "تعذر التحويل",
   "payoutFailedReason": "السبب: {reason}",
   "payoutAvailableNow": "المتاح للسحب {amount}",
   "payoutInstapay": "إنستاباي",
@@ -734,12 +896,1516 @@
   "collectPrepaidBody": "مدفوع — مفيش تحصيل كاش",
   "photosUploadFailed": "اترفع {done} من {total} صور. جرّب رفع الباقي قبل ما تأكّد.",
   "photoUploaded": "الصور مرفوعة",
-  "otpNoSms": "مفيش رسايل SMS متظبطة على السيرفر دلوقتي. الكود بيظهر هنا وبس",
-  "otpSendFailed": "مقدرناش نبعت الكود. جرّب تاني أو غيّر الرقم",
+  "otpSendFailed": "مقدرناش نبعت الكود. جرّب تاني.",
   "savedAddresses": "عناوين محفوظة",
   "addressSaveTitle": "تحفظ العناوين دي؟",
   "addressSaveBody": "هيظهروا كاختصارات في الحجز الجاي. إحنا مش بنحفظ عنوان من غير ما نسألك.",
   "addressSaveYes": "احفظهم",
   "addressSaveNo": "مش دلوقتي",
-  "addressUseSaved": "استخدم العنوان المحفوظ {address}"
+  "addressUseSaved": "استخدم العنوان المحفوظ {address}",
+  "languageSwitchLabel": "تغيير اللغة",
+  "authWelcomeTitle": "أهلاً بيك في موڤزي",
+  "authMobileLabel": "رقم الموبايل",
+  "authMobileHint": "010 1234 5678",
+  "authContinue": "ابعت كود التحقق",
+  "authOtpTitle": "أكّد رقمك",
+  "authOtpSentTo": "بعتنالك كود من {count} أرقام على",
+  "authEditNumber": "تغيير الرقم",
+  "authResendIn": "تقدر تطلب كود جديد بعد {clock}",
+  "authResendNow": "إعادة الإرسال",
+  "authResent": "بعتنالك كود جديد",
+  "authErrPhoneInvalid": "اكتب رقم موبايل صحيح",
+  "authErrPhoneShort": "رقم الموبايل ناقص",
+  "authErrCodeWrong": "الكود مش صحيح، جرّب تاني",
+  "authErrCodeExpired": "صلاحية الكود انتهت، اطلب كود جديد",
+  "authErrNetwork": "مش قادرين نتصل دلوقتي، اتأكد من الإنترنت وجرّب تاني",
+  "authErrTooMany": "حاولت كذا مرة، استنى شوية وجرّب تاني",
+  "authOtpBoxesLabel": "خانة الكود، {count} أرقام",
+  "authTermsPrefix": "بمتابعتك، إنت موافق على ",
+  "authTerms": "شروط الاستخدام",
+  "authAnd": " و",
+  "authPrivacy": "سياسة الخصوصية",
+  "demoWaking": "جاري الاتصال…",
+  "demoSlow": "السيرفر مش رد في الوقت. جرّب تاني بعد شوية",
+  "demoFailed": "مقدرناش ندخل بالحساب التجريبي. جرّب تاني",
+  "pickupUnavailable": "عنوان التحميل غير متاح",
+  "dropoffUnavailable": "عنوان التسليم غير متاح",
+  "movesTitle": "نقلاتي",
+  "activeMovesTitle": "نقلاتك الجارية",
+  "searchNoResultsTitle": "ملقيناش نقلات",
+  "searchNoResultsBody": "جرّب رقم نقلة أو عنوان مختلف",
+  "clearFilters": "مسح البحث والفلاتر",
+  "movesEmptyTitle": "لسه معندكش نقلات",
+  "movesEmptyBody": "احجز أول نقلة واعرف تكلفتها قبل ما تأكّد",
+  "dateFilterTitle": "اختار الفترة",
+  "dateFilterApply": "تطبيق",
+  "dateFilterReset": "مسح",
+  "newMoveShort": "نقلة جديدة",
+  "reviewDelivery": "راجع التسليم",
+  "myAccountTitle": "حسابي",
+  "accountGroup": "الحساب",
+  "personalData": "البيانات الشخصية",
+  "editData": "تعديل البيانات",
+  "preferencesGroup": "التفضيلات",
+  "notifications": "الإشعارات",
+  "notificationsBody": "إشعارات النقلة بتوصلك هنا في التطبيق",
+  "paymentGroup": "الدفع",
+  "helpGroup": "المساعدة والدعم",
+  "aboutGroup": "عن موڤزي",
+  "aboutApp": "عن التطبيق",
+  "logoutConfirmBody": "متأكد إنك عايز تخرج من حسابك؟",
+  "languageSheetTitle": "اختار اللغة",
+  "paymentsHistoryRow": "سجل المدفوعات",
+  "availabilityAvailableTitle": "متاح لاستقبال الطلبات",
+  "availabilityAvailableBody": "هنعرضلك الطلبات المتاحة في منطقتك",
+  "availabilityPausedTitle": "استقبال الطلبات متوقف",
+  "availabilityPausedBody": "فعّل الاستقبال علشان تبدأ تستقبل طلبات",
+  "requestsAvailability": "استقبال الطلبات",
+  "requestsEnabled": "مفعّل",
+  "requestsDisabled": "متوقف",
+  "driverGreetingTitle": "أهلاً يا {name}",
+  "driverGreetingPlain": "أهلاً بيك",
+  "driverHomeTitle": "الرئيسية",
+  "dailySummaryTitle": "ملخص النهارده",
+  "dailyEarnings": "أرباح النهارده",
+  "dailyMoves": "نقلات مكتملة",
+  "dailyCash": "كاش حصّلته",
+  "homeReadyTitle": "جاهز لنقلة جديدة؟",
+  "homeReadyBody": "شوف الطلبات المتاحة واختار اللي يناسبك",
+  "homeReadyAction": "شوف الطلبات",
+  "homeNoRequests": "مفيش طلبات متاحة دلوقتي",
+  "homeNoRequestsBody": "هنحدّث الطلبات تلقائيًا",
+  "homeOfflineTitle": "ابدأ شغلك وقت ما تحب",
+  "homeOfflineBody": "فعّل استقبال الطلبات علشان تشوف النقلات المتاحة",
+  "homeOfflineAction": "ابدأ استقبال الطلبات",
+  "continueMove": "كمّل النقلة",
+  "activeMoveLabel": "نقلتك الجارية",
+  "nextDestination": "وجهتك الجاية",
+  "openInMaps": "افتح في الخرائط",
+  "copyAddress": "نسخ العنوان",
+  "addressCopied": "اتنسخ العنوان",
+  "contactSender": "صاحب الطلب",
+  "contactReceiver": "المستلم",
+  "contactUnavailable": "بيانات الاتصال بتظهر بعد قبول النقلة",
+  "callContact": "اتصل",
+  "whatsappContact": "واتساب",
+  "cashCollectPrompt": "سجّل اللي حصّلته قبل ما تقفل التسليم.",
+  "cashCollectedAction": "حصّلت المبلغ",
+  "cashProblemAction": "مشكلة في التحصيل",
+  "cashConfirmTitle": "تأكيد التحصيل",
+  "cashConfirmBody": "هنعلّم إنك حصّلت {amount} من المستلم؟",
+  "@cashConfirmBody": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "cashRecordedCollected": "تم تسجيل التحصيل",
+  "cashRecordedProblem": "في مشكلة في التحصيل",
+  "cashCollectedLabel": "المبلغ اللي اتحصّل",
+  "cashOutstandingLabel": "المتبقي",
+  "cashProblemOpsNote": "الدعم هيراجع المشكلة مع المستلم.",
+  "cashProblemTitle": "إيه اللي حصل؟",
+  "cashProblemRefused": "المستلم رفض يدفع",
+  "cashProblemPartial": "دفع جزء من المبلغ",
+  "cashProblemWrong": "دفع مبلغ مختلف",
+  "cashPartialLabel": "المبلغ اللي اتحصّل بالجنيه",
+  "cashNoteLabel": "اكتب اللي حصل",
+  "cashNoteRequired": "اكتب اللي حصل قبل ما تسجّل المشكلة.",
+  "cashPartialInvalid": "اكتب مبلغ أقل من المطلوب وأكبر من صفر.",
+  "cashProblemSend": "سجّل المشكلة",
+  "cashRecordedSnack": "تم تسجيل التحصيل.",
+  "appealTitle": "اعتراض على القرار",
+  "appealIntro": "لو شايف إن قرار الشكوى غلط، تقدر تعترض عليه مرة واحدة. القرار الأصلي بيفضل زي ما هو، والاعتراض بيتسجّل جنبه.",
+  "appealReasonTitle": "سبب الاعتراض",
+  "appealReasonHint": "اكتب بالتفصيل ليه القرار مش صح.",
+  "appealReasonTooShort": "اكتب سبب الاعتراض في سطرين على الأقل.",
+  "appealWindowNote": "عندك {hours} ساعة من وقت القرار إنك تعترض.",
+  "@appealWindowNote": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "appealSend": "إرسال الاعتراض",
+  "appealSent": "تم إرسال الاعتراض.",
+  "appealUnderReview": "قيد إعادة المراجعة",
+  "appealUpheld": "تمت مراجعة الاعتراض والقرار ثابت",
+  "appealOverturned": "تمت مراجعة الاعتراض وتغيّر القرار",
+  "appealDecidedOn": "اتقرر {when}",
+  "@appealDecidedOn": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "appealWindowClosed": "مدة الاعتراض ({hours} ساعة) خلصت. كلّم الدعم لو لسه عندك اعتراض.",
+  "@appealWindowClosed": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "appealAlreadyUsed": "استخدمت الاعتراض المسموح على الشكوى دي.",
+  "appealNotResolved": "الشكوى لسه مفتوحة، والقرار ما اتاخدش.",
+  "appealNoComplaint": "مفيش شكوى على النقلة دي تعترض عليها.",
+  "appealContactSupport": "كلّم الدعم",
+  "appealSupportBody": "الدعم بيرد على الشكاوى اللي عدّت مدة الاعتراض. ابعتلهم رقم النقلة وهيراجعوها معاك.",
+  "cashToCollect": "المطلوب تحصيله",
+  "collectCashShort": "تحصّل {amount}",
+  "cashCodHint": "كاش من المستلم",
+  "yourEarnings": "صافي أرباحك",
+  "platformCommission": "عمولة موڤزي",
+  "cargoPhotosTitle": "صور حالة الحمولة",
+  "cargoPhotosCount": "{count} من {max} صور",
+  "cargoPhotosHint": "صوّر الحاجة قبل التحميل علشان توثّق حالتها",
+  "cargoPhotosRecommended": "يفضّل صورتين واضحتين",
+  "requestsTitle": "الطلبات المتاحة",
+  "requestNew": "طلب جديد",
+  "netEarnings": "صافي أرباحك",
+  "fareDetails": "تفاصيل الأجرة",
+  "tripTotal": "إجمالي النقلة",
+  "acceptMove": "اقبل النقلة",
+  "requestDetails": "التفاصيل",
+  "requestTaken": "الطلب اتقبل من سواق تاني",
+  "requestGone": "الطلب مبقاش متاح",
+  "acceptFailed": "مقدرناش نقبل الطلب، جرّب تاني",
+  "enableRequestsFirst": "فعّل استقبال الطلبات الأول",
+  "sortNearest": "الأقرب للتحميل",
+  "sortHighest": "الأعلى ربحًا",
+  "sortNewest": "الأحدث",
+  "sortPickupTime": "حسب ميعاد التحميل",
+  "sortLabel": "ترتيب",
+  "pickupDistance": "{distance} للتحميل",
+  "lastRefresh": "آخر تحديث {when}",
+  "walletAvailableNow": "المتاح للسحب {amount}",
+  "groupMyData": "بياناتي",
+  "groupVehicleDocs": "العربية والمستندات",
+  "groupEarnings": "الأرباح والمحفظة",
+  "groupWorkPrefs": "تفضيلات الشغل",
+  "workAreasTitle": "مناطق العمل",
+  "workAreasHint": "اختار المناطق اللي تقبل فيها الطلبات. النقلة اللي قبلتها قبل كده مش بتتأثر.",
+  "workAreasAll": "كل المناطق المدعومة",
+  "workAreasAllHint": "الطلبات من أي منطقة مدعومة توصلك.",
+  "workAreasEmpty": "اختار منطقة واحدة على الأقل.",
+  "workAreasSaved": "تم حفظ مناطق العمل.",
+  "workAreasCount": "{count} مناطق",
+  "@workAreasCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "groupAppSettings": "إعدادات التطبيق",
+  "groupHelpSupport": "المساعدة والدعم",
+  "groupPolicies": "السياسات والتطبيق",
+  "groupSession": "الجلسة والحساب",
+  "accountVerified": "حساب موثّق",
+  "accountUnderReview": "تحت المراجعة",
+  "accountNeedsUpdate": "محتاج تحديث",
+  "accountDocsRejected": "مستندات مرفوضة",
+  "accountState": "حالة الحساب",
+  "vehicleData": "بيانات العربية",
+  "plateNumber": "رقم اللوحة",
+  "vehicleMissing": "مسجّلة عند المراجعة",
+  "plateMissing": "مسجّل عند المراجعة",
+  "earningsHistory": "سجل الأرباح",
+  "commissionDueRow": "العمولة المستحقة",
+  "payoutRequestsRow": "طلبات السحب",
+  "helpCenter": "مركز المساعدة",
+  "complaintsRow": "الشكاوى",
+  "contactSupport": "تواصل معانا",
+  "termsRow": "شروط الاستخدام",
+  "privacyRow": "سياسة الخصوصية",
+  "cancelPolicyRow": "سياسة الإلغاء",
+  "aboutRow": "عن موڤزي",
+  "aboutBody": "الإصدار {version}",
+  "problemCustomerSilent": "العميل مش بيرد",
+  "problemReceiverMissing": "المستلم مش موجود",
+  "problemWrongAddress": "العنوان مش صحيح",
+  "problemLoading": "مشكلة في التحميل",
+  "problemDelivery": "مشكلة في التسليم",
+  "problemPayment": "مشكلة في الدفع",
+  "problemDamaged": "الحاجة اتضررت",
+  "problemOther": "مشكلة تانية",
+  "moveDetailsTitle": "تفاصيل النقلة",
+  "scheduledAtLabel": "الميعاد",
+  "compensationRow": "التعويض",
+  "walletWithdrawable": "المتاح للسحب",
+  "walletTotalBalance": "إجمالي رصيد المحفظة",
+  "walletPendingWithdrawals": "طلبات سحب قيد التنفيذ",
+  "walletCommissionDue": "عمولة مستحقة",
+  "walletCashSection": "الكاش والعمولة",
+  "walletCashCollected": "الكاش اللي حصّلته",
+  "walletCashNote": "الكاش اللي استلمته من العملاء مش بيتضاف لرصيد المحفظة",
+  "walletSettleCommission": "تسوية العمولة",
+  "walletHideAmounts": "إخفاء المبالغ",
+  "walletShowAmounts": "إظهار المبالغ",
+  "payoutChannelLabel": "القناة",
+  "payoutSummaryAmount": "المبلغ",
+  "payoutFees": "الرسوم",
+  "payoutMinLabel": "الحد الأدنى",
+  "payoutInvalidWallet": "رقم المحفظة مش صحيح",
+  "payoutInvalidInstapay": "عنوان إنستاباي مش صحيح",
+  "payoutInvalidBank": "رقم الحساب مش صحيح",
+  "payoutFailedTry": "مقدرناش نرسل الطلب، جرّب تاني",
+  "statementTab": "كشف الحساب",
+  "earningsTab": "أرباح النقلات",
+  "commissionSettleTitle": "تسوية العمولة",
+  "commissionSettleBody": "لو دفعت عمولة كاش، سجّلها هنا. موڤزي بتأكد إن المبلغ وصل قبل ما الدين يتشال.",
+  "commissionAmount": "المبلغ",
+  "commissionMethod": "طريقة الدفع",
+  "commissionSent": "اتسجّلت. بنأكد إن المبلغ وصل قبل ما تتشال من الحساب.",
+  "commissionCash": "كاش",
+  "commissionTransfer": "تحويل",
+  "payoutStateRejected": "تم رفض الطلب",
+  "payoutOpenRequest": "فيه طلب سحب مفتوح بمبلغ {amount}",
+  "entryCount": "{count} حركة",
+  "platformCommissionShort": "عمولة {amount}",
+  "payoutNoFee": "من غير رسوم",
+  "opsTitle": "مركز العمليات",
+  "opsNavKyc": "التوثيق",
+  "opsNavDisputes": "الشكاوى",
+  "opsNavReturns": "المرتجعات",
+  "opsSearchKyc": "ابحث بالاسم أو الموبايل أو رقم اللوحة",
+  "opsSearchDisputes": "ابحث برقم النقلة أو اسم العميل",
+  "opsSearchReturns": "ابحث برقم النقلة أو اسم السائق",
+  "opsFilterAll": "الكل",
+  "opsFilterPending": "قيد المراجعة",
+  "opsFilterApproved": "تمت الموافقة",
+  "opsFilterRejected": "مرفوضة",
+  "opsFilterOpen": "مفتوحة",
+  "opsFilterResolved": "تم حلها",
+  "opsFilterMine": "حالاتي",
+  "opsFilterUnassigned": "غير مسندة",
+  "opsFilterWaiting": "في انتظار الإرجاع",
+  "opsFilterReturned": "تم الإرجاع",
+  "opsSortOldest": "الأقدم أولًا",
+  "opsSortNewest": "الأحدث أولًا",
+  "opsKycTitle": "طلبات توثيق السائقين",
+  "opsPendingCount": "{count} طلب معلّق",
+  "opsEmptyKyc": "لا توجد طلبات توثيق معلّقة",
+  "opsEmptySearch": "مفيش نتائج",
+  "opsEmptySearchBody": "جرّب كلمة تانية أو غيّر الفلتر",
+  "opsColDriver": "السائق",
+  "opsColPhone": "الموبايل",
+  "opsColAction": "إجراء",
+  "opsColMove": "النقلة",
+  "opsColCustomer": "العميل",
+  "opsColDate": "التاريخ",
+  "opsColReturnDest": "مكان الإرجاع",
+  "opsColCancelled": "من إمتى",
+  "opsOutstanding": "مدة الانتظار",
+  "opsColCompensation": "التعويض",
+  "opsReviewRequest": "مراجعة الطلب",
+  "opsSectionDriver": "بيانات السائق",
+  "opsSectionVehicle": "بيانات العربية",
+  "opsPaperMissing": "المستند ناقص",
+  "opsApproveDriver": "اعتماد السائق",
+  "opsApproveConfirmBody": "راجعت كل مستندات {name}؟ الاعتماد بيفتحله استقبال الطلبات.",
+  "opsReasonBlurry": "الصورة غير واضحة",
+  "opsReasonExpired": "المستند منتهي الصلاحية",
+  "opsReasonMismatch": "البيانات غير متطابقة",
+  "opsReasonIncomplete": "المستند غير مكتمل",
+  "opsReasonPlate": "رقم اللوحة غير واضح",
+  "opsReloadDoc": "إعادة تحميل المستند",
+  "opsSubmittedAt": "تم التقديم {when}",
+  "opsSubmittedLabel": "تاريخ التقديم",
+  "opsDisputesTitle": "الشكاوى",
+  "opsOpenCount": "{count} شكوى مفتوحة",
+  "opsEmptyDisputes": "لا توجد شكاوى مفتوحة",
+  "opsComplaintKind": "شكوى على نقلة",
+  "opsMoveValue": "قيمة النقلة",
+  "opsEvidenceCount": "{count} مرفق",
+  "opsReviewComplaint": "مراجعة الشكوى",
+  "opsPickCase": "اختار شكوى من القائمة",
+  "opsComplaintReviewTitle": "شكوى النقلة {ref}",
+  "opsSettlementLine": "{amount} لصالح {to}",
+  "opsDisputeNoteBothSides": "الملاحظة دي بتوصل للطرفين مع القرار.",
+  "opsPickOutcome": "اختار القرار الأول",
+  "opsReturnsTitle": "المرتجعات",
+  "opsReturnCounts": "{open} في انتظار الإرجاع · {closed} تم إرجاعها",
+  "opsEmptyReturns": "لا توجد مرتجعات معلّقة",
+  "opsPickReturn": "اختار مرتجع من القائمة",
+  "opsReturnWaiting": "في انتظار الإرجاع",
+  "opsReturnDone": "تم الإرجاع",
+  "opsReturnDetails": "عرض التفاصيل",
+  "opsRecordReturn": "تسجيل الإرجاع",
+  "opsRecordReturnBody": "سجّل إن الحمولة رجعت لصاحبها. الخطوة دي بتقفل المرتجع عند الطرفين.",
+  "opsReturnReceiver": "اللي استلم الحمولة",
+  "opsReturnNote": "ملاحظة",
+  "opsReturnRecorded": "تم تسجيل الإرجاع",
+  "opsReturnDetailTitle": "مرتجع النقلة {ref}",
+  "opsReturnRoute": "العناوين",
+  "opsReturnMoney": "الفلوس",
+  "opsCancelCharge": "قيمة الإلغاء",
+  "opsCompensationState": "حالة التعويض",
+  "opsPlatformFee": "حصة موڤزي",
+  "opsReturnTimeline": "التوقيتات",
+  "opsPickedUp": "وقت التحميل",
+  "opsCancelledAt": "وقت الإلغاء",
+  "opsReturnedAt": "وقت الإرجاع",
+  "opsCompOwed": "مستحق",
+  "opsCompCollected": "اتحصّل",
+  "opsCompNotDue": "مش مستحق",
+  "opsColPlate": "اللوحة",
+  "opsColOutstanding": "مدة الانتظار",
+  "galleryShort": "المعرض",
+  "opsNavAppeals": "الاعتراضات",
+  "opsAppealsSearch": "ابحث برقم النقلة أو اسم العميل",
+  "opsAppealsEmptyTitle": "مفيش اعتراضات مستنية",
+  "opsAppealsEmptyBody": "كل الاعتراضات اتراجعت. الجديد بيوصل هنا أول ما العميل يعترض.",
+  "opsAppealsLoadMore": "عرض المزيد",
+  "opsAppealsShownOf": "{shown} من {total}",
+  "@opsAppealsShownOf": {
+    "placeholders": {
+      "shown": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "opsAppealsOpenTab": "مستنية",
+  "opsAppealsDecidedTab": "اتراجعت",
+  "opsAppealsAllTab": "الكل",
+  "opsAppealReasonLabel": "سبب الاعتراض",
+  "opsAppealOriginalLabel": "القرار الأصلي",
+  "opsAppealAppellant": "مقدّم الاعتراض",
+  "opsAppealUphold": "تثبيت القرار",
+  "opsAppealOverturn": "تغيير القرار",
+  "opsAppealNoteLabel": "ملاحظة القرار",
+  "opsAppealNoteHint": "العميل هيتقاله إيه؟",
+  "opsAppealSettlementLabel": "تعويض (اختياري)",
+  "opsAppealSettlementHint": "المبلغ بالجنيه",
+  "opsAppealSubmit": "إرسال القرار",
+  "opsAppealDecided": "تم تسجيل القرار.",
+  "opsAppealSelfReview": "انت اللي اخدت القرار الأصلي، والأفضل حد تاني يراجعه.",
+  "opsAppealNoteRequired": "اكتب سبب تغيير القرار.",
+  "opsAppealSettlementBad": "اكتب مبلغ صحيح.",
+  "driverPrefsTitle": "الملاحة والتنبيهات",
+  "driverPrefsIntro": "الاختيارات دي على الموبايل ده بس، مش على الحساب. بتشتغل من غير نت.",
+  "driverPrefsNav": "تطبيق الملاحة",
+  "driverPrefsNavSystem": "افتح اللي متسجّل على الموبايل",
+  "driverPrefsNavGoogle": "خرايط جوجل",
+  "driverPrefsNavWaze": "وِيز",
+  "driverPrefsNavApple": "خرايط آبل",
+  "driverPrefsSound": "صوت الإشعارات",
+  "driverPrefsSoundDefault": "صوت الإشعار الافتراضي",
+  "driverPrefsSoundBell": "جرس",
+  "driverPrefsSoundShort": "تنبيه قصير",
+  "driverPrefsSoundSilent": "من غير صوت",
+  "driverPrefsLocalNote": "غيّرها في أي وقت من هنا. لو مسحت التطبيق، الاختيارات دي بترجع للافتراضي.",
+  "driverPrefsRow": "الملاحة وصوت التنبيه",
+  "opsAppealOverturnNote": "تغيير القرار بيسجّل تعويض على النقلة، وبيوصل للعميل والسواق.",
+  "opsShownOf": "{shown} من {total}",
+  "@opsShownOf": {
+    "placeholders": {
+      "shown": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "opsLoadMore": "عرض المزيد",
+  "opsRequestsCount": "{n} طلب",
+  "@opsRequestsCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "opsPageSize": "عدد الصفوف في الصفحة",
+  "moveProblem": "فيه مشكلة في النقلة؟",
+  "disputeFollowUp": "متابعة الشكوى",
+  "helpIntro": "نقدر نساعدك إزاي؟",
+  "helpSearchHint": "دوّر على سؤالك...",
+  "helpNoResults": "ملقيناش نتائج",
+  "helpContactSupport": "تواصل مع الدعم",
+  "helpStillNeed": "محتاج مساعدة؟",
+  "helpTeamCanHelp": "فريق موڤزي يرد من هنا.",
+  "helpQuickMoves": "نقلاتي",
+  "helpQuickComplaints": "الشكاوى",
+  "helpReadCancellation": "اقرأ شروط الإلغاء",
+  "helpGoToAccount": "افتح حسابي",
+  "helpCatBooking": "الحجز",
+  "helpCatPricing": "السعر",
+  "helpCatCancellation": "الإلغاء",
+  "helpCatDelivery": "التوصيل",
+  "helpCatAccount": "الحساب",
+  "contactTitle": "تواصل معانا",
+  "contactIntro": "اختار اللي يناسبك من اللي تحت.",
+  "contactAbout": "بخصوص النقلة {ref}",
+  "contactComplaintTitle": "شكوى على نقلة",
+  "contactComplaintBody": "افتح النقلة واضغط «بلّغ عن مشكلة». الشكوى بتوصل بتفاصيل النقلة معاها، وبتتابعها من «الشكاوى».",
+  "contactOpenComplaints": "افتح الشكاوى",
+  "contactHelpTitle": "أسئلة متكررة",
+  "contactHelpBody": "الحجز والسعر والإلغاء والتوصيل: الإجابات كلها في مركز المساعدة.",
+  "contactOpenHelp": "افتح مركز المساعدة",
+  "contactNumberTitle": "مش قادر تدخل حسابك؟",
+  "contactNumberBody": "رقمك هو حسابك. عشان تغيّره، افتح «حسابي» وبعدها «تغيير رقم الموبايل»: بنبعت كود على الرقم الجديد، والقديم بيفضل شغال لحد ما تأكد.",
+  "contactOpenAccount": "افتح حسابي",
+  "contactEmailTitle": "البريد الإلكتروني",
+  "contactHoursTitle": "مواعيد الدعم",
+  "entryPayoutWithdrawal": "سحب على المحفظة",
+  "walletStatementNote": "الرصيد هو أجر نقلاتك اللي دخل المحفظة، ناقص اللي سحبته. عمولة النقلات الكاش بتتخصم من التحويل الجاي.",
+  "statementWalletSection": "المحفظة",
+  "statementWalletNote": "أجر النقلات اللي دخل المحفظة، ناقص اللي سحبته والخصومات.",
+  "statementWalletTotal": "رصيد المحفظة",
+  "statementCashSection": "كاش في إيدك",
+  "statementCashNote": "أجر النقلات الكاش اللي استلمته، ناقص العمولة المستحقة عليه.",
+  "statementCashNet": "صافي الكاش في إيدك",
+  "disputeSuccessRefHint": "ده رقم النقلة اللي البلاغ عليها. اذكره لو كلّمت الدعم، وهو اللي بنلاقي بيه شكوتك.",
+  "kycWelcomeTitle": "اشتغل مع موڤزي",
+  "kycWelcomeBody": "كمّل بياناتك وارفع المستندات المطلوبة عشان نراجع حسابك.",
+  "kycReadyToSend": "كل المستندات جاهزة، راجعها وابعت.",
+  "kycOpenCamera": "افتح الكاميرا",
+  "kycFromGallery": "اختار من المعرض",
+  "kycReviewPhoto": "راجع الصورة",
+  "kycViewPhoto": "اعرضها",
+  "kycReplacePhoto": "استبدلها",
+  "kycDeletePhoto": "احذفها",
+  "kycCaptureHint": "صوّر المستند",
+  "kycPurpose": "هنراجع بياناتك ومستنداتك قبل ما تستلم نقلات.",
+  "kycBarIncomplete": "كمّل المستندات الناقصة عشان تقدر تبعت.",
+  "kycFrameGuide": "خلّي المستند كله جوه الإطار.",
+  "kycReflectionGuide": "اتأكد إن البيانات واضحة ومفيش انعكاس.",
+  "preflightReady": "الصور اتضافت",
+  "podPhotosRule": "لازم صورتين على الأقل، وتقدر تضيف لحد 4 صور.",
+  "podPhotoTipsTitle": "عشان الصور تبقى واضحة",
+  "podPhotoTip1": "صوّر الحاجة بالكامل",
+  "podPhotoTip2": "اتأكد إن الإضاءة كويسة",
+  "podPhotoTip3": "خلّي مكان التسليم واضح",
+  "podContinueToSignature": "كمّل للتوقيع",
+  "podReviewTitle": "راجع بيانات التسليم",
+  "podCheckCode": "كود التسليم اتأكد",
+  "podCheckPhotos": "صور التسليم اترفعت",
+  "podCheckSignature": "توقيع المستلم",
+  "podCheckCash": "تحصيل الكاش",
+  "podReviewPhotos": "راجع الصور",
+  "podCashDueTitle": "المطلوب تحصيله",
+  "podCashDueBody": "حصّل المبلغ من المستلم قبل ما تنهي النقلة.",
+  "podCashYes": "أيوه، حصّلت المبلغ",
+  "podCashNotYet": "لسه",
+  "podCashDone": "تم تحصيل المبلغ",
+  "podCashRequired": "سجّل تحصيل الكاش قبل ما تنهي النقلة.",
+  "podFinalConfirmTitle": "تأكيد إنهاء النقلة",
+  "podFinalConfirmBody": "اتأكد إنك سلّمت الحاجة وسجّلت بيانات التسليم المطلوبة.",
+  "podFinalConfirmReview": "راجع تاني",
+  "podSignHere": "وقّع هنا بإصبعك",
+  "podUndo": "تراجع",
+  "podHandOver": "خلّي المستلم يوقّع",
+  "recipientTitle": "استلام النقلة",
+  "recipientGreeting": "أهلًا يا {name}",
+  "recipientBody": "راجع حاجتك واتأكد إنها وصلت قبل ما توقّع.",
+  "recipientMeaning": "توقيعك معناه إن الشحنة وصلت. لو فيه أي مشكلة، بلّغ قبل ما تمضي.",
+  "recipientPay": "المطلوب دفعه",
+  "recipientConfirm": "تم الاستلام",
+  "recipientBack": "رجوع",
+  "podSignatureRetake": "خلّيه يوقّع تاني",
+  "podSignatureRecorded": "تم تسجيل التوقيع",
+  "podReturnPhone": "رجّع الموبايل للسواق.",
+  "podSuccessTitle": "سجّلنا التسليم بنجاح",
+  "podSuccessPending": "مستنيين العميل يأكد الاستلام.",
+  "podSuccessCash": "الكاش اللي حصّلته",
+  "podSuccessEarnings": "أجرك",
+  "podSuccessCommission": "عمولة المنصة",
+  "podSuccessNearby": "شوف طلبات قريبة",
+  "podSuccessDetails": "تفاصيل النقلة",
+  "podSuccessRef": "رقم النقلة",
+  "podSuccessNoEarnings": "الأجر بيتحسب لما التسليم يتقفل.",
+  "complaintsTitle": "الشكاوي",
+  "complaintsEmptyTitle": "مفيش شكاوي",
+  "complaintsEmptyBody": "لو حصلت مشكلة في نقلة، ابلّغ عنها من صفحة التسليم وهتظهر هنا.",
+  "complaintOpen": "تحت المراجعة",
+  "complaintResolved": "اتقررت",
+  "complaintRaisedOn": "اتقدّمت في {date}",
+  "complaintOutcome": "القرار: {outcome}",
+  "complaintOutcomeShipper": "الشكوى اتقبلت",
+  "complaintOutcomeDriver": "الشكوى ماتقبلتش",
+  "complaintOutcomeSplit": "القرار: حل وسط",
+  "complaintOutcomeNone": "مفيش إجراء مطلوب",
+  "phoneChangeCurrent": "رقمك الحالي",
+  "phoneChangeKeep": "رقمك الحالي هيفضل شغال لحد ما تأكد الرقم الجديد.",
+  "phoneChangeSendCode": "ابعت كود التحقق",
+  "phoneChangeVerifyTitle": "تأكيد الرقم الجديد",
+  "phoneChangeSentTo": "بعتنالك كود التحقق على الرقم ده",
+  "phoneChangeChangeNumber": "تغيير الرقم",
+  "phoneChangeSame": "الرقم ده هو رقمك الحالي.",
+  "phoneChangeSuccess": "رقم موبايلك اتغيّر بنجاح",
+  "phoneChangeKept": "نقلاتك ومحفظتك وعناوينك وشكاويك كلها زي ما هي.",
+  "opsCaseReference": "رقم الطلب",
+  "opsDriverReference": "رقم السواق",
+  "opsDecisionTitle": "القرار",
+  "opsNoPapers": "مفيش أوراق مرفوعة في الطلب ده، فمش هينفع تعتمده. ارفضه بسبب واضح أو خلّي السواق يرفعها الأول.",
+  "opsMissingPapers": "ناقص في الطلب: {papers}",
+  "opsApproveBlocked": "مينفعش تقبل الحساب قبل مراجعة كل المستندات المطلوبة.",
+  "opsApproveBlockedCount": "{count} مستند لسه محتاج مراجعة أو استكمال.",
+  "opsCaseRoute": "النقلة",
+  "opsCaseMoveState": "حالة النقلة",
+  "opsEvidenceDriverSide": "اللي السواق صوّره",
+  "opsEvidenceCustomerSide": "اللي العميل بعته",
+  "opsEvidenceTitle": "الأدلة",
+  "opsEvidenceBefore": "قبل التحميل",
+  "opsEvidenceAfter": "بعد التسليم",
+  "opsEvidenceSignature": "توقيع المستلم",
+  "opsEvidenceCodeOk": "كود التسليم اتأكد",
+  "opsEvidenceCodeMissing": "مفيش تسليم متسجل، فمفيش كود اتأكد",
+  "opsEvidenceNotCaptured": "مفيش صور متسجلة في النظام للحظة دي، وده مش معناه إن السواق قصّر.",
+  "opsEvidenceNone": "مفيش صور.",
+  "opsEvidenceCash": "تحصيل الكاش",
+  "opsCashCollected": "اتحصّل {amount}",
+  "opsCashPartial": "تحصيل جزئي: {amount}",
+  "opsCashRefused": "المستلم رفض يدفع",
+  "opsCashWrong": "المبلغ اللي اتحصّل غلط",
+  "opsTimelineTitle": "سجل النقلة",
+  "opsTimelineEmpty": "مفيش أحداث مسجلة على النقلة دي.",
+  "evCreated": "اتعملت النقلة",
+  "evAccepted": "السواق قبل النقلة",
+  "evDispatched": "السواق اتحرك",
+  "evAtDropoff": "وصل مكان التسليم",
+  "evOtp": "اتأكد كود التسليم",
+  "evDelivered": "اتسجل التسليم",
+  "evCompleted": "اتقفلت النقلة",
+  "evCancelled": "اتلغت النقلة",
+  "evDisputeRaised": "اتقدّمت الشكوى",
+  "evDisputeResolved": "اتقرر في الشكوى",
+  "evShipperConfirmed": "العميل أكد الاستلام",
+  "evReturned": "رجعت الحاجة",
+  "opsReturnStateTitle": "حالة الرجوع",
+  "opsReturnStateHeld": "الحاجة لسه مع السواق",
+  "opsReturnStateReturned": "تم تسجيل رجوع الحاجة",
+  "opsReturnStateNotPicked": "اتلغت قبل التحميل، فمفيش رجوع",
+  "opsReturnProof": "صورة الرجوع",
+  "opsReturnProofMissing": "مفيش صورة متسجلة مع الرجوع.",
+  "opsReturnBadgeNone": "اتلغت قبل التحميل",
+  "complaintsSubtitle": "تابع بلاغاتك واعرف آخر تحديث عليها.",
+  "complaintFilterAll": "الكل",
+  "complaintFilterOpen": "قيد المراجعة",
+  "complaintFilterResolved": "تم حلها",
+  "complaintFilterAppealed": "اعتراضات",
+  "complaintsEmptyAction": "عرض نقلاتي",
+  "complaintAboutMove": "شكوى على نقلة {ref}",
+  "complaintUpdated": "آخر تحديث {when}",
+  "complaintNeedsAction": "محتاج قرار منك: تقدر تعترض على القرار.",
+  "complaintAwaitingDecision": "مستنية قرار فريق موڤزي.",
+  "complaintDetailTitle": "تفاصيل الشكوى",
+  "complaintStatusOpenSummary": "شكوتك قيد المراجعة",
+  "complaintStatusOpenBody": "فريق موڤزي بيراجع تفاصيل المشكلة.",
+  "complaintTimelineTitle": "مراحل الشكوى",
+  "complaintOriginalTitle": "الشكوى الأصلية",
+  "complaintResolutionTitle": "نتيجة الشكوى",
+  "complaintDecidedOn": "اتقررت في {date}",
+  "complaintCompensationApproved": "تعويض معتمد",
+  "complaintCompensationPaid": "اتحوّل",
+  "complaintCompensationPending": "لسه ماتحوّلش",
+  "complaintNoCompensation": "مفيش تعويض في القرار ده.",
+  "complaintAppealButton": "اعترض على القرار",
+  "complaintAppealHint": "لو شايف إن فيه تفاصيل محتاجة مراجعة، تقدر تقدم اعتراض.",
+  "complaintAppealDeadline": "معاك لحد {date}. اعتراض واحد بس.",
+  "complaintAppealRaised": "قدمت اعتراض، ولسه بيت راجعته.",
+  "complaintAppealUpheld": "الاعتراض اتراجع، والقرار زي ما هو.",
+  "complaintAppealOverturned": "الاعتراض اتراجع، والقرار اتغيّر.",
+  "complaintStepRaised": "استلمنا الشكوى",
+  "complaintStepOpened": "بدأت المراجعة",
+  "complaintStepResolved": "القرار النهائي",
+  "complaintStepSettlement": "التعويض اتعتمد",
+  "complaintStepAppealRaised": "استلمنا اعتراضك",
+  "complaintStepAppealDecided": "قرار الاعتراض",
+  "complaintStepDecisionPending": "القرار النهائي",
+  "complaintStepPending": "لسه",
+  "complaintViewMove": "افتح النقلة",
+  "complaintPhotosTitle": "صور الشكوى",
+  "bizChoiceTitle": "هتستخدم موڤزي في إيه؟",
+  "bizChoiceIntro": "اختار الحساب المناسب ليك، وتقدر تضيف حساب تاني في أي وقت.",
+  "bizChoicePersonalTitle": "حساب شخصي",
+  "bizChoicePersonalBody": "انقل أثاث بيتك أو أجهزتك أو أي حاجة محتاج تنقلها.",
+  "bizChoiceBusinessTitle": "حساب بيزنس",
+  "bizChoiceBusinessBody": "نظّم نقل بضاعتك وتابع طلباتك وشغل فريقك من مكان واحد.",
+  "bizChoiceContinue": "متابعة",
+  "bizChoiceHaveAccount": "عندك حساب؟ سجّل الدخول",
+  "bizChoiceDriverLink": "عايز تشتغل كسواق؟",
+  "bizOnboardingStep1": "بياناتك",
+  "bizOnboardingStep2": "عرّفنا على شغلك",
+  "bizOnboardingStep3": "بتحتاج نقل قد إيه؟",
+  "bizOnboardingName": "الاسم بالكامل",
+  "bizOnboardingPhone": "رقم الموبايل الموثّق",
+  "bizOnboardingEmail": "إيميل (اختياري)",
+  "bizOnboardingBusinessName": "اسم النشاط",
+  "bizOnboardingCategory": "نوع النشاط",
+  "bizOnboardingGovernorate": "المحافظة",
+  "bizOnboardingArea": "المنطقة",
+  "bizOnboardingAddress": "عنوان الفرع الرئيسي",
+  "bizOnboardingVolume": "حجم النقل الشهري المتوقع",
+  "bizOnboardingCargo": "أنواع البضائع اللي بتنقلها",
+  "bizOnboardingBranches": "عدد الفروع أو المخازن",
+  "bizOnboardingCreate": "إنشاء حساب البيزنس",
+  "bizOnboardingNext": "التالي",
+  "bizOnboardingBack": "رجوع",
+  "bizOnboardingSkip": "تخطي",
+  "bizOnboardingFailed": "مقدرناش ننشئ الحساب. جرّب تاني.",
+  "bizCatFurniture": "أثاث ومفروشات",
+  "bizCatAppliances": "أجهزة كهربائية",
+  "bizCatWholesale": "تجارة جملة",
+  "bizCatEcommerce": "تجارة إلكترونية",
+  "bizCatFactory": "مصانع وإنتاج",
+  "bizCatWarehouse": "مخازن وتوزيع",
+  "bizCatEquipment": "معدات",
+  "bizCatOther": "نشاط آخر",
+  "bizVol1to5": "من 1 لـ5 نقلات",
+  "bizVol6to20": "من 6 لـ20 نقلة",
+  "bizVol21to50": "من 21 لـ50 نقلة",
+  "bizVol51to100": "من 51 لـ100 نقلة",
+  "bizVol100plus": "أكتر من 100 نقلة",
+  "bizVolUnknown": "لسه مش عارف",
+  "bizNavHome": "الرئيسية",
+  "bizNavShipments": "النقلات",
+  "bizNavNew": "طلب جديد",
+  "bizNavReports": "التقارير",
+  "bizNavCompany": "الشركة",
+  "bizNavBranches": "الفروع والمخازن",
+  "bizNavCustomers": "العملاء",
+  "bizNavTemplates": "قوالب النقل",
+  "bizNavTeam": "فريق العمل",
+  "bizNavSettings": "الإعدادات",
+  "bizNavSupport": "المساعدة والدعم",
+  "bizDashboardTodayShipments": "نقلات النهارده",
+  "bizDashboardInProgress": "قيد التنفيذ",
+  "bizDashboardDelivered": "تم التسليم",
+  "bizDashboardSpent": "مصاريف النقل",
+  "bizDashboardEstimated": "تقديري للنقلات الشغالة",
+  "bizDashboardNewMove": "اطلب نقلة جديدة",
+  "bizDashboardAllBranches": "كل الفروع",
+  "bizDashboardQuickNew": "نقلة جديدة",
+  "bizDashboardQuickRepeat": "إعادة طلب",
+  "bizDashboardQuickAddresses": "العناوين",
+  "bizDashboardQuickTemplates": "قوالب النقل",
+  "bizDashboardActive": "نقلات شغالة",
+  "bizDashboardAttention": "محتاج انتباهك",
+  "bizDashboardTotalShipments": "إجمالي النقلات",
+  "bizDashboardSpentActual": "المصاريف المحققة",
+  "bizDashboardEstimateLine": "تقديري للنقلات الشغالة: {amount}",
+  "bizDashboardSwitch": "تبديل",
+  "bizDashboardBranchFilter": "الفرع",
+  "bizDashboardQuickCustomers": "العملاء",
+  "bizDashboardQuickBranches": "الفروع",
+  "bizShipmentTrack": "تابع النقلة",
+  "bizShipmentResponsible": "المسؤول عن النقلة",
+  "bizShipmentReassign": "تغيير المسؤول عن النقلة",
+  "bizShipmentReassignPick": "اختار الموظف المسؤول",
+  "bizShipmentCode": "كود التسليم",
+  "bizShipmentCodeShow": "اعرض الكود",
+  "bizShipmentCodeHint": "الكود مع المستلم. استخدمه بس لو محتاج تساعده في إتمام التسليم.",
+  "bizShipmentConfirm": "تأكيد الاستلام باسم الشركة",
+  "bizShipmentConfirmedBy": "اتأكد الاستلام بواسطة {name}",
+  "bizShipmentNeedsReassign": "النقلة دي محتاجة مسؤول جديد",
+  "bizShipmentRoute": "خط السير",
+  "bizShipmentFrom": "من",
+  "bizShipmentTo": "إلى",
+  "bizShipmentDriver": "السواق",
+  "bizShipmentNoDriver": "لسه مفيش سواق متعيّن",
+  "bizShipmentPayment": "مين بيدفع",
+  "bizShipmentPaymentCompany": "الشركة",
+  "bizShipmentPaymentRecipient": "المستلم",
+  "bizShipmentDetails": "تفاصيل النقلة",
+  "bizDashboardReassignAlert": "{n} نقلات محتاجة تحديد مسؤول جديد",
+  "bizDashboardReassignAlertOne": "نقلة واحدة محتاجة تحديد مسؤول جديد",
+  "bizDashboardReassignAction": "تعيين مسؤول",
+  "bizShipmentNoResponsible": "مفيش مسؤول محدد",
+  "@bizShipmentConfirmedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@bizDashboardReassignAlert": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "bizShipmentReference": "رقم موڤزي",
+  "bizShipmentOrderRef": "رقم الشركة",
+  "bizAttentionOpen": "افتح",
+  "@bizDashboardEstimateLine": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "bizDashboardEmptyTitle": "جاهز لأول نقلة؟",
+  "bizDashboardEmptyBody": "ضيف بيانات أول طلب وهنساعدك تلاقي العربية المناسبة.",
+  "bizDashboardEmptyAction": "اطلب أول نقلة",
+  "bizAttentionDelayed": "نقلة متأخرة",
+  "bizAttentionScheduled": "نقلة محجوزة قريب",
+  "bizAttentionComplaint": "شكوى مفتوحة",
+  "bizAttentionInfo": "محتاجين معلومات منك",
+  "bizShipmentsTitle": "نقلات الشركة",
+  "bizShipmentsSearch": "دوّر برقم الطلب أو اسم المستلم",
+  "bizShipmentsFilterAll": "الكل",
+  "bizShipmentsFilterActive": "شغالة",
+  "bizShipmentsFilterDone": "خلصت",
+  "bizShipmentsFilterCancelled": "ملغية",
+  "bizShipmentsEmpty": "مفيش نقلات في الفلتر ده",
+  "bizShipmentsTrack": "تابع النقلة",
+  "bizShipmentsRepeat": "إعادة الطلب",
+  "bizShipmentsCancel": "إلغاء النقلة",
+  "bizShipmentsCancelReason": "سبب الإلغاء",
+  "bizShipmentsOrderRef": "رقم الطلب",
+  "bizShipmentsBranch": "الفرع",
+  "bizShipmentsCost": "تكلفة النقل",
+  "bizShipmentsBy": "طلبها",
+  "bizShipmentsLoadMore": "حمّل أكتر",
+  "bizWorkspaceTitle": "تبديل الحساب",
+  "bizWorkspacePersonal": "حساب شخصي",
+  "bizWorkspaceCreate": "إنشاء حساب بيزنس",
+  "bizWorkspaceSwitchFailed": "مقدرناش نبدّل الحساب. جرّب تاني.",
+  "bizInvitationsTitle": "دعوات للانضمام",
+  "bizInvitationAccept": "قبول",
+  "bizInvitationReject": "رفض",
+  "bizRoleOwner": "مالك الحساب",
+  "bizRoleManager": "مدير",
+  "bizRoleUnknown": "دور غير معروف",
+  "bizCountBranchesZero": "مفيش فروع",
+  "bizCountBranchesOne": "فرع واحد",
+  "bizCountBranchesTwo": "فرعان",
+  "bizCountBranchesFew": "{n} فروع",
+  "bizCountBranchesMany": "{n} فرعًا",
+  "bizCountCustomersZero": "مفيش عملاء",
+  "bizCountCustomersOne": "عميل واحد",
+  "bizCountCustomersTwo": "عميلان",
+  "bizCountCustomersFew": "{n} عملاء",
+  "bizCountCustomersMany": "{n} عميلًا",
+  "bizCountTemplatesZero": "مفيش قوالب",
+  "bizCountTemplatesOne": "قالب واحد",
+  "bizCountTemplatesTwo": "قالبان",
+  "bizCountTemplatesFew": "{n} قوالب",
+  "bizCountTemplatesMany": "{n} قالبًا",
+  "bizCountMembersZero": "مفيش أعضاء",
+  "bizCountMembersOne": "عضو واحد",
+  "bizCountMembersTwo": "عضوان",
+  "bizCountMembersFew": "{n} أعضاء",
+  "bizCountMembersMany": "{n} عضوًا",
+  "bizCountShipmentsZero": "مفيش نقلات",
+  "bizCountShipmentsOne": "نقلة واحدة",
+  "bizCountShipmentsTwo": "نقلتان",
+  "bizCountShipmentsFew": "{n} نقلات",
+  "bizCountShipmentsMany": "{n} نقلة",
+  "bizMonth1": "يناير",
+  "bizMonth2": "فبراير",
+  "bizMonth3": "مارس",
+  "bizMonth4": "أبريل",
+  "bizMonth5": "مايو",
+  "bizMonth6": "يونيو",
+  "bizMonth7": "يوليو",
+  "bizMonth8": "أغسطس",
+  "bizMonth9": "سبتمبر",
+  "bizMonth10": "أكتوبر",
+  "bizMonth11": "نوفمبر",
+  "bizMonth12": "ديسمبر",
+  "bizTimeAm": "ص",
+  "bizTimePm": "م",
+  "@bizCountBranchesFew": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@bizCountBranchesMany": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@bizCountCustomersFew": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@bizCountCustomersMany": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@bizCountTemplatesFew": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@bizCountTemplatesMany": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@bizCountMembersFew": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@bizCountMembersMany": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@bizCountShipmentsFew": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@bizCountShipmentsMany": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "bizRoleDispatcher": "منظّم نقلات",
+  "bizRoleAccountant": "محاسب",
+  "bizRetry": "جرّب تاني",
+  "bizSave": "حفظ",
+  "bizCancel": "إلغاء",
+  "bizAdd": "إضافة",
+  "bizClose": "قفل",
+  "bizLoading": "بيتحمّل…",
+  "bizNoPermission": "الدور بتاعك مش مسموح له بالإجراء ده",
+  "bizStatusQuoted": "تم التسعير",
+  "bizStatusRequested": "في انتظار سواق",
+  "bizStatusAssigned": "السواق قبل النقلة",
+  "bizStatusEnRoute": "السواق في الطريق للتحميل",
+  "bizStatusAtPickup": "السواق عند التحميل",
+  "bizStatusLoaded": "تم التحميل",
+  "bizStatusInTransit": "في الطريق للتسليم",
+  "bizStatusAtDropoff": "في انتظار تأكيد الاستلام",
+  "bizStatusDelivered": "تم التسليم",
+  "bizStatusCompleted": "مكتملة",
+  "bizStatusCancelled": "ملغية",
+  "bizStatusExpired": "انتهت صلاحيتها",
+  "bizStatusDisputed": "تحت المراجعة",
+  "bizCostHidden": "التكلفة مش ظاهرة لدورك",
+  "bizNewTitle": "نقلة جديدة",
+  "bizNewStepOne": "الخطوة 1 من 3 · من فين ولمين",
+  "bizNewStepTwo": "الخطوة 2 من 3 · الحمولة",
+  "bizNewStepThree": "الخطوة 3 من 3 · السعر",
+  "bizNewStepLabel": "خطوة {n} من 3",
+  "bizNewStepOneName": "من فين ولمين",
+  "bizNewStepTwoName": "هتنقل إيه",
+  "bizNewStepThreeName": "السعر والتأكيد",
+  "bizNewChange": "تغيير",
+  "bizNewChooseBranch": "اختر فرع التحميل",
+  "bizNewChooseCustomer": "اختر عميل",
+  "bizNewNewCustomer": "عميل جديد",
+  "bizNewSearchCustomer": "دوّر بالاسم أو رقم الموبايل",
+  "bizNewNoMatch": "مفيش نتيجة مطابقة",
+  "bizNewSelectedCustomer": "العميل",
+  "bizNewContact": "مسؤول التواصل",
+  "@bizNewStepLabel": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "bizNewPickup": "التحميل من",
+  "bizNewNoBranches": "مفيش فروع لسه. ضيف فرع من صفحة الفروع.",
+  "bizNewPickBranch": "اختار الفرع اللي هتتحمّل منه",
+  "bizNewSavedCustomers": "عملاء محفوظين",
+  "bizNewDelivery": "التسليم",
+  "bizNewReceiverName": "اسم المستلم",
+  "bizNewReceiverPhone": "رقم المستلم",
+  "bizNewAddress": "العنوان بالتفصيل",
+  "bizNewArea": "المنطقة",
+  "bizNewReceiverRequired": "اكتب اسم المستلم ورقمه",
+  "bizNewAreaRequired": "اختار منطقة التسليم",
+  "bizNewSaveCustomer": "احفظ بيانات العميل",
+  "bizNewOrderInfo": "بيانات الطلب",
+  "bizNewDriverNote": "تعليمات للسواق",
+  "bizNewInternalNote": "ملاحظات داخلية للشركة",
+  "bizNewCargo": "الحمولة",
+  "bizNewCustomCargo": "حمولة مخصصة",
+  "bizNewPieces": "{count} قطعة",
+  "bizNewLoadingHelp": "محتاجين مساعدة في التحميل",
+  "bizNewPrice": "احسب السعر",
+  "bizNewQuote": "العربية والسعر",
+  "bizNewKm": "كم",
+  "bizNewOverflow": "الحمولة أكبر من العربيات المتاحة حاليًا.",
+  "bizNewPayment": "مين بيدفع النقل؟",
+  "bizNewPayCompany": "الشركة",
+  "bizNewPayRecipient": "المستلم",
+  "bizNewConfirm": "تأكيد طلب النقلة",
+  "bizCargoBoxes": "كراتين",
+  "@bizNewPieces": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bizLoadFailed": "مقدرناش نجيب البيانات",
+  "bizLoadFailedBody": "اتأكد من اتصالك بالإنترنت وجرّب تاني.",
+  "bizShipmentsFindingDriver": "بندور على سواق",
+  "bizCompanyTitle": "الشركة",
+  "bizCompanyManage": "إدارة الشركة",
+  "bizCompanyFinance": "المالية",
+  "bizCompanySettings": "الإعدادات",
+  "bizCompanyData": "بيانات الشركة",
+  "bizCompanyExpenses": "مصاريف النقل",
+  "bizCompanyReceipts": "الإيصالات",
+  "bizCompanyNotifications": "الإشعارات",
+  "bizCompanyLanguage": "اللغة",
+  "bizCompanyHelp": "المساعدة والدعم",
+  "bizCompanyComplaints": "الشكاوى",
+  "bizCompanyVerification": "حالة التوثيق",
+  "bizCompanyVerified": "موثّق",
+  "bizCompanyBasic": "حساب أساسي",
+  "bizBranchAdd": "إضافة فرع",
+  "bizBranchPreferred": "الفرع المفضل",
+  "bizBranchArchived": "مؤرشف",
+  "bizBranchSetPreferred": "خليه المفضل",
+  "bizBranchArchive": "أرشفة",
+  "bizBranchKindStore": "معرض",
+  "bizBranchKindWarehouse": "مخزن",
+  "bizBranchMain": "الفرع الأساسي",
+  "bizBranchMainHint": "النقلات الجديدة بتبدأ من الفرع الأساسي.",
+  "bizBranchesIntro": "الفروع والمخازن اللي بتشتغل منها الشركة.",
+  "bizCustomersIntro": "دفتر عناوين الشركة: العملاء اللي بتوصلهم النقلات.",
+  "bizTemplatesIntro": "قوالب تحميل جاهزة بدل ما تدخل نفس البضاعة كل مرة.",
+  "bizTeamIntro": "كل واحد في الشركة ودوره. حدّد دور كل عضو والصلاحيات المناسبة لشغله.",
+  "bizTemplatePieces": "قالب · {n} قطعة",
+  "@bizTemplatePieces": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "bizCustomerAdd": "إضافة عميل",
+  "bizTemplateAdd": "إضافة قالب",
+  "bizCustomerSearch": "دوّر بالاسم أو رقم الموبايل",
+  "bizBranchEdit": "تعديل",
+  "bizBranchActions": "خيارات الفرع",
+  "bizTemplateArchiveConfirm": "أرشفة القالب؟",
+  "bizCommonEdit": "تعديل",
+  "bizCustomerEmpty": "مفيش عملاء محفوظين لسه",
+  "bizTemplateEmpty": "مفيش قوالب لسه",
+  "bizTeamInvite": "دعوة عضو",
+  "bizTeamChangeRole": "تغيير الدور",
+  "bizYou": "أنت",
+  "bizInvitationRevoke": "إلغاء الدعوة",
+  "bizMemberSuspended": "موقوف",
+  "bizMemberRemoved": "خرج من الشركة",
+  "bizTeamEmptyInvites": "مفيش دعوات معلقة",
+  "bizReportsTitle": "التقارير",
+  "bizReportsPeriodToday": "النهارده",
+  "bizReportsPeriod7": "آخر 7 أيام",
+  "bizReportsPeriodMonth": "الشهر ده",
+  "bizReportsPeriodLastMonth": "الشهر اللي فات",
+  "bizReportsCompletedCost": "تكلفة النقلات المكتملة",
+  "bizReportsCount": "عدد النقلات",
+  "bizReportsCompleted": "مكتملة",
+  "bizReportsActive": "شغالة",
+  "bizReportsCancelled": "ملغية",
+  "bizReportsBreakdown": "المجموع {total} = مكتملة {completed} + جارية {active} + ملغية {cancelled}",
+  "bizReportsBreakdownWithOther": "المجموع {total} = مكتملة {completed} + جارية {active} + ملغية {cancelled} + حالات تانية {other}",
+  "@bizReportsBreakdown": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      },
+      "completed": {
+        "type": "int"
+      },
+      "active": {
+        "type": "int"
+      },
+      "cancelled": {
+        "type": "int"
+      }
+    }
+  },
+  "@bizReportsBreakdownWithOther": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      },
+      "completed": {
+        "type": "int"
+      },
+      "active": {
+        "type": "int"
+      },
+      "cancelled": {
+        "type": "int"
+      },
+      "other": {
+        "type": "int"
+      }
+    }
+  },
+  "bizReportsAverage": "متوسط تكلفة النقلة",
+  "bizReportsCompletion": "نسبة الإتمام",
+  "bizReportsCompletionNote": "من إجمالي النقلات اللي وصلت لحالة نهائية",
+  "bizReportsByBranch": "المصاريف حسب الفرع",
+  "bizReportsTrend": "النقلات يوم بيوم",
+  "bizReportsNoData": "مفيش بيانات في الفترة دي",
+  "bizReportsExport": "تصدير CSV",
+  "bizReportsHidden": "أرقام الفلوس مش ظاهرة لدورك",
+  "bizOnboardingMainBranch": "الفرع الرئيسي",
+  "wrongAppTitle": "ده تطبيق {app}",
+  "wrongAppBody": "الحساب اللي سجلت بيه دخول مش بتاع التطبيق ده. افتح {app} وسجّل دخول من هناك.",
+  "@wrongAppTitle": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "@wrongAppBody": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "opsNavBusiness": "الشركات",
+  "opsBusinessSearch": "دوّر باسم الشركة أو رقم المالك",
+  "opsBusinessCount": "{n} شركة",
+  "opsBusinessEmpty": "مفيش شركات لسه",
+  "opsBusinessIntro": "كل شركة مسجلة على موڤزي بيزنس، وحالة حسابها.",
+  "@opsBusinessCount": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "opsBusinessSuspend": "إيقاف الحساب",
+  "opsBusinessRestore": "إعادة تفعيل الحساب",
+  "opsBusinessReason": "سبب الإيقاف",
+  "opsBusinessRestoreBody": "الحساب هيرجع يشتغل زي الأول، والشركة تقدر تدخل تاني.",
+  "opsBusinessActive": "شغال",
+  "opsBusinessSuspended": "موقوف",
+  "bizShipmentCodeVerified": "تم التحقق من كود التسليم",
+  "bizDashboardOpenReports": "افتح التقارير",
+  "@bizDashboardOpenReports": {
+    "description": "Dashboard hero for a role that cannot book"
+  },
+  "bizHomeTodaySummary": "ملخص النهارده",
+  "@bizHomeTodaySummary": {
+    "description": "Business home"
+  },
+  "bizHomeSpentToday": "مصاريف النقل النهارده",
+  "@bizHomeSpentToday": {
+    "description": "Business home"
+  },
+  "bizHomeEstimatedActive": "تكلفة النقلات الجارية المتوقعة",
+  "@bizHomeEstimatedActive": {
+    "description": "Business home"
+  },
+  "bizAttentionReviewComplaint": "راجع الشكوى",
+  "@bizAttentionReviewComplaint": {
+    "description": "Business home"
+  },
+  "bizAttentionFollowDelay": "تابع التأخير",
+  "@bizAttentionFollowDelay": {
+    "description": "Business home"
+  },
+  "bizAttentionAssign": "تعيين مسؤول",
+  "@bizAttentionAssign": {
+    "description": "Business home"
+  },
+  "bizAttentionAnswer": "رد على الطلب",
+  "@bizAttentionAnswer": {
+    "description": "Business home"
+  },
+  "bizAttentionViewShipment": "عرض النقلة",
+  "@bizAttentionViewShipment": {
+    "description": "Business home"
+  },
+  "bizAttentionReassign": "نقلة محتاجة مسؤول",
+  "@bizAttentionReassign": {
+    "description": "Business home"
+  },
+  "bizEmptyAddCustomer": "إضافة عميل",
+  "@bizEmptyAddCustomer": {
+    "description": "Business home"
+  },
+  "bizEmptyCreateTemplate": "إنشاء قالب",
+  "@bizEmptyCreateTemplate": {
+    "description": "Business home"
+  },
+  "bizShipmentsPeriodAll": "كل الفترات",
+  "@bizShipmentsPeriodAll": {
+    "description": "Business shipments"
+  },
+  "bizShipmentsPeriodToday": "النهارده",
+  "@bizShipmentsPeriodToday": {
+    "description": "Business shipments"
+  },
+  "bizShipmentsPeriodWeek": "آخر ٧ أيام",
+  "@bizShipmentsPeriodWeek": {
+    "description": "Business shipments"
+  },
+  "bizShipmentViewDetails": "عرض التفاصيل",
+  "@bizShipmentViewDetails": {
+    "description": "Business shipments"
+  },
+  "bizShipmentViewCancelReason": "عرض سبب الإلغاء",
+  "@bizShipmentViewCancelReason": {
+    "description": "Business shipments"
+  },
+  "bizShipmentRepeat": "اطلبها تاني",
+  "@bizShipmentRepeat": {
+    "description": "Business shipments"
+  },
+  "bizShipmentCancelReasonLabel": "سبب الإلغاء",
+  "@bizShipmentCancelReasonLabel": {
+    "description": "Business shipments"
+  },
+  "bizNewSchedule": "موعد التحميل",
+  "@bizNewSchedule": {
+    "description": "Business booking"
+  },
+  "bizNewScheduleAsap": "في أقرب وقت",
+  "@bizNewScheduleAsap": {
+    "description": "Business booking"
+  },
+  "bizNewPickDate": "التاريخ",
+  "@bizNewPickDate": {
+    "description": "Business booking"
+  },
+  "bizNewPickTime": "الوقت",
+  "@bizNewPickTime": {
+    "description": "Business booking"
+  },
+  "bizNewSummary": "ملخص الطلب",
+  "@bizNewSummary": {
+    "description": "Business booking"
+  },
+  "bizNewBreakdown": "تفاصيل السعر",
+  "@bizNewBreakdown": {
+    "description": "Business booking"
+  },
+  "bizNewSubtotal": "المجموع",
+  "@bizNewSubtotal": {
+    "description": "Business booking"
+  },
+  "bizNewTotal": "الإجمالي",
+  "@bizNewTotal": {
+    "description": "Business booking"
+  },
+  "bizNewCargoSummary": "الحمولة",
+  "@bizNewCargoSummary": {
+    "description": "Business booking"
+  },
+  "bizNewQuoteExpired": "السعر ده انتهت صلاحيته. احسبه من جديد قبل ما تأكد الطلب.",
+  "@bizNewQuoteExpired": {
+    "description": "Business booking"
+  },
+  "bizNewReprice": "احسب السعر من جديد",
+  "@bizNewReprice": {
+    "description": "Business booking"
+  },
+  "bizReportsEmptyTitle": "مفيش بيانات في الفترة دي",
+  "@bizReportsEmptyTitle": {
+    "description": "Business reports"
+  },
+  "bizReportsEmptyBody": "جرّب تختار فترة تانية، أو ارجع هنا بعد ما تكمّل أول نقلة.",
+  "@bizReportsEmptyBody": {
+    "description": "Business reports"
+  },
+  "bizReportsWiderPeriod": "جرّب آخر ٣٠ يوم",
+  "@bizReportsWiderPeriod": {
+    "description": "Business reports"
+  },
+  "bizReportsCompletionCount": "{completed} من {total} نقلات وصلت لحالة نهائية",
+  "@bizReportsCompletionCount": {
+    "description": "Business reports",
+    "placeholders": {
+      "completed": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "bizReportsByStatus": "تفاصيل الحالات",
+  "@bizReportsByStatus": {
+    "description": "Business reports"
+  },
+  "bizReportsBranchNote": "العدد لكل النقلات في الفترة، والمصروف للنقلات المكتملة بس.",
+  "@bizReportsBranchNote": {
+    "description": "Business reports"
+  },
+  "@bizTeamIntro": {
+    "description": "Business copy"
+  },
+  "bizCountPiecesZero": "مفيش قطع",
+  "@bizCountPiecesZero": {
+    "description": "Business copy"
+  },
+  "bizCountPiecesOne": "قطعة واحدة",
+  "@bizCountPiecesOne": {
+    "description": "Business copy"
+  },
+  "bizCountPiecesTwo": "قطعتين",
+  "@bizCountPiecesTwo": {
+    "description": "Business copy"
+  },
+  "bizCountPiecesFew": "{n} قطع",
+  "@bizCountPiecesFew": {
+    "description": "Business copy",
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "bizCountPiecesMany": "{n} قطعة",
+  "@bizCountPiecesMany": {
+    "description": "Business copy",
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "bizTeamRemoveBlocked": "الموظف ده مسؤول عن نقلات لسه شغالة. انقل المسؤولية قبل ما تشيله.",
+  "@bizTeamRemoveBlocked": {
+    "description": "Business copy"
+  },
+  "bizNewPiecesLabel": "عدد القطع",
+  "@bizNewPiecesLabel": {
+    "description": "Business templates"
+  },
+  "bizTeamRemove": "إزالة من الفريق",
+  "@bizTeamRemove": {
+    "description": "Business team",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bizTeamRemoveConfirm": "تشيل {name} من الفريق؟ مش هيقدر يدخل الشركة بعد كده، وسجل النقلات بيفضل زي ما هو.",
+  "@bizTeamRemoveConfirm": {
+    "description": "Business team",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bizBranchBookFrom": "الحجز من الفرع",
+  "@bizBranchBookFrom": {
+    "description": "Business management actions"
+  },
+  "bizTemplateUse": "استخدم القالب",
+  "@bizTemplateUse": {
+    "description": "Business management actions"
+  },
+  "bizTemplateCopy": "نسخ",
+  "@bizTemplateCopy": {
+    "description": "Business management actions"
+  },
+  "bizCustomerBook": "اطلب نقلة",
+  "@bizCustomerBook": {
+    "description": "Business management actions"
+  },
+  "bizTemplateActions": "خيارات القالب",
+  "@bizTemplateActions": {
+    "description": "Business templates"
+  },
+  "opsBusinessDetails": "عرض التفاصيل",
+  "@opsBusinessDetails": {
+    "description": "Operations business desk"
+  },
+  "opsBusinessRegistered": "تاريخ التسجيل",
+  "@opsBusinessRegistered": {
+    "description": "Operations business desk"
+  },
+  "opsBusinessTotal": "إجمالي الشركات",
+  "@opsBusinessTotal": {
+    "description": "Operations business desk"
+  },
+  "opsBusinessActiveCount": "شركات شغالة",
+  "@opsBusinessActiveCount": {
+    "description": "Operations business desk"
+  },
+  "opsBusinessSuspendedCount": "شركات موقوفة",
+  "@opsBusinessSuspendedCount": {
+    "description": "Operations business desk"
+  },
+  "opsBusinessNew": "جديدة آخر ٣٠ يوم",
+  "@opsBusinessNew": {
+    "description": "Operations business desk"
+  },
+  "opsBusinessAll": "الكل",
+  "@opsBusinessAll": {
+    "description": "Operations business desk"
+  },
+  "opsBusinessStatus": "الحالة",
+  "@opsBusinessStatus": {
+    "description": "Operations business desk"
+  },
+  "opsBusinessCategory": "النشاط",
+  "@opsBusinessCategory": {
+    "description": "Operations business desk"
+  },
+  "opsBusinessActions": "إجراءات",
+  "@opsBusinessActions": {
+    "description": "Operations business desk"
+  },
+  "opsBusinessCompany": "الشركة",
+  "@opsBusinessCompany": {
+    "description": "Operations business desk"
+  },
+  "opsBusinessOwner": "المالك",
+  "@opsBusinessOwner": {
+    "description": "Operations business desk"
+  },
+  "opsBusinessTeam": "الفريق",
+  "@opsBusinessTeam": {
+    "description": "Operations business desk"
+  },
+  "opsBusinessShipments": "النقلات",
+  "@opsBusinessShipments": {
+    "description": "Operations business desk"
+  },
+  "@opsBusinessRestore": {
+    "description": "Operations business desk"
+  },
+  "@opsBusinessRestoreBody": {
+    "description": "Operations business desk"
+  },
+  "bizBranchSetMain": "تعيين كفرع أساسي",
+  "@bizBranchSetMain": {
+    "description": "Business branches"
+  },
+  "bizBranchMainSet": "بقى الفرع الأساسي للشركة",
+  "@bizBranchMainSet": {
+    "description": "Business branches"
+  },
+  "bizNewLoadTitle": "الوزن والحجم",
+  "@bizNewLoadTitle": {
+    "description": "Business booking"
+  },
+  "bizNewWeight": "الوزن التقديري (كجم)",
+  "@bizNewWeight": {
+    "description": "Business booking"
+  },
+  "bizNewVolume": "الحجم التقديري (م3)",
+  "@bizNewVolume": {
+    "description": "Business booking"
+  },
+  "bizNewLoadHint": "لو فاضي، بنحسبها من الحمولة. لو كتبتها، السعر والعربية بيتحددوا على اللي كتبته.",
+  "@bizNewLoadHint": {
+    "description": "Business booking"
+  },
+  "authDriverBody": "استقبل طلبات نقل وتابع شغلك وأرباحك من مكان واحد.",
+  "@authDriverBody": {
+    "description": "Driver login"
+  },
+  "authDriverBadge": "تطبيق السواق",
+  "@authDriverBadge": {
+    "description": "Driver login"
+  },
+  "bizShipmentReassignConfirm": "تعيين {name} مسؤول عن النقلة؟ المسؤولية بتنتقل منه للقديم ليه، وسجل النقلة بيفضل زي ما هو.",
+  "@bizShipmentReassignConfirm": {
+    "description": "Business responsibility",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bizShipmentReassigned": "{name} بقى المسؤول عن النقلة",
+  "@bizShipmentReassigned": {
+    "description": "Business responsibility",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bizShipmentDeliveryPanel": "بيانات التسليم",
+  "@bizShipmentDeliveryPanel": {
+    "description": "Business delivery panel"
+  },
+  "bizShipmentDeliveredAt": "وقت التسليم",
+  "@bizShipmentDeliveredAt": {
+    "description": "Business delivery panel"
+  },
+  "bizShipmentVerification": "التحقق من التسليم",
+  "@bizShipmentVerification": {
+    "description": "Business delivery panel"
+  },
+  "bizShipmentVerifyPending": "المستلم لسه ما أكدش",
+  "@bizShipmentVerifyPending": {
+    "description": "Business delivery panel"
+  },
+  "bizShipmentVerifyDone": "اتأكد من المستلم",
+  "@bizShipmentVerifyDone": {
+    "description": "Business delivery panel"
+  },
+  "bizShipmentIssueOpen": "فيه شكوى مفتوحة على النقلة",
+  "@bizShipmentIssueOpen": {
+    "description": "Business delivery panel"
+  },
+  "bizShipmentReportIssue": "بلّغ عن مشكلة",
+  "@bizShipmentReportIssue": {
+    "description": "Business complaints"
+  },
+  "bizShipmentIssueReason": "اكتب المشكلة",
+  "@bizShipmentIssueReason": {
+    "description": "Business complaints"
+  },
+  "bizShipmentIssueSent": "وصلتنا المشكلة، وفريق موڤزي هيراجعها.",
+  "@bizShipmentIssueSent": {
+    "description": "Business complaints"
+  },
+  "bizShipmentIssueLate": "الشكوى بتتفتح بعد التسليم بس.",
+  "@bizShipmentIssueLate": {
+    "description": "Business complaints"
+  },
+  "driverOffersTitle": "الطلبات المتاحة",
+  "driverOffersEmptyTitle": "مفيش طلبات دلوقتي",
+  "bizShipmentsFilters": "فلاتر",
+  "bizShipmentsFiltersCount": "فلاتر ({n})",
+  "bizShipmentsPeriod": "المدة",
+  "bizApplyFilters": "تطبيق",
+  "driverNew": "سواق جديد",
+  "reviewCargo": "الحاجة",
+  "reviewAddresses": "العناوين",
+  "reviewTime": "الميعاد",
+  "reviewVehicle": "العربية",
+  "reviewPrice": "تفاصيل السعر"
 }

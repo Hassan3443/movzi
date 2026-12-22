@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../local/session_store.dart';
 import '../models/requests.dart';
@@ -132,6 +135,13 @@ class SessionController extends StateNotifier<SessionState> {
       );
       _holder.set(session.token);
       await _store.save(token: session.token, user: session.user.toJson());
+      // A name on the verification step means this is a registration, not a
+      // sign-in. Only a new account is asked the personal-or-business question
+      // (spec section 4); an existing customer is never interrupted by it.
+      if (name != null && name.trim().isNotEmpty) {
+        final SharedPreferences prefs = await SharedPreferences.getInstance();
+        await prefs.setBool('movzi.newAccount.${session.user.phone}', true);
+      }
       state = SessionState(
         status: SessionStatus.signedIn,
         user: session.user,
@@ -147,10 +157,15 @@ class SessionController extends StateNotifier<SessionState> {
   /// Demo sign-in for a seeded phone. Same session shape as the OTP path, so
   /// everything downstream cannot tell the difference. Returns the error so the
   /// screen can say why in Arabic: a 404 means this server has the demo off.
-  Future<Object?> demoSignIn(String phone) async {
+  /// The hosted demo's door. Bounded: the demo runs on a free instance that sleeps
+  /// when nobody is using it, so the first call of the day can take half a minute.
+  /// A call that never answers must end in a message, not in a button that stays
+  /// disabled for ever (Hassan, December 19).
+  Future<Object?> demoSignIn(String phone,
+      {Duration timeout = const Duration(seconds: 60)}) async {
     state = state.copyWith(busy: true, clearError: true);
     try {
-      final AuthSession session = await _auth.demoSession(phone);
+      final AuthSession session = await _auth.demoSession(phone).timeout(timeout);
       _holder.set(session.token);
       await _store.save(token: session.token, user: session.user.toJson());
       state = SessionState(

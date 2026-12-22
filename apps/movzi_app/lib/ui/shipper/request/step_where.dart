@@ -2,6 +2,7 @@ import 'package:movzi_app/core/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../../core/formatting/address_floor.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../data/models/job.dart';
 import '../../../data/local/address_book.dart';
@@ -10,6 +11,7 @@ import '../../../data/state/request_flow_controller.dart';
 import '../../../data/state/zones_controller.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../shared/async_state_view.dart';
+import '../../shared/bidi.dart';
 import '../../shared/section_card.dart';
 import '../../shared/tracking_map.dart';
 import '../../shared/responsive_sheet.dart';
@@ -35,13 +37,66 @@ class _StepWhereState extends ConsumerState<StepWhere> {
   /// point: a first booking has no chips and no surprises (audit page 6).
   List<SavedAddress> _saved = <SavedAddress>[];
 
+  /// Floor and lift at each end. They are the driver's information at the door,
+  /// not a price input: the server prices one floor count for the move.
+  int _pickupFloor = 0;
+  bool _pickupLift = false;
+  int _dropoffFloor = 0;
+  bool _dropoffLift = false;
+
   @override
   void initState() {
     super.initState();
     final RequestDraft draft = ref.read(requestFlowProvider);
     _pickup.text = draft.pickupAddress;
     _dropoff.text = draft.dropoffAddress;
+    // A draft that came back from another step can already carry a floor in
+    // its text; it is read once here so the selector agrees from the start.
+    _reconcileFloor(isPickup: true, field: _pickup, rebuild: false);
+    _reconcileFloor(isPickup: false, field: _dropoff, rebuild: false);
     _loadSaved();
+  }
+
+  /// The floor belongs to the selector, so a floor written into the address is
+  /// read out of it and put there. Without this the screen can say «الدور
+  /// الثالث» in the text and «أرضي» in the selector at the same time (Hassan,
+  /// section 12: avoid contradictory address information).
+  void _reconcileFloor({
+    required bool isPickup,
+    required TextEditingController field,
+    bool rebuild = true,
+  }) {
+    final int? written = AddressFloor.read(field.text);
+    if (written == null) {
+      return;
+    }
+    final String clean = AddressFloor.strip(field.text);
+    if (clean == field.text) {
+      return;
+    }
+    field.value = TextEditingValue(
+      text: clean,
+      selection: TextSelection.collapsed(offset: clean.length),
+    );
+    void apply() {
+      if (isPickup) {
+        _pickupFloor = written;
+      } else {
+        _dropoffFloor = written;
+      }
+    }
+
+    if (rebuild) {
+      setState(apply);
+    } else {
+      apply();
+    }
+    final RequestFlowController controller = ref.read(requestFlowProvider.notifier);
+    if (isPickup) {
+      controller.setPickupAddress(clean);
+    } else {
+      controller.setDropoffAddress(clean);
+    }
   }
 
   Future<void> _loadSaved() async {
@@ -75,6 +130,8 @@ class _StepWhereState extends ConsumerState<StepWhere> {
       _dropoff.text = address.text;
       controller.setDropoff(zone, address.text);
     }
+    // A kept address can carry a floor from when it was saved.
+    _reconcileFloor(isPickup: isPickup, field: isPickup ? _pickup : _dropoff);
   }
 
   Widget _savedChips(AppLocalizations l10n, {required bool isPickup}) {
@@ -90,7 +147,10 @@ class _StepWhereState extends ConsumerState<StepWhere> {
           for (final SavedAddress address in _saved)
             ActionChip(
               avatar: const Icon(Icons.bookmark_outline_rounded, size: AppSpacing.iconSm),
-              label: Text(address.text,
+              // A saved address starts with a building number, and a leading
+              // digit in an Arabic chip lands on the wrong edge: the first-strong
+              // isolate keeps the number with the street it belongs to.
+              label: Text(isolateValue(address.text),
                   maxLines: 1, overflow: TextOverflow.ellipsis),
               tooltip: l10n.addressUseSaved(address.text),
               onPressed: () => _useSaved(address, isPickup: isPickup),
@@ -133,9 +193,6 @@ class _StepWhereState extends ConsumerState<StepWhere> {
     final bool sameZone = draft.pickupZone != null &&
         draft.dropoffZone != null &&
         draft.pickupZone!.id == draft.dropoffZone!.id;
-    // Both ends on one map, from the zone centres the catalogue already carries. It draws
-    // whatever is chosen so far, so the step shows the shape of the move while the two
-    // zones are being picked rather than only at the end.
     LatLng? point(Zone? zone) => zone == null ? null : LatLng(zone.lat, zone.lng);
     final LatLng? pickupPoint = point(draft.pickupZone);
     final LatLng? dropoffPoint = point(draft.dropoffZone);
@@ -145,72 +202,123 @@ class _StepWhereState extends ConsumerState<StepWhere> {
         AppSpacing.screen,
         AppSpacing.md,
         AppSpacing.screen,
-        AppSpacing.lg,
+        // The next-step bar floats over this list; the last card has to end
+        // above it (Hassan, section 12).
+        AppSpacing.stickyAction,
       ),
       children: <Widget>[
-        Text(l10n.whereSubtitle, style: theme.textTheme.bodyMedium),
-        const SizedBox(height: AppSpacing.md),
+        // One surface for the whole route. Two cards said «مكان التحميل» and
+        // «مكان التسليم» twice each and pushed the map off the fold; one card
+        // with a line between the two ends reads as the single thing it is.
         SectionCard(
-          title: l10n.pickupLabel,
-          highlighted: draft.pickupZone == null,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              _ZoneField(
+              _RouteEnd(
+                marker: Icons.trip_origin_rounded,
+                filled: false,
+                label: l10n.pickupLabel,
                 zone: draft.pickupZone,
                 hint: l10n.pickupHint,
-                icon: Icons.trip_origin_rounded,
+                highlighted: draft.pickupZone == null,
                 onTap: () => _chooseZone(isPickup: true),
               ),
-              const SizedBox(height: AppSpacing.sm),
-              _savedChips(l10n, isPickup: true),
-              TextField(
-                controller: _pickup,
-                textDirection: RegExp(r'^[^a-zA-Z\u0621-\u064A]*[a-zA-Z]').hasMatch(_pickup.text)
-                    ? TextDirection.ltr
-                    : null,
-                maxLines: AppContent.addressLines,
-                minLines: 1,
-                textInputAction: TextInputAction.next,
-                decoration: InputDecoration(
-                  labelText: l10n.pickupAddressLabel,
-                  hintText: l10n.pickupAddressHint,
-                  prefixIcon: const Icon(Icons.home_work_outlined),
+              // The connector, drawn rather than implied: two rows with nothing
+              // between them read as two unrelated fields.
+              Padding(
+                padding: const EdgeInsetsDirectional.only(start: AppSpacing.sm),
+                child: Row(
+                  children: <Widget>[
+                    Container(
+                      width: AppSpacing.micro,
+                      height: AppSpacing.md,
+                      color: AppColors.divider,
+                    ),
+                    const Spacer(),
+                    // A swap that reads as a control: a bordered disc at the
+                    // 48 touch target, not a floating glyph between two
+                    // sections (Hassan, section 12).
+                    Material(
+                      color: AppColors.surface,
+                      shape: const CircleBorder(
+                          side: BorderSide(color: AppColors.outline)),
+                      child: IconButton(
+                        onPressed: () => controller.swapEnds(),
+                        icon: const Icon(Icons.swap_vert_rounded,
+                            size: AppSpacing.iconMd, color: AppColors.deepGreen),
+                        tooltip: l10n.swapEnds,
+                        constraints: const BoxConstraints(
+                            minWidth: AppSpacing.touchMin,
+                            minHeight: AppSpacing.touchMin),
+                      ),
+                    ),
+                  ],
                 ),
-                onChanged: controller.setPickupAddress,
+              ),
+              _RouteEnd(
+                marker: Icons.place_rounded,
+                filled: true,
+                label: l10n.dropoffLabel,
+                zone: draft.dropoffZone,
+                hint: l10n.dropoffHint,
+                highlighted: draft.pickupZone != null && draft.dropoffZone == null,
+                onTap: () => _chooseZone(isPickup: false),
               ),
             ],
           ),
         ),
         const SizedBox(height: AppSpacing.md),
         SectionCard(
-          title: l10n.dropoffLabel,
-          highlighted: draft.pickupZone != null && draft.dropoffZone == null,
+          title: l10n.pickupDetailsTitle,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              _ZoneField(
-                zone: draft.dropoffZone,
-                hint: l10n.dropoffHint,
-                icon: Icons.place_rounded,
-                onTap: () => _chooseZone(isPickup: false),
+              _savedChips(l10n, isPickup: true),
+              _AddressField(
+                controller: _pickup,
+                label: l10n.pickupAddressLabel,
+                hint: l10n.pickupAddressHint,
+                icon: Icons.home_work_outlined,
+                onChanged: (String text) {
+                  controller.setPickupAddress(text);
+                  _reconcileFloor(isPickup: true, field: _pickup);
+                },
+                textInputAction: TextInputAction.next,
               ),
-              const SizedBox(height: AppSpacing.sm),
+              const SizedBox(height: AppSpacing.xs),
+              _AccessRow(
+                floor: _pickupFloor,
+                elevator: _pickupLift,
+                onFloor: (int value) => setState(() => _pickupFloor = value),
+                onElevator: (bool value) => setState(() => _pickupLift = value),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        SectionCard(
+          title: l10n.dropoffDetailsTitle,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
               _savedChips(l10n, isPickup: false),
-              TextField(
+              _AddressField(
                 controller: _dropoff,
-                textDirection: RegExp(r'^[^a-zA-Z\u0621-\u064A]*[a-zA-Z]').hasMatch(_dropoff.text)
-                    ? TextDirection.ltr
-                    : null,
-                maxLines: AppContent.addressLines,
-                minLines: 1,
+                label: l10n.dropoffAddressLabel,
+                hint: l10n.dropoffAddressHint,
+                icon: Icons.business_rounded,
+                onChanged: (String text) {
+                  controller.setDropoffAddress(text);
+                  _reconcileFloor(isPickup: false, field: _dropoff);
+                },
                 textInputAction: TextInputAction.done,
-                decoration: InputDecoration(
-                  labelText: l10n.dropoffAddressLabel,
-                  hintText: l10n.dropoffAddressHint,
-                  prefixIcon: const Icon(Icons.business_rounded),
-                ),
-                onChanged: controller.setDropoffAddress,
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              _AccessRow(
+                floor: _dropoffFloor,
+                elevator: _dropoffLift,
+                onFloor: (int value) => setState(() => _dropoffFloor = value),
+                onElevator: (bool value) => setState(() => _dropoffLift = value),
               ),
             ],
           ),
@@ -236,10 +344,13 @@ class _StepWhereState extends ConsumerState<StepWhere> {
             track: const <JobLocation>[],
             pickup: pickupPoint,
             dropoff: dropoffPoint,
-            // Context for the two stops, not the point of the step: at the
-            // preview height the map was cut by the fold and its caption fell
-            // off the screen, so the step never looked finished.
             height: AppSpacing.mapHero,
+          ),
+          // Said plainly, because the two pins are the centre of an area, not a
+          // building: the customer must not read them as a doorstep.
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.xxs),
+            child: Text(l10n.mapApproximate, style: theme.textTheme.bodySmall),
           ),
           if (pickupPoint != null && dropoffPoint != null)
             Text(l10n.routeHint, style: theme.textTheme.bodySmall),
@@ -249,55 +360,157 @@ class _StepWhereState extends ConsumerState<StepWhere> {
   }
 }
 
-class _ZoneField extends StatelessWidget {
-  const _ZoneField({
+/// One end of the route: the marker, the label, and the area it resolved to.
+class _RouteEnd extends StatelessWidget {
+  const _RouteEnd({
+    required this.marker,
+    required this.filled,
+    required this.label,
     required this.zone,
     required this.hint,
-    required this.icon,
+    required this.highlighted,
     required this.onTap,
   });
 
+  final IconData marker;
+  final bool filled;
+  final String label;
   final Zone? zone;
   final String hint;
-  final IconData icon;
+  final bool highlighted;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final ThemeData theme = Theme.of(context);
-    return Material(
-      color: AppColors.offWhite,
+    final bool arabic = l10n.isArabic;
+    return InkWell(
+      onTap: onTap,
       borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-        child: Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: AppSpacing.md,
-          ),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-            border: Border.all(color: AppColors.divider),
-          ),
-          child: Row(
-            children: <Widget>[
-              Icon(icon, size: AppSpacing.iconMd, color: AppColors.deepGreen),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: Text(
-                  zone == null ? hint : zone!.label(arabic: l10n.isArabic),
-                  style: zone == null
-                      ? theme.textTheme.bodyMedium?.copyWith(color: AppColors.inkMuted)
-                      : theme.textTheme.titleSmall,
-                ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+        child: Row(
+          children: <Widget>[
+            Icon(marker,
+                size: AppSpacing.iconMd,
+                color: filled ? AppColors.deepGreen : AppColors.inkMuted),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(label, style: theme.textTheme.bodySmall?.copyWith(color: AppColors.inkMuted)),
+                  Text(
+                    zone == null ? hint : zone!.displayName(arabic),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      color: zone == null && highlighted ? AppColors.danger : AppColors.ink,
+                    ),
+                  ),
+                ],
               ),
-              const Icon(Icons.expand_more_rounded, color: AppColors.inkMuted),
-            ],
-          ),
+            ),
+            const Icon(Icons.chevron_left_rounded, size: AppSpacing.iconMd, color: AppColors.inkMuted),
+          ],
         ),
       ),
+    );
+  }
+}
+
+/// Street and building number for one end.
+class _AddressField extends StatelessWidget {
+  const _AddressField({
+    required this.controller,
+    required this.label,
+    required this.hint,
+    required this.icon,
+    required this.onChanged,
+    required this.textInputAction,
+  });
+
+  final TextEditingController controller;
+  final String label;
+  final String hint;
+  final IconData icon;
+  final ValueChanged<String> onChanged;
+  final TextInputAction textInputAction;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      controller: controller,
+      textDirection: RegExp(r'^[^a-zA-Z\u0621-\u064A]*[a-zA-Z]').hasMatch(controller.text)
+          ? TextDirection.ltr
+          : null,
+      maxLines: AppContent.addressLines,
+      minLines: 1,
+      textInputAction: textInputAction,
+      decoration: InputDecoration(
+        labelText: label,
+        hintText: hint,
+        prefixIcon: Icon(icon),
+      ),
+      onChanged: onChanged,
+    );
+  }
+}
+
+/// Floor and lift for one end. Both are information the driver needs at the
+/// door; neither is priced, because the server prices one floor count for the
+/// whole move and inventing a second charge here would quote a number it will
+/// not honour.
+class _AccessRow extends StatelessWidget {
+  const _AccessRow({
+    required this.floor,
+    required this.elevator,
+    required this.onFloor,
+    required this.onElevator,
+  });
+
+  final int floor;
+  final bool elevator;
+  final ValueChanged<int> onFloor;
+  final ValueChanged<bool> onElevator;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final ThemeData theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Row(
+          children: <Widget>[
+            Expanded(child: Text(l10n.floorLabel, style: theme.textTheme.bodyMedium)),
+            DropdownButton<int>(
+              value: floor,
+              underline: const SizedBox.shrink(),
+              items: <DropdownMenuItem<int>>[
+                for (int i = 0; i <= AppLimits.floors; i++)
+                  DropdownMenuItem<int>(value: i, child: Text(i == 0 ? l10n.floorGround : l10n.floorNumber('$i'))),
+              ],
+              onChanged: (int? value) {
+                if (value != null) onFloor(value);
+              },
+            ),
+          ],
+        ),
+        // Ground floor has no lift to ask about. The question stayed on screen
+        // at «الدور الأرضي» and made the address read as contradictory: a lift
+        // in a flat on the ground (Hassan, section 12).
+        if (floor > 0)
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(l10n.elevatorQuestion, style: theme.textTheme.bodyMedium),
+              ),
+              Switch.adaptive(value: elevator, onChanged: onElevator),
+            ],
+          ),
+      ],
     );
   }
 }

@@ -6,7 +6,7 @@ import 'package:movzi_app/data/api/api_client.dart';
 import 'package:movzi_app/data/repositories/ops_repository.dart';
 import 'package:movzi_app/data/state/providers.dart';
 import 'package:movzi_app/l10n/app_localizations.dart';
-import 'package:movzi_app/ui/ops/ops_shell.dart';
+import 'package:movzi_app/ui/ops/ops_review.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Approving a driver's papers is a statement that someone looked at them. The audit
@@ -84,8 +84,10 @@ void main() {
     expect(approvals, isEmpty);
 
     // The retry is offered in its place, and it asks the papers to be fetched again.
-    expect(find.widgetWithText(OutlinedButton, l.retry), findsOneWidget);
-    await tester.tap(find.widgetWithText(OutlinedButton, l.retry));
+    // Named for what it does: the review asked for «إعادة تحميل المستند» where
+    // «اعتمد برضه» used to sit.
+    expect(find.widgetWithText(OutlinedButton, l.opsReloadDoc), findsOneWidget);
+    await tester.tap(find.widgetWithText(OutlinedButton, l.opsReloadDoc));
     await tester.pumpAndSettle();
     expect(approvals, isEmpty);
   });

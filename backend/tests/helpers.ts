@@ -162,3 +162,18 @@ export const SHIPPER2_PHONE = '+201000000011';
 export const DRIVER_PHONE = '+201000000020';
 export const DRIVER2_PHONE = '+201000000021';
 export const OPS_PHONE = '+201000000001';
+
+/**
+ * The customer's confirmation, which is what completes a move now (decision 2): the
+ * driver's proof leaves the job at delivered, and the person who owns the goods closes it.
+ * Tests that walk a move to its end call this rather than expecting the proof to do it.
+ */
+export async function confirmReceipt(app: FastifyInstance, token: string, jobId: string) {
+  const res = await app.inject({
+    method: 'POST',
+    url: `/api/v1/jobs/${jobId}/confirm-receipt`,
+    headers: auth(token),
+  });
+  if (res.statusCode !== 200) throw new Error(`confirm receipt failed: ${res.body}`);
+  return res.json();
+}

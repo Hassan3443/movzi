@@ -75,6 +75,16 @@ async function decide(id: string, adjustmentId: string) {
 async function complete(id: string, dropoff: { lat: number; lng: number }) {
   for (const to of ['loaded', 'in_transit', 'at_dropoff']) expect((await advance(id, to)).statusCode).toBe(200);
   const view = await h.app.inject({ method: 'GET', url: `/api/v1/jobs/${id}`, headers: auth(shipper) });
+  // A cash job records what was collected before the door closes.
+  if (view.json().paymentMethod === 'cod') {
+    const cash = await h.app.inject({
+      method: 'POST',
+      url: `/api/v1/driver/jobs/${id}/cash-collection`,
+      headers: auth(driver),
+      payload: { status: 'collected', key: `test-${id}` },
+    });
+    expect(cash.statusCode).toBe(200);
+  }
   await h.app.inject({
     method: 'POST',
     url: `/api/v1/jobs/${id}/pod/otp`,
@@ -92,7 +102,11 @@ async function complete(id: string, dropoff: { lat: number; lng: number }) {
     payload: body.payload,
   });
   expect(res.statusCode).toBe(200);
-  return res.json().job;
+  // Delivered, then confirmed: the adjustment rules key on the move being finished,
+  // and the customer's confirmation is what finishes it (decision 2).
+  await h.app.inject({ method: 'POST', url: `/api/v1/jobs/${id}/confirm-receipt`, headers: auth(shipper) });
+  const done = await h.app.inject({ method: 'GET', url: `/api/v1/jobs/${id}`, headers: auth(shipper) });
+  return done.json();
 }
 
 describe('an approved adjustment is paid once', () => {

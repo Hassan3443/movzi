@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../api/api_exception.dart';
+import '../../core/formatting/cairo_date.dart';
 import '../models/job.dart';
 import '../models/paginated.dart';
 import '../models/rating.dart';
@@ -115,7 +116,7 @@ class JobListController extends StateNotifier<JobListState> {
         nextCursor: page.nextCursor,
         statusFilter: status ?? state.statusFilter,
         loadedOnce: true,
-        lastLoadedAt: DateTime.now(),
+        lastLoadedAt: CairoDate.now,
       );
     } on ApiException catch (error) {
       state = state.copyWith(loading: false, error: error);
@@ -170,7 +171,7 @@ class JobListController extends StateNotifier<JobListState> {
       for (final Job job in live.items) {
         if (!merged.any((Job existing) => existing.id == job.id)) merged.insert(0, job);
       }
-      state = state.copyWith(jobs: merged, loadedOnce: true, lastLoadedAt: DateTime.now());
+      state = state.copyWith(jobs: merged, loadedOnce: true, lastLoadedAt: CairoDate.now);
     } on Object {
       // A dropped refresh keeps what is on screen; the screen already says how old it is.
     }
@@ -259,7 +260,7 @@ class JobDetailController extends StateNotifier<AsyncValue<Job>> {
     try {
       final Job job = await _jobs.getJob(jobId);
       staleSince = null;
-      lastSyncAt = DateTime.now();
+      lastSyncAt = CairoDate.now;
       state = AsyncValue<Job>.data(job);
     } on ApiException catch (error, stack) {
       // Keep the last good job on screen when there is one: a dropped refresh
@@ -267,7 +268,7 @@ class JobDetailController extends StateNotifier<AsyncValue<Job>> {
       if (!state.hasValue) {
         state = AsyncValue<Job>.error(error, stack);
       } else {
-        staleSince = DateTime.now();
+        staleSince = CairoDate.now;
         // Re-emit the job so the screens watching it redraw with the new
         // staleness; the value itself did not change.
         state = AsyncValue<Job>.data(state.requireValue);

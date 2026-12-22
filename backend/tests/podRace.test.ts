@@ -139,6 +139,6 @@ describe('proof of delivery arriving while the job changes underneath it', () =>
       payload: body.payload,
     });
     expect(res.statusCode).toBe(200);
-    expect(res.json().job.status).toBe('completed');
+    expect(res.json().job.status).toBe('delivered');
   });
 });

@@ -3,6 +3,7 @@ import { OPS_PHONE, auth, login, makeApp, type Harness } from './helpers.js';
 import { verifySeed } from '../src/seed/verify.js';
 import { walletFor } from '../src/domain/ledger.js';
 import { DRIVERS, JOB_SPECS, SHIPPERS } from '../src/seed/data.js';
+import { BUSINESS_SEED } from '../src/seed/business.js';
 
 let h: Harness;
 let ops: string;
@@ -23,25 +24,58 @@ describe('seed data', () => {
     // demo grew three drivers and three waiting jobs for the shared demo (Hassan hands
     // the logins to friends), and a test pinned to the old counts failed for a reason
     // that was not a bug (audit page 14).
-    const waiting = h.db.prepare("SELECT count(*) AS n FROM jobs WHERE status = 'requested'").get() as { n: number };
+    // Personal only: the Business workspace's own shipments are counted from its own
+    // seed constants below, so the two demos cannot hide each other's mistakes.
+    const waiting = h.db
+      .prepare("SELECT count(*) AS n FROM jobs WHERE status = 'requested' AND organization_id IS NULL")
+      .get() as { n: number };
+    // Delivered counts: the money is written at delivery, so the summary's
+    // "completed" is every move that reached the door and was paid for.
     const completed = h.db
-      .prepare("SELECT count(*) AS n FROM jobs WHERE status IN ('completed','disputed')")
+      .prepare(
+        "SELECT count(*) AS n FROM jobs WHERE status IN ('completed','disputed','delivered') AND organization_id IS NULL",
+      )
       .get() as { n: number };
     expect(summary.zones).toBe(14);
     expect(summary.drivers).toBe(DRIVERS.length);
-    expect(summary.shippers).toBe(SHIPPERS.length);
+    // The personal demo's customers plus the four people of the Business workspace.
+    expect(summary.shippers).toBe(SHIPPERS.length + BUSINESS_SEED.shippers);
     expect(summary.kycOpen).toBe(2);
-    expect(summary.jobs).toBe(JOB_SPECS.length + waiting.n);
-    expect(summary.jobsCompleted).toBe(completed.n);
-    expect(summary.jobsWaiting).toBe(waiting.n);
+    expect(summary.jobs).toBe(JOB_SPECS.length + waiting.n + BUSINESS_SEED.jobs);
+    expect(summary.jobsCompleted).toBe(completed.n + BUSINESS_SEED.completed);
+    expect(summary.jobsWaiting).toBe(waiting.n + BUSINESS_SEED.waiting);
     expect(summary.ledgerRowsWithJob).toBe(summary.jobsCompleted * 2);
     expect(summary.takeRate).toBeCloseTo(0.15, 2);
+  });
+
+  it('carries the complaint workflow the demo has to be able to show', () => {
+    // Decision 9 and the appeal flow are only visible in a demo if the seed has
+    // them: one complaint waiting on the customer, one decided, one appealed.
+    const open = h.db
+      .prepare("SELECT count(*) AS n FROM complaint_info_requests WHERE status = 'open'")
+      .get() as { n: number };
+    expect(open.n).toBeGreaterThan(0);
+    const decided = h.db
+      .prepare('SELECT count(*) AS n FROM jobs WHERE dispute_flagged = 1 AND resolved_at IS NOT NULL')
+      .get() as { n: number };
+    expect(decided.n).toBeGreaterThan(0);
+    const appeals = h.db
+      .prepare("SELECT count(*) AS n FROM dispute_appeals WHERE status = 'open'")
+      .get() as { n: number };
+    expect(appeals.n).toBeGreaterThan(0);
+    // The customer was told, in the app, that ops is waiting on him.
+    const notices = h.db
+      .prepare("SELECT count(*) AS n FROM app_notifications WHERE kind = 'complaint_info_requested'")
+      .get() as { n: number };
+    expect(notices.n).toBe(open.n);
   });
 
   it('keeps the ledger equal to the jobs', () => {
     const jobs = h.db
       .prepare(
-        "SELECT COALESCE(SUM(commission),0) AS c, COALESCE(SUM(driver_payout),0) AS p FROM jobs WHERE status IN ('completed','disputed')",
+        // Delivered is in the set: the driver's money is written when the proof is
+        // accepted, not when the customer gets round to confirming (decision 2).
+        "SELECT COALESCE(SUM(commission),0) AS c, COALESCE(SUM(driver_payout),0) AS p FROM jobs WHERE status IN ('completed','disputed','delivered')",
       )
       .get();
     const ledger = h.db
@@ -86,7 +120,9 @@ describe('seed data', () => {
       DRIVERS.filter((d) => d.kyc === 'approved' && d.available).length,
     );
     expect(stats.pendingKyc).toBe(2);
-    expect(stats.openDisputes).toBe(2);
+    // Two disputes from the personal demo, plus the Business workspace's own complaint:
+    // the seeded company ships a scratched table so the ops desk has a business case.
+    expect(stats.openDisputes).toBe(3);
     expect(stats.ledger.commission).toBe(
       h.db
         .prepare("SELECT COALESCE(SUM(amount),0) AS n FROM ledger_entries WHERE kind IN ('commission','cash_commission_owed')")

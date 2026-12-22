@@ -1,7 +1,11 @@
 import 'package:intl/intl.dart';
 
-/// EGP formatting. The API sends whole pounds as integers (no piastres), so
-/// every formatter here takes an `int` and never invents decimals.
+/// EGP formatting. The API stores and sends whole pounds as integers: the
+/// commission is rounded on the server (`Math.round(total * 0.15)`), so a
+/// payout is a whole pound and no piastre is ever truncated on the way to the
+/// screen. Every formatter here takes an `int` for that reason, and none of them
+/// divides by 100 - a value that looked like "361.25 printed as 361" was a
+/// fixture written in piastres, not a fractional amount being dropped.
 ///
 /// Digits are Latin in both locales on purpose: Egyptian price boards, bank
 /// apps and receipts use Latin digits, and mixing Arabic-Indic digits into a

@@ -13,10 +13,23 @@ flutter pub get
 ```bash
 flutter build apk --release \
   --target-platform android-arm64 \
-  --dart-define=MOVZI_API_BASE_URL=https://<api-host>/api/v1
+  --dart-define=MOVZI_API_BASE_URL=https://<api-host>/api/v1 \
+  --dart-define=MOVZI_DEV=true
 ```
 
 Output: `build/app/outputs/flutter-apk/app-release.apk`.
+
+`MOVZI_DEV=true` is not optional while there is no SMS gateway. Both halves of
+sign-in are compile-time flags on their own side:
+
+- the server only returns the code in the OTP response when it runs with
+  `MOVZI_DEV=1`;
+- the app only shows the demo door and fills the returned code when it is built
+  with `--dart-define=MOVZI_DEV=true`.
+
+A build with the API base but without `MOVZI_DEV=true` has no way in: no text is
+sent, no code is displayed, and the demo door is compiled out. That is exactly
+the state the first pilot APK was in.
 
 - One arm64 APK, not a split: the pilot phones are arm64, and a split build adds
   `1000 * the ABI index` to the version code, which would stop the version being
@@ -81,8 +94,11 @@ An `appbundle` for the Play Store is the same command with
 
 ```bash
 flutter build web --release \
-  --dart-define=MOVZI_API_BASE_URL=https://<api-host>/api/v1
+  --dart-define=MOVZI_API_BASE_URL=https://<api-host>/api/v1 \
+  --dart-define=MOVZI_DEV=true
 ```
+
+The same `MOVZI_DEV` note applies: without it a hosted demo has no door either.
 
 Output: `build/web`. Serve that directory as static files; there is no server-side
 part to the client.

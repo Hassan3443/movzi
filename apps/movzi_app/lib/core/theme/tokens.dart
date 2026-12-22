@@ -1,11 +1,8 @@
 import 'package:movzi_app/core/material.dart';
 
-/// The MOVZI palette. Deep green is the brand ground, lime is the action
-/// colour, off-white is the surface. Nothing else is invented here: every
-/// screen pulls from this class so a palette change is one file.
-abstract final /// Where the layout stops being a phone screen. A wide window gets its own
+/// Where the layout stops being a phone screen. A wide window gets its own
 /// arrangement (a side rail and composed columns), never a stretched phone.
-class AppBreakpoints {
+abstract final class AppBreakpoints {
   /// The review's four ranges, as one place: a phone screen under [compact], a
   /// medium window up to [medium], the two-column layout from [medium], and a
   /// roomy window from [roomy] where a side rail can carry words as well as
@@ -52,9 +49,13 @@ class AppWide {
   /// The list pane of a two-pane screen: wide enough for a route and a price,
   /// narrow enough that the detail pane still has the window.
   static const double listPane = 420;
+
 }
 
-class AppColors {
+/// The MOVZI palette. Deep green is the brand ground, lime is the action
+/// colour, off-white is the surface. Nothing else is invented here: every
+/// screen pulls from this class so a palette change is one file.
+abstract final class AppColors {
   /// Brand ground. Primary actions, headers, the driver app's chrome.
   static const Color deepGreen = Color(0xFF0B3D2E);
 
@@ -92,11 +93,33 @@ class AppColors {
   /// Status fills, for chips and banners.
   static const Color successTint = Color(0xFFE3F3EA);
   static const Color warningTint = Color(0xFFFBF0DA);
-  static const Color dangerTint = Color(0xFFFBE6E6);
+  static const Color dangerTint = Color(0xFFFCE8E6);
   static const Color infoTint = Color(0xFFE4EEF5);
 
   static const Color glass = Color(0x1FFFFFFF);
+
+  /// A hairline between rows. Decorative: it never has to be seen to be
+  /// understood, so it stays light.
   static const Color divider = Color(0xFFDCE3DE);
+
+  /// The outline of a control that is meant to be recognised as one: an input,
+  /// a switch, an unselected chip, a secondary button. Darker than a divider on
+  /// purpose - a control has to clear 3:1 against its own surface to read as
+  /// something you can press.
+  static const Color outline = Color(0xFF788B82);
+
+  /// The outline of a field that has the keyboard.
+  static const Color focus = deepGreen;
+
+  /// A selected option: a subtle green fill inside a dark-green outline. Used
+  /// by the booking steps' choice cards and by filters.
+  static const Color selectedFill = limeTint;
+  static const Color selectedOutline = deepGreen;
+
+  /// The stars on a rating. Gold, not lime: a rating is a judgement, and the
+  /// brand action colour is for the thing the app wants you to do next.
+  static const Color star = Color(0xFFB8860B);
+  static const Color starFill = Color(0xFFF4C542);
 }
 
 /// The 4-point spacing scale. Screens use these names, never raw numbers,
@@ -104,6 +127,9 @@ class AppColors {
 abstract final class AppSpacing {
   static const double none = 0, visible = 1, disabled = .6;
   static const Size signature = Size(320, 180);
+
+  /// The facts panel beside a case's documents on a wide screen.
+  static const double opsPanel = 380;
   static const double hairline = 1, micro = 2, progress = 6, progressThin = 5;
   static const double iconTiny = 14,
       iconSm = 18,
@@ -157,9 +183,17 @@ abstract final class AppSpacing {
 
   /// Minimum touch targets. Material's floor is 48; the driver app uses 56
   /// and 64 for primary actions so a thumb hits it on a moving vehicle.
-  /// The driver shell's bottom bar. Lists inside the shell keep this much room
-  /// at the end so their last row is never under it.
-  static const double navBarHeight = 80;
+  /// How much room a scrolling page keeps at its end when a sticky action bar
+  /// sits over it: the driver's next-step bar (64) and the booking review's
+  /// confirm bar, with their own padding and a gap. A page that reserved less
+  /// put its last card - the money, usually - under the button.
+  static const double stickyAction = 104;
+
+  /// The tallest bottom bar a shell draws: the personal and business bars carry
+  /// a 56 disc that rises 12 above the surface, over a label. Lists inside a
+  /// shell keep this much room at the end so their last row is never under it,
+  /// and a bar without the disc just leaves a little air under the content.
+  static const double navBarHeight = 96;
 
   static const double touchMin = 48;
   static const double driverTouch = 56;

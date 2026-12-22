@@ -13,7 +13,6 @@ import '../../../data/models/zone.dart';
 import '../../../data/state/zones_controller.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../shared/primary_action_button.dart';
-import '../../shared/wide_page.dart';
 import '../../shared/desktop_patterns.dart';
 import '../../shared/section_card.dart';
 import '../../shared/money_text.dart';
@@ -22,6 +21,8 @@ import '../../../core/formatting/money_format.dart';
 import '../../../core/config/vehicle_classes.dart';
 import '../../shared/async_state_view.dart';
 import '../tracking_screen.dart';
+import 'booking_action_bar.dart';
+import 'booking_step_header.dart';
 import 'step_confirm.dart';
 import 'step_price.dart';
 import 'step_what.dart';
@@ -106,6 +107,49 @@ class _RequestFlowScreenState extends ConsumerState<RequestFlowScreen> {
         return !draft.quoteBusy;
       default:
         return draft.quote != null && !draft.quoteBusy;
+    }
+  }
+
+  /// What the one action on this step says. It names the next step instead of
+  /// saying «التالي» four times: the customer knows where the tap leads before
+  /// taking it, and the last step says what the tap will do rather than where it
+  /// will go.
+  String _actionLabel(AppLocalizations l10n, RequestDraft draft) {
+    switch (draft.step) {
+      case 0:
+        return l10n.actionToAddresses;
+      case 1:
+        return l10n.actionPickTime;
+      case 2:
+        return l10n.actionSeePrice;
+      default:
+        // A failed attempt is a retry, not a first calculation:
+        // the button that failed comes back saying what it now is.
+        return draft.quoteError != null
+            ? l10n.retry
+            : draft.quote == null
+                ? l10n.getPrice
+                : draft.quote!.isExpired
+                    ? l10n.refreshQuote
+                    : draft.effectiveVehicleCode != draft.quote!.vehicle.code
+                        ? l10n.backToQuote
+                        : l10n.reviewMove;
+    }
+  }
+
+  /// Why the action is unavailable, said in the bar rather than in a toast
+  /// after the customer has already pressed it.
+  String? _actionHint(AppLocalizations l10n, RequestDraft draft) {
+    if (_canAdvance(draft)) return null;
+    switch (draft.step) {
+      case 0:
+        return l10n.hintAddItem;
+      case 1:
+        return l10n.hintPickupAddress;
+      case 2:
+        return l10n.hintChooseTime;
+      default:
+        return null;
     }
   }
 
@@ -283,62 +327,35 @@ class _RequestFlowScreenState extends ConsumerState<RequestFlowScreen> {
     final RequestFlowController controller = ref.read(requestFlowProvider.notifier);
     ref.listen(requestFlowProvider.select((draft) => draft.quote?.expiresAt), (_, expiry) {
       _expiry?.cancel();
-      if (expiry == null || !expiry.isAfter(DateTime.now())) return;
-      _expiry = Timer(expiry.difference(DateTime.now()) + AppContent.expiryMargin, () {
+      if (expiry == null || !expiry.isAfter(CairoDate.now)) return;
+      _expiry = Timer(expiry.difference(CairoDate.now) + AppContent.expiryMargin, () {
         if (mounted) setState(() {});
       });
     });
     final ThemeData theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded),
-          tooltip: l10n.back,
-          onPressed: () {
-            if (draft.step == 0) {
-              Navigator.of(context).pop();
-            } else {
-              controller.back();
-            }
-          },
-        ),
-        title: Text(_title(l10n, draft.step)),
-        bottom: PreferredSize(
-          preferredSize: Size.fromHeight(
-              AppSpacing.lg + MediaQuery.textScalerOf(context).scale(AppSpacing.iconMd)),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.screen,
-              AppSpacing.none,
-              AppSpacing.screen,
-              AppSpacing.sm,
-            ),
-            child: WidePage(
-              padding: EdgeInsets.zero,
-              child: WideColumn(
-                child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                // Only the counter here: the step's name is already the app bar title, and
-                // repeating it in this row printed the same words twice on one screen.
-                // It is a live region so a screen reader hears the step change once,
-                // instead of the counter being re-read every time anything repaints.
-                Semantics(
-                  liveRegion: true,
-                  child: Text(
-                    l10n.stepOf('${draft.step + 1}', '${RequestDraft.stepCount}'),
-                    style: theme.textTheme.bodySmall,
-                  ),
-                ),
-                // A photo that did not upload is said out loud, on the step that carries
-                // the price: the customer decides to retry it or to continue without it,
-                // instead of finding out at the door that the driver has no picture of
-                // what is coming (audit page 6).
-                if (draft.photosFailed > 0)
-                  Padding(
-                    padding: const EdgeInsets.only(top: AppSpacing.xxs),
-                    child: Semantics(
+      appBar: BookingStepHeader(
+        step: draft.step,
+        stepCount: RequestDraft.stepCount,
+        title: _title(l10n, draft.step),
+        onBack: () {
+          if (draft.step == 0) {
+            Navigator.of(context).pop();
+          } else {
+            controller.back();
+          }
+        },
+        notice: (draft.photosFailed > 0 || (draft.rebookedFromRef ?? '').isNotEmpty)
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  // A photo that did not upload is said out loud, on the step that carries
+                  // the price: the customer decides to retry it or to continue without it,
+                  // instead of finding out at the door that the driver has no picture of
+                  // what is coming (audit page 6).
+                  if (draft.photosFailed > 0)
+                    Semantics(
                       liveRegion: true,
                       child: Text(
                         l10n.photosUploadFailed(
@@ -346,32 +363,14 @@ class _RequestFlowScreenState extends ConsumerState<RequestFlowScreen> {
                         style: theme.textTheme.bodySmall?.copyWith(color: AppColors.danger),
                       ),
                     ),
-                  ),
-                if ((draft.rebookedFromRef ?? '').isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: AppSpacing.xxs),
-                    child: Text(
+                  if ((draft.rebookedFromRef ?? '').isNotEmpty)
+                    Text(
                       l10n.rebookedFrom(draft.rebookedFromRef!),
-                      style: theme.textTheme.bodySmall
-                          ?.copyWith(color: AppColors.inkMuted),
+                      style: theme.textTheme.bodySmall?.copyWith(color: AppColors.inkMuted),
                     ),
-                  ),
-                const SizedBox(height: AppSpacing.progress),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(AppSpacing.xxs),
-                  child: LinearProgressIndicator(
-                    value: (draft.step + 1) / RequestDraft.stepCount,
-                    minHeight: AppSpacing.progressThin,
-                    backgroundColor: AppColors.divider,
-                    valueColor: const AlwaysStoppedAnimation<Color>(AppColors.deepGreen),
-                  ),
-                ),
-              ],
-                ),
-              ),
-            ),
-          ),
-        ),
+                ],
+              )
+            : null,
       ),
       // The steps are a form: one column of inputs on the grid's leading edge,
       // the action in a fixed bar under it, and at wide an aside that states the
@@ -387,32 +386,14 @@ class _RequestFlowScreenState extends ConsumerState<RequestFlowScreen> {
             _ => const StepPrice(),
           },
         ),
-        action: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            PrimaryActionButton(
-              label: draft.step == RequestDraft.stepCount - 1
-                  ? (
-                      // A failed attempt is a retry, not a first calculation:
-                      // the button that failed comes back saying what it now is.
-                      draft.quoteError != null
-                      ? l10n.retry
-                      : draft.quote == null
-                      ? l10n.getPrice
-                      : draft.quote!.isExpired
-                          ? l10n.refreshQuote
-                          : draft.effectiveVehicleCode != draft.quote!.vehicle.code
-                              ? l10n.backToQuote
-                              : l10n.reviewMove)
-                  : l10n.continueLabel,
-              icon: draft.step == RequestDraft.stepCount - 1
-                  ? Icons.receipt_long_rounded
-                  : Icons.arrow_forward_rounded,
-              busy: draft.quoteBusy || draft.bookingBusy,
-              height: AppSpacing.driverTouch,
-              onPressed: _canAdvance(draft) ? () => _advance(draft) : null,
-            ),
-          ],
+        action: BookingActionBar(
+          label: _actionLabel(l10n, draft),
+          hint: _actionHint(l10n, draft),
+          icon: draft.step == RequestDraft.stepCount - 1
+              ? Icons.receipt_long_rounded
+              : Icons.arrow_forward_rounded,
+          busy: draft.quoteBusy || draft.bookingBusy,
+          onPressed: _canAdvance(draft) ? () => _advance(draft) : null,
         ),
         aside: _RequestAside(draft: draft),
       ),
@@ -541,8 +522,8 @@ class _BookingSheetState extends ConsumerState<_BookingSheet> {
     // and everything they typed is kept.
     final bool slotGone = !draft.scheduledNow &&
         draft.scheduledAt != null &&
-        !draft.scheduledAt!.isAfter(DateTime.now());
-    final DateTime nextSlot = _nextBookableSlot(CairoDate.toCairo(DateTime.now()));
+        !draft.scheduledAt!.isAfter(CairoDate.now);
+    final DateTime nextSlot = _nextBookableSlot(CairoDate.toCairo(CairoDate.now));
     return SafeArea(
       child: Padding(
         padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
@@ -578,7 +559,12 @@ class _BookingSheetState extends ConsumerState<_BookingSheet> {
                     const SizedBox(height: AppSpacing.xs),
                   ] else if (_wasTotal != null && now != null && now != _wasTotal) ...<Widget>[
                     Text(
-                      l10n.quotePriceChanged('$now', '$_wasTotal'),
+                      // Grouped digits, because the sentence carries its own currency
+                      // mark: «1,250 ج.م» reads, «1250 ج.م» looks like a code.
+                      l10n.quotePriceChanged(
+                        MoneyFormat.number(now),
+                        MoneyFormat.number(_wasTotal!),
+                      ),
                       style: Theme.of(context)
                           .textTheme
                           .bodySmall

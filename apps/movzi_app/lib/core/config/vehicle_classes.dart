@@ -88,13 +88,26 @@ abstract final class VehicleCatalog {
 
   static const List<VehicleClassInfo> all = <VehicleClassInfo>[light, medium, jumbo];
 
+  /// The old body-style names the API and the demo fixtures still carry. A
+  /// reviewer reading «van» in an Arabic queue is reading an internal code, and
+  /// the class it means is not a guess: it is the same three steps.
+  static const Map<String, String> _legacy = <String, String>{
+    'PICKUP': 'V1',
+    'LIGHT': 'V1',
+    'VAN': 'V2',
+    'MEDIUM': 'V2',
+    'BOX': 'V3',
+    'JUMBO': 'V3',
+  };
+
   static VehicleClassInfo? byCode(String? code) {
     if (code == null) {
       return null;
     }
     final String normalized = code.trim().toUpperCase();
+    final String wanted = _legacy[normalized] ?? normalized;
     for (final VehicleClassInfo item in all) {
-      if (item.code == normalized) {
+      if (item.code == wanted) {
         return item;
       }
     }

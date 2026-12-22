@@ -463,6 +463,57 @@ export function remittanceClaims(db: DB, status: RemittanceStatus | 'all' = 'pen
 }
 
 /**
+ * One page of remittance claims, with the total the desk shows beside it. The rows and
+ * the count run the same WHERE, so the number never disagrees with the list under it.
+ */
+export function remittanceClaimsPage(
+  db: DB,
+  status: RemittanceStatus | 'all',
+  opts: { limit: number; offset: number; search?: string | null },
+): { claims: OpsRemittanceClaim[]; total: number } {
+  const where: string[] = [];
+  const params: unknown[] = [];
+  if (status !== 'all') {
+    where.push('c.status = ?');
+    params.push(status);
+  }
+  if (opts.search) {
+    where.push('(u.name LIKE ? OR u.phone LIKE ? OR c.reference LIKE ?)');
+    const like = `%${opts.search}%`;
+    params.push(like, like, like);
+  }
+  const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
+  const total = (
+    db
+      .prepare(
+        `SELECT count(*) AS n FROM remittance_claims c JOIN users u ON u.id = c.driver_id ${whereSql}`,
+      )
+      .get(...params) as { n: number }
+  ).n;
+  const rows = db
+    .prepare(
+      `SELECT c.*, u.name AS driver_name, u.phone AS driver_phone
+       FROM remittance_claims c JOIN users u ON u.id = c.driver_id
+       ${whereSql}
+       ORDER BY (c.status = 'pending') DESC, c.created_at ASC, c.id ASC
+       LIMIT ? OFFSET ?`,
+    )
+    .all(...params, opts.limit, opts.offset) as (ClaimRow & {
+    driver_name: string;
+    driver_phone: string;
+  })[];
+  return {
+    total,
+    claims: rows.map((r) => ({
+      ...toClaim(r),
+      driverName: r.driver_name,
+      driverPhone: r.driver_phone,
+      commissionOwed: commissionOwedFor(db, r.driver_id),
+    })),
+  };
+}
+
+/**
  * The driver says they paid commission back. This writes no ledger row: a claim is a
  * request for ops to check, and until they confirm it the debt stands. That is what
  * stops a driver from clearing their own debt by typing a number.

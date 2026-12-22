@@ -208,6 +208,6 @@ describe('a job cannot reach the dropoff without its pickup evidence', () => {
       payload: body.payload,
     });
     expect(proof.statusCode).toBe(200);
-    expect(proof.json().job.status).toBe('completed');
+    expect(proof.json().job.status).toBe('delivered');
   });
 });

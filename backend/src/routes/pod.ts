@@ -15,6 +15,7 @@ import { validateProof } from '../domain/pod.js';
 import { findZone } from '../domain/zones.js';
 import { metresFromZone } from '../domain/distance.js';
 import { writeJobLedger } from '../domain/ledger.js';
+import { cashFor } from '../domain/cash.js';
 
 const OtpBody = z.object({ code: z.string().min(4).max(6) });
 const RatingBody = z.object({
@@ -403,12 +404,19 @@ export function registerPodRoutes(app: FastifyInstance, db: DB, auth: ReturnType
       });
       db.prepare('UPDATE jobs SET on_time = ? WHERE id = ?').run(onTime ? 1 : 0, fresh.id);
 
-      updated = applyTransition(db, updated, 'completed', 'system', {
-        type: 'completed',
-        payload: { proofId, commission: fresh.commission, payout: fresh.driver_payout },
-        at,
-      });
-
+      // Delivering the goods and taking the cash are two facts (decision 2). A cash job
+      // is not finished on the delivery alone: the driver has either confirmed what they
+      // collected, or recorded an exception ops can settle. Both are refused here rather
+      // than assumed, so no completion silently claims money that was never taken.
+      if (fresh.payment_method === 'cod' && !cashFor(db, fresh.id)) {
+        throw conflict(
+          'This is a cash job and the collection has not been recorded. Confirm the amount collected or report what happened at the door before completing the delivery.',
+          'cash_collection_required',
+        );
+      }
+      // The move stops at delivered. The customer's confirmation completes it, and ops
+      // can close it for a customer who never answers; the money is settled here either
+      // way, because the driver's earnings do not wait for a confirmation.
       writeJobLedger(db, {
         id: fresh.id,
         driver_id: fresh.driver_id!,

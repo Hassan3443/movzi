@@ -16,10 +16,18 @@ import { registerQuoteRoutes } from './routes/quotes.js';
 import { registerJobRoutes } from './routes/jobs.js';
 import { registerPodRoutes } from './routes/pod.js';
 import { registerDriverRoutes } from './routes/driver.js';
-import { registerOpsRoutes } from './routes/ops.js';
+import { registerOpsRoutes, registerOpsBusinessRoutes } from './routes/ops.js';
 import { registerUploadRoutes } from './routes/uploads.js';
 import { registerReceiptRoutes } from './routes/receipt.js';
 import { registerTrackRoutes } from './routes/track.js';
+import { registerComplaintRoutes } from './routes/complaints.js';
+import { registerCaseworkRoutes } from './routes/casework.js';
+import {
+  registerBusinessRoutes,
+  registerBusinessLocationRoutes,
+  registerBusinessShipmentRoutes,
+  registerBusinessOverviewRoutes,
+} from './routes/business.js';
 
 export interface BuildOptions {
   db?: DB;
@@ -100,7 +108,16 @@ export async function buildApp(opts: BuildOptions = {}): Promise<FastifyInstance
       registerPodRoutes(api, db, auth);
       registerDriverRoutes(api, db, auth);
       registerOpsRoutes(api, db, auth);
+      registerOpsBusinessRoutes(api, db, auth);
       registerTrackRoutes(api, db);
+      registerComplaintRoutes(api, db, auth);
+      registerCaseworkRoutes(api, db, auth);
+      // MOVZI Business. Four modules, one company: workspaces, the company itself,
+      // its branches and customers, its shipments, and its numbers.
+      registerBusinessRoutes(api, db, auth);
+      registerBusinessLocationRoutes(api, db, auth);
+      registerBusinessShipmentRoutes(api, db, auth);
+      registerBusinessOverviewRoutes(api, db, auth);
     },
     { prefix: '/api/v1' },
   );

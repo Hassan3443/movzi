@@ -1,3 +1,4 @@
+import '../../core/formatting/cairo_date.dart';
 import 'json_utils.dart';
 
 /// The ledger kinds the API actually returns. It used to know four of them, so
@@ -11,6 +12,7 @@ enum WalletEntryKind {
   payoutSettled,
   deduction,
   remittance,
+  payoutWithdrawal,
   reversal,
   adjustment,
   cancellationFee,
@@ -33,6 +35,12 @@ WalletEntryKind walletEntryKindFromWire(String? wire) {
       return WalletEntryKind.deduction;
     case 'remittance':
       return WalletEntryKind.remittance;
+    // What the server writes when ops records the transfer to the driver's
+    // InstaPay or wallet. Without this case it fell to `adjustment`, which is a
+    // credit: a withdrawal of 100 EGP printed as +100 in green.
+    case 'payoutWithdrawal':
+    case 'payout_withdrawal':
+      return WalletEntryKind.payoutWithdrawal;
     case 'reversal':
       return WalletEntryKind.reversal;
     case 'cancellation_fee':
@@ -66,7 +74,8 @@ class WalletEntry {
         WalletEntryKind.commission ||
         WalletEntryKind.cashCommissionOwed ||
         WalletEntryKind.deduction ||
-        WalletEntryKind.remittance =>
+        WalletEntryKind.remittance ||
+        WalletEntryKind.payoutWithdrawal =>
           -amount.abs(),
         WalletEntryKind.payoutSettled => 0,
         _ => amount,
@@ -272,7 +281,11 @@ class PayoutRequest {
       amount: readInt(json['amount']),
       channel: readString(json['channel']),
       status: readString(json['status']),
-      requestedAt: readDateOr(json['requestedAt'], DateTime.now().toUtc()),
+      // createdAt is what the fixture used to send; the API sends requestedAt.
+      // The fallback is the pinned clock, not the wall clock: a missing
+      // timestamp used to print as "requested today, just now".
+      requestedAt: readDateOr(
+          json['requestedAt'] ?? json['createdAt'], CairoDate.now.toUtc()),
       paidAt: json['paidAt'] == null ? null : readDateOr(json['paidAt'], DateTime.now().toUtc()),
       destination: readStringOrNull(json['destination']),
       reference: readStringOrNull(json['reference']),

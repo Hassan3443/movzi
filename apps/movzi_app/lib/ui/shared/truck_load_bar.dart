@@ -61,8 +61,8 @@ class TruckLoadBar extends StatelessWidget {
           _LoadMeter(
             label: arabic ? 'الحجم' : 'Volume',
             value: arabic
-                ? '${_n(volumeM3)} من ${_n(volumeCapacityM3)} م³'
-                : '${_n(volumeM3)} of ${_n(volumeCapacityM3)} m³',
+                ? '${_n(volumeM3)} من ${_n(volumeCapacityM3)} متر مكعب'
+                : '${_n(volumeM3)} of ${_n(volumeCapacityM3)} cubic metres',
             pct: volumePct,
             arabic: arabic,
             theme: theme,
@@ -131,8 +131,6 @@ class TruckLoadBar extends StatelessWidget {
                           ),
                           child: Text(
                             _volumeLabel(),
-                            // The unit is Arabic: forcing LTR put the superscript
-                            // before the م, so the label read "0.9 ³م".
                             textDirection:
                                 arabic ? TextDirection.rtl : TextDirection.ltr,
                             style: theme.textTheme.headlineSmall!.copyWith(
@@ -154,11 +152,12 @@ class TruckLoadBar extends StatelessWidget {
     );
   }
 
-  /// The volume inside the cargo box, in the same unit string the header uses:
-  /// the Arabic screen says م³ in both places, the English one m³.
+  /// The volume inside the cargo box: the number alone. The bundled Arabic
+  /// font has no superscript three, so the unit printed as a box, and the
+  /// spelled-out unit does not fit the cargo block. The meter directly above
+  /// carries the unit for both languages.
   String _volumeLabel() {
-    final String value = volumeM3.toStringAsFixed(volumeM3 == volumeM3.roundToDouble() ? 0 : 1);
-    return arabic ? '$value م³' : '$value m³';
+    return volumeM3.toStringAsFixed(volumeM3 == volumeM3.roundToDouble() ? 0 : 1);
   }
 }
 

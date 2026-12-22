@@ -125,35 +125,10 @@ class _StepConfirmState extends ConsumerState<StepConfirm> {
         AppSpacing.screen,
         AppSpacing.md,
         AppSpacing.screen,
-        AppSpacing.xl,
+        // The confirm bar floats over this list; the price has to end above it.
+        AppSpacing.stickyAction,
       ),
       children: <Widget>[
-        Text(l10n.confirmSubtitle, style: theme.textTheme.bodyMedium),
-        // One edit per section rather than one for the whole review: the route,
-        // the time and the load are decided on three different steps, and an
-        // edit that guessed which one you meant would send half the customers to
-        // the wrong screen.
-        if (widget.onEdit != null)
-          Padding(
-            padding: const EdgeInsets.only(top: AppSpacing.xs),
-            child: Wrap(
-              spacing: AppSpacing.xs,
-              runSpacing: AppSpacing.xs,
-              children: <Widget>[
-                for (final (String label, int step) in <(String, int)>[
-                  (l10n.stepWhat, 0),
-                  (l10n.stepWhere, 1),
-                  (l10n.stepWhen, 2),
-                ])
-                  ActionChip(
-                    avatar: const Icon(Icons.edit_rounded, size: AppSpacing.iconSm),
-                    label: Text('${l10n.edit} · $label'),
-                    onPressed: () => widget.onEdit!(step),
-                  ),
-              ],
-            ),
-          ),
-        const SizedBox(height: AppSpacing.md),
         SectionCard(
           title: l10n.summaryTitle,
           // No quote yet means no price yet. Showing draft.total here printed
@@ -170,6 +145,24 @@ class _StepConfirmState extends ConsumerState<StepConfirm> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
+              // An edit belongs beside the thing it edits. The three buttons used
+              // to sit in a row above the summary - «تعديل · هتنقل إيه؟» and its two
+              // neighbours - so the customer had to work out which one changed which
+              // line below.
+              _EditHeading(
+                title: l10n.reviewCargo,
+                onEdit: widget.onEdit == null ? null : () => widget.onEdit!(0),
+              ),
+              for (final QuoteItemDraft item in draft.items)
+                DetailRow(
+                  label: StepWhat.categoryLabel(l10n, item.category),
+                  value: _count(l10n, item.category, item.quantity),
+                ),
+              const SizedBox(height: AppSpacing.sm),
+              _EditHeading(
+                title: l10n.reviewAddresses,
+                onEdit: widget.onEdit == null ? null : () => widget.onEdit!(1),
+              ),
               DetailRow(
                 label: l10n.pickupLabelShort,
                 value: _place(draft.pickupZone?.displayName(l10n.isArabic), draft.pickupAddress),
@@ -178,8 +171,14 @@ class _StepConfirmState extends ConsumerState<StepConfirm> {
                 label: l10n.dropoffLabelShort,
                 value: _place(draft.dropoffZone?.displayName(l10n.isArabic), draft.dropoffAddress),
               ),
+              const SizedBox(height: AppSpacing.sm),
+              _EditHeading(
+                title: l10n.reviewTime,
+                onEdit: widget.onEdit == null ? null : () => widget.onEdit!(2),
+              ),
               DetailRow(
-                label: l10n.stepWhen,
+                // The heading above already asks the question; the row answers it.
+                label: l10n.whenRow,
                 value: draft.scheduledNow
                     ? l10n.whenNow
                     : CairoDate.dateTime(draft.scheduledAt!, arabic: l10n.isArabic),
@@ -189,15 +188,7 @@ class _StepConfirmState extends ConsumerState<StepConfirm> {
                 // «العربية وتكلفة النقلة» wrapped to three lines here and its last
                 // line «النقلة» landed beside «ربع نقل», reading as «ربع نقل النقلة».
                 DetailRow(label: l10n.vehicleShort, value: vehicle.name(arabic: l10n.isArabic)),
-              // One row per kind of item: the kind as the label and how many of
-              // it as the value. Joined into one line, two sofas and four
-              // cartons came out as "أثاث، كراتين" with no count at all, and the
-              // customer could not check the quantity before booking.
-              for (final QuoteItemDraft item in draft.items)
-                DetailRow(
-                  label: StepWhat.categoryLabel(l10n, item.category),
-                  value: _count(l10n, item.category, item.quantity),
-                ),
+
               if (draft.needsLoadingHelp) DetailRow(label: l10n.loadingHelp, value: l10n.confirm),
               if (draft.stairsFloors > 0)
                 DetailRow(label: l10n.stairsLabel, value: '${draft.stairsFloors}'),
@@ -447,6 +438,44 @@ class _PaymentOption extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// A section of the review with the way back to the step that fills it.
+///
+/// The link is inside the section rather than in a strip above the summary: a
+/// customer checking the addresses presses the edit next to the addresses, not one
+/// of three identical buttons that all look the same.
+class _EditHeading extends StatelessWidget {
+  const _EditHeading({required this.title, this.onEdit});
+
+  final String title;
+  final VoidCallback? onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final ThemeData theme = Theme.of(context);
+    return Row(
+      children: <Widget>[
+        Expanded(
+          child: Text(
+            title,
+            style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+          ),
+        ),
+        if (onEdit != null)
+          TextButton.icon(
+            onPressed: onEdit,
+            icon: const Icon(Icons.edit_rounded, size: AppSpacing.iconSm),
+            label: Text(l10n.edit),
+            style: TextButton.styleFrom(
+              minimumSize: const Size(0, 36),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+            ),
+          ),
+      ],
     );
   }
 }

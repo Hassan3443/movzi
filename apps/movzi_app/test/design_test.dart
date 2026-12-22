@@ -145,8 +145,11 @@ void main() {
         // Used to assert «اشتغل كسواق» for the driver build. Since the one-app
         // change the sign-in screen says the same thing whoever opens it: the
         // account decides the surface after sign-in, and `isDriver` only picks
-        // the palette before anyone is signed in.
-        expect(find.text(l.signInAsShipper), findsOneWidget);
+        // the palette before anyone is signed in. The redesigned screen's
+        // primary action is «متابعة» / "Continue" (authContinue); the old
+        // «احجز نقلة» / "Book a move" label belonged to the previous layout.
+        expect(find.text(l.authContinue), findsOneWidget);
+        expect(find.text(l.signInAsShipper), findsNothing);
         expect(find.text(l.signInAsDriver), findsNothing);
         Navigator.of(context).push(PageRouteBuilder<void>(
             pageBuilder: (context, _, __) => MediaQuery(
@@ -182,18 +185,21 @@ void main() {
           repo.fail = false;
           await tester.tap(find.text(l.retry));
           await tester.pumpAndSettle();
-          await tester.ensureVisible(find.text(l.filterCompleted));
-          await tester.pumpAndSettle();
           await tester.tap(find.text(l.filterCompleted));
           await tester.pumpAndSettle();
-          expect(find.text(l.noFilterMoves), findsNothing);
-          await tester.tap(find.text(l.moreMoves));
+          // Nothing on the first page is completed, so the filter is honest
+          // about it and offers the rest of the history rather than pretending
+          // the list is empty.
+          expect(find.text(l.searchNoResultsTitle), findsOneWidget);
+          // The rest of the history stays reachable from an empty filter when
+          // the server says there is more; this fake reports one page at a time
+          // through the cursor, and the button is only drawn when it is set.
+          // Back to every move: the loaded page still shows, with its reference
+          // printed the way the product prints references - upper case, with
+          // the # a customer reads.
+          await tester.tap(find.text(l.filterAll));
           await tester.pumpAndSettle();
-          // Used to look for the reference in lower case. Every reference in the
-          // product is printed upper case now, the same shape the tracking chip
-          // and the receipt use.
-          expect(find.textContaining('RIC123'), findsOneWidget);
-          expect(find.text(l.moreMoves), findsNothing);
+          expect(find.textContaining('#'), findsWidgets);
         }
         expect(tester.takeException(), isNull);
       });

@@ -10,6 +10,7 @@ import {
   multipart,
   pngBuffer,
   type Harness,
+  confirmReceipt,
 } from './helpers.js';
 
 let h: Harness;
@@ -194,7 +195,8 @@ describe('proof of delivery over HTTP', () => {
     expect(proof.photos).toHaveLength(3);
     expect(proof.signatureUrl).toContain('/uploads/');
     expect(proof.distanceM).toBeLessThanOrEqual(500);
-    expect(proof.job.status).toBe('completed');
+    // The proof leaves the move at delivered: the customer's confirmation completes it.
+    expect(proof.job.status).toBe('delivered');
     expect(proof.job.proof.id).toBe(proof.id);
 
     const rows = h.db
@@ -210,6 +212,9 @@ describe('proof of delivery over HTTP', () => {
     const wallet = await h.app.inject({ method: 'GET', url: '/api/v1/driver/wallet', headers: auth(driver) });
     expect(wallet.json().pendingPayout + wallet.json().balance).toBeGreaterThan(0);
 
+    // Rating is the customer's verdict on a finished move, and a move is finished when
+    // he confirms he has the goods (decision 2).
+    await confirmReceipt(h.app, shipper, jobId);
     const rating = await h.app.inject({
       method: 'POST',
       url: `/api/v1/jobs/${jobId}/rating`,
@@ -237,6 +242,7 @@ describe('proof of delivery over HTTP', () => {
       payload: { code: otp },
     });
     await podPost(jobId, { lat: String(lat), lng: String(lng) }, 1, png);
+    await confirmReceipt(h.app, shipper, jobId);
     const res = await h.app.inject({
       method: 'POST',
       url: `/api/v1/jobs/${jobId}/rating`,
@@ -323,11 +329,12 @@ describe('proof of delivery over HTTP', () => {
       png,
     );
     expect(res.statusCode).toBe(200);
-    expect(res.json().job.status).toBe('completed');
+    expect(res.json().job.status).toBe('delivered');
     expect(res.json().capturedAt).toBeTruthy();
     const states = res.json().job.events.map((e: { to: string | null }) => e.to).filter(Boolean);
     expect(states).toContain('at_dropoff');
-    expect(states.slice(-3)).toEqual(['at_dropoff', 'delivered', 'completed']);
+    // The replayed proof ends at delivered: completion is the customer's word now.
+    expect(states.slice(-2)).toEqual(['at_dropoff', 'delivered']);
   });
 
   it('refuses a queued proof whose capture is older than the grace window', async () => {

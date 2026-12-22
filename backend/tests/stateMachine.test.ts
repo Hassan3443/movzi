@@ -34,7 +34,7 @@ describe('job state machine', () => {
 
   it('walks the whole happy path', () => {
     for (let i = 0; i < HAPPY_PATH.length - 1; i++) {
-      const actor: ActorRole = HAPPY_PATH[i + 1] === 'quoted' ? 'shipper' : HAPPY_PATH[i + 1] === 'completed' ? 'system' : HAPPY_PATH[i + 1] === 'assigned' ? 'driver' : HAPPY_PATH[i + 1] === 'requested' ? 'shipper' : 'driver';
+      const actor: ActorRole = HAPPY_PATH[i + 1] === 'quoted' ? 'shipper' : HAPPY_PATH[i + 1] === 'completed' ? 'shipper' : HAPPY_PATH[i + 1] === 'assigned' ? 'driver' : HAPPY_PATH[i + 1] === 'requested' ? 'shipper' : 'driver';
       expect(() => assertTransition(HAPPY_PATH[i], HAPPY_PATH[i + 1], actor)).not.toThrow();
     }
   });
@@ -96,7 +96,7 @@ describe('job state machine', () => {
     expect(isLegal('requested', 'assigned', 'shipper')).toBe(false);
     expect(isLegal('at_pickup', 'loaded', 'ops')).toBe(false);
     expect(isLegal('at_dropoff', 'delivered', 'driver')).toBe(true);
-    expect(isLegal('delivered', 'completed', 'system')).toBe(true);
+    expect(isLegal('delivered', 'completed', 'shipper')).toBe(true);
   });
 
   it('lets ops release a vanished driver back onto the board', () => {
@@ -109,11 +109,13 @@ describe('job state machine', () => {
     expect(isLegal('at_pickup', 'cancelled', 'ops')).toBe(true);
   });
 
-  it('gives delivered to completed to the system, not to a role', () => {
-    expect(isLegal('delivered', 'completed', 'system')).toBe(true);
-    for (const actor of ['driver', 'shipper', 'ops', 'admin'] as ActorRole[]) {
-      expect(isLegal('delivered', 'completed', actor)).toBe(false);
-    }
+  it('gives delivered to completed to the customer, and to ops when he never answers', () => {
+    expect(isLegal('delivered', 'completed', 'shipper')).toBe(true);
+    expect(isLegal('delivered', 'completed', 'ops')).toBe(true);
+    expect(isLegal('delivered', 'completed', 'admin')).toBe(true);
+    // The driver's own act stops at delivered: he cannot close a move he drove.
+    expect(isLegal('delivered', 'completed', 'driver')).toBe(false);
+    expect(isLegal('delivered', 'completed', 'system')).toBe(false);
   });
 
   it('lets the system replay a late at_dropoff ping after an offline proof', () => {

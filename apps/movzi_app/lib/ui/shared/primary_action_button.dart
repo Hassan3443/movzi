@@ -3,7 +3,15 @@ import 'package:movzi_app/core/material.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/theme/app_theme.dart';
 
-enum ActionTone { primary, lime, danger, quiet }
+/// The four jobs a button does, and the one colour each of them wears.
+///
+/// [primary] is the standard action: dark green, white label. [lime] is the
+/// booking and operational action the brand leads with, and there is at most one
+/// per screen. [outline] is a secondary action that sits beside a primary one -
+/// it is a real button, so it gets the same height and the same label weight,
+/// and only its fill changes. [danger] is destructive or urgent. [quiet] is a
+/// low-emphasis action that still needs a button's shape.
+enum ActionTone { primary, lime, outline, danger, quiet }
 
 /// The one button style both apps use. The driver variant is taller and its
 /// label is heavier: it is pressed with a thumb, in sunlight, sometimes with
@@ -50,6 +58,9 @@ class PrimaryActionButton extends StatelessWidget {
       case ActionTone.lime:
         background = AppColors.lime;
         foreground = AppColors.deepGreen;
+      case ActionTone.outline:
+        background = AppColors.surface;
+        foreground = AppColors.deepGreen;
       case ActionTone.danger:
         background = AppColors.dangerTint;
         foreground = AppColors.danger;
@@ -61,6 +72,12 @@ class PrimaryActionButton extends StatelessWidget {
       background = AppColors.divider;
       foreground = AppColors.inkMuted;
     }
+    // The outline is a border, not a colour, so it has to be drawn on the shape
+    // the Material uses; a BorderSide passed through a decoration would be
+    // clipped at the corners.
+    final BorderSide border = tone == ActionTone.outline && enabled
+        ? const BorderSide(color: AppColors.deepGreen, width: 1.4)
+        : BorderSide.none;
 
     final Widget content = busy
         ? Column(mainAxisSize: MainAxisSize.min, children: [
@@ -106,7 +123,10 @@ class PrimaryActionButton extends StatelessWidget {
           constraints: BoxConstraints(minWidth: expand ? double.infinity : 0, minHeight: minHeight),
           child: Material(
             color: background,
-            borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+              side: border,
+            ),
             child: InkWell(
               onTap: enabled ? onPressed : null,
               borderRadius: BorderRadius.circular(AppSpacing.radiusMd),

@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:movzi_app/core/material.dart';
 
+import '../../core/formatting/move_reference.dart';
+
 import '../../core/config/vehicle_classes.dart';
 import '../../core/formatting/cairo_date.dart';
 import '../../core/formatting/money_format.dart';
@@ -320,22 +322,7 @@ class MoveRef extends StatelessWidget {
   /// `job_seed_<n>`; slicing the last six characters of the raw id gave
   /// "#eed_13", a Latin fragment with a dangling underscore. Strip the
   /// namespace first, then keep the tail of what a person would call the move.
-  static String shortRef(String id) {
-    String rest = id;
-    for (final String prefix in <String>['job_seed_', 'job_']) {
-      if (rest.startsWith(prefix)) {
-        rest = rest.substring(prefix.length);
-        break;
-      }
-    }
-    // Seeded ids carry a padded counter (`seed_01`, `seed_13`); the padding is
-    // an artefact of the seed, not something a reader needs, so the reference
-    // is one shape across the list: #1, #4, #13.
-    if (RegExp(r'^[0-9]+$').hasMatch(rest)) {
-      rest = rest.replaceFirst(RegExp(r'^0+(?=[0-9])'), '');
-    }
-    return rest.length <= 6 ? rest : rest.substring(rest.length - 6);
-  }
+  static String shortRef(String id) => moveReferenceOf(id);
 
   @override
   Widget build(BuildContext context) {

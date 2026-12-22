@@ -1,4 +1,8 @@
+import 'dart:io';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -80,7 +84,38 @@ Widget _shell(Widget screen, {bool driver = false}) => ProviderScope(
       ),
     );
 
+/// The fonts the app ships.
+///
+/// Without them the test renderer draws every glyph as a square em, so Arabic
+/// measures roughly twice its real width and the overflow check reports a
+/// layout that no phone will ever produce. This test exists to catch clipping
+/// in the product, so it has to measure the product's own typeface.
+Future<void> _faces() async {
+  Future<void> load(String family, List<String> files) async {
+    final FontLoader loader = FontLoader(family);
+    for (final String f in files) {
+      loader.addFont(Future<ByteData>.value(ByteData.sublistView(File(f).readAsBytesSync())));
+    }
+    await loader.load();
+  }
+
+  await load('Noto Sans Arabic', <String>[
+    'assets/fonts/NotoSansArabic-Regular.ttf',
+    'assets/fonts/NotoSansArabic-Medium.ttf',
+    'assets/fonts/NotoSansArabic-SemiBold.ttf',
+    'assets/fonts/NotoSansArabic-Bold.ttf',
+  ]);
+  await load('Tajawal', <String>[
+    'assets/fonts/Tajawal-Regular.ttf',
+    'assets/fonts/Tajawal-Medium.ttf',
+    'assets/fonts/Tajawal-Bold.ttf',
+    'assets/fonts/Tajawal-ExtraBold.ttf',
+  ]);
+}
+
 void main() {
+  setUpAll(_faces);
+
   testWidgets('nothing overflows at 320 wide with 200% text', (WidgetTester tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(320, 640);
@@ -112,6 +147,29 @@ void main() {
     }
   });
 
+  testWidgets('the statement total takes its own line rather than clipping',
+      (WidgetTester tester) async {
+    // The stress behind the 320/200% case: the amount is laid out at its own
+    // width, so at some size it stops leaving the label a line. It must move to
+    // a second line there, not run over the card's edge.
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 900);
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues(<String, Object>{'movzi.settings.locale': 'ar'});
+
+    final List<String> failures = <String>[];
+    final void Function(FlutterErrorDetails)? original = FlutterError.onError;
+    FlutterError.onError = (FlutterErrorDetails details) => failures.add(details.exceptionAsString());
+    await tester.pumpWidget(MediaQuery(
+      data: const MediaQueryData(size: Size(320, 900), textScaler: TextScaler.linear(3)),
+      child: _shell(const WalletScreen(), driver: true),
+    ));
+    await tester.pumpAndSettle();
+    FlutterError.onError = original;
+    while (tester.takeException() != null) {}
+    expect(failures, isEmpty, reason: 'wallet at 320 / 300%: $failures');
+  });
+
   test('a price is spoken as one value', () {
     expect(MoneyFormat.spoken(850, arabic: true), '850 جنيه مصري');
     expect(MoneyFormat.spoken(850, arabic: false), '850 Egyptian pounds');
@@ -128,5 +186,18 @@ void main() {
     // An older server that does not say is not evidence that a text arrived.
     expect(
         OtpRequestResult.fromJson(<String, Object?>{'requestId': 'otp_2'}).sent, isFalse);
+  });
+
+  test('a six-digit code length reaches the field unchanged', () {
+    // The server issues six digits and the field takes its length from the
+    // response; the model clamps only to a sane range, so six is six.
+    final OtpRequestResult result = OtpRequestResult.fromJson(<String, Object?>{
+      'requestId': 'otp_3',
+      'codeLength': 6,
+      'delivery': 'none',
+    });
+    expect(result.codeLength, 6);
+    expect(OtpRequestResult.fromJson(<String, Object?>{'requestId': 'otp_4', 'codeLength': 9})
+        .codeLength, 8);
   });
 }

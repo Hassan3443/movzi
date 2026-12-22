@@ -34,6 +34,25 @@ android {
         }
     }
 
+    // Two products, one codebase (spec section 2, smallest safe migration).
+    // The flavor decides the application id, the name and the icon; the Dart
+    // entry point and MOVZI_PRODUCT are passed on the command line, because
+    // Gradle cannot pick a Dart target. Both can be installed side by side on
+    // one phone, which is what Hassan needs for the demo.
+    flavorDimensions += "product"
+    productFlavors {
+        create("customer") {
+            dimension = "product"
+            applicationId = "com.example.movzi_app"
+        }
+        create("driver") {
+            dimension = "product"
+            // A suffix, so the driver build never collides with the customer
+            // build already installed on the same phone.
+            applicationId = "com.example.movzi_app.driver"
+        }
+    }
+
     buildTypes {
         release {
             // The pilot signs with the debug key: no keystore lives in this repo and

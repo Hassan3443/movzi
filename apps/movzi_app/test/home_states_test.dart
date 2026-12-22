@@ -205,11 +205,37 @@ void main() {
 
   testWidgets('a second live move is a line, not another card', (tester) async {
     // Two offers: no driver, so no map, and the screen still has to say that more than
-    // one move is running rather than hide the second one in the history.
+    // one move is live rather than hide the second one in the history.
     final AppLocalizations l = await _open(tester, <Job>[
       _job('requested'),
       _job('requested', id: 'job_999999'),
     ]);
-    expect(find.text(l.liveMovesCount('2')), findsOneWidget);
+    expect(find.text(l.waitingMovesTwo), findsOneWidget);
+  });
+
+  testWidgets('one move on the road and one still looking is said as two facts',
+      (tester) async {
+    // The line used to add both into one number and call it "two moves running",
+    // which said a move nobody had accepted was on the road.
+    final AppLocalizations l = await _open(tester, <Job>[
+      _job('assigned', id: 'job_111111'),
+      _job('requested', id: 'job_222222'),
+    ]);
+    expect(find.textContaining(l.liveMovesOne), findsOneWidget);
+    expect(find.textContaining(l.waitingMovesOne), findsOneWidget);
+    expect(find.text(l.liveMovesTwo), findsNothing);
+  });
+
+  testWidgets('a disputed move is not counted as a move on the road', (tester) async {
+    // A disputed move is finished work under review. Counting it as active made one
+    // live move read as two.
+    final AppLocalizations l = await _open(tester, <Job>[
+      _job('assigned', id: 'job_333333'),
+      _job('disputed', id: 'job_444444'),
+    ]);
+    expect(find.text(l.liveMovesTwo), findsNothing);
+    expect(find.textContaining(l.waitingMovesOne), findsNothing);
+    // One move on the road is not a count worth a line.
+    expect(find.textContaining(l.liveMovesOne), findsNothing);
   });
 }

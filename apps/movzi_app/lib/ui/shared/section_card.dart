@@ -112,8 +112,15 @@ class DetailRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxs),
       child: LayoutBuilder(
         builder: (BuildContext context, BoxConstraints constraints) {
-          final double labelWidth = _measure(label, labelStyle, constraints.maxWidth);
-          final double valueWidth = _measure(value, valueStyle, constraints.maxWidth);
+          // Measured in the direction the row is actually laid out in. Always
+          // measuring right-to-left under-measured a mixed plate or amount on an
+          // English screen, so the row chose one line and the value ran past the
+          // card's edge.
+          final TextDirection direction = Directionality.of(context);
+          final double labelWidth =
+              _measure(label, labelStyle, constraints.maxWidth, direction);
+          final double valueWidth =
+              _measure(value, valueStyle, constraints.maxWidth, direction);
           if (labelWidth + valueWidth + AppSpacing.sm <= constraints.maxWidth) {
             return Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -137,10 +144,11 @@ class DetailRow extends StatelessWidget {
     );
   }
 
-  static double _measure(String text, TextStyle style, double maxWidth) {
+  static double _measure(
+      String text, TextStyle style, double maxWidth, TextDirection direction) {
     final TextPainter painter = TextPainter(
       text: TextSpan(text: text, style: style),
-      textDirection: TextDirection.rtl,
+      textDirection: direction,
       maxLines: 1,
     )..layout(maxWidth: maxWidth);
     return painter.width;

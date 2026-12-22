@@ -10,13 +10,16 @@ import { distanceBetween, metresFromZone } from '../domain/distance.js';
 import { estimate } from '../domain/estimator.js';
 import { alternativesFor, priceJob, returnLegFor } from '../domain/pricing.js';
 import { applyTransition, loadJob, recordEvent, type JobRow } from '../domain/jobs.js';
+import { recordCancellation } from '../domain/cancellation.js';
 import { writeJobLedger } from '../domain/ledger.js';
 import type { JobState } from '../domain/stateMachine.js';
 import { scenePhoto, signaturePng, documentPng } from './images.js';
 import { ADMIN_ID, DRIVERS, JOB_SPECS, OPS_ID, SEED_ACCOUNTS, SHIPPERS, WAITING, type JobSpec } from './data.js';
+import { seedBusiness } from './business.js';
 
 const MIN = 60_000;
 const HOUR = 60 * MIN;
+const DAY = 24 * HOUR;
 const iso = (ms: number) => new Date(ms).toISOString();
 
 function writeUpload(name: string, buf: Buffer): string {
@@ -361,15 +364,38 @@ export function seed(db: DB): void {
         at: iso(t2),
       });
       db.prepare('UPDATE jobs SET driver_id = ?, assigned_at = ? WHERE id = ?').run(spec.driver, iso(t2), job.id);
+      // A cancellation after loading is a different case: the goods are on the van,
+      // so the driver has to bring them back. The steps up to `loaded` are replayed
+      // for that one, which is what makes its return real rather than declared.
+      if (spec.cancelledAfterPickup) {
+        for (const to of <JobState[]>['en_route_pickup', 'at_pickup', 'loaded']) {
+          const at = to === 'en_route_pickup' ? t3 : to === 'at_pickup' ? t4 : t5;
+          current = applyTransition(db, current, to, 'driver', { actorId: spec.driver!, at: iso(at) });
+        }
+      }
       applyTransition(db, loadJob(db, job.id)!, 'cancelled', 'shipper', {
         actorId: spec.shipper,
         type: 'cancelled',
-        payload: { reason: 'Changed my mind, moving next week instead.' },
-        at: iso(createdAt + 20 * MIN),
+        payload: {
+          reason: spec.cancelledAfterPickup
+            ? 'العميل لغى بعد ما الغسالة اتحملت، والعربية لسه في الشارع.'
+            : 'Changed my mind, moving next week instead.',
+        },
+        at: iso(createdAt + (spec.cancelledAfterPickup ? 90 : 20) * MIN),
       });
       db.prepare('UPDATE jobs SET cancel_reason = ? WHERE id = ?').run(
-        'Changed my mind, moving next week instead.',
+        spec.cancelledAfterPickup
+          ? 'العميل لغى بعد ما الغسالة اتحملت، والعربية لسه في الشارع.'
+          : 'Changed my mind, moving next week instead.',
         job.id,
+      );
+      // The cancellation's own record: the tier, what it costs and whether the
+      // goods have to come back. Without this row the returns board and the
+      // compensation the customer was told about simply do not exist.
+      recordCancellation(
+        db,
+        loadJob(db, job.id)!,
+        iso(createdAt + (spec.cancelledAfterPickup ? 90 : 20) * MIN),
       );
       continue;
     }
@@ -435,11 +461,26 @@ export function seed(db: DB): void {
       payload: { distanceM },
       at: iso(t8),
     });
-    current = applyTransition(db, current, 'completed', 'system', {
-      type: 'completed',
-      payload: { commission: job.commission, payout: job.driver_payout },
-      at: iso(t9),
-    });
+    // The seeded move completes the way a real one does now: the customer confirmed
+    // receipt after the driver delivered (decision 2). A seeded job that completed
+    // itself would be the demo showing a path the product no longer has. The one
+    // move that stops at delivered is the demo's pending-confirmation case.
+    if (spec.outcome !== 'awaiting_confirmation') {
+      recordEvent(db, {
+        jobId: job.id,
+        type: 'shipper_confirmed',
+        actorId: spec.shipper,
+        actorRole: 'shipper',
+        payload: { status: 'delivered' },
+        at: iso(t9 - MIN),
+      });
+      current = applyTransition(db, current, 'completed', 'shipper', {
+        actorId: spec.shipper,
+        type: 'receipt_confirmed',
+        payload: { by: 'shipper' },
+        at: iso(t9),
+      });
+    }
 
     writeJobLedger(db, {
       id: job.id,
@@ -451,7 +492,7 @@ export function seed(db: DB): void {
       completed_at: iso(t9),
     });
 
-    if (spec.stars) {
+    if (spec.stars && spec.outcome !== 'awaiting_confirmation') {
       ratingStmt.run(
         newId('rat'),
         job.id,
@@ -589,5 +630,120 @@ export function seed(db: DB): void {
        rating_count = (SELECT count(*) FROM ratings r WHERE r.driver_id = drivers.user_id)`,
   ).run();
 
+  seedCasework(db, now);
+
   db.prepare('INSERT INTO migrations (id, name, applied_at) VALUES (2, ?, ?)').run('002_seed', nowIso());
+}
+
+/**
+ * The complaint workflow, in the state a demo has to be able to show (Hassan's
+ * demo cases 12-15): one complaint under review with a question waiting on the
+ * customer, one complaint decided with the compensation recorded, and an appeal
+ * against that decision.
+ *
+ * Data only: no transition runs here, because these states are reached over days
+ * of a real case and replaying every step would mean seeding a whole week of
+ * events for each one. The complaint that is open is the disputed job the seed
+ * already builds; the decided one is a completed job whose complaint was upheld
+ * after the fact, which is what actually happens.
+ */
+function seedCasework(db: DB, now: number): void {
+  const open = db
+    .prepare("SELECT id, shipper_id, dispute_raised_at FROM jobs WHERE dispute_flagged = 1 AND resolved_at IS NULL ORDER BY created_at DESC LIMIT 1")
+    .get() as { id: string; shipper_id: string; dispute_raised_at: string | null } | undefined;
+
+  if (open) {
+    const at = open.dispute_raised_at ?? iso(now - 20 * HOUR);
+    const requestId = newId('cir');
+    const question = 'محتاجين صورة للكسر من قريب، وصورة الكرتونة زي ما وصلت.';
+    db.prepare(
+      `INSERT INTO complaint_info_requests (id, job_id, requested_by, body, status, created_at)
+       VALUES (?, ?, ?, ?, 'open', ?)`,
+    ).run(requestId, open.id, OPS_ID, question, at);
+    recordEvent(db, {
+      jobId: open.id,
+      type: 'dispute_info_requested',
+      actorId: OPS_ID,
+      actorRole: 'ops',
+      payload: { requestId, body: question },
+      at,
+    });
+    db.prepare(
+      `INSERT INTO app_notifications (id, user_id, kind, body, case_type, case_id, created_at)
+       VALUES (?, ?, 'complaint_info_requested', ?, 'complaint', ?, ?)`,
+    ).run(newId('ntf'), open.shipper_id, question, open.id, at);
+  }
+
+  // A decided complaint with its money recorded and an appeal against it. The job
+  // stays 'disputed' - a decided complaint is still the move's dispute - so the
+  // ledger and the proof checks are untouched.
+  const decided = db
+    .prepare(
+      `SELECT j.id, j.shipper_id, j.dispute_raised_at, j.price_total FROM jobs j
+        WHERE j.dispute_flagged = 0 AND j.status = 'completed'
+        ORDER BY j.created_at ASC LIMIT 1`,
+    )
+    .get() as { id: string; shipper_id: string; dispute_raised_at: string | null; price_total: number } | undefined;
+  if (!decided) return;
+
+  const raisedAt = iso(now - 4 * DAY);
+  const decidedAt = iso(now - 3 * DAY);
+  const compensation = Math.min(150, Math.round(decided.price_total * 0.4));
+  db.transaction(() => {
+    db.prepare(
+      `UPDATE jobs SET dispute_flagged = 1, dispute_reason = ?, dispute_raised_by = ?,
+         dispute_raised_at = ?, dispute_outcome = 'upheld_shipper', dispute_note = ?,
+         resolved_at = ?, resolved_by = ? WHERE id = ?`,
+    ).run(
+      'الترابيزة وصلت وفيها خدش كبير على السطح.',
+      decided.shipper_id,
+      raisedAt,
+      'الخدش واضح في صور التسليم، والتعويض اتعتمد.',
+      decidedAt,
+      OPS_ID,
+      decided.id,
+    );
+    recordEvent(db, {
+      jobId: decided.id,
+      type: 'dispute_raised',
+      actorId: decided.shipper_id,
+      actorRole: 'shipper',
+      payload: { reason: 'الترابيزة وصلت وفيها خدش كبير على السطح.', category: 'damaged' },
+      at: raisedAt,
+    });
+    recordEvent(db, {
+      jobId: decided.id,
+      type: 'dispute_resolved',
+      actorId: OPS_ID,
+      actorRole: 'ops',
+      payload: { outcome: 'upheld_shipper', amount: compensation },
+      at: decidedAt,
+    });
+    recordEvent(db, {
+      jobId: decided.id,
+      type: 'dispute_settlement',
+      actorId: OPS_ID,
+      actorRole: 'ops',
+      payload: { amount: compensation, paidTo: 'shipper', status: 'pending' },
+      at: decidedAt,
+    });
+    db.prepare(
+      `INSERT INTO dispute_appeals (id, job_id, raised_by, reason, evidence, status, created_at,
+         original_decision_by, original_decision_at)
+       VALUES (?, ?, ?, ?, '[]', 'open', ?, ?, ?)`,
+    ).run(
+      newId('apl'),
+      decided.id,
+      decided.shipper_id,
+      'التعويض مش كفاية، الخدش في وش الترابيزة مش في الجنب.',
+      iso(now - 2 * DAY),
+      OPS_ID,
+      decidedAt,
+    );
+  })();
+
+  // The Business demo workspace: one company, four people, every shipment state.
+  // Written last so it can read the seeded drivers and zones, and inside the same
+  // reset the demo database gets, so it can never land on production rows.
+  seedBusiness(db);
 }

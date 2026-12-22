@@ -2,10 +2,12 @@ import '../shared/bidi.dart';
 import 'dart:async';
 import 'package:movzi_app/core/material.dart';
 
+import '../shared/section_card.dart';
 import '../shared/wide_page.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/formatting/plural.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/models/job.dart';
 import '../../data/state/jobs_controller.dart';
@@ -24,6 +26,7 @@ import '../shared/job_status_labels.dart';
 import '../shared/primary_action_button.dart';
 
 import '../shared/brand_mark.dart';
+import '../shared/help_center_screen.dart';
 import 'request/request_flow_screen.dart';
 import 'tracking_screen.dart';
 
@@ -127,11 +130,28 @@ class _ShipperHomeScreenState extends ConsumerState<ShipperHomeScreen> {
     final recent = jobs.jobs
         .where((job) => job.status.isTerminal && job.id != current?.id)
         .take(AppContent.recentMoves);
+    // What is on the road, and what is still looking for a driver. A disputed
+    // move is neither: it is finished work under review, and counting it as
+    // running made one live move look like two.
+    final int running = jobs.active
+        .where((Job job) => job.status != JobStatus.disputed && job.status != JobStatus.cancelled)
+        .length;
+    final int waiting = jobs.offered.length;
     final text = Theme.of(context).textTheme;
     final refresh = ref.read(shipperJobsProvider.notifier).refresh;
     // A wide window composes: the move's facts sit beside the map instead of
     // stacked under a map that has been stretched into a letterbox band.
     final bool wide = MediaQuery.sizeOf(context).width >= AppBreakpoints.wide;
+    // Nothing to show yet: no move, no history. The band is given the height of
+    // the screen instead of leaving two thirds of a phone white under a header -
+    // the "large header followed by unused space" Hassan called out (section 5).
+    final bool bare = current == null &&
+        recent.isEmpty &&
+        jobs.loadedOnce &&
+        jobs.error == null &&
+        !wide;
+    final double bareHeight =
+        MediaQuery.sizeOf(context).height - AppSpacing.navBarHeight;
     final Widget heroBand =                 Container(
                     decoration: const BoxDecoration(
                         color: AppColors.deepGreen,
@@ -146,19 +166,24 @@ class _ShipperHomeScreenState extends ConsumerState<ShipperHomeScreen> {
                             padding: const EdgeInsets.fromLTRB(
                                 AppSpacing.md, AppSpacing.sm, AppSpacing.md, AppSpacing.lg),
                             child:
-                                Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                                Column(
+                                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                                    // On the bare screen the band is the whole
+                                    // page, so its content sits in the middle of
+                                    // it instead of at the top with a field of
+                                    // green under it.
+                                    mainAxisAlignment: bare
+                                        ? MainAxisAlignment.center
+                                        : MainAxisAlignment.start,
+                                    children: [
                               Row(children: [
                                 const Flexible(
                                     child: MovziLockup(height: AppSpacing.mark)),
-                                const SizedBox(width: AppSpacing.sm),
+                                // The corner booking pill is gone: the action
+                                // lives in the middle of the bar, where a thumb
+                                // reaches it and where it is the same on every
+                                // destination (Hassan, section 2).
                                 const Spacer(),
-                                if (current != null)
-                                  // At a large text scale the lockup and the pill
-                                  // together were 50 pixels wider than the row.
-                                  Flexible(
-                                    child: _HeaderAction(
-                                        label: l.newMove, onPressed: _openRequestFlow),
-                                  ),
                               ]),
                               const SizedBox(height: AppSpacing.md),
                               if (!jobs.loadedOnce && jobs.error == null)
@@ -202,22 +227,31 @@ class _ShipperHomeScreenState extends ConsumerState<ShipperHomeScreen> {
                                       children: _moveCard(context, l, current, text)),
                                 ]
                                 else ...[
-                                  ..._moveCard(context, l, current, text),
-                                  if (current.hasDriver) ...[
-                                    const SizedBox(height: AppSpacing.md),
-                                    _RoutePreview(job: current),
-                                  ],
+                                  // The phone keeps the band for the one thing it is
+                                  // for - where the move is and what to do next - and
+                                  // the facts move onto the page under it, on white.
+                                  // A full-height dark card made the app feel like a
+                                  // splash screen with a button in it.
+                                  const SizedBox(height: AppSpacing.md),
+                                  PrimaryActionButton(
+                                      label: l.viewTracking,
+                                      icon: Icons.near_me_rounded,
+                                      tone: ActionTone.lime,
+                                      onPressed: () => _track(current)),
                                 ],
                                 // A second live move is a fact, not a row in the
-                                // history: say how many are running and let the tap
-                                // open the live list.
-                                if (jobs.active.length + jobs.offered.length > 1) ...[
+                                // history: say how many are on the road and how many
+                                // are still looking for a driver, and let the tap open
+                                // the list that holds them.
+                                if (running + waiting > 1) ...[
                                   const SizedBox(height: AppSpacing.sm),
                                   TextButton(
                                     onPressed: widget.onOpenHistory,
                                     child: Text(
-                                      l.liveMovesCount(
-                                          '${jobs.active.length + jobs.offered.length}'),
+                                      // Arabic changes the word for the count, not
+                                      // just the digit: «عندك نقلتين شغالين دلوقتي», not
+                                      // «عندك 2 نقلات جارية», which reads translated.
+                                      _liveMovesLabel(l, running: running, waiting: waiting),
                                       style: text.bodySmall?.copyWith(color: AppColors.lime),
                                     ),
                                   ),
@@ -235,18 +269,47 @@ class _ShipperHomeScreenState extends ConsumerState<ShipperHomeScreen> {
                                 ]),
                                 Text(l.moveNow,
                                     style: text.displaySmall?.copyWith(color: AppColors.onDark)),
-                                const SizedBox(height: AppSpacing.xs),
-                                Text(l.startHint,
-                                    style:
-                                        text.bodyLarge?.copyWith(color: AppColors.onDarkMuted)),
                                 const SizedBox(height: AppSpacing.lg),
                                 PrimaryActionButton(
                                     label: l.newMove,
                                     icon: Icons.add,
                                     tone: ActionTone.lime,
                                     onPressed: _openRequestFlow),
+                                // One line to the help centre, not the tutorial
+                                // that used to sit here: the steps belong where
+                                // someone looks when they are stuck, and the
+                                // home screen is where they book (Hassan,
+                                // section 5).
+                                Align(
+                                  alignment: AlignmentDirectional.centerStart,
+                                  child: TextButton(
+                                    onPressed: () => Navigator.of(context).push<void>(
+                                      MaterialPageRoute<void>(
+                                          builder: (_) => const HelpCenterScreen()),
+                                    ),
+                                    style: TextButton.styleFrom(
+                                      foregroundColor: AppColors.onDarkMuted,
+                                      minimumSize: const Size(48, 48),
+                                    ),
+                                    child: Text(l.helpCenter),
+                                  ),
+                                ),
                               ],
                             ]))))));
+    // What the customer checks while a move is running, on white: the route on the
+    // map, the driver, the number to hand over, and the three facts about the move.
+    final Widget detailsSection = WidePage(
+        padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, 0),
+        child: WideColumn(
+            child: current == null
+                ? const SizedBox.shrink()
+                : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
+                    if (current.hasDriver) ...[
+                      _RoutePreview(job: current),
+                      const SizedBox(height: AppSpacing.md),
+                    ],
+                    ..._moveDetails(context, l, current, text),
+                  ])));
     final Widget historySection =                 // Same grid as the hero above: the list keeps the page's
                 // leading edge instead of centring itself in its own box.
                 WidePage(
@@ -292,15 +355,6 @@ class _ShipperHomeScreenState extends ConsumerState<ShipperHomeScreen> {
                                       ]))),
                           const Divider(),
                         ]
-                      ] else if (jobs.isEmpty) ...[
-                        Text(l.howItWorksTitle, style: text.titleLarge),
-                        for (final step in [l.howItWorks1, l.howItWorks2, l.howItWorks3].indexed)
-                          ListTile(
-                              contentPadding: EdgeInsets.zero,
-                              leading: CircleAvatar(
-                                  backgroundColor: AppColors.greenTint,
-                                  child: Text('${step.$1 + 1}')),
-                              title: Text(step.$2)),
                       ],
                     ])));
     return Scaffold(
@@ -329,7 +383,11 @@ class _ShipperHomeScreenState extends ConsumerState<ShipperHomeScreen> {
                           ),
                         ),
                       ]
-                    : <Widget>[heroBand, historySection])));
+                    : <Widget>[
+                        if (bare) SizedBox(height: bareHeight, child: heroBand) else heroBand,
+                        detailsSection,
+                        historySection,
+                      ])));
   }
 
   /// The move's own facts: route, distance and pay, who is driving, and the
@@ -360,8 +418,13 @@ class _ShipperHomeScreenState extends ConsumerState<ShipperHomeScreen> {
               icon: const Icon(Icons.call_rounded, color: AppColors.lime),
             ),
         ]),
-      // At the door the number the shipper needs is the code the receiver reads out.
-      if (current.otpCode != null && current.otpCode!.isNotEmpty) ...[
+      // At the door the number the shipper needs is the code the receiver reads
+      // out - and only then. A finished move has nothing left to hand over.
+      if (current.otpCode != null &&
+          current.otpCode!.isNotEmpty &&
+          !current.status.isTerminal &&
+          current.status.index >= JobStatus.inTransit.index &&
+          current.status.index <= JobStatus.atDropoff.index) ...[
         const SizedBox(height: AppSpacing.sm),
         Container(
           padding: const EdgeInsets.symmetric(
@@ -390,6 +453,57 @@ class _ShipperHomeScreenState extends ConsumerState<ShipperHomeScreen> {
     ];
   }
 
+  /// The move's facts, as cards on the page rather than lines inside the band.
+  List<Widget> _moveDetails(
+      BuildContext context, AppLocalizations l, Job current, TextTheme text) {
+    return <Widget>[
+      SectionCard(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
+          Text(_route(current, l), style: text.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+          const SizedBox(height: AppSpacing.sm),
+          _HeroFacts(job: current, onLight: true),
+        ]),
+      ),
+      if (current.hasDriver) ...[
+        const SizedBox(height: AppSpacing.sm),
+        SectionCard(
+          child: Row(children: <Widget>[
+            const Icon(Icons.person_outline_rounded, color: AppColors.inkMuted),
+            const SizedBox(width: AppSpacing.xs),
+            Expanded(child: Text(current.driverName ?? l.driverLabel, style: text.bodyLarge)),
+            if ((current.driverPhone ?? '').isNotEmpty)
+              IconButton(
+                tooltip: l.callDriver,
+                onPressed: () => launchUrl(Uri.parse('tel:${current.driverPhone}')),
+                icon: const Icon(Icons.call_rounded, color: AppColors.deepGreen),
+              ),
+          ]),
+        ),
+      ],
+      // At the door the number the customer needs is the code the receiver
+      // reads out, and nowhere else: a finished or cancelled move has nothing
+      // left to hand over (Hassan, sections 7 and 18).
+      if (current.otpCode != null &&
+          current.otpCode!.isNotEmpty &&
+          !current.status.isTerminal &&
+          current.status.index >= JobStatus.inTransit.index &&
+          current.status.index <= JobStatus.atDropoff.index) ...[
+        const SizedBox(height: AppSpacing.sm),
+        SectionCard(
+          child: Row(children: <Widget>[
+            const Icon(Icons.pin_outlined, color: AppColors.deepGreen),
+            const SizedBox(width: AppSpacing.xs),
+            Expanded(
+                child: Text(l.handoverCode,
+                    style: text.bodySmall?.copyWith(color: AppColors.inkMuted))),
+            Text(isolateValue(current.otpCode!),
+                style: text.titleLarge?.copyWith(color: AppColors.deepGreen, letterSpacing: 4)),
+          ]),
+        ),
+      ],
+    ];
+  }
+
   String _route(Job job, AppLocalizations l) => [
         job.pickupLabel(l.isArabic, l.pickupLabelShort),
         job.dropoffLabel(l.isArabic, l.dropoffLabelShort)
@@ -415,11 +529,15 @@ class _RoutePreview extends ConsumerWidget {
       return Text(l.mapMissing,
           style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.onDarkMuted));
     }
-    final TextStyle? caption = Theme.of(context)
-        .textTheme
-        .bodySmall
-        ?.copyWith(color: AppColors.onDarkMuted);
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    // On the page, not in the band: the caption used to be written in the colour
+    // for dark green, which on a white page is a faint grey line nobody can read.
+    final TextStyle? caption =
+        Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.inkMuted);
+    // One card for the map and its caption: the caption used to float on the page
+    // between the map and the facts, belonging to neither.
+    return SectionCard(
+        padding: const EdgeInsets.all(AppSpacing.xs),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       ClipRRect(
           borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
           child: TrackingMap(
@@ -434,65 +552,24 @@ class _RoutePreview extends ConsumerWidget {
                   : null)),
       const SizedBox(height: AppSpacing.xs),
       Row(children: <Widget>[
-        const Icon(Icons.route_rounded, size: AppSpacing.iconSm, color: AppColors.onDarkMuted),
+        const Icon(Icons.route_rounded, size: AppSpacing.iconSm, color: AppColors.inkMuted),
         const SizedBox(width: AppSpacing.xxs),
         Expanded(child: Text(l.routeHint, style: caption)),
       ])
-    ]);
-  }
-}
-
-/// The header's one action. It is a control, not a word: a bordered pill that
-/// sits at the same weight as the wordmark instead of floating as bare text.
-class _HeaderAction extends StatelessWidget {
-  const _HeaderAction({required this.label, required this.onPressed});
-  final String label;
-  final VoidCallback onPressed;
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    // The pill's own height came out at 38: a label and a 16pt mark with a
-    // little air. The touch target is the thing a thumb has to find, so the
-    // pill is held at the 48 the accessibility pass asks for and the label
-    // centres inside it.
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
-      child: Material(
-        color: Colors.transparent,
-        shape: StadiumBorder(side: BorderSide(color: AppColors.onDark.withAlpha(70))),
-        child: InkWell(
-          onTap: onPressed,
-          customBorder: const StadiumBorder(),
-          child: Padding(
-            padding:
-                const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: AppSpacing.xs),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: <Widget>[
-                const Icon(Icons.add_rounded, size: AppSpacing.iconSm, color: AppColors.onDark),
-                const SizedBox(width: AppSpacing.xxs),
-                Flexible(
-                  child: Text(
-                    label,
-                    overflow: TextOverflow.ellipsis,
-                    style: text.labelLarge?.copyWith(color: AppColors.onDark),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
+    ]));
   }
 }
 
 /// Three facts across the hero, divided by hairlines so they read as one strip
 /// rather than three loose lines.
 class _HeroFacts extends StatelessWidget {
-  const _HeroFacts({required this.job});
+  const _HeroFacts({required this.job, this.onLight = false});
+
   final Job job;
+
+  /// On the page the facts sit on white; inside the band they sit on dark green. One
+  /// widget, two surfaces, so the three values cannot drift apart between them.
+  final bool onLight;
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
@@ -501,29 +578,33 @@ class _HeroFacts extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
       decoration: BoxDecoration(
         border: Border.symmetric(
-          horizontal: BorderSide(color: AppColors.onDark.withAlpha(40)),
+          horizontal: BorderSide(
+              color: onLight ? AppColors.divider : AppColors.onDark.withAlpha(40)),
         ),
       ),
       child: Row(children: <Widget>[
         if (km != null) ...[
           Expanded(
               child: _Fact(
+                  onLight: onLight,
                   label: l.distanceLabel,
                   value: l.isArabic
                       ? '${km.toStringAsFixed(km.truncateToDouble() == km ? 0 : 1)} كم'
                       : '${km.toStringAsFixed(km.truncateToDouble() == km ? 0 : 1)} km')),
-          const _Rule(),
+          _Rule(onLight: onLight),
         ],
         Expanded(
             child: _Fact(
+                onLight: onLight,
                 label: l.totalLabel,
                 value: MoneyFormat.egp(job.total, arabic: l.isArabic),
                 // Read as one value: "٨٥٠ ج.م" spoken as a number and a currency,
                 // not as a number, a pause and two letters (audit page 12).
                 spoken: MoneyFormat.spoken(job.total, arabic: l.isArabic))),
-        const _Rule(),
+        _Rule(onLight: onLight),
         Expanded(
             child: _Fact(
+                onLight: onLight,
                 label: l.paymentMethod,
                 value: job.isCashOnDelivery ? l.payCashShort : l.payOnlineShort)),
       ]),
@@ -532,7 +613,8 @@ class _HeroFacts extends StatelessWidget {
 }
 
 class _Fact extends StatelessWidget {
-  const _Fact({required this.label, required this.value, this.spoken});
+  const _Fact({required this.label, required this.value, this.spoken, this.onLight = false});
+  final bool onLight;
   final String label;
   final String value;
 
@@ -548,12 +630,14 @@ class _Fact extends StatelessWidget {
       excludeSemantics: spoken != null,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
         Text(label,
-            style: text.bodySmall?.copyWith(color: AppColors.onDarkMuted),
+            style: text.bodySmall
+                ?.copyWith(color: onLight ? AppColors.inkMuted : AppColors.onDarkMuted),
             maxLines: 1,
             overflow: TextOverflow.ellipsis),
         const SizedBox(height: AppSpacing.xxs),
         Text(value,
-            style: text.titleMedium?.copyWith(color: AppColors.onDark),
+            style: text.titleMedium
+                ?.copyWith(color: onLight ? AppColors.ink : AppColors.onDark),
             maxLines: 1,
             overflow: TextOverflow.ellipsis),
       ]),
@@ -562,13 +646,47 @@ class _Fact extends StatelessWidget {
 }
 
 class _Rule extends StatelessWidget {
-  const _Rule();
+  const _Rule({this.onLight = false});
+  final bool onLight;
   @override
   Widget build(BuildContext context) {
     return Container(
         width: 1,
         height: AppSpacing.lg,
         margin: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-        color: AppColors.onDark.withAlpha(40));
+        color: onLight ? AppColors.divider : AppColors.onDark.withAlpha(40));
   }
+}
+
+/// The live-move count in the shape the language wants it.
+///
+/// Two facts, said as two facts: how many moves are on the road, and how many are
+/// still looking for a driver. Adding them into one number claimed a move that
+/// nobody had accepted yet was «شغالة», which is not what the customer sees when
+/// they open it.
+String _liveMovesLabel(AppLocalizations l, {required int running, required int waiting}) {
+  final String onTheRoad = '$running';
+  final String stillLooking = '$waiting';
+  return <String>[
+    if (running > 0)
+      pluralAr(
+        running,
+        zero: l.liveMovesZero,
+        one: l.liveMovesOne,
+        two: l.liveMovesTwo,
+        few: l.liveMovesFew(onTheRoad),
+        many: l.liveMovesMany(onTheRoad),
+        other: l.liveMovesOther(onTheRoad),
+      ),
+    if (waiting > 0)
+      pluralAr(
+        waiting,
+        zero: l.waitingMovesZero,
+        one: l.waitingMovesOne,
+        two: l.waitingMovesTwo,
+        few: l.waitingMovesFew(stillLooking),
+        many: l.waitingMovesMany(stillLooking),
+        other: l.waitingMovesOther(stillLooking),
+      ),
+  ].join(l.isArabic ? '، و' : ', and ');
 }

@@ -20,6 +20,9 @@ import {
   walletFor,
 } from '../domain/ledger.js';
 import { getVehicle, type VehicleCode } from '../domain/vehicles.js';
+import { driverAreasJson, setDriverAreas } from '../domain/areas.js';
+import { cashFor, cashJson, confirmCash, CASH_STATUSES, type CashStatus } from '../domain/cash.js';
+import { loadJob, serializeJob } from '../domain/jobs.js';
 
 const ProfilePatch = z.object({
   vehicleCode: z.enum(['V1', 'V2', 'V3']).optional(),
@@ -55,6 +58,20 @@ export const PAYOUT_TERMS = {
   channels: ['instapay', 'wallet', 'bank'] as const,
   enabled: true,
 };
+
+const AreasBody = z.object({
+  all: zBool().optional(),
+  zoneIds: z.array(z.string().min(1)).max(40).optional(),
+});
+
+const CashBody = z.object({
+  status: z.enum(CASH_STATUSES),
+  collectedAmount: z.number().int().positive().optional(),
+  note: z.string().max(300).optional(),
+  // The key the phone sends with a queued confirmation, so a retry after a lost reply
+  // is the same confirmation and not a second one.
+  key: z.string().min(6).max(80).optional(),
+});
 
 const AvailabilityBody = z.object({
   available: zBool(),
@@ -476,6 +493,72 @@ export function registerDriverRoutes(app: FastifyInstance, db: DB, auth: ReturnT
       })),
     };
   });
+
+  /**
+   * The areas this driver takes work in (decision 1A). `all` is the default, and the
+   * zones list comes with it so the app never invents the list of supported areas.
+   */
+  app.get('/driver/areas', { preHandler: [auth.requireRole('driver')] }, async (req) =>
+    driverAreasJson(db, req.user!.id),
+  );
+
+  app.put('/driver/areas', { preHandler: [auth.requireRole('driver')] }, async (req) => {
+    const body = parse(AreasBody, req.body);
+    return setDriverAreas(db, req.user!.id, { all: body.all, zoneIds: body.zoneIds });
+  });
+
+  /**
+   * The cash to collect on this job, and what the driver has said about it so far
+   * (decision 2). The amount is the job's own price: the driver reads it, they do not
+   * type it.
+   */
+  app.get('/driver/jobs/:id/cash', { preHandler: [auth.requireRole('driver')] }, async (req) => {
+    const { id } = req.params as { id: string };
+    const job = loadJob(db, id);
+    if (!job) throw notFound('Job not found');
+    if (job.driver_id !== req.user!.id) throw forbidden('This job is assigned to another driver');
+    const cash = cashFor(db, job.id);
+    return {
+      jobId: job.id,
+      paymentMethod: job.payment_method,
+      // Zero on a prepaid job: there is nothing to collect and the screen says so.
+      amountDue: job.payment_method === 'cod' ? job.price_total : 0,
+      cash: cashJson(cash),
+      // The door can not be closed without this: the same rule the backend enforces.
+      required: job.payment_method === 'cod' && cash === null,
+    };
+  });
+
+  app.post(
+    '/driver/jobs/:id/cash-collection',
+    { preHandler: [auth.requireRole('driver')] },
+    async (req) => {
+      const { id } = req.params as { id: string };
+      const body = parse(CashBody, req.body);
+      const job = loadJob(db, id);
+      if (!job) throw notFound('Job not found');
+      if (!['at_dropoff', 'delivered'].includes(job.status)) {
+        throw conflict(
+          `The collection is recorded at the door; this job is ${job.status}.`,
+          'cash_too_early',
+        );
+      }
+      const { cash, replayed } = confirmCash(db, {
+        job,
+        driverId: req.user!.id,
+        status: body.status as CashStatus,
+        collectedAmount: body.collectedAmount ?? null,
+        note: body.note ?? null,
+        key: body.key ?? null,
+      });
+      return {
+        replayed,
+        amountDue: job.price_total,
+        cash: cashJson(cash),
+        job: serializeJob(db, loadJob(db, job.id)!, req.user!, { events: false, otp: false }),
+      };
+    },
+  );
 
   app.post('/driver/availability', { preHandler: [auth.requireRole('driver')] }, async (req) => {
     const body = parse(AvailabilityBody, req.body);

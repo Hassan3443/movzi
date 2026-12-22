@@ -1,3 +1,4 @@
+import '../../core/formatting/move_reference.dart';
 import 'json_utils.dart';
 import 'proof.dart';
 import 'rating.dart';
@@ -267,12 +268,14 @@ class Job {
     this.proof,
     this.rating,
     this.dispute,
+    this.cash,
     this.cancellation,
     this.cancelReason,
     this.shipperName,
     this.shipperPhone,
     this.cancelledAt,
     this.pickedUpAt,
+    this.shipperConfirmedAt,
     this.items = const <JobItem>[],
   });
 
@@ -346,6 +349,11 @@ class Job {
   /// who raised it, or he carries on as if nothing happened.
   final JobDispute? dispute;
 
+  /// What the driver said they took at the door on a cash job. Null on a prepaid
+  /// job and on a cash job whose collection nobody has confirmed yet, which is the
+  /// difference between "no cash was due" and "the money was never recorded".
+  final JobCash? cash;
+
   /// What the cancellation cost and who owes it, from the server. Null on a move
   /// that was not cancelled. The app used to decide all of this from the driver's
   /// share, a number every move has from booking, so a free cancellation looked
@@ -365,6 +373,11 @@ class Job {
   /// When the cancellation happened, from the server. The reason without a time
   /// leaves «when did this stop» unanswered on the one screen that has to say.
   final DateTime? cancelledAt;
+
+  /// When the customer confirmed the goods arrived, from the server. Null until
+  /// they do: the driver's POD closes the move, and this is the other party's
+  /// own word that the delivery was accepted.
+  final DateTime? shipperConfirmedAt;
 
   /// When the van was loaded, from the server. A cancellation before this point
   /// is free; after it, the driver is owed his share, and the screen says the
@@ -397,8 +410,9 @@ class Job {
   bool get isCashOnDelivery => paymentMethod == 'cod';
   bool get hasDriver => driverId != null && driverId!.isNotEmpty;
 
-  /// Short reference a human reads: the last six characters of the id.
-  String get shortRef => id.length <= 6 ? id : id.substring(id.length - 6);
+  /// The reference a person reads: `MVZ-2481` stays whole, a seeded id becomes
+  /// its counter. One rule for the whole app - see [moveReferenceOf].
+  String get shortRef => moveReferenceOf(id);
 
   /// Latest event time, used for "updated 2 minutes ago".
   DateTime get lastActivityAt {
@@ -480,6 +494,8 @@ class Job {
       proof: json['proof'] == null ? null : JobProof.fromJson(readMap(json['proof'])),
       rating: json['rating'] == null ? null : JobRating.fromJson(readMap(json['rating'])),
       dispute: json['dispute'] == null ? null : JobDispute.fromJson(readMap(json['dispute'])),
+      cash: json['cash'] == null ? null : JobCash.fromJson(readMap(json['cash'])),
+      shipperConfirmedAt: readDate(json['shipperConfirmedAt']),
       cancellation: json['cancellation'] == null
           ? null
           : JobCancellation.fromJson(readMap(json['cancellation'])),
@@ -658,9 +674,44 @@ class JobCancellation {
 /// A dispute on a job: the shipper's sentence, the photos he attached, and what
 /// MOVZI ops decided. The reason is required by the API, so it is never blank
 /// here; the photos are optional, so the list can be empty.
+/// The cash the driver recorded at the door: what was due, what was taken, and
+/// whether it was a full collection or an exception ops has to settle.
+class JobCash {
+  const JobCash({
+    required this.status,
+    required this.amount,
+    this.collectedAmount,
+    this.note,
+    this.confirmedAt,
+    required this.outstanding,
+  });
+
+  /// collected | partial | refused | wrong_amount
+  final String status;
+  final int amount;
+  final int? collectedAmount;
+  final String? note;
+  final DateTime? confirmedAt;
+  final int outstanding;
+
+  bool get isCollected => status == 'collected';
+  bool get isException => !isCollected;
+
+  factory JobCash.fromJson(Map<String, Object?> json) => JobCash(
+        status: readString(json['status']),
+        amount: readInt(json['amount']),
+        collectedAmount:
+            json['collectedAmount'] == null ? null : readInt(json['collectedAmount']),
+        note: readStringOrNull(json['note']),
+        confirmedAt: readDate(json['confirmedAt']),
+        outstanding: readInt(json['outstanding']),
+      );
+}
+
 class JobDispute {
   const JobDispute({
     required this.reason,
+    this.category,
     this.photos = const <String>[],
     this.raisedAt,
     this.outcome,
@@ -669,6 +720,11 @@ class JobDispute {
   });
 
   final String reason;
+
+  /// The stable identifier of the problem type the customer picked, if they
+  /// picked one. The app localises it; ops reads the same value either way.
+  final String? category;
+
   final List<String> photos;
   final DateTime? raisedAt;
   final String? outcome;
@@ -679,6 +735,7 @@ class JobDispute {
 
   factory JobDispute.fromJson(Map<String, Object?> json) => JobDispute(
         reason: readStringOrNull(json['reason']) ?? '',
+        category: readStringOrNull(json['category']),
         photos: readStringList(json['photos']),
         raisedAt: readDate(json['raisedAt']),
         outcome: readStringOrNull(json['outcome']),

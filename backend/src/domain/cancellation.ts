@@ -71,6 +71,88 @@ export interface CancellationTerms {
  */
 export const TRIP_FEE_RATE = 0.1;
 
+import { applyTransition, loadJob } from './jobs.js';
+import { isLegal } from './stateMachine.js';
+import { writeCancellationLedger } from './ledger.js';
+
+/**
+ * Cancelling a move, in the one place both products do it.
+ *
+ * Lifted out of POST /jobs/:id/cancel when business shipments arrived: a company
+ * manager cancels a move a dispatcher booked, and the terms - the free window, the
+ * trip fee after pickup, the return of the goods, and the return leg that moves with
+ * its parent - must not depend on which screen pressed the button. The caller has
+ * already decided that this person may cancel; this function decides what it costs.
+ */
+export function cancelJob(
+  db: DB,
+  job: JobRow,
+  input: { actorId: string; actorRole: 'shipper' | 'ops' | 'admin'; reason: string },
+): JobRow {
+  const actor = input.actorRole;
+  // A discounted return leg is one booking with its parent: cancelling the parent must
+  // not leave the cheap second half live. The two move together or neither does.
+  const child = db.prepare('SELECT * FROM jobs WHERE parent_job_id = ?').get(job.id) as
+    | JobRow
+    | undefined;
+  const childLive = Boolean(
+    child && !['completed', 'cancelled', 'expired', 'disputed'].includes(child.status),
+  );
+  if (child && childLive && !isLegal(child.status, 'cancelled', actor)) {
+    throw conflict(
+      `This job's return leg (${child.id}) is ${child.status} and only MOVZI ops can cancel it from there. ` +
+        'Cancel the return leg first, or ask ops to cancel the pair.',
+      'return_leg_in_flight',
+    );
+  }
+
+  // Past pickup the driver has already driven, so the cancel carries his compensation.
+  const cancelPair = db.transaction(() => {
+    const done = applyTransition(db, job, 'cancelled', actor, {
+      actorId: input.actorId,
+      type: 'cancelled',
+      payload: { reason: input.reason },
+    });
+    db.prepare('UPDATE jobs SET cancel_reason = ? WHERE id = ?').run(input.reason, job.id);
+    const terms = recordCancellation(db, done);
+    if (terms.charge > 0 && done.driver_id) {
+      writeCancellationLedger(
+        db,
+        {
+          id: done.id,
+          driver_id: done.driver_id,
+          price_total: done.price_total,
+          commission: done.commission,
+          driver_payout: done.driver_payout,
+          payment_method: done.payment_method,
+          completed_at: null,
+        },
+        {
+          charge: terms.charge,
+          compensation: terms.compensation,
+          platformFee: terms.platform_fee,
+          channel: terms.channel,
+          tier: terms.tier,
+        },
+      );
+    }
+    if (child && childLive) {
+      applyTransition(db, child, 'cancelled', actor, {
+        actorId: input.actorId,
+        type: 'cancelled_with_parent',
+        payload: { reason: `Parent job ${job.id} was cancelled`, parentJobId: job.id },
+      });
+      db.prepare('UPDATE jobs SET cancel_reason = ? WHERE id = ?').run(
+        `Parent job ${job.id} was cancelled`,
+        child.id,
+      );
+      recordCancellation(db, loadJob(db, child.id)!);
+    }
+    return done;
+  });
+  return cancelPair();
+}
+
 export function tripFeeFor(priceTotal: number): number {
   return Math.round(priceTotal * TRIP_FEE_RATE);
 }

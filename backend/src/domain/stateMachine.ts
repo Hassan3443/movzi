@@ -71,9 +71,13 @@ export const TRANSITIONS: TransitionRule[] = [
   // 'system' replays this edge when an offline proof drains before the status ping.
   T('in_transit', 'at_dropoff', ['driver', 'system'], 'driver arrives at the dropoff'),
   T('at_dropoff', 'delivered', ['driver'], 'proof of delivery accepted'),
-  // Delivered -> completed is owned by the system, not by a role: it happens when the
-  // proof is accepted and the ledger is written, never by a user asking for it.
-  T('delivered', 'completed', ['system'], 'proof accepted, ledger written'),
+  // Delivered is the driver's fact: the goods are at the door and he has the signature.
+  // Completed is the customer's: he has the load in his hands and says so. The move used
+  // to complete itself the instant the proof was accepted, which made the customer's
+  // confirmation a button that called nothing (Hassan, decision 2). The ledger is still
+  // written at delivery - money is settled on its own track - but the journey ends when
+  // the person who owns the goods says it ended, or when ops closes it for him.
+  T('delivered', 'completed', ['shipper', 'ops', 'admin'], 'customer confirmed receipt, or ops closed it'),
 
   // Cancellation. A shipper can cancel up to the dropoff, but after pickup the driver
   // has already driven for him: that cancel carries the driver's compensation and the

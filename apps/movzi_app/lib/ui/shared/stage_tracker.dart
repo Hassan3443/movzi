@@ -23,6 +23,12 @@ JobStage stageOfStatus(JobStatus status) {
     case JobStatus.atPickup:
       return JobStage.comingToPickup;
     case JobStatus.loaded:
+      // Loaded is the end of the pickup, not the start of the road. It used to
+      // sit in onTheWay, so the driver's own screen showed "في الطريق" as the
+      // current stage while the heading said «تم التحميل» and the button still
+      // offered «أنا على الطريق»: the tracker claimed a transition the driver
+      // had not made (Hassan, section 15).
+      return JobStage.comingToPickup;
     case JobStatus.inTransit:
     case JobStatus.atDropoff:
       return JobStage.onTheWay;
@@ -78,11 +84,17 @@ class JobStageTracker extends StatelessWidget {
     this.asDriver = false,
     required this.status,
     this.arabic = true,
+    this.reachedStage,
     super.key,
   });
 
   final JobStatus status;
   final bool arabic;
+
+  /// Where the move had got to when a side state (cancelled, expired, disputed)
+  /// took it off the ladder. Without it a delivered-then-disputed move showed
+  /// four empty dots, as if it had never left the request.
+  final JobStage? reachedStage;
 
   /// The driver reading his own job: the assigned state is his, not a notice
   /// about him.
@@ -105,11 +117,20 @@ class JobStageTracker extends StatelessWidget {
     // one screen each. Arrival is not delivery, so the last dot stays pending
     // until the job is actually delivered, and the exact state under the dots
     // says "وصل لمكان التسليم" in the meantime.
-    final int reached = side
+    final JobStage? furthest = side ? reachedStage : stage;
+    // Reaching the delivery stage is the driver's report, not the customer's
+    // confirmation: the last dot stays current until the move is completed, so a
+    // customer with a confirm button under the tracker is never shown a finished
+    // trip. The driver's own screen is the exception - the delivery was his step.
+    final bool awaitingCustomer =
+        !asDriver && status != JobStatus.completed;
+    final int reached = furthest == null
         ? -1
-        : (stage == JobStage.delivered
-            ? JobStage.values.length
-            : stage.index);
+        : (furthest == JobStage.delivered
+            ? (awaitingCustomer
+                ? JobStage.values.length - 1
+                : JobStage.values.length)
+            : furthest.index);
     const List<JobStage> stages = JobStage.values;
 
     return Column(
@@ -185,11 +206,18 @@ class JobStageTracker extends StatelessWidget {
             );
           },
         ),
-        const SizedBox(height: AppSpacing.sm),
-        Text(
-          '${l10n.statusNow}: ${jobStatusLabel(l10n, status, asDriver: asDriver)}',
-          style: theme.textTheme.bodySmall?.copyWith(color: AppColors.inkMuted),
-        ),
+        // The exact state under the dots only when it says more than the stage
+        // the dots already name: «وصل لمكان التسليم» is worth a line, «في الطريق
+        // للتسليم» under a lit «في الطريق» is the same sentence twice (Hassan,
+        // section 7).
+        if (jobStatusLabel(l10n, status, asDriver: asDriver) !=
+            jobStageLabel(l10n, stage)) ...<Widget>[
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            jobStatusLabel(l10n, status, asDriver: asDriver),
+            style: theme.textTheme.bodySmall?.copyWith(color: AppColors.inkMuted),
+          ),
+        ],
       ],
     );
   }

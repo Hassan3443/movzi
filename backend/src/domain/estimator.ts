@@ -20,6 +20,13 @@ export interface EstimatorItem {
 export interface EstimatorInput {
   items: EstimatorItem[];
   photoIds?: string[];
+  /**
+   * What the person said the load weighs and measures. The rules below are a
+   * starting point, not a verdict: a company that knows its own cargo overrides
+   * them, and the vehicle and the price follow the declared figures.
+   */
+  declaredVolumeM3?: number;
+  declaredWeightKg?: number;
 }
 
 export interface ItemEstimate {
@@ -151,6 +158,19 @@ export function estimateWithRules(input: EstimatorInput): Estimate {
 
   volumeM3 = round2(volumeM3);
   weightKg = round2(weightKg);
+
+  if (input.declaredVolumeM3 && input.declaredVolumeM3 > 0) {
+    notes.push(
+      `Volume declared as ${round2(input.declaredVolumeM3)} m³ instead of the estimated ${volumeM3} m³.`,
+    );
+    volumeM3 = round2(input.declaredVolumeM3);
+  }
+  if (input.declaredWeightKg && input.declaredWeightKg > 0) {
+    notes.push(
+      `Weight declared as ${round2(input.declaredWeightKg)} kg instead of the estimated ${weightKg} kg.`,
+    );
+    weightKg = round2(input.declaredWeightKg);
+  }
 
   const fitting = VEHICLES.find((v) => volumeM3 <= v.volumeM3 && weightKg <= v.payloadKg);
   const largest = VEHICLES[VEHICLES.length - 1];

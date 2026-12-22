@@ -75,6 +75,8 @@ class QuoteRequestBody {
     required this.needsLoadingHelp,
     required this.stairsFloors,
     required this.photoIds,
+    this.weightKg,
+    this.volumeM3,
   });
 
   final String pickupZoneId;
@@ -87,6 +89,11 @@ class QuoteRequestBody {
   final int stairsFloors;
   final List<String> photoIds;
 
+  /// What the person said the load weighs and measures. Null means the estimate
+  /// stands; anything here replaces it, and the price follows.
+  final double? weightKg;
+  final double? volumeM3;
+
   Map<String, Object?> toJson() => <String, Object?>{
         'pickupZoneId': pickupZoneId,
         'dropoffZoneId': dropoffZoneId,
@@ -97,6 +104,8 @@ class QuoteRequestBody {
         'needsLoadingHelp': needsLoadingHelp,
         'stairsFloors': stairsFloors,
         'photoIds': photoIds,
+        if (weightKg != null) 'weightKg': weightKg,
+        if (volumeM3 != null) 'volumeM3': volumeM3,
       };
 }
 

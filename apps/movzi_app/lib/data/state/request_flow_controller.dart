@@ -417,6 +417,24 @@ class RequestFlowController extends StateNotifier<RequestDraft> {
     );
   }
 
+  /// Swap the two ends, everything that belongs to a place moving with it. The
+  /// quote is dropped: the same two points in the other order can price
+  /// differently, so the old number is not a quote for this move any more.
+  void swapEnds() {
+    final Zone? pickupZone = state.pickupZone;
+    final Zone? dropoffZone = state.dropoffZone;
+    final String pickupAddress = state.pickupAddress;
+    final String dropoffAddress = state.dropoffAddress;
+    state = state.copyWith(
+      pickupZone: dropoffZone,
+      dropoffZone: pickupZone,
+      pickupAddress: dropoffAddress,
+      dropoffAddress: pickupAddress,
+      clearQuote: true,
+      clearVehicle: true,
+    );
+  }
+
   /// The address text changes on every keystroke, before a zone is chosen.
   /// It is kept separate from the zone so a customer can type first and pick
   /// the area after.
