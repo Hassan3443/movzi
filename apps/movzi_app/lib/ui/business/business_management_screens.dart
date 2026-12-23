@@ -268,6 +268,7 @@ class _BusinessBranchesScreenState extends ConsumerState<BusinessBranchesScreen>
                 await _load();
               },
             ),
+            if (_rows.where((OrgBranch row) => !row.isArchived).length > 1)
             ListTile(
               leading: const Icon(Icons.archive_outlined, color: AppColors.danger),
               title: Text(l10n.bizBranchArchive,

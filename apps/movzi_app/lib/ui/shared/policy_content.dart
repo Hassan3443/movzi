@@ -74,11 +74,11 @@ const PolicyDoc privacyPolicy = PolicyDoc(
     ),
     PolicyBlock(
       'صور وتوقيع',
-      'وقت التسليم السواق بياخد صور للبضاعة وتوقيع اللي استلم، وأحيانًا كود تسليم. الصور '
+      'وقت التسليم السواق بياخد صور للبضاعة وتوقيع اللي استلم، وبيتحقق من كود الاستلام. الصور '
           'والتوقيع بيتحفظوا مع النقلة، لأنهم الدليل لو حصل خلاف على حالة البضاعة.',
       headingEn: 'Photos and signature',
       bodyEn: 'At delivery the driver takes photos of the goods and a signature from the '
-          'person who received them, and sometimes a delivery code. The photos and the '
+          'person who received them, and verifies the delivery code. The photos and the '
           'signature stay with the move, because they are the record if the condition of '
           'the goods is ever disputed.',
     ),
@@ -92,9 +92,9 @@ const PolicyDoc privacyPolicy = PolicyDoc(
     ),
     PolicyBlock(
       'الفلوس',
-      'إحنا مش بنحتفظ بأرقام كروت. الدفع كاش عند التسليم، والمستحقات بتتسجل في محفظة السواق.',
+      'إحنا مش بنحتفظ بأرقام كروت. الدفع كاش عند التسليم أو على حساب الشركة حسب الحجز، والمستحقات بتتسجل في محفظة السواق.',
       headingEn: 'Money',
-      bodyEn: 'We do not store card numbers. Payment is cash on delivery, and what the '
+      bodyEn: 'We do not store card numbers. Payment is cash on delivery or on the company account, and what the '
           'driver is owed is recorded in his wallet.',
     ),
     PolicyBlock(
@@ -117,20 +117,15 @@ const PolicyDoc cancellationPolicy = PolicyDoc(
   blocks: <PolicyBlock>[
     PolicyBlock(
       'قبل التحميل',
-      'لو لغيت النقلة قبل ما البضاعة تتحمل، مفيش تعويض على حد. الإلغاء مجاني.',
+      'الإلغاء مجاني لحد ما السواق يسجّل وصوله لمكان التحميل. بعد وصوله وقبل التحميل، الرسوم 10% من سعر النقلة.',
       headingEn: 'Before loading',
-      bodyEn: 'If you cancel before the goods are loaded, nobody is compensated. The '
-          'cancellation is free.',
+      bodyEn: 'Cancellation is free until the driver records arrival at pickup. After arrival and before loading, the fee is 10% of the move price.',
     ),
     PolicyBlock(
       'بعد التحميل',
-      'لو لغيت بعد ما البضاعة اتحملت، السواق بياخد تعويض عن النقلة، والمبلغ بيظهر لك قبل ما '
-          'تأكد الإلغاء. السواق بيرجع البضاعة لعنوان التحميل، والتعويض بيغطي النقلة دي.',
+      'رسوم الإلغاء هي سعر النقلة بالكامل، والسواق بيرجّع البضاعة لمكان التحميل. راجع المبلغ قبل التأكيد. لو رحلة الرجوع المحجوزة عليها رسوم، راجعها بشكل منفصل.',
       headingEn: 'After loading',
-      bodyEn: 'If you cancel once the goods are loaded, the driver is compensated for the '
-          'trip, and the amount is shown to you before you confirm the cancellation. The '
-          'driver brings the goods back to the pickup address, and that compensation pays '
-          'for the return.',
+      bodyEn: 'The full move price applies and the goods go back to pickup. Check the fee before confirming. A separately booked return with a fee needs its own review.',
     ),
     PolicyBlock(
       'الإلغاء نهائي',
@@ -148,11 +143,10 @@ const PolicyDoc cancellationPolicy = PolicyDoc(
       // was the only way any move could be paid, which contradicted every
       // company-paid shipment the app itself shows (Hassan, section 13).
       'نقلاتك الشخصية بتتدفع كاش عند التسليم، ومفيش دفع بالبطاقة في التطبيق دلوقتي. نقلات '
-          'الشركات بتتحسب على حساب الشركة، والسواق بياخد أجره من محفظته.',
+          'الشركات حسب اختيار الحجز، إما على حساب الشركة أو كاش من المستلم.',
       headingEn: 'Payment',
       bodyEn: 'Your own moves are paid in cash at the door; card payment is not in the app '
-          'today. Company shipments are billed to the company, and the driver is paid from '
-          'his wallet.',
+          'today. Company shipments are billed to the company or paid in cash by the recipient, as selected at booking.',
     ),
   ],
 );
@@ -172,20 +166,20 @@ const PolicyDoc termsDoc = PolicyDoc(
     ),
     PolicyBlock(
       'السعر',
-      'السعر اللي بيظهر في عرض السعر هو اللي بتحاسب عليه كاش عند التسليم. أي إضافة بعد الحجز '
+      'السعر اللي بيظهر في عرض السعر هو سعر النقلة قبل الإضافات. أي إضافة بعد الحجز '
           'بتتسجل كمبلغ منفصل على النقلة، مش بتتخفي.',
       headingEn: 'The price',
-      bodyEn: 'The price shown in the quote is what you pay in cash on delivery. Anything '
+      bodyEn: 'The price shown in the quote is the move price before extras. Anything '
           'added after booking is recorded as a separate amount on the move, never hidden '
           'inside the total.',
     ),
     PolicyBlock(
       'التحميل والتسليم',
-      'السواق بيثبت إنه استلم من العنوان الصح، والتسليم بيتم بكود أو توقيع وصور. لو البضاعة '
+      'السواق بيثبت إنه استلم من العنوان الصح، والتسليم بيتم بكود وتوقيع وصور. لو البضاعة '
           'وصلت متضررة، البلاغ بيتم من شاشة النقلة قبل ما تقفل.',
       headingEn: 'Pickup and delivery',
       bodyEn: 'The driver records that he collected from the right address, and the '
-          'delivery is closed with a code or a signature and photos. If the goods arrive '
+          'delivery is closed with a code, a signature and photos. If the goods arrive '
           'damaged, the complaint is raised from the move\'s own screen before it closes.',
     ),
     PolicyBlock(
@@ -198,11 +192,10 @@ const PolicyDoc termsDoc = PolicyDoc(
     ),
     PolicyBlock(
       'الخلافات',
-      'أي خلاف بيتفتح من التطبيق، والنقلة مش بتقفل غير لما الشكوى تتحل. القرار النهائي في '
-          'التعويض لمكتب MOVZI.',
+      'أي خلاف بيتفتح من التطبيق، والنقلة مش بتقفل غير لما الشكوى تتحل. لو مش موافق على القرار، تقدر تعترض خلال المهلة الموضحة في الشكوى.',
       headingEn: 'Disputes',
       bodyEn: 'Any dispute is raised in the app, and the move does not close while the '
-          'complaint is open. The final decision on compensation belongs to the MOVZI desk.',
+          'complaint is open. You can appeal within the window shown on the complaint.',
     ),
   ],
 );

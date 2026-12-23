@@ -15,6 +15,9 @@ import { applyTransition, loadJob, recordEvent, type JobRow } from './jobs.js';
  */
 
 export interface BookableQuote {
+  estimator_overflow?: number;
+  volume_m3?: number;
+  weight_kg?: number;
   id: string;
   shipper_id: string;
   status: string;
@@ -76,6 +79,10 @@ export function assertQuoteBookable(quote: BookableQuote): void {
   }
   if (quote.status !== 'quoted') {
     throw conflict(`This quote is ${quote.status} and cannot be booked`);
+  }
+  if (quote.estimator_overflow) {
+    throw conflict('الحمولة أكبر من العربيات المتاحة حاليًا.', 'cargo_over_capacity',
+      {volumeM3: quote.volume_m3, weightKg: quote.weight_kg});
   }
   if (isPast(quote.expires_at)) {
     throw conflict('This quote has expired. Request a fresh quote.', 'quote_expired');

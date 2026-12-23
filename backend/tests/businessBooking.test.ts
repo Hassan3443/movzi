@@ -155,6 +155,10 @@ describe('business booking', () => {
       payload: { name: 'شركة الأرشفة', category: 'warehouse' },
     });
     const orgId = orgRes.json().organization.id;
+    const original = await app.inject({method:'GET',url:`/api/v1/business/organizations/${orgId}/branches`,headers:auth(token)});
+    const first = original.json().branches[0];
+    const last = await app.inject({method:'POST',url:`/api/v1/business/organizations/${orgId}/branches/${first.id}/archive`,headers:auth(token)});
+    expect(last.statusCode).toBe(409);
     const branch = await addBranch(app, token, orgId, { name: 'مخزن قديم' });
     const booked = await bookShipment(app, token, orgId, branch.id);
 

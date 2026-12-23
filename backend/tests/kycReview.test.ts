@@ -31,6 +31,13 @@ const approve = (body: Record<string, unknown>) =>
   });
 
 describe('approving a driver without opening every paper', () => {
+  it('never applies a stale review to newer documents', async () => {
+    for (const action of ['approve','reject']) {
+      const res = await h.app.inject({method:'POST', url:`/api/v1/ops/kyc/${DRIVER}/${action}`, headers:auth(ops),
+        payload: {submissionId:'outdated-submission', reason:'Retake the document'}});
+      expect(res.statusCode).toBe(409);
+    }
+  });
   it('refuses an approval that names no papers, and says which ones', async () => {
     const res = await approve({});
     expect(res.statusCode).toBe(409);

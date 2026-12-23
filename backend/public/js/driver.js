@@ -27,6 +27,8 @@ function feedCard(job) {
         <span>${job.items.map((i) => `${ui.num(i.quantity)} ${ui.esc(tc(i.category))}`).join(' · ')}</span>
       </div>
       <div class="row" style="margin-top:8px">
+        ${job.needsLoadingHelp ? `<span>${lang()==='ar'?'مطلوب مساعد تحميل':'Loading helper needed'}</span>` : ''}
+        ${job.stairsFloors ? `<span>${lang()==='ar'?'أدوار السلم':'Stair floors'} · ${ui.num(job.stairsFloors)}</span>` : ''}
         <button class="btn lime grow" data-accept="${job.id}">${ui.esc(t('accept'))}</button>
         <button class="btn outline" data-skip="${job.id}">${ui.esc(t('skip'))}</button>
       </div>
@@ -353,6 +355,8 @@ function feedPane(jobs) {
         <span>${job.items.map((i) => `${ui.num(i.quantity)} ${ui.esc(tc(i.category))}`).join(' · ')}</span>
       </div>
       <div class="row" style="margin-top:12px">
+        ${job.needsLoadingHelp ? `<span>${lang()==='ar'?'مطلوب مساعد تحميل':'Loading helper needed'}</span>` : ''}
+        ${job.stairsFloors ? `<span>${lang()==='ar'?'أدوار السلم':'Stair floors'} · ${ui.num(job.stairsFloors)}</span>` : ''}
         <button class="btn lime grow" data-accept="${job.id}">${ui.esc(t('accept'))}</button>
         <button class="btn outline" data-skip="${job.id}">${ui.esc(t('skip'))}</button>
       </div>

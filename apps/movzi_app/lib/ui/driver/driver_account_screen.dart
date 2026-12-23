@@ -233,7 +233,7 @@ class DriverAccountScreen extends ConsumerWidget {
     final VehicleClassInfo? vehicle = VehicleCatalog.byCode(profile?.vehicleCode);
     final List<Widget> papers = <Widget>[];
     for (final MapEntry<String, String> paper in kPaperWireKeys.entries) {
-      final KycPaperState? state = profile?.papers[paper.key];
+      final KycPaperState? state = profile?.papers[paper.value] ?? profile?.papers[paper.key];
       papers.add(
         SettingsTile(
           icon: _paperIcon(paper.key),

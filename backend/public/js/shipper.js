@@ -462,6 +462,9 @@ function truckLoad(q) {
  * those belong to the driver's wallet, not to the customer.
  */
 function priceScreen(q) {
+  if (q.estimate?.overflow) {
+    return `<div class="card" role="alert">${lang() === 'ar' ? 'الحمولة أكبر من سعة العربيات. راجع الكميات أو قسّمها على أكتر من نقلة.' : 'Load exceeds vehicle capacity. Review quantities or split the load.'}</div>`;
+  }
   const expired = q.expiresAt ? new Date(q.expiresAt).getTime() <= Date.now() : false;
   const items = (q.estimate.items || [])
     // The estimator keeps the word the shipper used ("تلاجة", not the "أجهزة" bucket).

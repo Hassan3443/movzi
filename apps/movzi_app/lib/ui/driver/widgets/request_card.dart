@@ -126,6 +126,10 @@ class _DriverRequestCardState extends State<DriverRequestCard> {
                 _Fact(
                     icon: Icons.local_shipping_outlined,
                     text: vehicle.name(arabic: arabic)),
+              if (job.needsLoadingHelp)
+                _Fact(icon: Icons.people_outline, text: arabic ? 'مطلوب مساعد تحميل' : 'Loading helper needed'),
+              if (job.stairsFloors > 0)
+                _Fact(icon: Icons.stairs_outlined, text: arabic ? 'سلالم · ${job.stairsFloors} دور' : 'Stairs · ${job.stairsFloors} floors'),
               if (pieces > 0)
                 _Fact(
                     icon: Icons.inventory_2_outlined,

@@ -262,7 +262,7 @@ class _BusinessNewShipmentScreenState extends ConsumerState<BusinessNewShipmentS
     final String? orgId = ref.read(workspaceControllerProvider).activeOrganizationId;
     final Quote? quote = _quote;
     final OrgBranch? branch = _branch;
-    if (orgId == null || quote == null || branch == null || _busy) return;
+    if (orgId == null || quote == null || quote.overflow || branch == null || _busy) return;
     if (!CairoDate.now.isBefore(quote.expiresAt)) {
       await _price();
       return;
@@ -1004,8 +1004,7 @@ class _BusinessNewShipmentScreenState extends ConsumerState<BusinessNewShipmentS
             // booking is sent, with the sentence the customer app shows. The
             // screen says it here as well, so the refusal is not the first time
             // anyone hears about it.
-            if (quote.weightKg > 0 && (quote.vehicle.info?.payloadKg ?? 0) > 0 &&
-                quote.weightKg > (quote.vehicle.info?.payloadKg ?? 0))
+            if (quote.overflow)
               Padding(
                 padding: const EdgeInsets.only(top: AppSpacing.xs),
                 child: Text(
@@ -1135,7 +1134,8 @@ class _BusinessNewShipmentScreenState extends ConsumerState<BusinessNewShipmentS
           ),
         )
       else
-        _nextButton(l10n, onPressed: _book, label: l10n.bizNewConfirm),
+        if (!quote.overflow)
+          _nextButton(l10n, onPressed: _book, label: l10n.bizNewConfirm),
     ];
   }
 

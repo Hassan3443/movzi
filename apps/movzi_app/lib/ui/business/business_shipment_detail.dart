@@ -528,7 +528,7 @@ class _ShipmentSheetState extends ConsumerState<_ShipmentSheet> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: <Widget>[
-                        if (workspace?.can('shipments.reassign') ?? false)
+                        if ((shipment.isActive || shipment.status == 'delivered') && (workspace?.can('shipments.reassign') ?? false))
                           OutlinedButton.icon(
                             onPressed: _busy ? null : () => _reassign(l10n),
                             style: OutlinedButton.styleFrom(

@@ -269,6 +269,16 @@ describe('section 9: the organization owns the shipment', () => {
     expect(typeof money.json().shipment.cost).toBe('number');
   });
 
+  it('releases operational responsibility when a dispatcher becomes an accountant', async () => {
+    const c = await company();
+    const shipment = await bookAs(c.sessions.dispatcher, c.orgId, c.branch.id, 'ORD-ROLE');
+    const change = await app.inject({method:'PATCH', url:`/api/v1/business/organizations/${c.orgId}/team/${c.members.dispatcher}`,
+      headers:auth(c.owner), payload:{role:'accountant'}});
+    expect(change.statusCode).toBe(200);
+    const current = await get(`/api/v1/business/organizations/${c.orgId}/shipments/${shipment.id}`,c.owner);
+    expect(current.json().shipment.responsibility).toMatchObject({assignedEmployee:null,reassignmentRequired:true});
+  });
+
   it('6 and 7. an employee is removed mid-shipment, the owner reassigns, and the old holder loses access', async () => {
     const c = await company();
     const shipment = await bookAs(c.sessions.dispatcher, c.orgId, c.branch.id, 'ORD-1006');

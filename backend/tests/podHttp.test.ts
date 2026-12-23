@@ -118,6 +118,20 @@ describe('proof of delivery over HTTP', () => {
     expect(job.json().status).toBe('at_dropoff');
   });
 
+  it('requires an operator to replace a locked code and still requires verification', async () => {
+    const {jobId,otp} = await atDropoff();
+    const verify = (code:string) => h.app.inject({method:'POST',url:`/api/v1/jobs/${jobId}/pod/otp`,headers:auth(driver),payload:{code}});
+    const rotate = (who:string) => h.app.inject({method:'POST',url:`/api/v1/ops/jobs/${jobId}/rotate-code`,headers:auth(who),payload:{reason:'Recipient contacted support'}});
+    for(let i=0;i<5;i++) expect((await verify('0000')).statusCode).toBe(422);
+    expect((await verify(otp)).statusCode).toBe(429);
+    expect((await rotate(driver)).statusCode).toBe(403);
+    expect((await rotate(ops)).json()).toEqual({rotated:true});
+    expect((await verify(otp)).statusCode).toBe(422);
+    const current = await h.app.inject({method:'GET',url:`/api/v1/jobs/${jobId}`,headers:auth(shipper)});
+    expect((await verify(current.json().podOtp)).statusCode).toBe(200);
+    expect((await rotate(ops)).statusCode).toBe(409);
+  });
+
   it('rejects a wrong receiver OTP', async () => {
     const { jobId } = await atDropoff();
     const res = await h.app.inject({
@@ -254,7 +268,10 @@ describe('proof of delivery over HTTP', () => {
 
     const disputes = await h.app.inject({ method: 'GET', url: '/api/v1/ops/disputes', headers: auth(ops) });
     const ids = disputes.json().disputes.map((d: { jobId: string }) => d.jobId);
-    expect(ids).toContain(jobId);
+    expect(ids).not.toContain(jobId);
+    expect(h.db.prepare("SELECT status, dispute_flagged FROM jobs WHERE id=?").get(jobId))
+      .toMatchObject({status: 'completed', dispute_flagged: 0});
+    expect(h.db.prepare("SELECT id FROM job_events WHERE job_id=? AND type='flagged_low_rating'").get(jobId)).toBeTruthy();
   });
 
   it('rejects a proof when nothing was captured at pickup', async () => {

@@ -122,7 +122,7 @@ function perPaperStatus(documents: string | null, paper: PaperName): PaperState[
   } catch {
     return null;
   }
-  const status = parsed[paper]?.status;
+  const status = parsed[paper]?.status ?? parsed[COLUMN[paper]]?.status;
   if (status === 'approved' || status === 'rejected') return status;
   if (status === 'pending' || status === 'submitted') return 'pending';
   return null;
@@ -194,7 +194,7 @@ export function kycReadiness(
 /** The newest submission for a driver, or nothing. */
 export function latestSubmission(db: DB, driverId: string): SubmissionRow | undefined {
   return db
-    .prepare('SELECT * FROM kyc_submissions WHERE driver_id = ? ORDER BY submitted_at DESC LIMIT 1')
+    .prepare('SELECT * FROM kyc_submissions WHERE driver_id = ? ORDER BY submitted_at DESC, rowid DESC LIMIT 1')
     .get(driverId) as SubmissionRow | undefined;
 }
 

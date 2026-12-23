@@ -4,6 +4,7 @@ import '../models/json_utils.dart';
 /// One driver waiting to be reviewed, with the papers he sent.
 class KycSubmission {
   const KycSubmission({
+    this.submissionId,
     required this.driverId,
     required this.name,
     required this.phone,
@@ -16,6 +17,7 @@ class KycSubmission {
     this.reason,
   });
 
+  final String? submissionId;
   final String driverId;
   final String name;
   final String phone;
@@ -40,6 +42,7 @@ class KycSubmission {
     final Map<String, Object?> docs = readMap(json['documents']);
     final Map<String, Object?> state = readMap(json['documentsState']);
     return KycSubmission(
+      submissionId: readStringOrNull(json['submissionId']),
       driverId: readString(json['driverId']),
       name: readString(json['name']),
       phone: readString(json['phone']),
@@ -387,10 +390,13 @@ class OpsRepository {
   /// Approving states that someone looked at every paper. The server refuses an
   /// approval that leaves one out, so the screen sends the papers whose image it
   /// actually showed.
-  Future<void> approve(String driverId, {required List<String> reviewedPapers}) async {
+  Future<void> approve(String driverId, {required List<String> reviewedPapers}) =>
+      approveReview(driverId, null, reviewedPapers);
+
+  Future<void> approveReview(String driverId, String? submissionId, List<String> reviewedPapers) async {
     await _api.post(
       '/ops/kyc/$driverId/approve',
-      body: <String, Object?>{'reviewedPapers': reviewedPapers},
+      body: <String, Object?>{'reviewedPapers': reviewedPapers, if (submissionId != null) 'submissionId': submissionId},
     );
   }
 
@@ -482,8 +488,12 @@ class OpsRepository {
 
   /// [paper] names the document the reason is about, so the driver's screen can
   /// say which one to retake instead of marking all five.
-  Future<void> reject(String driverId, String reason, {String? paper}) async {
+  Future<void> reject(String driverId, String reason, {String? paper}) =>
+      rejectReview(driverId, null, reason, paper);
+
+  Future<void> rejectReview(String driverId, String? submissionId, String reason, String? paper) async {
     await _api.post('/ops/kyc/$driverId/reject', body: <String, Object?>{
+      if (submissionId != null) 'submissionId': submissionId,
       'reason': reason,
       if (paper != null) 'paper': paper,
     });

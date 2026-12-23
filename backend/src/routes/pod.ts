@@ -33,8 +33,7 @@ const ON_TIME_GRACE_MINUTES = 60;
 const WAIVER_REASONS = ['no_camera', 'permission_denied', 'capture_failed'] as const;
 type WaiverReason = (typeof WAIVER_REASONS)[number];
 
-/** Wrong receiver codes allowed per job before the code is locked. */
-const OTP_MAX_ATTEMPTS = 5;
+import { deliveryFailures, OTP_MAX_ATTEMPTS } from '../domain/deliveryCode.js';
 /** How long an offline-captured proof may sit in the device queue and still replay. */
 const GRACE_MS = 2 * 60 * 60 * 1000;
 
@@ -65,10 +64,7 @@ export function registerPodRoutes(app: FastifyInstance, db: DB, auth: ReturnType
       });
       job = arrived;
     }
-    const failed = db
-      .prepare("SELECT count(*) AS n FROM job_events WHERE job_id = ? AND type = 'pod_otp_failed'")
-      .get(job.id) as { n: number };
-    if (failed.n >= OTP_MAX_ATTEMPTS) {
+    if (deliveryFailures(db, job.id) >= OTP_MAX_ATTEMPTS) {
       throw new ApiError(
         429,
         'pod_otp_locked',
@@ -492,9 +488,7 @@ export function registerPodRoutes(app: FastifyInstance, db: DB, auth: ReturnType
         'UPDATE drivers SET rating_sum = rating_sum + ?, rating_count = rating_count + 1 WHERE user_id = ?',
       ).run(body.stars, job.driver_id);
       if (body.stars < 3) {
-        db.prepare(
-          'UPDATE jobs SET dispute_flagged = 1, dispute_reason = ? WHERE id = ?',
-        ).run(`Rated ${body.stars}/5 by the shipper${body.comment ? `: ${body.comment}` : ''}`, job.id);
+        // Low ratings are quality feedback. Only an explicit complaint starts a dispute.
         recordEvent(db, {
           jobId: job.id,
           type: 'flagged_low_rating',

@@ -104,7 +104,7 @@ class _RequestFlowScreenState extends ConsumerState<RequestFlowScreen> {
       case 2:
         return draft.hasSchedule;
       case 3:
-        return !draft.quoteBusy;
+        return !draft.quoteBusy && draft.quote?.overflow != true;
       default:
         return draft.quote != null && !draft.quoteBusy;
     }
@@ -623,7 +623,7 @@ class _BookingSheetState extends ConsumerState<_BookingSheet> {
                     busy: draft.bookingBusy || draft.quoteBusy,
                     height: AppSpacing.driverTouch,
                     // Expired: fetch the new price and stay on this sheet. Live: book.
-                    onPressed: expired
+                    onPressed: draft.quote?.overflow == true ? null : expired
                         ? () async {
                             setState(() => _wasTotal = now);
                             await controller.requestQuote();

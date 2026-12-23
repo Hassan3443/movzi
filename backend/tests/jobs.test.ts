@@ -607,3 +607,19 @@ it('shows ops a verification timestamp without returning consumed digits', async
   expect(response.json()).toMatchObject({podOtpVerified:true, podOtpVerifiedAt:at});
   expect(response.json()).not.toHaveProperty('podOtp');
 });
+
+it('blocks a load over the largest class before consuming the personal quote', async () => {
+  const quote = await makeQuote(h.app, shipper, { items: [{category:'stock',quantity:250}] });
+  expect(quote.estimate.overflow).toBe(true);
+  const response = await h.app.inject({method:'POST',url:'/api/v1/jobs',headers:auth(shipper),
+    payload:{quoteId:quote.quoteId,paymentMethod:'cod',receiverName:'Rami',receiverPhone:'+201000000010'}});
+  expect(response.statusCode).toBe(409);
+  expect(response.json().error.code).toBe('cargo_over_capacity');
+  expect(h.db.prepare('SELECT status FROM quotes WHERE id=?').get(quote.quoteId).status).toBe('quoted');
+});
+
+it('lets the driver see loading requirements before accepting', async () => {
+  const {job} = await makeJob(h.app, shipper, {needsLoadingHelp:true, stairsFloors:3});
+  const res = await h.app.inject({method:'GET',url:'/api/v1/jobs/'+job.id,headers:auth(driver)});
+  expect(res.json()).toMatchObject({needsLoadingHelp:true, stairsFloors:3});
+});

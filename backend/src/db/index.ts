@@ -107,7 +107,10 @@ export function migrate(db: DB): void {
   db.exec(
     `UPDATE jobs SET assigned_employee_id = created_by_user_id
       WHERE organization_id IS NOT NULL AND assigned_employee_id IS NULL
-        AND created_by_user_id IS NOT NULL`,
+        AND created_by_user_id IS NOT NULL AND reassignment_required = 0
+        AND EXISTS (SELECT 1 FROM organization_memberships om WHERE om.organization_id=jobs.organization_id
+                    AND om.user_id=jobs.created_by_user_id AND om.status='active'
+                    AND om.role IN ('owner','manager','dispatcher'))`,
   );
   db.exec(
     'CREATE INDEX IF NOT EXISTS jobs_org_assignee_idx ON jobs (organization_id, assigned_employee_id)',

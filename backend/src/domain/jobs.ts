@@ -389,7 +389,12 @@ export function serializeJob(
       }
     | undefined;
 
+  const loading = job.quote_id && (isAssignedDriver || (viewer.role === 'driver' && job.status === 'requested'))
+    ? db.prepare('SELECT needs_loading_help, stairs_floors FROM quotes WHERE id=?').get(job.quote_id) as
+      { needs_loading_help: number; stairs_floors: number } | undefined
+    : undefined;
   return {
+    ...(loading ? { needsLoadingHelp: Boolean(loading.needs_loading_help), stairsFloors: loading.stairs_floors } : {}),
     id: job.id,
     // What a person says out loud: MVZ-2481, not job_01J8XK. Minted on first read, so a
     // job created before references existed gets one the first time anyone looks at it.

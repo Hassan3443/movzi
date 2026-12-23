@@ -181,7 +181,9 @@ class _PodScreenState extends ConsumerState<PodScreen> {
       _busy = false;
       _otpOk = ok;
       final failure = ref.read(jobDetailProvider(widget.jobId).notifier).lastError;
-      _error = ok
+      _error = failure?.code == 'pod_otp_locked' && !ok
+          ? (l10n.isArabic ? 'الكود اتوقف. تواصل مع الدعم لإصدار كود جديد للمستلم.' : 'Code locked. Contact support for a new recipient code.')
+          : ok
           ? null
           : failure != null && failure.failure != ApiFailure.validation
               ? errorMessage(context, failure)
@@ -649,6 +651,15 @@ class _PodScreenState extends ConsumerState<PodScreen> {
     final ThemeData theme = Theme.of(context);
     final AsyncValue<Job> jobAsync = ref.watch(jobDetailProvider(widget.jobId));
 
+    if (!_otpOk && jobAsync.valueOrNull?.podOtpVerified == true && !_busy) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || _busy || _otpOk || ref.read(jobDetailProvider(widget.jobId)).valueOrNull?.podOtpVerified != true) return;
+        setState(() {
+          _otpOk = true;
+          if (_step == 0) _step = 1;
+        });
+      });
+    }
     if (_done && _submitted != null) {
       return PodSuccessScreen(
         job: _submitted!,

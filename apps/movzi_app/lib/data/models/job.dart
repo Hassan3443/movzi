@@ -264,6 +264,9 @@ class Job {
     this.biddable = false,
     this.bidAmount,
     this.otpCode,
+    this.podOtpVerified = false,
+    this.needsLoadingHelp = false,
+    this.stairsFloors = 0,
     this.events = const <JobEvent>[],
     this.proof,
     this.rating,
@@ -339,6 +342,9 @@ class Job {
   /// The receiver's 4-digit code. The API exposes it to the owning shipper
   /// and to ops; it is null everywhere else, including the driver app.
   final String? otpCode;
+  final bool podOtpVerified;
+  final bool needsLoadingHelp;
+  final int stairsFloors;
 
   final List<JobEvent> events;
   final JobProof? proof;
@@ -489,6 +495,9 @@ class Job {
       paymentMethod: readString(json['paymentMethod'], fallback: 'cod'),
       biddable: readBool(json['biddable']),
       bidAmount: readIntOrNull(json['bidAmount']),
+      podOtpVerified: json['podOtpVerified'] == true,
+      needsLoadingHelp: json['needsLoadingHelp'] == true,
+      stairsFloors: readIntOrNull(json['stairsFloors']) ?? 0,
       otpCode: readStringOrNull(json['podOtp'] ?? json['otpCode'] ?? json['podCode']),
       events: readMapList(json['events']).map(JobEvent.fromJson).toList(growable: false),
       proof: json['proof'] == null ? null : JobProof.fromJson(readMap(json['proof'])),
@@ -541,6 +550,9 @@ class Job {
         'biddable': biddable,
         'bidAmount': bidAmount,
         'otpCode': otpCode,
+        'podOtpVerified': podOtpVerified,
+        'needsLoadingHelp': needsLoadingHelp,
+        'stairsFloors': stairsFloors,
         'events': events.map((JobEvent e) => e.toJson()).toList(),
         if (proof != null) 'proof': proof!.toJson(),
         if (rating != null) 'rating': rating!.toJson(),
@@ -593,6 +605,18 @@ class Job {
       biddable: biddable,
       bidAmount: bidAmount ?? this.bidAmount,
       otpCode: otpCode ?? this.otpCode,
+      podOtpVerified: podOtpVerified,
+      needsLoadingHelp: needsLoadingHelp,
+      stairsFloors: stairsFloors,
+      dispute: dispute,
+      cash: cash,
+      items: items,
+      cancelReason: cancelReason,
+      shipperName: shipperName,
+      shipperPhone: shipperPhone,
+      cancelledAt: cancelledAt,
+      pickedUpAt: pickedUpAt,
+      shipperConfirmedAt: shipperConfirmedAt,
       events: events ?? this.events,
       proof: proof ?? this.proof,
       rating: rating ?? this.rating,

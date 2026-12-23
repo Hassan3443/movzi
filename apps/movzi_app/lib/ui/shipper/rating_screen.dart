@@ -15,9 +15,7 @@ import 'dispute_dialog.dart';
 import '../shared/section_card.dart';
 import '../shared/wide_page.dart';
 
-/// The shipper's rating. Below three stars the API flags the job for the ops
-/// dispute queue, so the copy warns before the customer sends one: it is not
-/// a silent five-star widget.
+/// Low ratings surface in quality review. Only a separate report opens a complaint.
 class RatingScreen extends ConsumerStatefulWidget {
   const RatingScreen({required this.jobId, super.key});
 

@@ -123,6 +123,7 @@ class Quote {
     required this.driverPayout,
     required this.alternatives,
     required this.returnLeg,
+    this.overflow = false,
     this.volumeM3 = 0,
     this.weightKg = 0,
   });
@@ -141,6 +142,7 @@ class Quote {
 
   /// What the load measures, from the estimator. Zero when an older payload did not carry
   /// it, in which case the price screen draws no load bar rather than an empty one.
+  final bool overflow;
   final double volumeM3;
   final double weightKg;
 
@@ -178,6 +180,7 @@ class Quote {
       alternatives: readMapList(json['alternatives'])
           .map(QuoteAlternative.fromJson)
           .toList(growable: false),
+      overflow: readMap(json['estimate'])['overflow'] == true,
       volumeM3: readDouble(readMap(json['estimate'])['volumeM3']),
       weightKg: readDouble(readMap(json['estimate'])['weightKg']),
       returnLeg: json['returnLeg'] == null
@@ -188,6 +191,7 @@ class Quote {
 
   Map<String, Object?> toJson() => <String, Object?>{
         'quoteId': quoteId,
+        'estimate': <String, Object?>{'volumeM3': volumeM3, 'weightKg': weightKg, 'overflow': overflow},
         'expiresAt': expiresAt.toUtc().toIso8601String(),
         'distanceKm': distanceKm,
         'vehicle': vehicle.toJson(),

@@ -175,6 +175,9 @@ export function reassignShipment(
   if (responsibility.organizationId !== args.organizationId) {
     throw notFound('Shipment not found');
   }
+  if (['completed','cancelled','expired','disputed'].includes(responsibility.status)) {
+    throw new ApiError(409, 'conflict', 'This shipment is closed or under review.');
+  }
   assertActiveEmployee(db, args.organizationId, args.employeeId);
   const at = nowIso();
   const previous = responsibility.assignedEmployeeId;
@@ -214,12 +217,12 @@ export function reassignShipment(
  */
 export function markReassignmentNeeded(
   db: DB,
-  args: { organizationId: string; userId: string; reason: 'suspended' | 'removed' },
+  args: { organizationId: string; userId: string; reason: 'suspended' | 'removed' | 'role_changed' },
 ): number {
   const rows = db
     .prepare(
       `SELECT id, order_ref FROM jobs
-        WHERE organization_id = ? AND assigned_employee_id = ?
+        WHERE organization_id = ? AND assigned_employee_id = ? AND COALESCE(reassignment_required,0)=0
           AND status NOT IN ('completed','cancelled','expired','disputed')`,
     )
     .all(args.organizationId, args.userId) as { id: string; order_ref: string | null }[];
@@ -227,7 +230,7 @@ export function markReassignmentNeeded(
   const at = nowIso();
   db.transaction(() => {
     for (const row of rows) {
-      db.prepare('UPDATE jobs SET reassignment_required = 1, updated_at = ? WHERE id = ?').run(
+      db.prepare('UPDATE jobs SET assigned_employee_id = NULL, reassignment_required = 1, updated_at = ? WHERE id = ?').run(
         at,
         row.id,
       );

@@ -16,7 +16,6 @@ import '../shared/job_card.dart';
 import '../shared/movzi_empty_state.dart';
 import '../shared/movzi_page_header.dart';
 import '../shared/offline_banner.dart';
-import '../shared/primary_action_button.dart';
 import '../shared/wide_page.dart';
 import 'active_job_screen.dart';
 import 'widgets/availability_tile.dart';
@@ -102,67 +101,6 @@ class _JobFeedScreenState extends ConsumerState<JobFeedScreen> {
     return errorMessage(context, error);
   }
 
-  Future<void> _bid(Job job) async {
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    String amount = '';
-    String? error;
-    bool busy = false;
-    final bool? sent = await showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (dialog) => StatefulBuilder(
-        builder: (BuildContext context, StateSetter update) => PopScope(
-          canPop: !busy,
-          child: AlertDialog(
-            scrollable: true,
-            title: Text(l10n.bidJob),
-            content: TextField(
-              enabled: !busy,
-              autofocus: true,
-              textDirection: TextDirection.ltr,
-              onChanged: (String value) => amount = value,
-              keyboardType: TextInputType.number,
-              decoration: InputDecoration(
-                  labelText: l10n.bidAmount, hintText: l10n.bidAmountHint, errorText: error),
-            ),
-            actions: <Widget>[
-              TextButton(
-                  onPressed: busy ? null : () => Navigator.pop(dialog), child: Text(l10n.cancel)),
-              PrimaryActionButton(
-                label: l10n.bidSubmit,
-                busy: busy,
-                onPressed: () async {
-                  final int? parsed = int.tryParse(amount.trim());
-                  if (parsed == null || parsed <= 0) {
-                    update(() => error = l10n.bidInvalid);
-                    return;
-                  }
-                  update(() {
-                    busy = true;
-                    error = null;
-                  });
-                  final Job? updated = await ref.read(jobDetailProvider(job.id).notifier).bid(parsed);
-                  if (!dialog.mounted) return;
-                  if (updated == null) {
-                    update(() {
-                      busy = false;
-                      error = l10n.bidFailed;
-                    });
-                  } else {
-                    Navigator.pop(dialog, true);
-                  }
-                },
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-    if (mounted && sent == true) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.bidPlaced)));
-    }
-  }
-
   List<Job> _sorted(List<Job> offers) {
     final List<Job> copy = List<Job>.of(offers);
     switch (_sort) {
@@ -223,7 +161,7 @@ class _JobFeedScreenState extends ConsumerState<JobFeedScreen> {
                 arabic: l10n.isArabic,
                 busy: _accepting == job.id,
                 intakePaused: !available,
-                onAccept: job.biddable ? () => _bid(job) : () => _accept(job),
+                onAccept: () => _accept(job),
                 onDetails: () {},
               ),
             ),

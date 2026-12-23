@@ -89,10 +89,8 @@ const List<HelpFaq> helpFaqs = <HelpFaq>[
     category: HelpCategory.cancellation,
     questionAr: 'أقدر ألغي النقلة إمتى؟',
     questionEn: 'When can I cancel?',
-    answerAr: 'قبل التحميل الإلغاء مجاني. بعد التحميل بيتحسب تعويض السواق، وبيظهر لك '
-        'المبلغ قبل ما تأكد الإلغاء.',
-    answerEn: 'Before loading it is free. After loading the driver is compensated, '
-        'and the amount is shown before you confirm.',
+    answerAr: 'قبل وصول السواق الإلغاء مجاني. بعد تسجيل وصوله وقبل التحميل الرسوم 10%، وبعد التحميل سعر النقلة بالكامل. هتشوف المبلغ قبل التأكيد.',
+    answerEn: 'Free before arrival, 10% after recorded arrival at pickup and the full price after loading. Review the fee before confirming.',
     action: 'cancellation',
   ),
   HelpFaq(

@@ -120,6 +120,9 @@ export function registerDriverRoutes(app: FastifyInstance, db: DB, auth: ReturnT
     // plate. Swapping either on an approved account would carry the approval onto a
     // vehicle nobody has seen, so the account goes back to needing KYC and stops being
     // offered work until ops have looked at the new papers.
+    if (changesVehicle && current.kyc_status === 'submitted') {
+      throw conflict('Wait for the current vehicle review before changing it.');
+    }
     const needsReverification = changesVehicle && current.kyc_status === 'approved';
 
     const sets: string[] = [];
@@ -166,6 +169,9 @@ export function registerDriverRoutes(app: FastifyInstance, db: DB, auth: ReturnT
       throw badRequest('plate: letters and digits, for example «س ط ع 1234»');
     }
 
+    const last = db.prepare('SELECT status, documents FROM kyc_submissions WHERE driver_id=? ORDER BY submitted_at DESC, rowid DESC LIMIT 1')
+      .get(req.user!.id) as {status:string; documents:string|null}|undefined;
+    if (last?.status === 'submitted') throw conflict('Your documents are already under review.');
     const pick = (name: string) => filesFor(body, name)[0];
     const idFront = pick('idFront');
     const idBack = pick('idBack');
@@ -181,7 +187,7 @@ export function registerDriverRoutes(app: FastifyInstance, db: DB, auth: ReturnT
       ? (db
           .prepare(
             `SELECT id_front, id_back, licence, vehicle_registration, vehicle_photo
-             FROM kyc_submissions WHERE driver_id = ? ORDER BY submitted_at DESC LIMIT 1`,
+             FROM kyc_submissions WHERE driver_id = ? ORDER BY submitted_at DESC, rowid DESC LIMIT 1`,
           )
           .get(req.user!.id) as
           | {
@@ -202,6 +208,7 @@ export function registerDriverRoutes(app: FastifyInstance, db: DB, auth: ReturnT
       vehiclePhoto: previous?.vehicle_photo ?? null,
     };
 
+    const reviewed = JSON.parse(last?.documents ?? '{}') ?? {};
     const missing = [
       ['idFront', idFront, carry.idFront],
       ['idBack', idBack, carry.idBack],
@@ -209,7 +216,8 @@ export function registerDriverRoutes(app: FastifyInstance, db: DB, auth: ReturnT
       ['vehicleRegistration', vehicleRegistration, carry.vehicleRegistration],
       ['vehiclePhoto', vehiclePhoto, carry.vehiclePhoto],
     ]
-      .filter(([, f, kept]) => !f && !kept)
+      .filter(([key, file, kept]) => !file && (!kept ||
+        (last?.status === 'rejected' && reviewed[String(key)]?.status !== 'approved')))
       .map(([n]) => n);
     if (missing.length) throw badRequest(`Missing KYC documents: ${missing.join(', ')}`);
 
@@ -243,7 +251,7 @@ export function registerDriverRoutes(app: FastifyInstance, db: DB, auth: ReturnT
         at,
       );
       db.prepare(
-        "UPDATE drivers SET kyc_status = 'submitted', kyc_reason = NULL, vehicle_code = ?, plate = ? WHERE user_id = ?",
+        "UPDATE drivers SET kyc_status = 'submitted', available = 0, kyc_reason = NULL, vehicle_code = ?, plate = ? WHERE user_id = ?",
       ).run(vehicleCode, normalisePlate(plate), req.user!.id);
     });
     tx();
@@ -562,6 +570,9 @@ export function registerDriverRoutes(app: FastifyInstance, db: DB, auth: ReturnT
 
   app.post('/driver/availability', { preHandler: [auth.requireRole('driver')] }, async (req) => {
     const body = parse(AvailabilityBody, req.body);
+    if (body.available && !db.prepare("SELECT 1 FROM drivers WHERE user_id=? AND kyc_status='approved'").get(req.user!.id)) {
+      throw conflict('Driver approval is required before going online.', 'kyc_required');
+    }
     if (body.zoneId) {
       const zone = db.prepare('SELECT id FROM zones WHERE id = ?').get(body.zoneId);
       if (!zone) throw badRequest(`zoneId: unknown zone "${body.zoneId}"`);

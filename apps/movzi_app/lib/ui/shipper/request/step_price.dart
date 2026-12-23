@@ -120,6 +120,14 @@ class _StepPriceState extends ConsumerState<StepPrice> {
     }
 
     final VehicleClassInfo? chosen = VehicleCatalog.byCode(draft.effectiveVehicleCode);
+    if (quote.overflow) {
+      return SectionCard(
+        title: l10n.bizNewOverflow,
+        child: Text(l10n.isArabic
+            ? 'ارجع للحمولة وراجع الكميات، أو قسّمها على أكتر من نقلة.'
+            : 'Review the quantities or split this load across multiple bookings.'),
+      );
+    }
     final bool expired = quote.isExpired;
     final int selectedTotal = draft.total;
     final bool comparing = draft.effectiveVehicleCode != quote.vehicle.code;
@@ -221,7 +229,7 @@ class _StepPriceState extends ConsumerState<StepPrice> {
             volumeCapacityM3: chosen?.volumeM3 ?? 0,
             weightKg: quote.weightKg,
             payloadKg: chosen?.payloadKg.toDouble() ?? 0,
-            over: chosen != null && quote.volumeM3 > chosen.volumeM3,
+            over: chosen != null && (quote.volumeM3 > chosen.volumeM3 || quote.weightKg > chosen.payloadKg),
             arabic: l10n.isArabic,
             caption: l10n.loadLabel,
           ),

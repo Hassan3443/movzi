@@ -5,6 +5,7 @@ import { config } from '../config.js';
 import { badRequest, conflict, forbidden, notFound } from '../lib/errors.js';
 import { nowIso, startOfCairoDay } from '../lib/time.js';
 import { parse, zNum } from '../lib/validate.js';
+import { deliveryFailures, OTP_MAX_ATTEMPTS, rotateLockedCode } from '../domain/deliveryCode.js';
 import { newId } from '../lib/ids.js';
 import { signedFilePath } from '../lib/signed.js';
 import { encodeCursor, decodeCursor, keyset, pageMeta, parsePage, parsePaging } from '../lib/http.js';
@@ -43,6 +44,7 @@ import {
 
 const PAPERS = ['idFront', 'idBack', 'licence', 'vehicleRegistration', 'vehiclePhoto'] as const;
 const RejectBody = z.object({
+  submissionId: z.string().min(1).optional(),
   reason: z.string().min(3).max(300),
   // Which paper the reason is about. Without it the driver is told his papers are
   // wrong but not which one to retake, and he resends the same unclear photo.
@@ -70,6 +72,7 @@ const RemittanceRejectBody = z.object({ reason: z.string().min(3).max(300) });
  * is not a path a client can take - not the Flutter app, not the demo console.
  */
 const ApproveBody = z.object({
+  submissionId: z.string().min(1).optional(),
   reviewedPapers: z.array(z.enum(PAPERS)).max(PAPERS.length).default([]),
 });
 const ReturnBody = z.object({
@@ -182,6 +185,7 @@ export function registerOpsRoutes(app: FastifyInstance, db: DB, auth: ReturnType
     const pq = parsePage(q);
     const where: string[] = [];
     const params: unknown[] = [];
+    if (status === 'submitted') where.push('k.rowid = (SELECT x.rowid FROM kyc_submissions x WHERE x.driver_id=k.driver_id ORDER BY x.submitted_at DESC, x.rowid DESC LIMIT 1)');
     if (status !== 'all') {
       where.push('k.status = ?');
       params.push(status);
@@ -266,7 +270,7 @@ export function registerOpsRoutes(app: FastifyInstance, db: DB, auth: ReturnType
       // The count beside the tab, independent of which page is open.
       counts: {
         pending: (
-          db.prepare("SELECT count(*) AS n FROM kyc_submissions WHERE status = 'submitted'").get() as {
+          db.prepare("SELECT count(*) AS n FROM kyc_submissions k WHERE k.status='submitted' AND k.rowid=(SELECT x.rowid FROM kyc_submissions x WHERE x.driver_id=k.driver_id ORDER BY x.submitted_at DESC,x.rowid DESC LIMIT 1)").get() as {
             n: number;
           }
         ).n,
@@ -279,6 +283,7 @@ export function registerOpsRoutes(app: FastifyInstance, db: DB, auth: ReturnType
     const body = parse(ApproveBody, req.body ?? {});
     const submission = latestSubmission(db, driverId);
     if (!submission) throw notFound('No KYC submission for this driver');
+    if (body.submissionId && submission.id !== body.submissionId) throw conflict('This submission has changed. Reload the latest documents.');
     if (submission.status === 'approved') throw conflict('This submission is already approved');
 
     // The requirement comes first and the reviewer's declaration second. Asking only
@@ -321,9 +326,10 @@ export function registerOpsRoutes(app: FastifyInstance, db: DB, auth: ReturnType
     const { driverId } = req.params as { driverId: string };
     const body = parse(RejectBody, req.body);
     const submission = db
-      .prepare("SELECT * FROM kyc_submissions WHERE driver_id = ? ORDER BY submitted_at DESC LIMIT 1")
+      .prepare("SELECT * FROM kyc_submissions WHERE driver_id = ? ORDER BY submitted_at DESC, rowid DESC LIMIT 1")
       .get(driverId) as { id: string; status: string } | undefined;
     if (!submission) throw notFound('No KYC submission for this driver');
+    if (body.submissionId && submission.id !== body.submissionId) throw conflict('This submission has changed. Reload the latest documents.');
     if (submission.status !== 'submitted') throw conflict('Only a submitted review can be rejected');
     const at = nowIso();
     const tx = db.transaction(() => {
@@ -333,13 +339,14 @@ export function registerOpsRoutes(app: FastifyInstance, db: DB, auth: ReturnType
       const documents: Record<string, { status: string; reason?: string }> = {};
       for (const paper of PAPERS) {
         documents[paper] =
-          body.paper && body.paper === paper
+          !body.paper || body.paper === paper
             ? { status: 'rejected', reason: body.reason }
             : { status: 'approved' };
       }
-      db.prepare(
-        "UPDATE kyc_submissions SET status = 'rejected', reason = ?, documents = ?, reviewed_at = ?, reviewed_by = ? WHERE id = ?",
+      const changed = db.prepare(
+        "UPDATE kyc_submissions SET status = 'rejected', reason = ?, documents = ?, reviewed_at = ?, reviewed_by = ? WHERE id = ? AND status='submitted'",
       ).run(body.reason, JSON.stringify(documents), at, req.user!.id, submission.id);
+      if (changed.changes !== 1) throw conflict('The submission has already been decided.');
       db.prepare("UPDATE drivers SET kyc_status = 'rejected', kyc_reason = ?, available = 0 WHERE user_id = ?").run(
         body.reason,
         driverId,
@@ -347,6 +354,23 @@ export function registerOpsRoutes(app: FastifyInstance, db: DB, auth: ReturnType
     });
     tx();
     return { driverId, kycStatus: 'rejected', reason: body.reason, submissionId: submission.id, reviewedAt: at };
+  });
+
+  app.get('/ops/service-review', { preHandler: [auth.requireRole('ops', 'admin')] }, async () => {
+    const atDoor = db.prepare("SELECT id FROM jobs WHERE status='at_dropoff' AND pod_otp_verified_at IS NULL").all() as {id:string}[];
+    const locked = atDoor.filter(j => deliveryFailures(db, j.id) >= OTP_MAX_ATTEMPTS)
+      .map(j => ({id:j.id, reference:ensureReference(db, 'job', j.id)}));
+    const feedback = (db.prepare('SELECT job_id, stars, created_at FROM ratings WHERE stars <= 2 ORDER BY created_at DESC LIMIT 10')
+      .all() as {job_id:string; stars:number; created_at:string}[]).map(row => ({
+        reference:ensureReference(db, 'job', row.job_id), stars:row.stars, at:row.created_at,
+      }));
+    return {locked, feedback};
+  });
+
+  app.post('/ops/jobs/:id/rotate-code', { preHandler: [auth.requireRole('ops', 'admin')] }, async (req) => {
+    const { id } = req.params as {id:string};
+    const body = parse(z.object({reason:z.string().trim().min(3).max(250)}), req.body);
+    return rotateLockedCode(db, id, {id:req.user!.id, role:req.user!.role as 'ops'|'admin'}, body.reason);
   });
 
   app.get('/ops/jobs', { preHandler: [auth.requireRole('ops', 'admin')] }, async (req) => {
@@ -1384,7 +1408,7 @@ export function registerOpsRoutes(app: FastifyInstance, db: DB, auth: ReturnType
       .get() as { n: number };
     const totalDrivers = db.prepare('SELECT count(*) AS n FROM drivers').get() as { n: number };
     const pendingKyc = db
-      .prepare("SELECT count(*) AS n FROM kyc_submissions WHERE status = 'submitted'")
+      .prepare("SELECT count(*) AS n FROM kyc_submissions k WHERE k.status='submitted' AND k.rowid=(SELECT x.rowid FROM kyc_submissions x WHERE x.driver_id=k.driver_id ORDER BY x.submitted_at DESC,x.rowid DESC LIMIT 1)")
       .get() as { n: number };
     const openDisputes = db
       .prepare('SELECT count(*) AS n FROM jobs WHERE (dispute_flagged = 1 OR status = ?) AND resolved_at IS NULL')

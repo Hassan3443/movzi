@@ -77,7 +77,7 @@ function mapPane(positions) {
 }
 
 async function load(host) {
-  const [stats, kyc, jobs, ledger, disputes, dispatch, remittances] = await Promise.all([
+  const [stats, kyc, jobs, ledger, disputes, dispatch, remittances, review] = await Promise.all([
     api('/ops/stats'),
     api('/ops/kyc?status=submitted'),
     api('/ops/jobs?limit=12'),
@@ -85,6 +85,7 @@ async function load(host) {
     api('/ops/disputes'),
     api('/ops/dispatch'),
     api('/ops/remittances'),
+    api('/ops/service-review'),
   ]);
   dispatchCache = dispatch;
   const open = disputes.disputes.filter((d) => d.open);
@@ -114,12 +115,16 @@ async function load(host) {
               ${Object.entries(k.documents).filter(([, u]) => u).map(([paper, u]) => `<button class="kyc-doc" data-doc="${ui.esc(u)}" data-paper="${ui.esc(paper)}" data-driver="${ui.esc(k.driverId)}">${ui.fileImg(u, 'doc')}</button>`).join('')}
             </div>
             <div class="row" style="margin-top:12px">
-              <button class="btn lime grow" data-approve="${k.driverId}" data-papers="${ui.esc(JSON.stringify(k.documents))}" disabled>${ui.esc(t('approve'))}</button>
-              <button class="btn danger" data-reject="${k.driverId}">${ui.esc(t('reject'))}</button>
+              <button class="btn lime grow" data-approve="${k.driverId}" data-case="${ui.esc(k.submissionId)}" data-papers="${ui.esc(JSON.stringify(k.documents))}" disabled>${ui.esc(t('approve'))}</button>
+              <button class="btn danger" data-reject="${k.driverId}" data-case="${ui.esc(k.submissionId)}">${ui.esc(t('reject'))}</button>
             </div>
           </div>`).join('') : ui.empty(t('kycNone'))}
       </div>`,
     jobs: `
+      ${review.locked.length ? `<div class="card"><h3>${lang()==='ar'?'أكواد تسليم موقوفة':'Locked deliveries'}</h3>
+        ${review.locked.map(j => `<button class="btn outline" data-rotate="${ui.esc(j.id)}">${ui.esc(j.reference)} · ${lang()==='ar'?'إصدار كود جديد':'Replace code'}</button>`).join('')}</div>` : ''}
+      ${review.feedback.length ? `<details class="card"><summary>${lang()==='ar'?'آخر التقييمات المنخفضة':'Recent low ratings'}</summary>
+        ${review.feedback.map(f => `<p>${ui.esc(f.reference)} · ${ui.num(f.stars)}/5</p>`).join('')}</details>` : ''}
       <div class="card tight table-wrap" style="padding:0">
         <table class="tbl">
           <thead><tr><th>#</th><th>${ui.esc(t('from'))} <span class="arrow">${ui.arrow()}</span> ${ui.esc(t('to'))}</th><th>${ui.esc(t('vehicle'))}</th><th>${ui.esc(t('total'))}</th><th>${ui.esc(t('status'))}</th><th></th></tr></thead>
@@ -261,7 +266,7 @@ async function load(host) {
       const papers = JSON.parse(b.dataset.papers || '{}');
       const reviewedPapers = Object.keys(papers).filter((k) => papers[k]);
       try {
-        await api(`/ops/kyc/${b.dataset.approve}/approve`, { method: 'POST', body: { reviewedPapers } });
+        await api(`/ops/kyc/${b.dataset.approve}/approve`, { method: 'POST', body: { submissionId: b.dataset.case, reviewedPapers } });
         ui.toast(t('saved'), 'ok');
         load(host);
       } catch (err) { ui.toast(err.message, 'err'); }
@@ -270,7 +275,7 @@ async function load(host) {
   host.querySelectorAll('[data-reject]').forEach((b) =>
     b.addEventListener('click', async () => {
       const reason = prompt(t('cancelReason')) || 'Documents unclear';
-      try { await api(`/ops/kyc/${b.dataset.reject}/reject`, { method: 'POST', body: { reason } }); ui.toast(t('saved'), 'ok'); load(host); }
+      try { await api(`/ops/kyc/${b.dataset.reject}/reject`, { method: 'POST', body: { submissionId: b.dataset.case, reason } }); ui.toast(t('saved'), 'ok'); load(host); }
       catch (err) { ui.toast(err.message, 'err'); }
     }),
   );
@@ -314,6 +319,18 @@ async function load(host) {
       });
     }),
   );
+  host.querySelectorAll('[data-rotate]').forEach(button => {
+    button.addEventListener('click', async () => {
+      const ar = lang() === 'ar';
+      const reason = window.prompt(ar ? 'بعد التحقق من المستلم، اكتب سبب تغيير الكود بدون أرقام التسليم' : 'Verify the recipient first. Enter a reason without any delivery codes.');
+      if (!reason || reason.trim().length < 3) return;
+      try {
+        await api('/ops/jobs/' + button.dataset.rotate + '/rotate-code', { method:'POST', body:{reason} });
+        ui.toast(ar ? 'اطلب من العميل تحديث النقلة لعرض الكود الجديد' : 'Ask the customer to refresh the move', 'ok');
+        load(host);
+      } catch (err) { ui.toast(err.message,'err'); }
+    });
+  });
   host.querySelectorAll('[data-release]').forEach((button) => {
     button.addEventListener('click', async () => {
       const reason = window.prompt(lang() === 'ar' ? 'سبب فك الإسناد وإعادة طرح النقلة قبل التحميل (٣ حروف على الأقل)' : 'Reason to release and re-offer before loading (min 3 characters)');

@@ -38,7 +38,7 @@ class _OpsKycTabState extends ConsumerState<OpsKycTab> {
     try {
       await ref
           .read(opsRepositoryProvider)
-          .approve(row.driverId, reviewedPapers: papers);
+          .approveReview(row.driverId, row.submissionId, papers);
       if (!mounted) return;
       ref.read(opsKycProvider.notifier).load();
       ScaffoldMessenger.of(context)
@@ -57,7 +57,7 @@ class _OpsKycTabState extends ConsumerState<OpsKycTab> {
     final AppLocalizations l = AppLocalizations.of(context);
     setState(() => _busy = true);
     try {
-      await ref.read(opsRepositoryProvider).reject(row.driverId, reason, paper: paper);
+      await ref.read(opsRepositoryProvider).rejectReview(row.driverId, row.submissionId, reason, paper);
       if (!mounted) return;
       ref.read(opsKycProvider.notifier).load();
       ScaffoldMessenger.of(context)

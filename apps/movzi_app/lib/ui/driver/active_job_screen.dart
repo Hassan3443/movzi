@@ -932,6 +932,10 @@ class _MoveDetailsState extends State<_MoveDetails> {
               DetailRow(
                   label: l10n.scheduledAtLabel,
                   value: CairoDate.dayOrDate(job.scheduledAt!, arabic: arabic)),
+            if (job.needsLoadingHelp)
+              DetailRow(label: l10n.isArabic ? 'التحميل' : 'Loading', value: l10n.isArabic ? 'مطلوب مساعد' : 'Helper needed'),
+            if (job.stairsFloors > 0)
+              DetailRow(label: l10n.isArabic ? 'أدوار السلم' : 'Stair floors', value: '${job.stairsFloors}'),
             if (job.notes != null && job.notes!.trim().isNotEmpty)
               DetailRow(label: l10n.notesLabel, value: job.notes!.trim()),
             const SizedBox(height: AppSpacing.xxs),

@@ -827,11 +827,17 @@ export function registerBusinessLocationRoutes(
       .get(branchId, m.organization_id) as Record<string, any> | undefined;
     if (!row) throw notFound('Branch not found');
     if (row.archived_at) return { branch: locationJson(row) };
+    const replacement = db.prepare(`SELECT id FROM organization_locations
+      WHERE organization_id=? AND id<>? AND archived_at IS NULL
+      ORDER BY is_preferred DESC, created_at ASC, id ASC LIMIT 1`).get(m.organization_id, branchId) as {id:string}|undefined;
+    if (!replacement) throw conflict('Add another branch before archiving your last active branch.');
     const at = nowIso();
     db.transaction(() => {
       db.prepare(
         'UPDATE organization_locations SET archived_at = ?, is_preferred = 0, updated_at = ? WHERE id = ?',
       ).run(at, at, branchId);
+      db.prepare("UPDATE organization_locations SET is_preferred=1, updated_at=? WHERE id=? AND is_preferred=0")
+        .run(at, replacement.id);
       audit(db, {
         organizationId: m.organization_id,
         actorUserId: req.user!.id,
@@ -1916,16 +1922,16 @@ export function registerBusinessOverviewRoutes(
     const scopeParams = branchId ? [branchId] : [];
     const orgId = m.organization_id;
 
+    // Bookings and deliveries belong to different days on scheduled moves.
     const todayRow = db
       .prepare(
         `SELECT
-           count(*) AS created,
-           sum(CASE WHEN j.status IN (${DONE_STATES.map(() => '?').join(',')}) THEN 1 ELSE 0 END) AS delivered,
-           sum(CASE WHEN j.status IN (${DONE_STATES.map(() => '?').join(',')}) THEN j.price_total ELSE 0 END) AS spent
-         FROM jobs j
-         WHERE j.organization_id = ? AND j.created_at >= ? AND j.created_at <= ?${scope}`,
+           count(CASE WHEN j.created_at BETWEEN ? AND ? THEN 1 END) AS created,
+           count(CASE WHEN j.status IN ('delivered','completed') AND j.delivered_at BETWEEN ? AND ? THEN 1 END) AS delivered,
+           sum(CASE WHEN j.status IN ('delivered','completed') AND j.delivered_at BETWEEN ? AND ? THEN j.price_total ELSE 0 END) AS spent
+         FROM jobs j WHERE j.organization_id = ?${scope}`,
       )
-      .get(...DONE_STATES, ...DONE_STATES, orgId, day.from, day.to, ...scopeParams) as {
+      .get(day.from, day.to, day.from, day.to, day.from, day.to, orgId, ...scopeParams) as {
       created: number;
       delivered: number | null;
       spent: number | null;
@@ -2271,7 +2277,7 @@ export function registerBusinessOverviewRoutes(
       .prepare(
         `SELECT i.*, u.name AS inviter FROM organization_invitations i
          LEFT JOIN users u ON u.id = i.invited_by
-         WHERE i.organization_id = ? AND i.status = 'pending' ORDER BY i.created_at DESC`,
+         WHERE i.organization_id = ? AND i.status = 'pending' AND i.expires_at > strftime('%Y-%m-%dT%H:%M:%fZ','now') ORDER BY i.created_at DESC`,
       )
       .all(m.organization_id) as Record<string, any>[];
     return {
@@ -2301,6 +2307,9 @@ export function registerBusinessOverviewRoutes(
       )
       .get(m.organization_id, phone) as { ok: number } | undefined;
     if (existingMember) throw conflict('That number is already in this company.', 'already_member');
+    const checkAt = nowIso();
+    db.prepare("UPDATE organization_invitations SET status='expired', responded_at=? WHERE organization_id=? AND phone=? AND status='pending' AND expires_at<=?")
+      .run(checkAt, m.organization_id, phone, checkAt);
     const pending = db
       .prepare(
         `SELECT id FROM organization_invitations WHERE organization_id = ? AND phone = ? AND status = 'pending'`,
@@ -2363,7 +2372,7 @@ export function registerBusinessOverviewRoutes(
         `SELECT i.*, o.name AS org_name, u.name AS inviter FROM organization_invitations i
          JOIN organizations o ON o.id = i.organization_id
          LEFT JOIN users u ON u.id = i.invited_by
-         WHERE i.phone = ? AND i.status = 'pending' ORDER BY i.created_at DESC`,
+         WHERE i.phone = ? AND i.status = 'pending' AND i.expires_at > strftime('%Y-%m-%dT%H:%M:%fZ','now') ORDER BY i.created_at DESC`,
       )
       .all(me.phone) as Record<string, any>[];
     return {
@@ -2467,6 +2476,7 @@ export function registerBusinessOverviewRoutes(
     if (row.role === 'owner' && body.role !== 'owner' && activeOwnerCount(db, m.organization_id) <= 1) {
       throw conflict('This is the only owner. Make someone else an owner first.', 'last_owner');
     }
+    db.transaction(() => {
     db.prepare('UPDATE organization_memberships SET role = ?, updated_at = ? WHERE id = ?').run(
       body.role,
       nowIso(),
@@ -2481,6 +2491,11 @@ export function registerBusinessOverviewRoutes(
       targetId: memberId,
       detail: { from: row.role, to: body.role },
     });
+    if (body.role === 'accountant' && row.role !== body.role && row.status === 'active') {
+      const count = markReassignmentNeeded(db, {organizationId:m.organization_id, userId:row.user_id, reason:'role_changed'});
+      if (count) notifyReassigners(db, m.organization_id, count);
+    }
+    })();
     return { member: { id: memberId, role: body.role, status: row.status } };
   });
 
@@ -2497,7 +2512,8 @@ export function registerBusinessOverviewRoutes(
     if (row.role === 'owner' && activeOwnerCount(db, m.organization_id) <= 1) {
       throw conflict('This is the only owner.', 'last_owner');
     }
-    markReassignmentNeeded(db, {
+    db.transaction(() => {
+    const count = markReassignmentNeeded(db, {
       organizationId: m.organization_id,
       userId: row.user_id,
       reason: 'removed',
@@ -2515,6 +2531,8 @@ export function registerBusinessOverviewRoutes(
       targetId: memberId,
       detail: { userId: row.user_id },
     });
+    if (count) notifyReassigners(db, m.organization_id, count);
+    })();
     return { ok: true };
   });
 
@@ -2560,6 +2578,7 @@ export function registerBusinessOverviewRoutes(
       .prepare('SELECT * FROM organization_memberships WHERE id = ? AND organization_id = ?')
       .get(memberId, m.organization_id) as Record<string, any> | undefined;
     if (!row) throw notFound('Member not found');
+    if (row.status !== 'suspended') throw conflict('Only suspended members may be restored. Invite removed members again.');
     db.prepare("UPDATE organization_memberships SET status = 'active', updated_at = ? WHERE id = ?").run(
       nowIso(),
       memberId,
