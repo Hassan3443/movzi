@@ -231,7 +231,9 @@ class OpsTable extends StatelessWidget {
 
 /// The header above a queue: what it is, and how much of it is waiting.
 class OpsQueueHeader extends StatelessWidget {
-  const OpsQueueHeader({required this.title, this.count, this.action, super.key});
+  const OpsQueueHeader({required this.title, this.count, this.action, this.showTitle = true, super.key});
+
+  final bool showTitle;
 
   final String title;
   final String? count;
@@ -250,7 +252,8 @@ class OpsQueueHeader extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                Text(title,
+                if (showTitle)
+                  Text(title,
                     style: theme.textTheme.headlineSmall
                         ?.copyWith(fontWeight: FontWeight.w700)),
                 if (count != null)

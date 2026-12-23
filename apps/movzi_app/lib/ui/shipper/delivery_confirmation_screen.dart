@@ -647,15 +647,24 @@ class _ConfirmDialog extends StatelessWidget {
         textAlign: TextAlign.center,
         style: theme.textTheme.bodyMedium,
       ),
-      actionsAlignment: MainAxisAlignment.center,
       actions: <Widget>[
-        OutlinedButton(
-          onPressed: () => Navigator.of(context).pop(false),
-          child: Text(l10n.reviewAgain),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.of(context).pop(true),
-          child: Text(l10n.confirmReceipt),
+        SizedBox(
+          width: double.infinity,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              FilledButton(
+                onPressed: () => Navigator.of(context).pop(true),
+                child: Text(l10n.confirmReceipt),
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              OutlinedButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                child: Text(l10n.reviewAgain),
+              ),
+            ],
+          ),
         ),
       ],
     );

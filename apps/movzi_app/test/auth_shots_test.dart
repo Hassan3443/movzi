@@ -113,13 +113,15 @@ Future<void> _pump(
       authRepositoryProvider.overrideWithValue(auth ?? _FakeAuth(verifyError: verifyError)),
     ],
     child: MediaQuery(
-      data: MediaQueryData(size: size, textScaler: TextScaler.linear(textScale)),
+      data: MediaQueryData.fromView(tester.view).copyWith(
+        textScaler: TextScaler.linear(textScale),
+      ),
       child: const MovziApp(),
     ),
   ));
   await tester.pumpAndSettle();
   await _brand(tester, find.byType(MovziApp));
-  while (tester.takeException() != null) {}
+  expect(tester.takeException(), isNull);
 }
 
 /// The header mark is an asset image, and the renderer captures whatever has
@@ -140,7 +142,7 @@ Future<void> _toCodeStep(WidgetTester tester, String phone) async {
   await tester.pumpAndSettle();
   await tester.tap(find.text('ابعت كود التحقق').last);
   await tester.pumpAndSettle();
-  while (tester.takeException() != null) {}
+  expect(tester.takeException(), isNull);
 }
 
 void main() {
@@ -173,6 +175,11 @@ void main() {
 
   testWidgets('phone step - Arabic, keyboard up', (WidgetTester tester) async {
     await _pump(tester, size: const Size(390, 844), locale: 'ar', keyboard: true);
+    final field = find.byType(TextField).first;
+    await tester.tap(field);
+    await tester.pumpAndSettle();
+    expect(tester.testTextInput.isVisible, isTrue);
+    expect(tester.getBottomLeft(field).dy, lessThanOrEqualTo(844 * 0.58));
     await expectLater(find.byType(MovziApp),
         matchesGoldenFile('goldens/auth/04_login_ar_keyboard.png'));
   });
@@ -204,7 +211,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Send the code').last);
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     await expectLater(find.byType(MovziApp),
         matchesGoldenFile('goldens/auth/08_code_en_390.png'));
   });
@@ -223,7 +230,13 @@ void main() {
     await _toCodeStep(tester, '01012345678');
     await tester.enterText(find.byType(TextField).last, '123456');
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
+    // Codes keep their numeric order even in an RTL interface.
+    final digits = '123456'.split('').map((digit) =>
+        tester.getCenter(find.byKey(ValueKey<String>(digit))).dx).toList();
+    for (int i = 1; i < digits.length; i++) {
+      expect(digits[i], greaterThan(digits[i - 1]));
+    }
     await expectLater(find.byType(MovziApp),
         matchesGoldenFile('goldens/auth/09_code_ar_error.png'));
   });

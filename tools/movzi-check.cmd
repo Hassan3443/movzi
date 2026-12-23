@@ -43,6 +43,14 @@ if "%RESULT%"=="0" set "RESULT=2"
 
 :collect
 popd
+findstr /C:"would not hit test" "%OUT%\flutter-tests.txt" >"%OUT%\missed-gestures.txt"
+if errorlevel 2 goto :broken
+if errorlevel 1 (
+  >>"%OUT%\summary.txt" echo gesture-check=OK
+) else (
+  >>"%OUT%\summary.txt" echo gesture-check=REVIEW - see missed-gestures.txt and flutter-tests.txt
+  if "%RESULT%"=="0" set "RESULT=2"
+)
 type "%OUT%\summary.txt"
 set "ZIP=%ROOT%\movzi-results-%RANDOM%-%RANDOM%.zip"
 powershell.exe -NoProfile -NonInteractive -Command "$ErrorActionPreference='Stop'; Compress-Archive -LiteralPath (Get-ChildItem -LiteralPath $env:OUT).FullName -DestinationPath $env:ZIP"

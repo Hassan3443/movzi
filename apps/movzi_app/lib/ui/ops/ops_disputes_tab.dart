@@ -147,6 +147,8 @@ class _OpsDisputesTabState extends ConsumerState<OpsDisputesTab> {
                 children: <Widget>[
                   OpsQueueHeader(
                     title: l.opsDisputesTitle,
+                    showTitle: MediaQuery.sizeOf(context).width >= AppBreakpoints.medium ||
+                        l.opsDisputesTitle != l.opsNavDisputes,
                     count: l.opsOpenCount('$open'),
                   ),
                   // Whose cases: everyone's, mine, or nobody's. Under the heading,

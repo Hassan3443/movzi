@@ -10,7 +10,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:latlong2/latlong.dart' show LatLng;
 import 'package:movzi_app/ui/shared/tracking_map.dart';
+import 'package:movzi_app/ui/driver/job_feed_screen.dart';
+import 'package:movzi_app/ui/ops/ops_disputes_tab.dart';
+import 'package:movzi_app/ui/ops/ops_review.dart';
+import 'package:movzi_app/ui/ops/ops_kyc_tab.dart';
 import 'package:movzi_app/app.dart';
 import 'package:movzi_app/core/product.dart';
 import 'package:movzi_app/core/formatting/cairo_date.dart';
@@ -1029,6 +1034,7 @@ Future<http.Response> _seed(http.Request req) async {
       'queue': <Map<String, Object?>>[
         <String, Object?>{
           'driverId': 'drv_2',
+          'submissionId': 'demo_complete',
           'name': 'كريم السيد',
           'phone': '+201122334455',
           'vehicleCode': 'van',
@@ -1045,19 +1051,12 @@ Future<http.Response> _seed(http.Request req) async {
             ])
               paper: '/media/kyc/$paper.png',
           },
-          'documentsState': <String, Object?>{
-            for (final String paper in <String>[
-              'idFront',
-              'idBack',
-              'licence',
-              'vehicleRegistration',
-              'vehiclePhoto',
-            ])
-              paper: <String, Object?>{'status': 'pending'},
-          },
+          // A fresh submission has no prior per-paper decisions.
+          'documentsState': null,
         },
         <String, Object?>{
           'driverId': 'drv_3',
+          'submissionId': 'demo_incomplete',
           'name': 'أيمن فتحي',
           'phone': '+201555667788',
           'vehicleCode': 'pickup',
@@ -1347,6 +1346,10 @@ Future<void> _boot(WidgetTester tester,
   // No tiles in this environment, so the map renders the app's own fallback
   // instead of a grey rectangle with pins on it.
   TrackingMap.debugOffline = true;
+  addTearDown(() {
+    TrackingMap.debugOffline = false;
+    TrackingMap.debugTileProvider = null;
+  });
   _emptyShipper = empty;
   addTearDown(() => _emptyShipper = false);
   // The formatter reads this instant, and the fixtures age themselves from the
@@ -1407,7 +1410,23 @@ Future<void> _boot(WidgetTester tester,
     }
   });
   await tester.pumpAndSettle();
-  while (tester.takeException() != null) {}
+  expect(tester.takeException(), isNull);
+}
+
+Future<void> _openReview(WidgetTester tester, {bool complete = true}) async {
+  final l = AppLocalizations.of(tester.element(find.byType(OpsKycTab)));
+  final buttons = find.text(l.opsReviewRequest);
+  expect(buttons, findsNWidgets(2));
+  final button = complete ? buttons.first : buttons.last;
+  await tester.ensureVisible(button);
+  await tester.pumpAndSettle();
+  await tester.tap(button);
+  await tester.pumpAndSettle();
+  final review = tester.widget<OpsReviewScreen>(find.byType(OpsReviewScreen));
+  expect(review.submission.driverId, complete ? 'drv_2' : 'drv_3');
+  expect(review.submission.documents.values.whereType<String>().length,
+      complete ? 5 : 0);
+  expect(find.text(l.opsPaperMissing), complete ? findsNothing : findsWidgets);
 }
 
 /// The review screen fetches each paper through an Image.network. These renders
@@ -1417,7 +1436,7 @@ Future<void> _boot(WidgetTester tester,
 Future<void> _cachePapers(WidgetTester tester) async {
   await tester.runAsync(() async {
     for (final String origin in <String>['http://seeded.invalid', 'http://seeded.invalid/api/v1']) {
-      // The complaint case's evidence sits under its own paths.
+      // Synthetic, clearly marked samples only. Never cache cargo photos as IDs.
       for (final String paper in <String>[
         'idFront',
         'idBack',
@@ -1425,14 +1444,34 @@ Future<void> _cachePapers(WidgetTester tester) async {
         'vehicleRegistration',
         'vehiclePhoto',
       ]) {
-        final File file = File('test/fixtures/proof_1.png');
-        final ui.Codec codec = await ui.instantiateImageCodec(file.readAsBytesSync());
-        final ui.FrameInfo frame = await codec.getNextFrame();
+        final recorder = ui.PictureRecorder();
+        final canvas = ui.Canvas(recorder);
+        canvas.drawColor(const Color(0xffe5f1ea), ui.BlendMode.src);
+        final label = const <String, String>{
+          'idFront': 'ID FRONT',
+          'idBack': 'ID BACK',
+          'licence': 'LICENCE',
+          'vehicleRegistration': 'REGISTRATION',
+          'vehiclePhoto': 'VEHICLE',
+        }[paper]!;
+        final painter = TextPainter(
+          text: TextSpan(
+            text: 'DEMO\n$label',
+            style: const TextStyle(fontSize: 23, color: Color(0xff083f32)),
+          ),
+          textAlign: TextAlign.center,
+          textDirection: TextDirection.ltr,
+        )..layout(minWidth: 264, maxWidth: 264);
+        painter.paint(canvas, Offset(0, (192 - painter.height) / 2));
+        painter.dispose();
+        final picture = recorder.endRecording();
+        final sample = await picture.toImage(264, 192);
+        picture.dispose();
         final NetworkImage provider = NetworkImage('$origin/media/kyc/$paper.png');
         PaintingBinding.instance.imageCache.putIfAbsent(
           provider,
           () => OneFrameImageStreamCompleter(
-            Future<ImageInfo>.value(ImageInfo(image: frame.image)),
+            Future<ImageInfo>.value(ImageInfo(image: sample)),
           ),
         );
       }
@@ -1480,7 +1519,7 @@ Future<bool> _tapNext(WidgetTester tester) async {
   ]) {
     final Finder f = find.text(label);
     if (f.evaluate().isNotEmpty) {
-      await tester.tap(f.last, warnIfMissed: false);
+      await tester.tap(f.last);
       await tester.pumpAndSettle();
       return true;
     }
@@ -1551,7 +1590,7 @@ Future<bool> _scrollToAndTap(WidgetTester tester, List<String> labels,
         // the viewport, and tapping there does nothing. Bring it in first.
         await tester.ensureVisible(f.last);
         await tester.pumpAndSettle();
-        await tester.tap(f.last, warnIfMissed: false);
+        await tester.tap(f.last);
         await tester.pumpAndSettle();
         return true;
       }
@@ -1559,8 +1598,14 @@ Future<bool> _scrollToAndTap(WidgetTester tester, List<String> labels,
     // The page's own scrollable, not the first ListView: a card can contain a
     // horizontal list (the proof thumbnails do), and dragging that sideways
     // scrolls the photographs instead of the page.
-    final Finder scroller = find.byType(Scrollable).first;
-    await tester.drag(scroller, Offset(0, -step));
+    final scrollers = find.byWidgetPredicate((widget) =>
+        widget is Scrollable && widget.axisDirection == AxisDirection.down)
+        .hitTestable();
+    if (scrollers.evaluate().isEmpty) return false;
+    final state = tester.state<ScrollableState>(scrollers.first);
+    final position = state.position;
+    if (position.extentAfter <= 0) return false;
+    position.jumpTo(math.min(position.pixels + step, position.maxScrollExtent));
     await tester.pumpAndSettle();
   }
   return false;
@@ -1574,9 +1619,9 @@ Future<bool> _tapAny(WidgetTester tester, List<String> labels) async {
   for (final String label in labels) {
     final Finder f = find.text(label);
     if (f.evaluate().isNotEmpty) {
-      await tester.tap(f.last, warnIfMissed: false);
+      await tester.tap(f.last);
       await tester.pumpAndSettle();
-      while (tester.takeException() != null) {}
+      expect(tester.takeException(), isNull);
       return true;
     }
   }
@@ -1712,7 +1757,8 @@ void main() {
     await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 60)));
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
+    expect(find.byType(ErrorWidget), findsNothing, reason: name);
     await expectLater(of ?? find.byType(MovziApp), matchesGoldenFile('goldens/screens/$name.png'));
   }
 
@@ -1727,7 +1773,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('ابعت كود التحقق').last);
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     await shot(tester, '02_auth_code');
   });
 
@@ -1740,7 +1786,7 @@ void main() {
     await _boot(tester);
     await tester.tap(find.text('نقلاتي').last);
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     await shot(tester, '04_shipper_history');
   });
 
@@ -1748,7 +1794,7 @@ void main() {
     await _boot(tester);
     await tester.tap(find.text('مدفوعاتي').last);
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     await shot(tester, '05_shipper_payments');
   });
 
@@ -1756,24 +1802,23 @@ void main() {
     await _boot(tester);
     await tester.tap(find.text('حجز نقلة').last);
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     await shot(tester, '07_request_what');
     // The grid replaced the add button: the customer points at a thing, and the
     // sheet asks the one question that thing needs.
     await tester.tap(find.text('أثاث').first);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('كنبة').last, warnIfMissed: false);
+    await tester.tap(find.text('كنبة').last);
     await tester.pumpAndSettle();
     await shot(tester, '107_request_what_sheet');
-    await tester.tap(find.text('إضافة للحمولة').last, warnIfMissed: false);
+    await tester.tap(find.text('إضافة للحمولة').last);
     await tester.pumpAndSettle();
     await shot(tester, '108_request_what_items');
     await _tapNext(tester);
     await tester.pumpAndSettle();
 
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
-    await tester.tap(find.text('اختار منطقة التحميل').first);
+    expect(tester.takeException(), isNull);
     await _pickZone(tester, 'اختار منطقة التحميل', 'المعادي');
     await _pickZone(tester, 'اختار منطقة التسليم', 'مدينة نصر');
     await tester.enterText(find.byType(TextField).at(0), '٧ شارع ٢٧، المعادي');
@@ -1786,16 +1831,16 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).at(1), '١٢ شارع عباس العقاد، مدينة نصر، برج النور');
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     await _scrollTop(tester);
     await shot(tester, '08_request_where');
     await _tapNext(tester);
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     await shot(tester, '09_request_when');
     await _tapNext(tester);
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     // The confirm bar carries the step's own words, and _tapNext already knows
     // several of them: on some runs it has taken this step too, and a hard tap
     // on «احسب التكلفة» then finds nothing. Take it only if it is still there,
@@ -1803,14 +1848,14 @@ void main() {
     if (find.text('احسب التكلفة').evaluate().isNotEmpty) {
       await tester.tap(find.text('احسب التكلفة').last);
       await tester.pumpAndSettle();
-      while (tester.takeException() != null) {}
+      expect(tester.takeException(), isNull);
     }
     expect(find.text('راجع الحجز').evaluate(), isNotEmpty,
         reason: 'the walk never reached the confirm step');
     await shot(tester, '10_request_confirm');
     await tester.tap(find.text('راجع الحجز').last);
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     await shot(tester, '11_request_review');
     for (final Element e in find.byType(Text).evaluate()) {
       final Text t = e.widget as Text;
@@ -1818,16 +1863,41 @@ void main() {
     }
   });
 
+  testWidgets('tracking map renders pickup, dropoff and driver independently',
+      (WidgetTester tester) async {
+    TrackingMap.debugOffline = false;
+    TrackingMap.useFlatTiles();
+    addTearDown(() => TrackingMap.debugTileProvider = null);
+    await tester.pumpWidget(const MaterialApp(
+      home: Scaffold(
+        body: TrackingMap(
+          track: <JobLocation>[],
+          pickup: LatLng(29.96, 31.25),
+          dropoff: LatLng(30.06, 31.33),
+          driverPosition: LatLng(30.01, 31.29),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    for (final icon in <IconData>[
+      Icons.trip_origin_rounded, Icons.place_rounded, Icons.local_shipping_rounded,
+    ]) {
+      final pin = find.byIcon(icon);
+      expect(pin, findsOneWidget);
+      expect(tester.getRect(find.byType(TrackingMap)).contains(tester.getCenter(pin)), isTrue);
+    }
+    expect(find.byIcon(Icons.cloud_off_rounded), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('12 shipper tracking', (WidgetTester tester) async {
     await _boot(tester);
     await tester.tap(find.text('تابع النقلة').last);
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
+    expect(find.text(AppLocalizations.of(tester.element(find.byType(TrackingMap).last)).mapUnavailable),
+        findsWidgets);
     await shot(tester, '12_shipper_tracking');
-    for (final Element e in find.byType(Text).evaluate()) {
-      final Text t = e.widget as Text;
-      if ((t.data ?? '').isNotEmpty) debugPrint('T7: ${t.data}');
-    }
   });
 
   // The tracking screen is one screen with twelve states, and the spec names all
@@ -1855,10 +1925,10 @@ void main() {
       await _boot(tester);
       await tester.tap(find.text('نقلاتي').last);
       await tester.pumpAndSettle();
-      while (tester.takeException() != null) {}
-      await tester.tap(find.textContaining('المعادي').first, warnIfMissed: false);
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.textContaining('المعادي').first);
       await tester.pumpAndSettle();
-      while (tester.takeException() != null) {}
+      expect(tester.takeException(), isNull);
       await shot(tester, '120_track_$slug');
     });
   }
@@ -1867,10 +1937,10 @@ void main() {
     await _boot(tester);
     await tester.tap(find.text('نقلاتي').last);
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
-    await tester.tap(find.textContaining('الزمالك').first, warnIfMissed: false);
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.textContaining('الزمالك').first);
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     await shot(tester, '13_tracking_delivered');
     // Found, not guessed: a fixed drag breaks the moment anything above it grows,
     // which is exactly what the delivery-code card did. scrollUntilVisible walks
@@ -1882,7 +1952,7 @@ void main() {
       'قيّم السواق',
     ]);
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     await tester.runAsync(() async {
       for (final Element e in find.byType(Image).evaluate()) {
         await precacheImage((e.widget as Image).image, e);
@@ -1898,7 +1968,7 @@ void main() {
     await shot(tester, '14b_delivery_details');
     await _scrollToAndTap(tester, <String>['بلّغ عن مشكلة']);
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     // The category is required before the button lights up, so the render picks
     // one the way a customer would.
     await tester.tap(find.text('حاجة اتكسرت أو اتخدشت').last);
@@ -1921,13 +1991,13 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(confirmButton.last);
       await tester.pumpAndSettle();
-      while (tester.takeException() != null) {}
+      expect(tester.takeException(), isNull);
       await shot(tester, '16_confirm_delivery');
       final Finder dialogConfirm = find.widgetWithText(FilledButton, 'أكّد الاستلام');
       if (dialogConfirm.evaluate().isNotEmpty) {
         await tester.tap(dialogConfirm.last);
         await tester.pumpAndSettle();
-        while (tester.takeException() != null) {}
+        expect(tester.takeException(), isNull);
       }
     }
     // The rating opens empty: no star, no tag, no comment (Hassan, section 9).
@@ -1937,11 +2007,11 @@ void main() {
     // tags that star earns. Each step is guarded, so a screen that offers no
     // tags (a low star, or a rating already sent) still produces its render
     // instead of failing the whole suite.
-    await tester.tap(find.byIcon(Icons.star_outline_rounded).last, warnIfMissed: false);
+    await tester.tap(find.byIcon(Icons.star_outline_rounded).last);
     await tester.pumpAndSettle();
     for (final String tag in <String>['في الميعاد', 'حافظ على البضاعة']) {
       if (find.text(tag).evaluate().isNotEmpty) {
-        await tester.tap(find.text(tag).last, warnIfMissed: false);
+        await tester.tap(find.text(tag).last);
         await tester.pumpAndSettle();
       }
     }
@@ -1969,7 +2039,7 @@ void main() {
     await _boot(tester, empty: true);
     await tester.tap(find.text('نقلاتي').last);
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     await shot(tester, '40_moves_empty');
   });
 
@@ -1979,7 +2049,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'طنطا');
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     await shot(tester, '41_moves_no_results');
   });
 
@@ -1989,7 +2059,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.calendar_today_rounded).first);
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     await shot(tester, '42_date_sheet');
   });
 
@@ -1997,7 +2067,7 @@ void main() {
     await _boot(tester, empty: true);
     await tester.tap(find.text('مدفوعاتي').last);
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     await shot(tester, '43_payments_empty');
   });
 
@@ -2007,7 +2077,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('اللغة').last);
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     await shot(tester, '44_language_sheet');
   });
 
@@ -2017,9 +2087,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.drag(find.byType(ListView).first, const Offset(0, -900));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('تسجيل الخروج').last, warnIfMissed: false);
+    await tester.tap(find.text('تسجيل الخروج').last);
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     await shot(tester, '45_logout_dialog');
   });
 
@@ -2027,7 +2097,7 @@ void main() {
     await _boot(tester, locale: 'en');
     await tester.tap(find.text('My Moves').last);
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     await shot(tester, '46_moves_en');
   });
 
@@ -2035,7 +2105,7 @@ void main() {
     await _boot(tester, locale: 'en');
     await tester.tap(find.text('My payments').last);
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     await shot(tester, '47_payments_en');
   });
 
@@ -2043,7 +2113,7 @@ void main() {
     await _boot(tester, locale: 'en');
     await tester.tap(find.text('My Account').last);
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     await shot(tester, '48_account_en');
   });
 
@@ -2051,7 +2121,7 @@ void main() {
     await _boot(tester, size: const Size(1440, 900));
     await tester.tap(find.text('نقلاتي').last);
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     await shot(tester, '49_moves_wide');
   });
 
@@ -2059,7 +2129,7 @@ void main() {
     await _boot(tester, size: const Size(1440, 900));
     await tester.tap(find.text('حسابي').last);
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     await shot(tester, '50_account_wide');
   });
 
@@ -2070,22 +2140,22 @@ void main() {
     await _boot(tester, size: const Size(1440, 900));
     await tester.tap(find.text('نقلاتي').last);
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
-    await tester.tap(find.textContaining('الزمالك').first, warnIfMissed: false);
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.textContaining('الزمالك').first);
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     // On a wide window the list is a list-detail: picking a move fills the pane
     // beside it, and the tracking screen is one tap further on.
-    await tester.tap(find.text('تابع النقلة').last, warnIfMissed: false);
+    await tester.tap(find.text('تابع النقلة').last);
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     await _scrollToAndTap(tester, <String>[
       'تأكيد الاستلام',
       'راجع إثبات التسليم',
       'قيّم السواق',
     ]);
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     await tester.runAsync(() async {
       for (final Element e in find.byType(Image).evaluate()) {
         await precacheImage((e.widget as Image).image, e);
@@ -2099,7 +2169,7 @@ void main() {
     await _boot(tester);
     await tester.tap(find.text('حسابي').last);
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     await tester.drag(find.byType(ListView).first, const Offset(0, -900));
     await tester.pumpAndSettle();
     final List<List<String>> pages = <List<String>>[
@@ -2113,15 +2183,15 @@ void main() {
       final Finder link = find.text(page[0]).last;
       await tester.ensureVisible(link);
       await tester.pumpAndSettle();
-      await tester.tap(link, warnIfMissed: false);
+      await tester.tap(link);
       await tester.pumpAndSettle();
-      while (tester.takeException() != null) {}
+      expect(tester.takeException(), isNull);
       await shot(tester, page[1]);
       final Finder back = find.byType(BackButton);
       if (back.evaluate().isNotEmpty) {
         await tester.tap(back.first);
         await tester.pumpAndSettle();
-        while (tester.takeException() != null) {}
+        expect(tester.takeException(), isNull);
         await tester.drag(find.byType(ListView).first, const Offset(0, -900));
         await tester.pumpAndSettle();
       }
@@ -2132,28 +2202,28 @@ void main() {
     await _boot(tester);
     await tester.tap(find.text('حسابي').last);
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     await tester.drag(find.byType(ListView).first, const Offset(0, -900));
     await tester.pumpAndSettle();
     final Finder link = find.text('مركز المساعدة').last;
     await tester.ensureVisible(link);
     await tester.pumpAndSettle();
-    await tester.tap(link, warnIfMissed: false);
+    await tester.tap(link);
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     // An open answer, so the shot shows what the question actually says.
-    await tester.tap(find.text('أعمل إيه لو السواق اتأخر؟'), warnIfMissed: false);
+    await tester.tap(find.text('أعمل إيه لو السواق اتأخر؟'));
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     await shot(tester, '21b_help_open');
     // Hamza dropped and ة written as ه: the customer's own spelling still finds it.
     await tester.enterText(find.byType(TextField).first, 'الغاء');
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     await shot(tester, '21c_help_search');
     await tester.enterText(find.byType(TextField).first, 'ززززز');
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     await shot(tester, '21d_help_empty');
   });
 
@@ -2162,7 +2232,7 @@ void main() {
     await _leaveActiveJob(tester);
     await tester.tap(find.text('حسابي').last);
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     await tester.drag(find.byType(ListView).first, const Offset(0, -900));
     await tester.pumpAndSettle();
     for (final Element e in find.byType(Text).evaluate()) {
@@ -2173,24 +2243,24 @@ void main() {
     // The papers button sits in the header, above the groups the drag passed.
     await tester.drag(find.byType(ListView).first, const Offset(0, 900));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('عدّل مستنداتك').last, warnIfMissed: false);
+    await tester.tap(find.text('عدّل مستنداتك').last);
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     await shot(tester, '20_driver_kyc');
     // Tapping a tile asks where the photo comes from, instead of opening the
     // gallery and leaving the camera one screen away with nothing saying so.
-    await tester.tap(find.text('وجه بطاقة الرقم القومي').first, warnIfMissed: false);
+    await tester.tap(find.text('وجه بطاقة الرقم القومي').first);
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     await shot(tester, '20b_driver_kyc_source');
   });
 
   testWidgets('21 driver pod', (WidgetTester tester) async {
     _podCashRecorded = false;
     await _boot(tester, role: 'driver');
-    await tester.tap(find.textContaining('وصلت').last, warnIfMissed: false);
+    await tester.tap(find.textContaining('وصلت').last);
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     await shot(tester, '21_driver_pod');
     for (final Element e in find.byType(Text).evaluate()) {
       final Text t = e.widget as Text;
@@ -2214,23 +2284,23 @@ void main() {
       for (int i = 0; i < 6; i++) {
         await tester.pump(const Duration(milliseconds: 120));
       }
-      while (tester.takeException() != null) {}
+      expect(tester.takeException(), isNull);
     }
 
     await _boot(tester, role: 'driver');
-    await tester.tap(find.textContaining('وصلت').last, warnIfMissed: false);
+    await tester.tap(find.textContaining('وصلت').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('تأكيد').last, warnIfMissed: false);
+    await tester.tap(find.text('تأكيد').last);
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
-    await tester.tap(find.text('سجّل إثبات التسليم').last, warnIfMissed: false);
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('سجّل إثبات التسليم').last);
     await beat();
 
     // Step 1: the receiver's four-digit code, typed, with the button live.
     await tester.enterText(find.byType(TextField).last, '4182');
     await beat();
     await shot(tester, '31_pod_code');
-    await tester.tap(find.text('اتأكد من كود الاستلام').last, warnIfMissed: false);
+    await tester.tap(find.text('اتأكد من كود الاستلام').last);
     await beat();
 
     await tester.runAsync(() async {
@@ -2254,16 +2324,16 @@ void main() {
 
     // Step 2: the condition photos. Each capture is looked at before it counts,
     // so the preview is confirmed the way a driver confirms it.
-    await tester.tap(find.text('صوّر').last, warnIfMissed: false);
+    await tester.tap(find.text('صوّر').last);
     await beat();
     // The look before it counts: full size, zoomable, with the choice to take it
     // again. Shot here, on the first capture, where a driver meets it.
     await shot(tester, '32b_pod_photo_preview');
-    await tester.tap(find.text('استخدم الصورة').last, warnIfMissed: false);
+    await tester.tap(find.text('استخدم الصورة').last);
     await beat();
-    await tester.tap(find.text('صوّر').last, warnIfMissed: false);
+    await tester.tap(find.text('صوّر').last);
     await beat();
-    await tester.tap(find.text('استخدم الصورة').last, warnIfMissed: false);
+    await tester.tap(find.text('استخدم الصورة').last);
     await beat();
     await shot(tester, '32_pod_photos');
 
@@ -2279,7 +2349,7 @@ void main() {
 
     // The phone changes hands: the recipient's own screen, signed by him.
     await beat();
-    await tester.tap(find.text('خلّي المستلم يوقّع').first, warnIfMissed: false);
+    await tester.tap(find.text('خلّي المستلم يوقّع').first);
     await beat();
     final Finder rpad = find.descendant(
       of: find.byType(RecipientSignScreen),
@@ -2299,7 +2369,7 @@ void main() {
     // Confirming renders the signature to a PNG: real async image work, which
     // the fake clock never finishes, so the tap runs where it can.
     await tester.runAsync(() async {
-      await tester.tap(find.text('تم الاستلام').last, warnIfMissed: false);
+      await tester.tap(find.text('تم الاستلام').last);
       await tester.pump();
       await Future<void>.delayed(const Duration(milliseconds: 600));
     });
@@ -2392,15 +2462,15 @@ void main() {
     await _boot(tester);
     await tester.tap(find.text('نقلاتي').last);
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     // Filter to the cancelled ones rather than scrolling a lazy list to the
     // fourth card: the chip is the same list the customer would use.
     await tester.tap(find.text('ملغية').first);
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     await tester.tap(find.text('#MVZ-2350').first);
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     await shot(tester, '19b_cancelled_move');
   });
 
@@ -2411,7 +2481,7 @@ void main() {
     print('DRIVERTEXTS: ' + tester.widgetList<Text>(find.byType(Text)).map((Text t) => t.data ?? '').take(40).join(' | '));
     await tester.tap(find.text('الطلبات').last);
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     await shot(tester, '19_driver_offers');
   });
 
@@ -2420,7 +2490,7 @@ void main() {
     await _leaveActiveJob(tester);
     await tester.tap(find.text('المحفظة').last);
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     await shot(tester, '20_driver_wallet');
   });
 
@@ -2429,7 +2499,7 @@ void main() {
     await _leaveActiveJob(tester);
     await tester.tap(find.text('حسابي').last);
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     await shot(tester, '21_driver_account');
   });
 
@@ -2445,20 +2515,20 @@ void main() {
     await _boot(tester);
     await tester.tap(find.text('نقلاتي').last);
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
-    await tester.tap(find.textContaining('الزمالك').first, warnIfMissed: false);
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.textContaining('الزمالك').first);
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     await _scrollToAndTap(tester, <String>[
       'تأكيد الاستلام',
       'راجع إثبات التسليم',
       'قيّم السواق',
     ]);
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     await _scrollToAndTap(tester, <String>['بلّغ عن مشكلة']);
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     await tester.tap(find.text('حاجة اتكسرت أو اتخدشت').last);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).last, 'الكنبة وصلت وفيها خدش كبير في القماش من ناحية اليمين');
@@ -2467,7 +2537,7 @@ void main() {
     // reference it tells the customer to quote comes back from the server.
     await tester.tap(find.text('ابعت البلاغ').last);
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     await shot(tester, '15b_dispute_sent');
   });
 
@@ -2475,7 +2545,7 @@ void main() {
     await _boot(tester, role: 'ops');
     await tester.tap(find.text('الشكاوى').last);
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     await shot(tester, '23_ops_disputes');
   });
 
@@ -2483,7 +2553,7 @@ void main() {
     await _boot(tester, role: 'ops');
     await tester.tap(find.text('الاعتراضات').last);
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     await shot(tester, '100_ops_appeals');
   });
 
@@ -2495,7 +2565,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('MVZ-2388').first);
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     await shot(tester, '101_ops_appeals_decision');
   });
 
@@ -2509,7 +2579,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('تغيير القرار').first);
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     await shot(tester, '104_ops_appeals_overturn');
   });
 
@@ -2517,7 +2587,7 @@ void main() {
     await _boot(tester, role: 'ops', size: const Size(1440, 900));
     await tester.tap(find.text('الاعتراضات').last);
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     await shot(tester, '102_ops_appeals_wide');
   });
 
@@ -2525,7 +2595,7 @@ void main() {
     await _boot(tester, role: 'ops');
     await tester.tap(find.text('المرتجعات').last);
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     await shot(tester, '24_ops_returns');
   });
 
@@ -2533,7 +2603,7 @@ void main() {
     await _boot(tester);
     await tester.tap(find.text('حسابي').last);
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     await shot(tester, '06_shipper_account');
   });
 
@@ -2544,7 +2614,7 @@ void main() {
     addTearDown(() => _driverOffline = false);
     await _boot(tester, role: 'driver');
     await _leaveActiveJob(tester);
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     await shot(tester, '60_driver_home_offline');
   });
 
@@ -2553,7 +2623,7 @@ void main() {
     addTearDown(() => _emptyDriver = false);
     await _boot(tester, role: 'driver');
     await _leaveActiveJob(tester);
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     await shot(tester, '61_driver_home_available');
   });
 
@@ -2561,7 +2631,7 @@ void main() {
     _driverStage = 'loaded';
     addTearDown(() => _driverStage = null);
     await _boot(tester, role: 'driver');
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     await shot(tester, '62_driver_move_loaded');
   });
 
@@ -2579,10 +2649,10 @@ void main() {
       // it is tapped.
       await tester.drag(find.byType(Scrollable).first, const Offset(0, -120));
       await tester.pumpAndSettle();
-      await tester.tap(details.first, warnIfMissed: false);
+      await tester.tap(details.first);
       await tester.pumpAndSettle();
     }
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     await shot(tester, '63_driver_move_details');
   });
 
@@ -2599,13 +2669,13 @@ void main() {
       await tester.ensureVisible(statementTab.first);
       await tester.pumpAndSettle();
     }
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     await shot(tester, '64_driver_wallet_statement');
     // The second ledger, cash in hand, closes below the fold: a shot of the top
     // of the statement proves nothing about whether that section adds up.
     await tester.drag(find.byType(ListView).first, const Offset(0, -700));
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     await shot(tester, '64b_driver_wallet_cash');
   });
 
@@ -2628,7 +2698,7 @@ void main() {
       await tester.ensureVisible(find.text('أرباح النقلات').last);
       await tester.pumpAndSettle();
     }
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     await shot(tester, '65_driver_wallet_earnings');
   });
 
@@ -2637,7 +2707,7 @@ void main() {
     addTearDown(() => _emptyDriver = false);
     await _boot(tester, role: 'driver', locale: 'en');
     await _leaveActiveJob(tester);
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     await shot(tester, '66_driver_home_en');
   });
 
@@ -2646,13 +2716,13 @@ void main() {
     addTearDown(() => _emptyDriver = false);
     await _boot(tester, role: 'driver', size: const Size(1440, 900));
     await _leaveActiveJob(tester);
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     await shot(tester, '67_driver_home_wide');
   });
 
   testWidgets('68 ops kyc wide', (WidgetTester tester) async {
     await _boot(tester, role: 'ops', size: const Size(1440, 900));
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     await shot(tester, '68_ops_kyc_wide');
   });
 
@@ -2660,7 +2730,7 @@ void main() {
     await _boot(tester, role: 'ops', size: const Size(1440, 900));
     await tester.tap(find.text('الشكاوى').last);
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     await shot(tester, '69_ops_disputes_wide');
   });
 
@@ -2668,13 +2738,13 @@ void main() {
     await _boot(tester, role: 'ops', size: const Size(1440, 900));
     await tester.tap(find.text('المرتجعات').last);
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     await shot(tester, '70_ops_returns_wide');
   });
 
   testWidgets('71 ops english', (WidgetTester tester) async {
     await _boot(tester, role: 'ops', locale: 'en');
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     await shot(tester, '71_ops_kyc_en');
   });
 
@@ -2705,7 +2775,10 @@ void main() {
   testWidgets('76 driver offers english', (WidgetTester tester) async {
     await _boot(tester, role: 'driver', locale: 'en');
     await _leaveActiveJob(tester);
-    await _tapAny(tester, <String>['Requests', 'Available requests']);
+    await tester.tap(find.byIcon(Icons.list_alt_rounded).last);
+    await tester.pumpAndSettle();
+    expect(find.byType(JobFeedScreen), findsOneWidget);
+    expect(find.text('Available requests'), findsWidgets);
     await shot(tester, '76_driver_offers_en');
   });
 
@@ -2725,7 +2798,11 @@ void main() {
 
   testWidgets('79 ops disputes english', (WidgetTester tester) async {
     await _boot(tester, role: 'ops', locale: 'en');
-    await _tapAny(tester, <String>['Complaints']);
+    await tester.tap(find.text('Cases').last);
+    await tester.pumpAndSettle();
+    expect(find.byType(OpsDisputesTab), findsOneWidget);
+    final l = AppLocalizations.of(tester.element(find.byType(OpsDisputesTab)));
+    expect(find.text(l.opsReviewComplaint), findsWidgets);
     await shot(tester, '79_ops_disputes_en');
   });
 
@@ -2738,7 +2815,7 @@ void main() {
   testWidgets('81 ops verification detail', (WidgetTester tester) async {
     await _boot(tester, role: 'ops');
     await _cachePapers(tester);
-    await _tapAny(tester, <String>['مراجعة الطلب']);
+    await _openReview(tester);
     await tester.pumpAndSettle();
     await shot(tester, '81_ops_review');
   });
@@ -2746,7 +2823,7 @@ void main() {
   testWidgets('81b ops verification detail wide', (WidgetTester tester) async {
     await _boot(tester, role: 'ops', size: const Size(1440, 900));
     await _cachePapers(tester);
-    await _tapAny(tester, <String>['مراجعة الطلب']);
+    await _openReview(tester);
     await tester.pumpAndSettle();
     await shot(tester, '81b_ops_review_wide');
   });
@@ -2754,9 +2831,15 @@ void main() {
   testWidgets('82 ops verification detail english', (WidgetTester tester) async {
     await _boot(tester, role: 'ops', locale: 'en');
     await _cachePapers(tester);
-    await _tapAny(tester, <String>['Review request']);
+    await _openReview(tester);
     await tester.pumpAndSettle();
     await shot(tester, '82_ops_review_en');
+  });
+
+  testWidgets('82b missing papers stay visible', (WidgetTester tester) async {
+    await _boot(tester, role: 'ops');
+    await _openReview(tester, complete: false);
+    await shot(tester, '82b_ops_missing_papers');
   });
 
   testWidgets('83 ops complaint case', (WidgetTester tester) async {
@@ -2809,7 +2892,8 @@ void main() {
     await _tapAny(tester, <String>['مراجعة الشكوى']);
     // The decision sits at the foot of the case, under the evidence: a reviewer
     // reads before deciding, so the shot has to scroll to it like a person would.
-    await _scrollToAndTap(tester, <String>['حل الشكوى']);
+    expect(await _scrollToAndTap(tester, <String>['حل الشكوى']), isTrue);
+    expect(find.byType(AlertDialog), findsOneWidget);
     await tester.pumpAndSettle();
     await shot(tester, '84_ops_complaint_decision');
   });
@@ -2893,13 +2977,13 @@ void main() {
     await tester.pumpAndSettle();
     // The decided case, opened from the customer's own list, then the appeal
     // button the tracking screen offers while the backend says it is eligible.
-    await tester.tap(find.textContaining('2388').first, warnIfMissed: false);
+    await tester.tap(find.textContaining('2388').first);
     await tester.pumpAndSettle();
     await tester.drag(find.byType(ListView).first, const Offset(0, -900));
     await tester.pumpAndSettle();
     await _tapAny(tester, <String>['اعترض على القرار']);
     await tester.pumpAndSettle();
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     await shot(tester, '99_appeal');
   });
 
@@ -2919,7 +3003,7 @@ void main() {
     // The tracking screen for one case: the timeline, the decision and the
     // appeal the customer can still raise.
     // The card label carries bidi isolates, so it is matched by its digits.
-    await tester.tap(find.textContaining('2388').first, warnIfMissed: false);
+    await tester.tap(find.textContaining('2388').first);
     await tester.pumpAndSettle();
     await shot(tester, '92b_complaint_detail');
 
@@ -2939,7 +3023,7 @@ void main() {
     await tester.pumpAndSettle();
     await _tapAny(tester, <String>['الشكاوي', 'شكاويّ']);
     await tester.pumpAndSettle();
-    await tester.tap(find.textContaining('2377').first, warnIfMissed: false);
+    await tester.tap(find.textContaining('2377').first);
     await tester.pumpAndSettle();
     await shot(tester, '92d_complaint_awaiting_info');
 
@@ -2962,10 +3046,10 @@ void main() {
       await tester.drag(find.byType(ListView).first, const Offset(0, -260));
       await tester.pumpAndSettle();
     }
-    while (tester.takeException() != null) {}
+    expect(tester.takeException(), isNull);
     await shot(tester, '96_driver_cash_collect');
     if (collect.evaluate().isNotEmpty) {
-      await tester.tap(collect.first, warnIfMissed: false);
+      await tester.tap(collect.first);
       await tester.pumpAndSettle();
       await shot(tester, '97_driver_cash_confirm');
       await tester.tap(find.text('إلغاء').last);
@@ -2973,7 +3057,7 @@ void main() {
     }
     final Finder problem = find.text('مشكلة في التحصيل');
     if (problem.evaluate().isNotEmpty) {
-      await tester.tap(problem.first, warnIfMissed: false);
+      await tester.tap(problem.first);
       await tester.pumpAndSettle();
       await shot(tester, '98_driver_cash_problem');
       await tester.tapAt(const Offset(20, 20));

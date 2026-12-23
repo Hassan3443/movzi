@@ -163,6 +163,8 @@ class _OpsReturnsTabState extends ConsumerState<OpsReturnsTab> {
                 children: <Widget>[
                   OpsQueueHeader(
                     title: l.opsReturnsTitle,
+                    showTitle: MediaQuery.sizeOf(context).width >= AppBreakpoints.medium ||
+                        l.opsReturnsTitle != l.opsNavReturns,
                     count: l.opsReturnCounts('${board.open}', '${board.closed}'),
                   ),
                   if (rows.isEmpty)

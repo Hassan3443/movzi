@@ -277,7 +277,7 @@ class _MapFallback extends StatelessWidget {
     return Semantics(
       label: summary,
       child: Container(
-        height: height < band ? height : band,
+        constraints: BoxConstraints(minHeight: height < band ? height : band),
         decoration: BoxDecoration(
           // Amber, because a map that will not load is something to be told
           // about, not a selected option: the lime tint read as a positive
@@ -294,8 +294,6 @@ class _MapFallback extends StatelessWidget {
             Expanded(
               child: Text(
                 l10n.mapUnavailable,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.bodySmall?.copyWith(color: AppColors.warning),
               ),
             ),

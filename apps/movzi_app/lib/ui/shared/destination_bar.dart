@@ -214,14 +214,17 @@ class _DestinationShellState extends State<DestinationShell> {
                   ),
                   if (labelled) ...<Widget>[
                     const SizedBox(height: 2),
-                    Text(page.label,
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(page.label,
                         textAlign: TextAlign.center,
                         maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                        softWrap: false,
                         style: theme.textTheme.labelSmall?.copyWith(
                             fontSize: 12,
                             color: ink,
                             fontWeight: active ? FontWeight.w700 : FontWeight.w500)),
+                    ),
                   ],
                 ]))));
   }

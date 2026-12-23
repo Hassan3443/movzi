@@ -281,6 +281,7 @@ class _OtpInputFieldState extends State<OtpInputField> with SingleTickerProvider
             alignment: Alignment.center,
             children: <Widget>[
               Row(
+                textDirection: TextDirection.ltr,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: <Widget>[
                   for (int i = 0; i < count; i++) ...<Widget>[
