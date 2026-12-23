@@ -280,6 +280,9 @@ class JobDetailController extends StateNotifier<AsyncValue<Job>> {
   Future<Job?> accept() => _mutate(() => _jobs.accept(jobId));
   Future<Job?> bid(int amount) => _mutate(() => _jobs.bid(jobId, amount));
   Future<Job?> advance(JobStatus to) => _mutate(() => _jobs.advance(jobId, to));
+  Future<Job?> cancelQuoted(String reason, String revision) =>
+      _mutate(() => _jobs.cancelQuoted(jobId, reason, revision));
+
   Future<Job?> cancel(String reason) => _mutate(() => _jobs.cancel(jobId, reason));
 
   /// The driver saying the goods went back after a cancellation.

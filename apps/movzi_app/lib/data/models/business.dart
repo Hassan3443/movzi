@@ -316,6 +316,7 @@ class BusinessShipment {
     this.paymentResponsibility = 'recipient',
     this.createdByName,
     this.hasComplaint = false,
+    this.appealEligible = false,
     this.driverInstructions,
     this.deliveredAt,
     this.receiverPhone,
@@ -351,6 +352,7 @@ class BusinessShipment {
   final String paymentResponsibility;
   final String? createdByName;
   final bool hasComplaint;
+  final bool appealEligible;
   final String? driverInstructions;
 
   /// When the driver marked it delivered. Null until then.
@@ -412,6 +414,7 @@ class BusinessShipment {
       quoteTotal: readIntOrNull(json['quoteTotal']),
       paymentResponsibility: readString(json['paymentResponsibility'], fallback: 'recipient'),
       createdByName: creator == null ? null : readStringOrNull(creator['name']),
+      appealEligible: json['appealEligible'] == true,
       hasComplaint: json['disputeFlagged'] != null && readBool(json['disputeFlagged']),
       driverInstructions: readStringOrNull(json['driverInstructions']),
       deliveredAt: DateTime.tryParse(readStringOrNull(json['deliveredAt']) ?? ''),

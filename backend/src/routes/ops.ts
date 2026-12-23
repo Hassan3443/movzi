@@ -532,6 +532,26 @@ export function registerOpsRoutes(app: FastifyInstance, db: DB, auth: ReturnType
     },
   );
 
+  app.post('/ops/jobs/:id/release', { preHandler: [auth.requireRole('ops', 'admin')] }, async (req) => {
+    const { id } = req.params as { id: string };
+    const body = parse(z.object({ driverId: z.string().min(1), reason: z.string().trim().min(3).max(300) }), req.body);
+    return db.transaction(() => {
+      const job = loadJob(db, id);
+      if (!job) throw notFound('Job not found');
+      if (job.driver_id !== body.driverId || !['assigned','en_route_pickup','at_pickup'].includes(job.status)
+          || job.picked_up_at || db.prepare('SELECT 1 FROM job_conditions WHERE job_id=?').get(id)
+          || db.prepare('SELECT 1 FROM cash_collections WHERE job_id=?').get(id)) {
+        throw conflict('Assignment changed or pickup evidence exists. Review the job first.');
+      }
+      applyTransition(db, job, 'requested', req.user!.role as 'ops' | 'admin', {
+        actorId: req.user!.id, type: 'driver_released', payload: { previousDriverId: job.driver_id, reason: body.reason },
+      });
+      db.prepare('UPDATE jobs SET driver_id=NULL, assigned_at=NULL, at_pickup_at=NULL WHERE id=?').run(id);
+      db.prepare("UPDATE job_adjustments SET status='declined', decided_by=?, decided_at=? WHERE job_id=? AND status='pending'").run(req.user!.id, nowIso(), id);
+      return { id, status: 'requested' };
+    }).immediate();
+  });
+
   app.post('/ops/jobs/:id/assign', { preHandler: [auth.requireRole('ops', 'admin')] }, async (req) => {
     const { id } = req.params as { id: string };
     const body = parse(AssignBody, req.body);
@@ -567,6 +587,9 @@ export function registerOpsRoutes(app: FastifyInstance, db: DB, auth: ReturnType
           'It has to be settled before they can be dispatched.',
         'commission_cap_reached',
       );
+    }
+    if (db.prepare("SELECT 1 FROM jobs WHERE driver_id=? AND id<>? AND status IN ('assigned','en_route_pickup','at_pickup','loaded','in_transit','at_dropoff') LIMIT 1").get(body.driverId, job.id)) {
+      throw conflict('Driver already has an active move', 'driver_busy');
     }
     const updated = applyTransition(db, job, 'assigned', req.user!.role as 'ops' | 'admin', {
       actorId: req.user!.id,
@@ -764,6 +787,7 @@ export function registerOpsRoutes(app: FastifyInstance, db: DB, auth: ReturnType
             signature: proof ? sign(proof.signature_path) : null,
             // Null, not false, when there is no proof at all: "no delivery was
             // recorded" and "the code was not verified" are different facts.
+            codeVerifiedAt: (db.prepare("SELECT pod_otp_verified_at AS at FROM jobs WHERE id=?").get(r.id) as { at: string | null }).at,
             codeVerified: proof ? Boolean(proof.otp_verified) : null,
             cash: cash
               ? {

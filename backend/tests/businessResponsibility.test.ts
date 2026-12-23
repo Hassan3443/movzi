@@ -418,11 +418,11 @@ describe('section 9: the organization owns the shipment', () => {
 
 describe('section 9: a company raises its own complaints', () => {
   /** A complaint is multipart, like the customer app sends it. */
-  async function fileComplaint(jobId: string, token: string) {
+  async function fileComplaint(orgId: string, jobId: string, token: string) {
     const body = multipart({ reason: 'الكرتونة وصلت مفتوحة', category: 'damaged' }, []);
     return app.inject({
       method: 'POST',
-      url: `/api/v1/jobs/${jobId}/dispute`,
+      url: `/api/v1/business/organizations/${orgId}/shipments/${jobId}/dispute`,
       headers: { ...auth(token), ...body.headers },
       payload: body.payload,
     });
@@ -433,13 +433,20 @@ describe('section 9: a company raises its own complaints', () => {
     const shipment = await bookAs(c.sessions.dispatcher, c.orgId, c.branch.id, 'ORD-2001');
     await deliver(c.orgId, shipment.id, c.sessions.dispatcher, c.driver);
 
-    const filed = await fileComplaint(shipment.id, c.owner);
+    const filed = await fileComplaint(c.orgId, shipment.id, c.owner);
     expect(filed.statusCode).toBe(200);
+    expect(filed.json()).toEqual({ id: shipment.id, status: 'disputed' });
     // The company's own shipment now reads as disputed to its people.
     const seen = (
       await get(`/api/v1/business/organizations/${c.orgId}/shipments/${shipment.id}`, c.owner)
     ).json().shipment;
     expect(seen.disputeFlagged).toBe(true);
+    harness.db.prepare("UPDATE jobs SET status='completed',resolved_at=? WHERE id=?").run(new Date().toISOString(), shipment.id);
+    const url = `/api/v1/business/organizations/${c.orgId}/shipments/${shipment.id}/appeal`;
+    const reason = { reason: 'Please check the delivery photos again' };
+    expect((await post(url, c.sessions.dispatcher, reason)).statusCode).toBe(403);
+    expect((await post(url, c.sessions.manager, reason)).statusCode).toBe(200);
+    expect((await post(url, c.owner, reason)).statusCode).toBe(409);
   });
 
   it('someone outside the company gets the same not-found as everywhere else', async () => {
@@ -447,7 +454,7 @@ describe('section 9: a company raises its own complaints', () => {
     const shipment = await bookAs(c.sessions.dispatcher, c.orgId, c.branch.id, 'ORD-2002');
     await deliver(c.orgId, shipment.id, c.sessions.dispatcher, c.driver);
     const outsider = await signIn(app, OUTSIDER_PHONE);
-    const filed = await fileComplaint(shipment.id, outsider);
+    const filed = await fileComplaint(c.orgId, shipment.id, outsider);
     expect(filed.statusCode).toBe(404);
   });
 
@@ -459,7 +466,7 @@ describe('section 9: a company raises its own complaints', () => {
     await deliver(c.orgId, shipment.id, c.owner, c.driver);
 
     // The accountant holds no complaints capability.
-    expect((await fileComplaint(shipment.id, c.sessions.accountant)).statusCode).toBe(404);
+    expect((await fileComplaint(c.orgId, shipment.id, c.sessions.accountant)).statusCode).toBe(404);
 
     // Responsibility sits with the manager, so the dispatcher is not the one who
     // may file against it, and the manager is.
@@ -469,7 +476,7 @@ describe('section 9: a company raises its own complaints', () => {
       { employeeId: c.members['manager:user'] },
     );
     expect(moved.statusCode).toBe(200);
-    expect((await fileComplaint(shipment.id, c.sessions.dispatcher)).statusCode).toBe(403);
-    expect((await fileComplaint(shipment.id, c.sessions.manager)).statusCode).toBe(200);
+    expect((await fileComplaint(c.orgId, shipment.id, c.sessions.dispatcher)).statusCode).toBe(403);
+    expect((await fileComplaint(c.orgId, shipment.id, c.sessions.manager)).statusCode).toBe(200);
   });
 });

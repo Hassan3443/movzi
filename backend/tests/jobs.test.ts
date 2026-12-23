@@ -346,6 +346,14 @@ describe('return leg', () => {
     expect(leg.pricing.commission).toBe(Math.round(leg.pricing.total * 0.15));
     expect(leg.pricing.commission + leg.pricing.driverPayout).toBe(leg.pricing.total);
     expect(leg.returnLeg.available).toBe(false);
+    const preview = await h.app.inject({method: 'GET', url: `/api/v1/jobs/${job.id}/cancel-preview`, headers: auth(shipper)});
+    expect(preview.json()).toMatchObject({charge: 0, includesFreeReturn: true});
+    h.db.prepare('UPDATE jobs SET at_pickup_at=? WHERE id=?').run(new Date().toISOString(), leg.id);
+    const blocked = await h.app.inject({method: 'POST', url: `/api/v1/jobs/${job.id}/cancel`, headers: auth(shipper),
+      payload: { reason: 'Plans changed', revision: preview.json().revision }});
+    expect(blocked.statusCode).toBe(409);
+    expect(h.db.prepare('SELECT count(*) AS n FROM job_cancellations WHERE job_id IN (?,?)').get(job.id, leg.id)).toEqual({n:0});
+    h.db.prepare('UPDATE jobs SET at_pickup_at=NULL WHERE id=?').run(leg.id);
 
     const parent = await h.app.inject({ method: 'GET', url: `/api/v1/jobs/${job.id}`, headers: auth(shipper) });
     expect(parent.json().returnLegJobId).toBe(leg.id);
@@ -563,4 +571,39 @@ it('rejects a second assignment while keeping the other offer open', async () =>
   expect(busy.statusCode).toBe(409);
   expect(busy.json().error.code).toBe('driver_busy');
   expect(h.db.prepare('SELECT status FROM jobs WHERE id=?').get(second.id).status).toBe('requested');
+});
+
+it('releases a stalled move only through ops and invalidates a stale quote', async () => {
+  const { job } = await makeJob(h.app, shipper);
+  const url = '/api/v1/jobs/' + job.id;
+  const accepted = await h.app.inject({method:'POST', url:url+'/accept', headers:auth(driver)});
+  const driverId = h.db.prepare('SELECT driver_id AS id FROM jobs WHERE id=?').get(job.id).id;
+  expect(accepted.statusCode).toBe(200);
+  const release = (token: string) => h.app.inject({method:'POST', url:'/api/v1/ops/jobs/'+job.id+'/release',
+    headers:auth(token), payload:{driverId, reason:'Unable to reach driver'}});
+  expect((await release(shipper)).statusCode).toBe(403);
+  const {job: other} = await makeJob(h.app, shipper);
+  const assigned = await h.app.inject({method:'POST', url:'/api/v1/ops/jobs/'+other.id+'/assign',
+    headers:auth(ops), payload:{driverId}});
+  expect(assigned.json().error.code).toBe('driver_busy');
+  const preview = await h.app.inject({method:'GET', url:url+'/cancel-preview', headers:auth(shipper)});
+  await advance(job.id, 'en_route_pickup');
+  await advance(job.id, 'at_pickup');
+  const stale = await h.app.inject({method:'POST', url:url+'/cancel', headers:auth(shipper),
+    payload:{reason:'Changed plans', revision:preview.json().revision}});
+  expect(stale.statusCode).toBe(409);
+  expect((await release(ops)).statusCode).toBe(200);
+  expect((await release(ops)).statusCode).toBe(409);
+  expect(h.db.prepare('SELECT status, driver_id, at_pickup_at FROM jobs WHERE id=?').get(job.id))
+    .toEqual({status:'requested', driver_id:null, at_pickup_at:null});
+  expect((await h.app.inject({method:'POST', url:url+'/accept', headers:auth(driver)})).statusCode).toBe(200);
+});
+
+it('shows ops a verification timestamp without returning consumed digits', async () => {
+  const { job } = await makeJob(h.app, shipper);
+  const at = new Date().toISOString();
+  h.db.prepare("UPDATE jobs SET status='at_dropoff',pod_otp_verified_at=? WHERE id=?").run(at, job.id);
+  const response = await h.app.inject({method:'GET', url:'/api/v1/jobs/'+job.id, headers:auth(ops)});
+  expect(response.json()).toMatchObject({podOtpVerified:true, podOtpVerifiedAt:at});
+  expect(response.json()).not.toHaveProperty('podOtp');
 });

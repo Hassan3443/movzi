@@ -1,4 +1,6 @@
 import '../shared/job_card.dart';
+import '../shared/cancellation_summary.dart';
+import '../../data/state/providers.dart';
 import 'dart:async';
 
 import 'package:movzi_app/core/material.dart';
@@ -80,14 +82,22 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
   /// what is written there.
   Future<void> _cancel(Job job) async {
     final AppLocalizations l10n = AppLocalizations.of(context);
+    final Map<String, Object?> preview;
+    try {
+      preview = await ref.read(jobRepositoryProvider).cancellationPreview(job.id);
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(previewError(error, Localizations.localeOf(context).languageCode == 'ar'))));
+      return;
+    }
+    if (!mounted) return;
     final String? reason = await showDialog<String>(
       context: context,
-      builder: (BuildContext context) => _CancelDialog(job: job, l10n: l10n),
+      builder: (BuildContext context) => _CancelDialog(preview: preview, l10n: l10n),
     );
     if (reason == null || !mounted) return;
     final Job? updated = await ref
         .read(jobDetailProvider(widget.jobId).notifier)
-        .cancel(reason);
+        .cancelQuoted(reason, preview['revision']! as String);
     if (updated != null) {
       ref.read(shipperJobsProvider.notifier).replace(updated);
     }
@@ -1003,9 +1013,9 @@ class _OtpCard extends StatelessWidget {
 /// The cancel dialog: what it costs, why, and a confirm that only lights up
 /// once the reason is written.
 class _CancelDialog extends StatefulWidget {
-  const _CancelDialog({required this.job, required this.l10n});
+  const _CancelDialog({required this.preview, required this.l10n});
 
-  final Job job;
+  final Map<String, Object?> preview;
   final AppLocalizations l10n;
 
   @override
@@ -1034,24 +1044,14 @@ class _CancelDialogState extends State<_CancelDialog> {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = widget.l10n;
-    final Job job = widget.job;
     return AlertDialog(
+      scrollable: true,
       title: Text(l10n.cancelJobTitle),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          // Page 10's fee. Before the load is on the van there is nothing to
-          // charge and the dialog says so. After that the driver has already
-          // driven, and the fee is his full share of the trip - the job's own
-          // payout, the same number the ledger writes - so the dialog names it
-          // as a real amount instead of warning in the abstract.
-          Text(
-            job.status.cancelCarriesDriverFee || job.status == JobStatus.atPickup
-                ? l10n.cancelFeeBody(
-                    MoneyFormat.egp(job.status == JobStatus.atPickup ? (job.total * 0.1).round() : job.total, arabic: l10n.isArabic))
-                : l10n.cancelJobBody,
-          ),
+          Text(cancellationSummary(widget.preview, l10n.isArabic)),
           const SizedBox(height: AppSpacing.md),
           TextField(
             controller: _reason,

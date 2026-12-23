@@ -8,6 +8,7 @@ import '../../data/state/providers.dart';
 import '../../data/state/workspace_controller.dart';
 import '../../l10n/app_localizations.dart';
 import 'business_common.dart';
+import '../shared/cancellation_summary.dart';
 
 /// One shipment, with the responsibility it carries.
 ///
@@ -164,12 +165,15 @@ class _ShipmentSheetState extends ConsumerState<_ShipmentSheet> {
 
   /// Filing the company's complaint against this move. The reason is required:
   /// a complaint nobody can read is a ticket with no subject.
-  Future<void> _reportIssue(AppLocalizations l10n) async {
+  Future<void> _reportIssue(AppLocalizations l10n, {bool appeal = false}) async {
+    final String orgId = orgIdOrThrow();
+    final bool ar = Localizations.localeOf(context).languageCode == 'ar';
+    final String action = appeal ? (ar ? 'اعترض على القرار' : 'Appeal decision') : l10n.bizShipmentReportIssue;
     final TextEditingController reason = TextEditingController();
     final bool? send = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
-        title: Text(l10n.bizShipmentReportIssue),
+        title: Text(action),
         content: TextField(
           controller: reason,
           maxLines: 3,
@@ -182,18 +186,24 @@ class _ShipmentSheetState extends ConsumerState<_ShipmentSheet> {
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: Text(l10n.bizShipmentReportIssue),
+            child: Text(action),
           ),
         ],
       ),
     );
-    if (send != true || reason.text.trim().length < 3) return;
+    if (send != true || !mounted || orgId != _orgId) return;
+    if (reason.text.trim().length < (appeal ? 10 : 3)) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ar ? 'وضّح السبب بتفاصيل أكتر' : 'Please give more details')));
+      return;
+    }
     setState(() => _busy = true);
     try {
-      await ref.read(businessRepositoryProvider).fileComplaint(
-            widget.shipmentId,
-            reason: reason.text.trim(),
-          );
+      final BusinessRepository repo = ref.read(businessRepositoryProvider);
+      if (appeal) {
+        await repo.appealShipment(orgId, widget.shipmentId, reason.text.trim());
+      } else {
+        await repo.fileComplaint(widget.shipmentId, orgId: orgId, reason: reason.text.trim());
+      }
       final BusinessShipment fresh =
           await ref.read(businessRepositoryProvider).shipment(orgIdOrThrow(), widget.shipmentId);
       if (!mounted) return;
@@ -230,15 +240,25 @@ class _ShipmentSheetState extends ConsumerState<_ShipmentSheet> {
     final BusinessShipment? shipment = _shipment;
     final String? orgId = ref.read(workspaceControllerProvider).activeOrganizationId;
     if (shipment == null || orgId == null) return;
+    final Map<String, Object?> preview;
+    try {
+      preview = await ref.read(businessRepositoryProvider).cancellationPreview(orgId, shipment.id);
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(previewError(error, Localizations.localeOf(context).languageCode == 'ar'))));
+      return;
+    }
+    if (!mounted || orgId != _orgId) return;
     final TextEditingController reason = TextEditingController();
     final bool? confirmed = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) => AlertDialog(
         title: Text(l10n.bizShipmentsCancel),
-        content: TextField(
-          controller: reason,
-          decoration: InputDecoration(labelText: l10n.bizShipmentsCancelReason),
-        ),
+        scrollable: true,
+        content: Column(mainAxisSize: MainAxisSize.min, children: <Widget>[
+          Text(cancellationSummary(preview, Localizations.localeOf(context).languageCode == 'ar')),
+          TextField(controller: reason, maxLength: 300,
+            decoration: InputDecoration(labelText: l10n.bizShipmentsCancelReason)),
+        ]),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -251,10 +271,10 @@ class _ShipmentSheetState extends ConsumerState<_ShipmentSheet> {
         ],
       ),
     );
-    if (confirmed != true || reason.text.trim().length < 3) return;
+    if (!mounted || orgId != _orgId || confirmed != true || reason.text.trim().length < 3) return;
     setState(() => _busy = true);
     try {
-      await ref.read(businessRepositoryProvider).cancel(orgId, shipment.id, reason.text.trim());
+      await ref.read(businessRepositoryProvider).cancelQuoted(orgId, shipment.id, reason.text.trim(), preview['revision']! as String);
       if (!mounted) return;
       Navigator.of(context).pop(true);
     } catch (error) {
@@ -571,7 +591,13 @@ class _ShipmentSheetState extends ConsumerState<_ShipmentSheet> {
                         // The other thing a company does with a delivery it is
                         // not happy about. Offered only where the server opens a
                         // complaint, and only to a role that may file one.
-                        if ((workspace?.can('complaints.create') ?? false) &&
+                        if (shipment.appealEligible && (workspace?.can('complaints.create') ?? false) &&
+                            (workspace?.can('shipments.costs') ?? false))
+                          TextButton(
+                            onPressed: _busy ? null : () => _reportIssue(l10n, appeal: true),
+                            child: Text(Localizations.localeOf(context).languageCode == 'ar' ? 'اعترض على القرار' : 'Appeal decision'),
+                          ),
+                        if (!shipment.hasComplaint && !shipment.appealEligible && (workspace?.can('complaints.create') ?? false) &&
                             (shipment.status == 'delivered' || shipment.status == 'completed'))
                           Padding(
                             padding: const EdgeInsets.only(top: AppSpacing.xs),

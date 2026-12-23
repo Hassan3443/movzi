@@ -128,7 +128,10 @@ export function raiseAppeal(
   opts: { job: JobRow; userId: string; reason: string; evidence?: string[]; at?: string },
 ): AppealRow {
   const { job } = opts;
-  if (job.shipper_id !== opts.userId) {
+  if (job.organization_id) {
+    const manager = db.prepare("SELECT 1 FROM organization_memberships WHERE organization_id=? AND user_id=? AND status='active' AND role IN ('owner','manager')").get(job.organization_id, opts.userId);
+    if (!manager) throw forbidden('Only an active manager or owner may appeal for this company');
+  } else if (job.shipper_id !== opts.userId) {
     throw forbidden('Only the customer on this move can appeal its complaint');
   }
   const check = appealEligibility(db, job);

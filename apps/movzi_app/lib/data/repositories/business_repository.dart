@@ -232,10 +232,16 @@ class BusinessRepository {
     return BusinessShipment.fromJson(readMap(json['shipment']));
   }
 
-  Future<BusinessShipment> cancel(String orgId, String jobId, String reason) async {
+  Future<Map<String, Object?>> cancellationPreview(String orgId, String jobId) =>
+      _api.get('$_base/organizations/$orgId/shipments/$jobId/cancel-preview');
+
+  Future<BusinessShipment> cancel(String orgId, String jobId, String reason) =>
+      cancelQuoted(orgId, jobId, reason, null);
+
+  Future<BusinessShipment> cancelQuoted(String orgId, String jobId, String reason, String? revision) async {
     final Map<String, Object?> json = await _api.post(
       '$_base/organizations/$orgId/shipments/$jobId/cancel',
-      body: <String, Object?>{'reason': reason},
+      body: <String, Object?>{'reason': reason, if (revision != null) 'revision': revision},
     );
     return BusinessShipment.fromJson(readMap(json['shipment']));
   }
@@ -326,21 +332,27 @@ class BusinessRepository {
 
   /// A company's complaint about one of its own shipments.
   ///
-  /// The route is the same one the customer app uses: the server decides whether
+  /// The organization route checks whether
   /// this person may file, from their membership and, for a dispatcher, from
   /// whether the shipment is theirs. The complaint belongs to the organization.
   Future<void> fileComplaint(
     String jobId, {
+    required String orgId,
     required String reason,
     String? category,
   }) async {
     await _api.postMultipart(
-      '/jobs/$jobId/dispute',
+      '$_base/organizations/$orgId/shipments/$jobId/dispute',
       fields: <String, String>{
         'reason': reason,
         if (category != null && category.isNotEmpty) 'category': category,
       },
     );
+  }
+
+  Future<void> appealShipment(String orgId, String jobId, String reason) async {
+    await _api.post('$_base/organizations/$orgId/shipments/$jobId/appeal',
+        body: <String, Object?>{'reason': reason});
   }
 
   Future<void> removeMember(String orgId, String memberId) async {

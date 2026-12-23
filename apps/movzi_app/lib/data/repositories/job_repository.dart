@@ -83,10 +83,15 @@ class JobRepository {
     return Job.fromJson(_unwrapJob(body));
   }
 
-  Future<Job> cancel(String jobId, String reason) async {
+  Future<Map<String, Object?>> cancellationPreview(String jobId) =>
+      _api.get('/jobs/$jobId/cancel-preview');
+
+  Future<Job> cancel(String jobId, String reason) => cancelQuoted(jobId, reason, null);
+
+  Future<Job> cancelQuoted(String jobId, String reason, String? revision) async {
     final Map<String, Object?> body = await _api.post(
       '/jobs/$jobId/cancel',
-      body: CancelBody(reason: reason).toJson(),
+      body: <String, Object?>{...CancelBody(reason: reason).toJson(), if (revision != null) 'revision': revision},
       idempotencyKey: ApiClient.newIdempotencyKey(),
     );
     return Job.fromJson(_unwrapJob(body));

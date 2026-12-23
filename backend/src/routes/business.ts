@@ -8,7 +8,8 @@ import { IsoDate, parse, zBool, zNum } from '../lib/validate.js';
 import { makeAuth, normalizePhone } from '../lib/auth.js';
 import { bookFromQuote, loadQuote } from '../domain/booking.js';
 import { applyTransition, loadJob, serializeJob } from '../domain/jobs.js';
-import { cancelJob } from '../domain/cancellation.js';
+import { appealEligibility, raiseAppeal } from '../domain/appeals.js';
+import { cancellationPreview, cancelJob } from '../domain/cancellation.js';
 import { ensureReference } from '../domain/references.js';
 import {
   audit,
@@ -183,7 +184,7 @@ const InviteBody = z.object({
 const RoleBody = z.object({ role: z.enum(['manager', 'dispatcher', 'accountant', 'owner']) });
 const AssigneeBody = z.object({ employeeId: z.string().min(1) });
 
-const ReasonBody = z.object({ reason: z.string().min(3).max(300) });
+const ReasonBody = z.object({ revision: z.string().max(512).optional(), reason: z.string().min(3).max(300) });
 
 const OpsSuspendBody = z.object({ reason: z.string().min(3).max(300) });
 
@@ -391,6 +392,7 @@ export function businessShipmentJson(
     // this key all along and the server never sent it, so the indicator was
     // always false.
     disputeFlagged: Boolean(row.dispute_flagged),
+    appealEligible: Boolean(row.resolved_at) && appealEligibility(db, row as any).eligible,
   };
 
   // Who is responsible now, and what the viewer may do about it. The creator is
@@ -1828,6 +1830,29 @@ export function registerBusinessShipmentRoutes(
     };
   });
 
+  app.post('/business/organizations/:orgId/shipments/:jobId/appeal', async (req) => {
+    const m = member(req, 'complaints.create');
+    const { jobId } = req.params as { jobId: string };
+    const { reason } = parse(z.object({ reason: z.string().trim().min(10).max(1000) }), req.body);
+    const job = db.prepare('SELECT * FROM jobs WHERE id=? AND organization_id=?').get(jobId, m.organization_id);
+    if (!job) throw notFound('Shipment not found');
+    const appeal = raiseAppeal(db, { job: job as any, userId: req.user!.id, reason });
+    return { id: appeal.id, status: appeal.status };
+  });
+
+  app.get('/business/organizations/:orgId/shipments/:jobId/cancel-preview', async (req) => {
+    const m = member(req, 'shipments.cancel');
+    const { jobId } = req.params as { jobId: string };
+    const row = db
+      .prepare('SELECT * FROM jobs WHERE id = ? AND organization_id = ?')
+      .get(jobId, m.organization_id) as Record<string, any> | undefined;
+    if (!row) throw notFound('Shipment not found');
+    if (['completed', 'cancelled', 'expired', 'disputed'].includes(row.status)) {
+      throw conflict(`This shipment is already ${row.status}.`);
+    }
+    return cancellationPreview(db, row as any);
+  });
+
   app.post('/business/organizations/:orgId/shipments/:jobId/cancel', async (req) => {
     const m = member(req, 'shipments.cancel');
     const { jobId } = req.params as { jobId: string };
@@ -1842,6 +1867,7 @@ export function registerBusinessShipmentRoutes(
     // The company cancels as the customer: the terms are the same three tiers the
     // personal product charges, computed by the same function.
     const updated = cancelJob(db, row as any, {
+      revision: body.revision,
       actorId: req.user!.id,
       actorRole: 'shipper',
       reason: body.reason,

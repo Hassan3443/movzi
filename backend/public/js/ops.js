@@ -131,7 +131,9 @@ async function load(host) {
                 <td>${ui.esc(ui.vehicleNameForCode(j.vehicle.code))}</td>
                 <td>${ui.money(j.pricing.total)}</td>
                 <td>${ui.badge(j.status)}</td>
-                <td>${['requested', 'assigned'].includes(j.status) ? `<button class="btn sm outline" data-dispatch="${j.id}" data-class="${j.vehicle.code}">${ui.esc(t('dispatch'))}</button>` : ''}</td>
+                <td>${['requested', 'assigned'].includes(j.status) ? `<button class="btn sm outline" data-dispatch="${j.id}" data-class="${j.vehicle.code}">${ui.esc(t('dispatch'))}</button>` : ''}
+                ${j.driverId && ['assigned','en_route_pickup','at_pickup'].includes(j.status) ? `<button class="btn sm outline" data-release="${ui.esc(j.id)}" data-driver="${ui.esc(j.driverId)}">${lang() === 'ar' ? 'إعادة طرح' : 'Re-offer'}</button>` : ''}
+                ${j.podOtpVerifiedAt ? `<small>${lang() === 'ar' ? 'تم التحقق' : 'Verified'} ${ui.esc(new Date(j.podOtpVerifiedAt).toLocaleString())}</small>` : ''}</td>
               </tr>`).join('')}
           </tbody>
         </table>
@@ -312,6 +314,16 @@ async function load(host) {
       });
     }),
   );
+  host.querySelectorAll('[data-release]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      const reason = window.prompt(lang() === 'ar' ? 'سبب فك الإسناد وإعادة طرح النقلة قبل التحميل (٣ حروف على الأقل)' : 'Reason to release and re-offer before loading (min 3 characters)');
+      if (!reason || reason.trim().length < 3) return;
+      try {
+        await api(`/ops/jobs/${button.dataset.release}/release`, { method: 'POST', body: { driverId: button.dataset.driver, reason } });
+        load(host);
+      } catch (err) { ui.toast(err.message, 'err'); }
+    });
+  });
   host.querySelectorAll('[data-dispatch]').forEach((b) =>
     b.addEventListener('click', () => {
       const klass = b.dataset.class;

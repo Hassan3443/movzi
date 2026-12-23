@@ -84,12 +84,32 @@ import { writeCancellationLedger } from './ledger.js';
  * its parent - must not depend on which screen pressed the button. The caller has
  * already decided that this person may cancel; this function decides what it costs.
  */
+// Preview and commit evaluate the same terms. Never silently bill a second move.
+export function cancellationPreview(db: DB, job: JobRow) {
+  const child = db.prepare("SELECT * FROM jobs WHERE parent_job_id=? AND status NOT IN ('completed','cancelled','expired','disputed') LIMIT 1").get(job.id) as JobRow | undefined;
+  const terms = termsFor(job);
+  for (const leg of child ? [job, child] : [job]) {
+    if (db.prepare("SELECT 1 FROM cash_collections WHERE job_id=? AND (status='collected' OR collected_amount>0)").get(leg.id)) {
+      throw conflict('Cash already received. Contact support before cancelling.');
+    }
+  }
+  if (child && (termsFor(child).charge > 0 || child.delivered_at || child.picked_up_at)) {
+    throw conflict('Review and cancel the return leg separately first.', 'return_leg_in_flight');
+  }
+  return { charge: terms.charge, returnRequired: terms.returnRequired, includesFreeReturn: Boolean(child),
+    revision: JSON.stringify([job.id, job.status, terms.charge, child?.id, child?.status]) };
+}
+
 export function cancelJob(
   db: DB,
   job: JobRow,
-  input: { actorId: string; actorRole: 'shipper' | 'ops' | 'admin'; reason: string },
+  input: { actorId: string; actorRole: 'shipper' | 'ops' | 'admin'; reason: string; revision?: string },
 ): JobRow {
   const actor = input.actorRole;
+  const preview = cancellationPreview(db, job);
+  if (input.revision !== undefined && input.revision !== preview.revision) {
+    throw conflict('Cancellation terms changed. Check the fee again.');
+  }
   // A discounted return leg is one booking with its parent: cancelling the parent must
   // not leave the cheap second half live. The two move together or neither does.
   const child = db.prepare('SELECT * FROM jobs WHERE parent_job_id = ?').get(job.id) as

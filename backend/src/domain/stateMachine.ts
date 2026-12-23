@@ -63,6 +63,7 @@ export const TRANSITIONS: TransitionRule[] = [
   T('assigned', 'assigned', ['ops', 'admin'], 'ops reassigns to another driver'),
   // A driver who vanishes must not leave the job stuck: ops can put it back on the board.
   T('assigned', 'requested', ['ops', 'admin'], 'ops releases the driver and re-offers the job'),
+  T('en_route_pickup', 'requested', ['ops', 'admin'], 'ops releases a stalled trip before loading'),
   T('at_pickup', 'requested', ['ops', 'admin'], 'driver abandoned the pickup; ops re-offers the job'),
   T('assigned', 'en_route_pickup', ['driver'], 'driver heads to pickup'),
   T('en_route_pickup', 'at_pickup', ['driver'], 'driver arrives at pickup'),

@@ -976,15 +976,22 @@ export async function renderJobDetail(host, id) {
       await renderJobDetail(host, id);
     } catch (err) { button.disabled = false; ui.toast(err.message, 'err'); }
   });
-  host.querySelector('[data-action="cancel"]')?.addEventListener('click', () => {
+  host.querySelector('[data-action="cancel"]')?.addEventListener('click', async () => {
+    let preview;
+    try { preview = await api(`/jobs/${job.id}/cancel-preview`); }
+    catch (err) { ui.toast(err.message, 'err'); return; }
+    const ar = lang() === 'ar';
     const m = ui.modal(`<h2>${ui.esc(t('cancel'))}</h2>
+      <p>${ar ? 'إجمالي رسوم الإلغاء' : 'Cancellation total'} ${ui.money(preview.charge)}</p>
+      ${preview.includesFreeReturn ? (ar ? 'رحلة الرجوع هتتلغي بدون رسوم إضافية.' : 'Return leg also cancelled at no extra cost.') : ''}
+      ${preview.returnRequired ? (ar ? 'البضاعة هترجع لمكان التحميل.' : 'Goods must return to pickup.') : ''}
       <div class="field" style="margin-top:12px"><label>${ui.esc(t('cancelReason'))}</label><input class="input" id="cancel-reason" value="${ui.esc(t('cancelReasonDefault'))}" /></div>
       <div class="row" style="margin-top:14px"><button class="btn danger grow" data-action="do-cancel">${ui.esc(t('confirm'))}</button>
       <button class="btn outline" data-action="close">${ui.esc(t('cancel'))}</button></div>`);
     m.querySelector('[data-action="close"]').addEventListener('click', ui.closeModal);
     m.querySelector('[data-action="do-cancel"]').addEventListener('click', async () => {
       try {
-        await api(`/jobs/${job.id}/cancel`, { method: 'POST', body: { reason: m.querySelector('#cancel-reason').value } });
+        await api(`/jobs/${job.id}/cancel`, { method: 'POST', body: { revision: preview.revision, reason: m.querySelector('#cancel-reason').value } });
         ui.closeModal();
         ui.toast(t('saved'), 'ok');
         renderJobDetail(host, job.id);

@@ -1,5 +1,6 @@
 import { openDb } from '../db/index.js';
 import { config } from '../config.js';
+import { demoState } from './health.js';
 import { seed } from './seed.js';
 import { verifySeed } from './verify.js';
 import { SEED_ACCOUNTS } from './data.js';
@@ -42,8 +43,7 @@ function assertSafeToSeed(): void {
 }
 
 try {
-  const existing = db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='users'").get();
-  if (config.demo && process.argv.includes('--if-empty') && existing) {
+  if (config.demo && process.argv.includes('--if-empty') && demoState(db) === 'ready') {
     console.log('Existing demo schema found. Skipping destructive seed.');
   } else {
     assertSafeToSeed();

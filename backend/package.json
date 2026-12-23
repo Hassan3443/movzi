@@ -12,6 +12,7 @@
     "dev:watch": "tsx watch src/server.ts",
     "build": "tsc -p tsconfig.json && node -e \"const fs=require('node:fs');fs.mkdirSync('dist/db',{recursive:true});fs.copyFileSync('src/db/schema.sql','dist/db/schema.sql')\"",
     "start": "node dist/server.js",
+    "demo:copy": "tsx src/seed/recover.ts",
     "seed": "tsx src/seed/run.ts",
     "test": "vitest run",
     "test:watch": "vitest",

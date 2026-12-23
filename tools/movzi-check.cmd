@@ -6,19 +6,22 @@ set "OUT=%TEMP%\movzi-report-%RANDOM%-%RANDOM%"
 mkdir "%OUT%" || (popd & exit /b 1)
 set "RESULT=0"
 git rev-parse HEAD >"%OUT%\summary.txt" 2>&1
-echo [1/4] TypeScript
+echo [1/5] TypeScript
 pushd "%ROOT%\backend" || goto :broken
 call node_modules\.bin\tsc.cmd --noEmit >"%OUT%\backend-analysis.txt" 2>&1
 call :record backend-analysis %ERRORLEVEL%
-echo [2/4] Backend tests
+echo [2/5] Backend build
+call npm.cmd run build >"%OUT%\backend-build.txt" 2>&1
+call :record backend-build %ERRORLEVEL%
+echo [3/5] Backend tests
 call npm.cmd test >"%OUT%\backend-tests.txt" 2>&1
 call :record backend-tests %ERRORLEVEL%
 popd
 pushd "%ROOT%\apps\movzi_app" || goto :broken
-echo [3/4] Flutter analysis
+echo [4/5] Flutter analysis
 call flutter analyze >"%OUT%\flutter-analysis.txt" 2>&1
 call :record flutter-analysis %ERRORLEVEL%
-echo [4/4] All Flutter tests including golden comparisons
+echo [5/5] All Flutter tests including golden comparisons
 call flutter test --reporter expanded >"%OUT%\flutter-tests.txt" 2>&1
 call :record flutter-tests %ERRORLEVEL%
 popd

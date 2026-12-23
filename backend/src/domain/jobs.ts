@@ -492,6 +492,7 @@ export function serializeJob(
     // holds. Same audience as the tracking token, different token.
     receiptToken: isOwnerShipper || isOps ? job.receipt_token : undefined,
     podOtpVerified: Boolean(job.pod_otp_verified_at),
+    ...(isOps ? { podOtpVerifiedAt: job.pod_otp_verified_at ?? null } : {}),
     createdAt: job.created_at,
     updatedAt: job.updated_at,
     assignedAt: job.assigned_at,

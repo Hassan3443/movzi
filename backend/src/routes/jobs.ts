@@ -21,7 +21,7 @@ import {
 } from '../domain/jobs.js';
 import { TRANSPORT_STATES, isJobState, isLegal, type JobState } from '../domain/stateMachine.js';
 import { walletFor, writeCancellationLedger } from '../domain/ledger.js';
-import { cancelJob, collectCompensation, recordReturn } from '../domain/cancellation.js';
+import { cancellationPreview, cancelJob, collectCompensation, recordReturn } from '../domain/cancellation.js';
 import { filesFor, readMultipart } from '../lib/multipart.js';
 import { config } from '../config.js';
 import { bookFromQuote, loadQuote } from '../domain/booking.js';
@@ -50,7 +50,7 @@ const AdvanceBody = z.object({
   to: z.enum(['en_route_pickup', 'at_pickup', 'loaded', 'in_transit', 'at_dropoff']),
 });
 
-const CancelBody = z.object({ reason: z.string().min(2).max(300) });
+const CancelBody = z.object({ revision: z.string().max(512).optional(), reason: z.string().min(2).max(300) });
 const ReturnBody = z.object({
   receiver: z.string().min(2).max(120).optional(),
   note: z.string().max(300).optional(),
@@ -526,6 +526,16 @@ export function registerJobRoutes(
     return serializeJob(db, updated, req.user!, { events: true, otp: false });
   });
 
+  app.get('/jobs/:id/cancel-preview', async (req) => {
+    const { id } = req.params as { id: string };
+    const job = loadJob(db, id);
+    if (!job) throw notFound('Job not found');
+    const isOps = req.user!.role === 'ops' || req.user!.role === 'admin';
+    const isOwner = req.user!.role === 'shipper' && !job.organization_id && job.shipper_id === req.user!.id;
+    if (!isOps && !isOwner) throw forbidden('Only the shipper who booked the job or MOVZI ops can cancel it');
+    return cancellationPreview(db, job);
+  });
+
   app.post('/jobs/:id/cancel', async (req) => {
     const { id } = req.params as { id: string };
     const body = parse(CancelBody, req.body);
@@ -535,6 +545,7 @@ export function registerJobRoutes(
     const isOwner = req.user!.role === 'shipper' && !job.organization_id && job.shipper_id === req.user!.id;
     if (!isOps && !isOwner) throw forbidden('Only the shipper who booked the job or MOVZI ops can cancel it');
     const updated = cancelJob(db, job, {
+      revision: body.revision,
       actorId: req.user!.id,
       actorRole: isOps ? (req.user!.role as 'ops' | 'admin') : 'shipper',
       reason: body.reason,
@@ -620,106 +631,114 @@ export function registerJobRoutes(
    * The job leaves the normal flow: it moves to `disputed`, the driver's screen
    * stops offering the next step, and the ops dispute queue picks it up.
    */
-  app.post('/jobs/:id/dispute', async (req) => {
-    const { id } = req.params as { id: string };
-    const job = loadJob(db, id);
-    if (!job) throw notFound('Job not found');
-    const isOps = req.user!.role === 'ops' || req.user!.role === 'admin';
-    const isOwner = req.user!.role === 'shipper' && !job.organization_id && job.shipper_id === req.user!.id;
-    // A company's shipment belongs to the company: an owner, manager or the
-    // dispatcher responsible for it can raise the complaint, under the same
-    // membership rule as every other business route. Someone outside the company
-    // gets the same not-found a stranger gets everywhere else.
-    let viaBusiness = false;
-    if (!isOps && !isOwner) {
-      // The job row carries the company; the responsibility row is the one place
-      // that reads it back with the same shape every business route uses.
-      const organizationId = shipmentResponsibility(db, job.id).organizationId;
-      const membership = organizationId
-        ? (db
-            .prepare(
-              `SELECT role FROM organization_memberships
-                WHERE organization_id = ? AND user_id = ? AND status = 'active'`,
-            )
-            .get(organizationId, req.user!.id) as { role: OrgRole } | undefined)
-        : undefined;
-      if (membership && can(membership.role, 'complaints.create')) {
-        if (membership.role === 'dispatcher') {
-          const responsibility = shipmentResponsibility(db, job.id);
-          if (responsibility.assignedEmployeeId !== req.user!.id) {
-            throw forbidden('A dispatcher can raise a complaint on the shipments they are responsible for');
+  for (const route of ['/jobs/:id/dispute', '/business/organizations/:orgId/shipments/:id/dispute']) {
+    app.post(route, async (req) => {
+      const { orgId } = req.params as { orgId?: string };
+      const { id } = req.params as { id: string };
+      const job = loadJob(db, id);
+      if (!job) throw notFound('Job not found');
+      const isOps = req.user!.role === 'ops' || req.user!.role === 'admin';
+      const isOwner = req.user!.role === 'shipper' && !job.organization_id && job.shipper_id === req.user!.id;
+      if ((orgId && orgId !== job.organization_id) || (!orgId && job.organization_id && !isOps)) {
+        throw notFound('Job not found');
+      }
+      // A company's shipment belongs to the company: an owner, manager or the
+      // dispatcher responsible for it can raise the complaint, under the same
+      // membership rule as every other business route. Someone outside the company
+      // gets the same not-found a stranger gets everywhere else.
+      let viaBusiness = false;
+      if (!isOps && !isOwner) {
+        // The job row carries the company; the responsibility row is the one place
+        // that reads it back with the same shape every business route uses.
+        const organizationId = shipmentResponsibility(db, job.id).organizationId;
+        const membership = organizationId
+          ? (db
+              .prepare(
+                `SELECT role FROM organization_memberships
+                  WHERE organization_id = ? AND user_id = ? AND status = 'active'`,
+              )
+              .get(organizationId, req.user!.id) as { role: OrgRole } | undefined)
+          : undefined;
+        if (membership && can(membership.role, 'complaints.create')) {
+          if (membership.role === 'dispatcher') {
+            const responsibility = shipmentResponsibility(db, job.id);
+            if (responsibility.assignedEmployeeId !== req.user!.id) {
+              throw forbidden('A dispatcher can raise a complaint on the shipments they are responsible for');
+            }
           }
+          viaBusiness = true;
         }
-        viaBusiness = true;
       }
-    }
-    if (!isOps && !isOwner && !viaBusiness) {
-      throw notFound('Job not found');
-    }
-    const body = await readMultipart(req);
-    const reason = (body.fields.reason ?? '').trim();
-    if (reason.length < 3) {
-      throw badRequest('A dispute needs a reason: say what went wrong (at least 3 characters)');
-    }
-    if (reason.length > 500) throw badRequest('Keep the reason under 500 characters');
-    const photos = filesFor(body, 'photos');
-    if (photos.length > 4) throw badRequest(`Too many photos (${photos.length}). Attach up to 4.`);
-    // A stable identifier, not a label: the app localises the words, and ops reads
-    // the same category whatever language the customer was using.
-    const category = (body.fields.category ?? '').trim();
-    const categories = [
-      'damaged',
-      'missing',
-      'not_delivered',
-      'amount',
-      'driver',
-      'other',
-    ];
-    if (category && !categories.includes(category)) {
-      throw badRequest(`Unknown problem category "${category}"`);
-    }
-    // The transition is the customer's own dispute from the state machine's point
-    // of view: the company is the customer here, whichever of its people filed it.
-    const actor = isOps ? (req.user!.role as 'ops' | 'admin') : 'shipper';
-    if (!isLegal(job.status, 'disputed', actor)) {
-      throw conflict(
-        `A ${job.status} job cannot be disputed. Disputes open once the driver has delivered the load.`,
-        'dispute_not_allowed',
-      );
-    }
-    if (job.resolved_at || job.dispute_outcome) {
-      throw conflict('This complaint has been decided. Use the appeal process.', 'dispute_resolved');
-    }
-    if (job.dispute_flagged && job.status === 'disputed') {
-      throw conflict('This job is already under dispute; MOVZI ops is reviewing it', 'already_disputed');
-    }
-
-    const urls: string[] = [];
-    if (photos.length) {
-      fs.mkdirSync(config.uploadsDir, { recursive: true });
-      for (const photo of photos) {
-        const photoId = newId('dsp');
-        const ext = photo.mime.includes('png') ? 'png' : 'jpg';
-        fs.writeFileSync(path.join(config.uploadsDir, `${photoId}.${ext}`), photo.buffer);
-        urls.push(`/uploads/${photoId}.${ext}`);
+      if (!isOps && !isOwner && !viaBusiness) {
+        throw notFound('Job not found');
       }
-    }
+      const body = await readMultipart(req);
+      const reason = (body.fields.reason ?? '').trim();
+      if (reason.length < 3) {
+        throw badRequest('A dispute needs a reason: say what went wrong (at least 3 characters)');
+      }
+      if (reason.length > 500) throw badRequest('Keep the reason under 500 characters');
+      const photos = filesFor(body, 'photos');
+      if (photos.length > 4) throw badRequest(`Too many photos (${photos.length}). Attach up to 4.`);
+      // A stable identifier, not a label: the app localises the words, and ops reads
+      // the same category whatever language the customer was using.
+      const category = (body.fields.category ?? '').trim();
+      const categories = [
+        'damaged',
+        'missing',
+        'not_delivered',
+        'amount',
+        'driver',
+        'other',
+      ];
+      if (category && !categories.includes(category)) {
+        throw badRequest(`Unknown problem category "${category}"`);
+      }
+      // The transition is the customer's own dispute from the state machine's point
+      // of view: the company is the customer here, whichever of its people filed it.
+      const actor = isOps ? (req.user!.role as 'ops' | 'admin') : 'shipper';
+      if (!isLegal(job.status, 'disputed', actor)) {
+        throw conflict(
+          `A ${job.status} job cannot be disputed. Disputes open once the driver has delivered the load.`,
+          'dispute_not_allowed',
+        );
+      }
+      if (job.resolved_at || job.dispute_outcome) {
+        throw conflict('This complaint has been decided. Use the appeal process.', 'dispute_resolved');
+      }
+      if (job.dispute_flagged && job.status === 'disputed') {
+        throw conflict('This job is already under dispute; MOVZI ops is reviewing it', 'already_disputed');
+      }
 
-    const at = nowIso();
-    const updated = db.transaction(() => {
-      db.prepare(
-        `UPDATE jobs SET dispute_flagged = 1, dispute_reason = ?, dispute_photos = ?,
-           dispute_raised_by = ?, dispute_raised_at = ? WHERE id = ?`,
-      ).run(reason, JSON.stringify(urls), req.user!.id, at, job.id);
-      return applyTransition(db, loadJob(db, job.id)!, 'disputed', actor, {
-        actorId: req.user!.id,
-        type: 'dispute_raised',
-        payload: { reason, photos: urls.length, category: category || null },
-        at,
-      });
-    })();
-    return serializeJob(db, loadJob(db, updated.id)!, req.user!, { events: true, otp: true });
-  });
+      const urls: string[] = [];
+      if (photos.length) {
+        fs.mkdirSync(config.uploadsDir, { recursive: true });
+        for (const photo of photos) {
+          const photoId = newId('dsp');
+          const ext = photo.mime.includes('png') ? 'png' : 'jpg';
+          fs.writeFileSync(path.join(config.uploadsDir, `${photoId}.${ext}`), photo.buffer);
+          urls.push(`/uploads/${photoId}.${ext}`);
+        }
+      }
+
+      const at = nowIso();
+      const updated = db.transaction(() => {
+        db.prepare(
+          `UPDATE jobs SET dispute_flagged = 1, dispute_reason = ?, dispute_photos = ?,
+             dispute_raised_by = ?, dispute_raised_at = ? WHERE id = ?`,
+        ).run(reason, JSON.stringify(urls), req.user!.id, at, job.id);
+        return applyTransition(db, loadJob(db, job.id)!, 'disputed', actor, {
+          actorId: req.user!.id,
+          type: 'dispute_raised',
+          payload: { reason, photos: urls.length, category: category || null },
+          at,
+        });
+      })();
+      // Never return the personal pricing/tokens envelope to an employee.
+      if (viaBusiness) return { id, status: updated.status };
+      return serializeJob(db, loadJob(db, updated.id)!, req.user!, { events: true, otp: true });
+    });
+  }
 
   /**
    * The complaint's appeal state (decision 3): whether this customer can appeal, how
