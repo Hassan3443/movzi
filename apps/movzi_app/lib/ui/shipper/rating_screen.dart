@@ -10,9 +10,7 @@ import '../../l10n/app_localizations.dart';
 import '../shared/job_card.dart';
 import '../shared/primary_action_button.dart';
 import '../shared/responsive_sheet.dart';
-import '../shared/vehicle_class_icon.dart';
 import 'dispute_dialog.dart';
-import '../shared/section_card.dart';
 import '../shared/wide_page.dart';
 
 /// Low ratings surface in quality review. Only a separate report opens a complaint.

@@ -23,7 +23,62 @@ import os
 import re
 import sys
 
-from fontTools.ttLib import TTFont
+from pathlib import Path
+from struct import unpack_from
+
+
+def unicode_cmap(path):
+    """Read Unicode BMP and full-Unicode maps from bundled TrueType fonts."""
+    data = Path(path).read_bytes()
+
+    def u16(i):
+        return unpack_from(">H", data, i)[0]
+
+    def u32(i):
+        return unpack_from(">I", data, i)[0]
+
+    offsets = [i for i in range(12, 12 + 16 * u16(4), 16)
+               if data[i:i + 4] == b"cmap"]
+    if not offsets:
+        raise ValueError("No cmap in " + str(path))
+    base = u32(offsets[0] + 8)
+    result = set()
+    seen = set()
+    for record in range(base + 4, base + 4 + u16(base + 2) * 8, 8):
+        platform, encoding, relative = unpack_from(">HHI", data, record)
+        if platform != 0 and not (platform == 3 and encoding in (1, 10)):
+            continue
+        pos = base + relative
+        if pos in seen:
+            continue
+        seen.add(pos)
+        fmt = u16(pos)
+        if fmt == 4:
+            count = u16(pos + 6) // 2
+            for i in range(count):
+                end = u16(pos + 14 + 2 * i)
+                start = u16(pos + 16 + 2 * (count + i))
+                delta = u16(pos + 16 + 2 * (2 * count + i))
+                slot = pos + 16 + 2 * (3 * count + i)
+                offset = u16(slot)
+                for code in range(start, min(end + 1, 0xffff)):
+                    glyph = code
+                    if offset:
+                        glyph = u16(slot + offset + 2 * (code - start))
+                        if not glyph:
+                            continue
+                    if (glyph + delta) & 0xffff:
+                        result.add(code)
+        elif fmt in (12, 13):
+            for i in range(u32(pos + 12)):
+                first, last, glyph = unpack_from(">III", data, pos + 16 + 12 * i)
+                if fmt == 13 and not glyph:
+                    continue
+                result.update(range(first + int(glyph == 0), min(last + 1, 0x110000)))
+    if not result:
+        raise ValueError("Unsupported or empty Unicode cmap in " + str(path))
+    return result
+
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FONTS = sorted(glob.glob(os.path.join(ROOT, "assets/fonts/*.ttf")))
@@ -36,12 +91,7 @@ LITERAL = re.compile(r"'([^'\\\n]*(?:\\.[^'\\\n]*)*)'")
 
 
 def drawn_codepoints():
-    covered = set()
-    for path in FONTS:
-        font = TTFont(path)
-        for table in font["cmap"].tables:
-            covered |= set(table.cmap.keys())
-    return covered
+    return set().union(*(unicode_cmap(path) for path in FONTS))
 
 
 def used_characters():

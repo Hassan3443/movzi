@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -1540,23 +1539,6 @@ Future<void> _pickZone(WidgetTester tester, String openLabel, String zone) async
   await tester.pumpAndSettle();
   expect(find.text(openLabel), findsNothing,
       reason: 'the "$openLabel" sheet is still open after picking "$zone"');
-}
-
-Future<bool> _walkTo(WidgetTester tester, List<String> labels,
-    {int steps = 20, double step = 200}) async {
-  for (int i = 0; i < steps; i++) {
-    for (final String label in labels) {
-      final Finder f = find.text(label);
-      if (f.evaluate().isNotEmpty) {
-        await tester.ensureVisible(f.last);
-        await tester.pumpAndSettle();
-        return true;
-      }
-    }
-    await tester.drag(find.byType(Scrollable).first, Offset(0, -step));
-    await tester.pumpAndSettle();
-  }
-  return false;
 }
 
 Future<bool> _scrollToAndTap(WidgetTester tester, List<String> labels,

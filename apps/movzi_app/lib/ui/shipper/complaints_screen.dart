@@ -28,7 +28,6 @@ class ShipperComplaintsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final ThemeData theme = Theme.of(context);
     final ComplaintsState state = ref.watch(complaintsProvider);
     final ComplaintsController controller = ref.read(complaintsProvider.notifier);
 

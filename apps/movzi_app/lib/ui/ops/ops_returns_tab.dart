@@ -158,8 +158,6 @@ class _OpsReturnsTabState extends ConsumerState<OpsReturnsTab> {
     } else {
 
               final List<ReturnRow> rows = board.rows;
-              final ReturnRow? selected =
-                  rows.where((ReturnRow row) => row.id == _selected).firstOrNull;
               final Widget list = ListView(
                 padding: const EdgeInsets.only(bottom: AppSpacing.xl),
                 children: <Widget>[
@@ -330,22 +328,18 @@ class _ReturnDetail extends StatelessWidget {
     required this.row,
     required this.busy,
     required this.onRecord,
-    this.embedded = false,
   });
 
   final ReturnRow row;
   final bool busy;
   final VoidCallback onRecord;
-  final bool embedded;
 
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l = AppLocalizations.of(context);
     final TextTheme text = Theme.of(context).textTheme;
     return ListView(
-      shrinkWrap: embedded,
-      physics: embedded ? const NeverScrollableScrollPhysics() : null,
-      padding: embedded ? EdgeInsets.zero : const EdgeInsets.all(AppSpacing.md),
+      padding: const EdgeInsets.all(AppSpacing.md),
       children: <Widget>[
         Row(
           children: <Widget>[

@@ -37,7 +37,6 @@ class _AuthPrimaryButtonState extends State<AuthPrimaryButton> {
   @override
   Widget build(BuildContext context) {
     final bool enabled = widget.onPressed != null && !widget.busy;
-    final bool rtl = Directionality.of(context) == TextDirection.rtl;
     final Color background = enabled ? AuthColors.lime : AuthColors.disabledBackground;
     final Color foreground = enabled ? AuthColors.primary : AuthColors.disabledText;
     return Semantics(

@@ -61,7 +61,7 @@ describe('ops dispatch meets the same rules as accepting', () => {
   });
 
   it('still refuses a driver whose class does not match', async () => {
-    const { job } = await makeJob(h.app, shipper, { items: [{ category: 'stock', quantity: 400 }] });
+    const { job } = await makeJob(h.app, shipper, { items: [{ category: 'stock', quantity: 100 }] });
     expect(job.vehicle.code).toBe('V3');
     const refused = await assign(job.id, DRIVER_ID);
     expect(refused.statusCode).toBe(409);

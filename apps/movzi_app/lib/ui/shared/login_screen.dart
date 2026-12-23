@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:movzi_app/core/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/config/env.dart';
@@ -10,14 +9,12 @@ import '../../core/theme/tokens.dart';
 import '../../data/api/api_exception.dart';
 import '../../data/models/requests.dart';
 import '../../data/models/user.dart';
-import '../../data/state/providers.dart';
 import '../../data/state/session_controller.dart';
 import '../../l10n/app_localizations.dart';
 import '../auth/auth_actions.dart';
 import '../auth/auth_fields.dart';
 import '../auth/auth_scaffold.dart';
 import '../auth/auth_tokens.dart';
-import '../shared/async_state_view.dart';
 
 /// Phone, then a six-digit code. No password anywhere in MOVZI: the number is
 /// the identity and the API issues the code.

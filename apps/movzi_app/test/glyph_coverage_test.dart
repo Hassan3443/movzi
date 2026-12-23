@@ -20,7 +20,9 @@ void main() {
       try {
         final probe = Process.runSync(executable, [...args, '--version']);
         if (probe.exitCode != 0 ||
-            !'${probe.stdout}${probe.stderr}'.contains('Python 3.')) continue;
+            !'${probe.stdout}${probe.stderr}'.contains('Python 3.')) {
+          continue;
+        }
       } on ProcessException {
         continue;
       }

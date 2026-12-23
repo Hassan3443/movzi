@@ -12,7 +12,6 @@ import '../../data/state/jobs_controller.dart';
 import '../../l10n/app_localizations.dart';
 import '../shared/async_state_view.dart';
 import '../shared/desktop_patterns.dart';
-import '../shared/job_card.dart';
 import '../shared/movzi_empty_state.dart';
 import '../shared/movzi_page_header.dart';
 import '../shared/offline_banner.dart';

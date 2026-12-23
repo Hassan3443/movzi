@@ -114,8 +114,6 @@ class _DriverAvailabilityTileState extends ConsumerState<DriverAvailabilityTile>
     }
 
     final bool available = profile.available;
-    final String title = available ? l10n.availabilityAvailableTitle : l10n.availabilityPausedTitle;
-    final String body = available ? l10n.availabilityAvailableBody : l10n.availabilityPausedBody;
     final Zone? zone = ref.watch(driverZoneProvider);
 
     final Widget control = Switch(

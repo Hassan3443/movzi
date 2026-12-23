@@ -9,9 +9,7 @@ import 'package:movzi_app/ui/driver/wallet_screen.dart';
 import 'package:movzi_app/data/models/wallet.dart';
 import 'package:movzi_app/data/models/zone.dart';
 import 'package:movzi_app/data/state/driver_controller.dart';
-import 'package:movzi_app/data/state/providers.dart';
 import 'package:movzi_app/data/state/zones_controller.dart';
-import 'package:movzi_app/data/state/session_controller.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 

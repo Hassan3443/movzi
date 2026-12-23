@@ -8,7 +8,6 @@ import '../../data/state/providers.dart';
 import '../../data/state/workspace_controller.dart';
 import '../../l10n/app_localizations.dart';
 import '../shared/movzi_empty_state.dart';
-import '../shared/movzi_page_header.dart';
 import 'business_common.dart';
 
 /// Branches, customers, templates and the team: the four lists a company keeps.
@@ -845,7 +844,7 @@ class _BusinessTeamScreenState extends ConsumerState<BusinessTeamScreen> {
       await ref.read(businessRepositoryProvider).removeMember(orgId, member.id);
       await _load();
     } catch (_) {
-      if (!mounted) return;
+      if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(l10n.bizTeamRemoveBlocked)),
       );

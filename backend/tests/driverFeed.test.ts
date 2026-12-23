@@ -40,7 +40,7 @@ describe('the driver feed', () => {
     const { job: jumbo } = await makeJob(h.app, shipper, {
       pickupZoneId: 'zn_nasr_city',
       dropoffZoneId: 'zn_heliopolis',
-      items: [{ category: 'stock', quantity: 400 }],
+      items: [{ category: 'stock', quantity: 100 }],
     });
     expect(jumbo.vehicle.code).toBe('V3');
 

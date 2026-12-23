@@ -47,7 +47,7 @@ describe('changing the vehicle on an approved driver', () => {
     const { job } = await makeJob(h.app, shipper, {
       pickupZoneId: 'zn_cairo_center',
       dropoffZoneId: 'zn_alexandria',
-      items: [{ category: 'stock', quantity: 400 }],
+      items: [{ category: 'stock', quantity: 100 }],
     });
     expect(job.vehicle.code).toBe('V3');
     const accept = await h.app.inject({

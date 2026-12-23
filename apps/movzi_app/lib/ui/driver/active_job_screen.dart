@@ -25,21 +25,14 @@ import '../../data/state/sync_controller.dart';
 import '../../data/state/zones_controller.dart';
 import '../../l10n/app_localizations.dart';
 import '../shared/async_state_view.dart';
-import '../shared/wide_page.dart';
-import '../shared/desktop_patterns.dart';
 import '../shared/job_status_labels.dart';
 import '../shared/offline_banner.dart';
 import '../shared/photo_picker.dart';
-import '../shared/policy_content.dart';
-import '../shared/policy_screens.dart';
 import '../shared/stage_tracker.dart';
 import '../shared/status_timeline.dart';
-import '../shared/vehicle_class_icon.dart';
 import '../shared/primary_action_button.dart';
-import '../shared/bidi.dart';
 import '../shared/zone_label.dart';
 import '../shared/section_card.dart';
-import '../shared/status_timeline.dart';
 import '../shared/tracking_map.dart';
 import 'pod_screen.dart';
 import 'widgets/move_panels.dart';
@@ -756,7 +749,7 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
         ),
       ),
     );
-    if (picked == null || !mounted) return;
+    if (picked == null || !mounted || !context.mounted) return;
     switch (picked) {
       case _Problem.customerSilent:
       case _Problem.receiverMissing:

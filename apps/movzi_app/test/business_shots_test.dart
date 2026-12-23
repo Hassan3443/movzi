@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -29,7 +28,6 @@ import 'package:movzi_app/ui/business/business_reports_screen.dart';
 import 'package:movzi_app/ui/business/business_shell.dart';
 import 'package:movzi_app/ui/business/business_shipment_detail.dart';
 import 'package:movzi_app/ui/business/business_shipments_screen.dart';
-import 'package:movzi_app/ui/business/business_switcher.dart';
 import 'package:movzi_app/ui/ops/ops_business_tab.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'flutter_root.dart';
@@ -48,9 +46,6 @@ import 'flutter_root.dart';
 
 const String _phone = '+201000000051';
 const String _orgId = 'org_saadawy';
-
-/// Which screen this render is about.
-String _screen = 'choice';
 
 /// Whether the demo company has shipped anything yet (the empty dashboard).
 bool _emptyCompany = false;

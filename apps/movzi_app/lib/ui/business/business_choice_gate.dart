@@ -91,7 +91,7 @@ class _BusinessChoiceGateState extends ConsumerState<BusinessChoiceGate> {
     return BusinessChoiceScreen(
       onChosen: (BusinessChoice choice) async {
         await _remember();
-        if (choice == BusinessChoice.personal || !mounted) return;
+        if (choice == BusinessChoice.personal || !mounted || !context.mounted) return;
         await Navigator.of(context).push<void>(
           MaterialPageRoute<void>(
             builder: (BuildContext context) => BusinessOnboardingScreen(

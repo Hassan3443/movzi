@@ -6,7 +6,6 @@ import '../../core/theme/tokens.dart';
 import '../../data/models/appeal.dart';
 import '../../data/state/providers.dart';
 import '../../l10n/app_localizations.dart';
-import '../shared/async_state_view.dart';
 import '../shared/section_card.dart';
 import '../shared/wide_page.dart';
 

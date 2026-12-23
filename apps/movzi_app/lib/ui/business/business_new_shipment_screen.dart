@@ -12,7 +12,6 @@ import '../../core/formatting/cairo_date.dart';
 import '../../l10n/app_localizations.dart';
 import '../shared/money_text.dart';
 import '../shared/movzi_empty_state.dart';
-import '../shared/movzi_page_header.dart';
 import 'business_common.dart';
 
 /// Booking a move for the company (section 9).

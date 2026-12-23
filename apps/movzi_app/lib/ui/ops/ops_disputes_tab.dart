@@ -9,12 +9,10 @@ import '../../data/state/ops_controllers.dart';
 import '../../data/state/providers.dart';
 import '../../l10n/app_localizations.dart';
 import '../shared/async_state_view.dart';
-import '../shared/bidi.dart';
 import '../shared/job_status_labels.dart';
 import '../../data/models/job.dart';
 import '../shared/job_card.dart';
 import '../shared/wide_page.dart';
-import '../shared/money_text.dart';
 import '../shared/movzi_empty_state.dart';
 import '../shared/primary_action_button.dart';
 import '../shared/responsive_sheet.dart';
@@ -144,9 +142,6 @@ class _OpsDisputesTabState extends ConsumerState<OpsDisputesTab> {
     } else {
               final List<DisputeRow> rows = queue.rows;
               final int open = queue.total;
-              final DisputeRow? selected = rows
-                  .where((DisputeRow row) => row.jobId == _selected)
-                  .firstOrNull;
               final Widget list = ListView(
                 padding: const EdgeInsets.only(bottom: AppSpacing.xl),
                 children: <Widget>[
@@ -345,13 +340,11 @@ class _DisputeDetail extends ConsumerWidget {
     required this.row,
     required this.busy,
     required this.onResolve,
-    this.embedded = false,
   });
 
   final DisputeRow row;
   final bool busy;
   final VoidCallback onResolve;
-  final bool embedded;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -359,9 +352,7 @@ class _DisputeDetail extends ConsumerWidget {
     final TextTheme text = Theme.of(context).textTheme;
     final String origin = ref.watch(apiClientProvider).origin;
     return ListView(
-      shrinkWrap: embedded,
-      physics: embedded ? const NeverScrollableScrollPhysics() : null,
-      padding: embedded ? EdgeInsets.zero : const EdgeInsets.all(AppSpacing.md),
+      padding: const EdgeInsets.all(AppSpacing.md),
       children: <Widget>[
         Row(
           children: <Widget>[

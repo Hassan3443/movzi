@@ -3,12 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/tokens.dart';
 import '../../data/models/business.dart';
-import '../../data/models/user.dart';
 import '../../data/state/session_controller.dart';
 import '../../data/state/workspace_controller.dart';
 import '../../l10n/app_localizations.dart';
 import '../shared/brand_mark.dart';
-import '../shared/movzi_page_header.dart';
 import 'business_common.dart';
 
 /// "هتستخدم موڤزي في إيه؟" (section 4).
@@ -35,7 +33,6 @@ class _BusinessChoiceScreenState extends ConsumerState<BusinessChoiceScreen> {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final SessionState session = ref.watch(sessionProvider);
     return Scaffold(
       backgroundColor: AppColors.offWhite,
       body: SafeArea(

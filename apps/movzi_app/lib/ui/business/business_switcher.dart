@@ -130,7 +130,7 @@ class _WorkspaceSheetState extends ConsumerState<_WorkspaceSheet> {
                                   await ref
                                       .read(workspaceControllerProvider.notifier)
                                       .acceptInvitation(invitation.id);
-                                  if (mounted) Navigator.of(context).pop();
+                                  if (context.mounted) Navigator.of(context).pop();
                                 } catch (_) {
                                   if (mounted) setState(() => _busy = false);
                                 }

@@ -1122,7 +1122,6 @@ class _StatusScaffold extends ConsumerWidget {
     required this.title,
     required this.body,
     this.papers = const <String, KycPaperState>{},
-    this.onRetryPaper,
   });
 
   final IconData icon;
@@ -1132,9 +1131,6 @@ class _StatusScaffold extends ConsumerWidget {
   final String body;
   /// Each paper's own state, when the API sends one.
   final Map<String, KycPaperState> papers;
-
-  /// Opens the papers for a retake, from the row that says one is needed.
-  final void Function(String key)? onRetryPaper;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -1181,12 +1177,6 @@ class _StatusScaffold extends ConsumerWidget {
                                                 ?.copyWith(color: AppColors.danger)),
                                     ],
                                   ),
-                                ),
-                                TextButton(
-                                  onPressed: onRetryPaper == null
-                                      ? null
-                                      : () => onRetryPaper!(e.key),
-                                  child: Text(l10n.kycRetake),
                                 ),
                               ],
                             )

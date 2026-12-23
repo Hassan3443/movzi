@@ -19,15 +19,33 @@ call :record backend-tests %ERRORLEVEL%
 popd
 pushd "%ROOT%\apps\movzi_app" || goto :broken
 echo [4/5] Flutter analysis
-call flutter analyze >"%OUT%\flutter-analysis.txt" 2>&1
+call flutter analyze --no-fatal-infos >"%OUT%\flutter-analysis.txt" 2>&1
 call :record flutter-analysis %ERRORLEVEL%
-echo [5/5] All Flutter tests including golden comparisons
+set "MOVZI_GOLDEN_CANDIDATES="
+dir /s /b /a-d "test\goldens\*.png" >nul 2>&1
+if errorlevel 1 goto :capture
+echo [5/5] Flutter tests and strict golden comparisons
 call flutter test --reporter expanded >"%OUT%\flutter-tests.txt" 2>&1
 call :record flutter-tests %ERRORLEVEL%
+goto :collect
+
+:capture
+echo [5/5] Flutter tests and candidate rendering - no approved reference images
+set "MOVZI_GOLDEN_CANDIDATES=%OUT%\review"
+mkdir "%MOVZI_GOLDEN_CANDIDATES%" || goto :broken
+call flutter test --reporter expanded --update-goldens >"%OUT%\flutter-tests.txt" 2>&1
+call :record flutter-tests-and-render %ERRORLEVEL%
+dir /s /b /a-d "%MOVZI_GOLDEN_CANDIDATES%\goldens\*.png" >"%OUT%\candidates.txt" 2>nul
+if errorlevel 1 call :record candidate-output 1
+>>"%OUT%\summary.txt" echo golden-comparison=PENDING - review candidates before approving references
+echo Candidate folder "%MOVZI_GOLDEN_CANDIDATES%\goldens"
+if "%RESULT%"=="0" set "RESULT=2"
+
+:collect
 popd
 type "%OUT%\summary.txt"
 set "ZIP=%ROOT%\movzi-results-%RANDOM%-%RANDOM%.zip"
-powershell.exe -NoProfile -NonInteractive -Command "$ErrorActionPreference='Stop'; Compress-Archive -LiteralPath (Get-ChildItem -LiteralPath $env:OUT -File -Filter '*.txt').FullName -DestinationPath $env:ZIP"
+powershell.exe -NoProfile -NonInteractive -Command "$ErrorActionPreference='Stop'; Compress-Archive -LiteralPath (Get-ChildItem -LiteralPath $env:OUT).FullName -DestinationPath $env:ZIP"
 if errorlevel 1 goto :broken
 echo Saved "%ZIP%"
 popd

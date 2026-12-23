@@ -2,7 +2,6 @@ import 'package:movzi_app/core/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/tokens.dart';
-import '../../data/models/business.dart';
 import '../../data/state/providers.dart';
 import '../../l10n/app_localizations.dart';
 import '../business/business_common.dart';
