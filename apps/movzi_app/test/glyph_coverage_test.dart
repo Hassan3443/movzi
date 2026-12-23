@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -11,21 +12,26 @@ import 'package:flutter_test/flutter_test.dart';
 /// every Arabic-bearing literal under lib/ so the next one fails here instead.
 void main() {
   test('every user-facing character is drawn by a bundled font', () {
-    final ProcessResult result = Process.runSync(
-      'python3',
-      <String>['tool/check_glyphs.py'],
-      workingDirectory: Directory.current.path,
-    );
-    // A machine without Python is not a missing glyph: skip rather than fail on
-    // the toolchain, and say so in the output.
-    if (result.exitCode == 127 || (result.stderr as String).contains('No such file')) {
-      markTestSkipped('python3 not available for tool/check_glyphs.py');
+    final candidates = Platform.isWindows
+        ? <String>['py', 'python', 'python3']
+        : <String>['python3', 'python'];
+    for (final executable in candidates) {
+      final args = <String>[if (executable == 'py') '-3'];
+      try {
+        final probe = Process.runSync(executable, [...args, '--version']);
+        if (probe.exitCode != 0 ||
+            !'${probe.stdout}${probe.stderr}'.contains('Python 3.')) continue;
+      } on ProcessException {
+        continue;
+      }
+      final result = Process.runSync(
+        executable, [...args, '-X', 'utf8', 'tool/check_glyphs.py'],
+        stdoutEncoding: utf8, stderrEncoding: utf8,
+      );
+      expect(result.exitCode, 0,
+          reason: '${result.stdout}${result.stderr}');
       return;
     }
-    expect(
-      result.exitCode,
-      0,
-      reason: '${result.stdout}${result.stderr}',
-    );
+    markTestSkipped('Python 3 not available for tool/check_glyphs.py');
   });
 }

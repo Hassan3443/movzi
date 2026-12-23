@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { makeApp, auth, multipart, pngBuffer, type Harness } from './helpers.js';
 import {
@@ -27,12 +27,12 @@ const DRIVER_PHONE = '+201000000020';
 let harness: Harness;
 let app: FastifyInstance;
 
-beforeAll(async () => {
+beforeEach(async () => {
   harness = await makeApp();
   app = harness.app;
 });
 
-afterAll(async () => {
+afterEach(async () => {
   await app.close();
 });
 
@@ -94,7 +94,8 @@ async function bookAs(token: string, orgId: string, branchId: string, orderRef: 
 async function driveToDoor(jobId: string, shipperToken: string, driverToken: string) {
   const png = await pngBuffer();
   expect((await post(`/api/v1/jobs/${jobId}/accept`, driverToken)).statusCode).toBe(200);
-  const job = (await get(`/api/v1/jobs/${jobId}`, shipperToken)).json();
+  expect((await get(`/api/v1/jobs/${jobId}`, shipperToken)).statusCode).toBe(403);
+  const job = (await get(`/api/v1/jobs/${jobId}`, driverToken)).json();
   const pickup = job.pickup as { lat: number; lng: number };
   const dropoff = job.dropoff as { lat: number; lng: number };
   const advance = (to: string) => post(`/api/v1/jobs/${jobId}/advance`, driverToken, { to });
@@ -117,10 +118,10 @@ async function driveToDoor(jobId: string, shipperToken: string, driverToken: str
   return { dropoff, png };
 }
 
-async function deliver(jobId: string, shipperToken: string, driverToken: string) {
+async function deliver(orgId: string, jobId: string, shipperToken: string, driverToken: string) {
   const { dropoff, png } = await driveToDoor(jobId, shipperToken, driverToken);
-  const atDoor = (await get(`/api/v1/jobs/${jobId}`, shipperToken)).json();
-  const otp = await post(`/api/v1/jobs/${jobId}/pod/otp`, driverToken, { code: atDoor.podOtp });
+  const atDoor = (await get(`/api/v1/business/organizations/${orgId}/shipments/${jobId}/delivery-code`, shipperToken)).json();
+  const otp = await post(`/api/v1/jobs/${jobId}/pod/otp`, driverToken, { code: atDoor.code });
   expect(otp.statusCode).toBe(200);
   const proof = multipart({ lat: String(dropoff.lat), lng: String(dropoff.lng) }, [
     { field: 'photos', filename: 'door.png', mime: 'image/png', data: png },
@@ -154,7 +155,7 @@ describe('section 9: the organization owns the shipment', () => {
   it('2. the owner confirms receipt of a shipment another employee created', async () => {
     const c = await company();
     const shipment = await bookAs(c.sessions.dispatcher, c.orgId, c.branch.id, 'ORD-1002');
-    await deliver(shipment.id, c.sessions.dispatcher, c.driver);
+    await deliver(c.orgId, shipment.id, c.sessions.dispatcher, c.driver);
 
     const confirmed = await post(
       `/api/v1/business/organizations/${c.orgId}/shipments/${shipment.id}/confirm-receipt`,
@@ -248,7 +249,7 @@ describe('section 9: the organization owns the shipment', () => {
   it('5. an accountant cannot read a delivery code, and cannot confirm receipt', async () => {
     const c = await company();
     const shipment = await bookAs(c.sessions.dispatcher, c.orgId, c.branch.id, 'ORD-1005');
-    await deliver(shipment.id, c.sessions.dispatcher, c.driver);
+    await deliver(c.orgId, shipment.id, c.sessions.dispatcher, c.driver);
     const code = await get(
       `/api/v1/business/organizations/${c.orgId}/shipments/${shipment.id}/delivery-code`,
       c.sessions.accountant,
@@ -363,7 +364,7 @@ describe('section 9: the organization owns the shipment', () => {
     expect(tooEarly.statusCode).toBe(403);
     expect(tooEarly.json().error.code).toBe('code_not_due');
 
-    await deliver(shipment.id, c.sessions.dispatcher, c.driver);
+    await deliver(c.orgId, shipment.id, c.sessions.dispatcher, c.driver);
     const ok = await post(
       `/api/v1/business/organizations/${c.orgId}/shipments/${shipment.id}/confirm-receipt`,
       c.owner,
@@ -372,7 +373,7 @@ describe('section 9: the organization owns the shipment', () => {
 
     // The driver's own verification is what the record says happened; the company's
     // confirmation did not overwrite it or stand in for it.
-    const job = (await get(`/api/v1/jobs/${shipment.id}`, c.sessions.dispatcher)).json();
+    const job = (await get(`/api/v1/jobs/${shipment.id}`, c.driver)).json();
     expect(job.podOtpVerified).toBe(true);
   });
 
@@ -391,8 +392,8 @@ describe('section 9: the organization owns the shipment', () => {
     expect(before.json().state).toBe('available');
 
     // The driver verifies it with the recipient.
-    const atDoor = (await get(`/api/v1/jobs/${shipment.id}`, c.sessions.dispatcher)).json();
-    expect((await post(`/api/v1/jobs/${shipment.id}/pod/otp`, c.driver, { code: atDoor.podOtp })).statusCode).toBe(200);
+    const atDoor = before.json();
+    expect((await post(`/api/v1/jobs/${shipment.id}/pod/otp`, c.driver, { code: atDoor.code })).statusCode).toBe(200);
 
     // After verification the digits are gone for good: the endpoint reports the
     // verified state instead, and the shipment carries the same fact.
@@ -404,14 +405,14 @@ describe('section 9: the organization owns the shipment', () => {
     expect(after.json().code).toBe(null);
     expect(after.json().state).toBe('verified');
     expect(typeof after.json().recipientVerifiedAt).toBe('string');
-    expect(JSON.stringify(after.json())).not.toContain(atDoor.podOtp);
+    expect(JSON.stringify(after.json())).not.toContain(atDoor.code);
 
     const detail = await get(
       `/api/v1/business/organizations/${c.orgId}/shipments/${shipment.id}`,
       c.owner,
     );
     expect(detail.json().shipment.responsibility.recipientVerifiedAt).toBeTruthy();
-    expect(JSON.stringify(detail.json())).not.toContain(atDoor.podOtp);
+    expect(JSON.stringify(detail.json())).not.toContain(atDoor.code);
   });
 });
 
@@ -430,7 +431,7 @@ describe('section 9: a company raises its own complaints', () => {
   it('the owner files against the company shipment, and the company sees it', async () => {
     const c = await company();
     const shipment = await bookAs(c.sessions.dispatcher, c.orgId, c.branch.id, 'ORD-2001');
-    await deliver(shipment.id, c.sessions.dispatcher, c.driver);
+    await deliver(c.orgId, shipment.id, c.sessions.dispatcher, c.driver);
 
     const filed = await fileComplaint(shipment.id, c.owner);
     expect(filed.statusCode).toBe(200);
@@ -444,7 +445,7 @@ describe('section 9: a company raises its own complaints', () => {
   it('someone outside the company gets the same not-found as everywhere else', async () => {
     const c = await company();
     const shipment = await bookAs(c.sessions.dispatcher, c.orgId, c.branch.id, 'ORD-2002');
-    await deliver(shipment.id, c.sessions.dispatcher, c.driver);
+    await deliver(c.orgId, shipment.id, c.sessions.dispatcher, c.driver);
     const outsider = await signIn(app, OUTSIDER_PHONE);
     const filed = await fileComplaint(shipment.id, outsider);
     expect(filed.statusCode).toBe(404);
@@ -455,7 +456,7 @@ describe('section 9: a company raises its own complaints', () => {
     // The owner books this one, so the dispatcher is neither its shipper nor its
     // responsible employee: the two ways a member can reach a shipment.
     const shipment = await bookAs(c.owner, c.orgId, c.branch.id, 'ORD-2003');
-    await deliver(shipment.id, c.owner, c.driver);
+    await deliver(c.orgId, shipment.id, c.owner, c.driver);
 
     // The accountant holds no complaints capability.
     expect((await fileComplaint(shipment.id, c.sessions.accountant)).statusCode).toBe(404);

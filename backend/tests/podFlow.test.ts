@@ -6,7 +6,7 @@
  * finished. These tests run the flow the way the demo runs it, and pin the two links the
  * customer and the receiver hold to different credentials.
  */
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import {
   auth,
@@ -23,14 +23,14 @@ let app: FastifyInstance;
 let shipper: string;
 let driver: string;
 
-beforeAll(async () => {
+beforeEach(async () => {
   const h = await makeApp();
   app = h.app;
   shipper = await login(app, SHIPPER_PHONE, 'shipper');
   driver = await login(app, '+201000000020', 'driver');
 });
 
-afterAll(async () => {
+afterEach(async () => {
   await app.close();
 });
 

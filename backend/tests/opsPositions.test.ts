@@ -3,7 +3,7 @@
  * move with the last position the driver reported, must not leak finished moves, and must be
  * closed to anyone who is not ops.
  */
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DRIVER_PHONE, OPS_PHONE, SHIPPER_PHONE, auth, login, makeApp, makeJob, type Harness } from './helpers.js';
 
 let h: Harness;
@@ -11,14 +11,14 @@ let shipper: string;
 let driver: string;
 let ops: string;
 
-beforeAll(async () => {
+beforeEach(async () => {
   h = await makeApp();
   shipper = await login(h.app, SHIPPER_PHONE);
   driver = await login(h.app, DRIVER_PHONE);
   ops = await login(h.app, OPS_PHONE);
 });
 
-afterAll(async () => {
+afterEach(async () => {
   await h.app.close();
 });
 

@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   DRIVER_PHONE,
   OPS_PHONE,
@@ -24,7 +24,7 @@ let driver: string;
 let ops: string;
 let png: Buffer;
 
-beforeAll(async () => {
+beforeEach(async () => {
   h = await makeApp();
   shipper = await login(h.app, SHIPPER_PHONE);
   driver = await login(h.app, DRIVER_PHONE);
@@ -32,7 +32,7 @@ beforeAll(async () => {
   png = await pngBuffer();
 });
 
-afterAll(async () => {
+afterEach(async () => {
   await h.app.close();
 });
 
@@ -231,6 +231,8 @@ describe('2 cash collection at the door', () => {
     expect(refused.json().cash.outstanding).toBe(job.pricing.total);
     const done = await submitProof(job.id, dropoff);
     expect(done.statusCode).toBe(200);
+    expect(h.db.prepare('SELECT status FROM jobs WHERE id=?').get(job.id).status).toBe('disputed');
+    expect(h.db.prepare('SELECT count(*) n FROM ledger_entries WHERE job_id=?').get(job.id).n).toBe(0);
   });
 
   it('a prepaid job has no cash to collect', async () => {

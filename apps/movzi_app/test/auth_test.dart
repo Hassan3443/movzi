@@ -153,7 +153,7 @@ void main() {
     await tester.pumpWidget(_app(const LoginScreen()));
     await tester.pumpAndSettle();
     expect(find.text('أهلاً بيك في موڤزي'), findsOneWidget);
-    expect(find.text('متابعة'), findsOneWidget);
+    expect(find.text('ابعت كود التحقق'), findsOneWidget);
     // The switch offers the other language by name.
     expect(find.text('EN'), findsOneWidget);
   });
@@ -163,6 +163,6 @@ void main() {
     SharedPreferences.setMockInitialValues(<String, Object>{'movzi.settings.locale': 'ar'});
     await tester.pumpWidget(_app(const LoginScreen(isDriver: true)));
     await tester.pumpAndSettle();
-    expect(find.text('استقبل طلبات نقل وابدأ شغلك مع موڤزي'), findsWidgets);
+    expect(find.text('اشتغل مع موڤزي'), findsWidgets);
   });
 }

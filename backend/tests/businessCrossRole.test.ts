@@ -92,7 +92,7 @@ describe('cross-application: business to driver to operations', () => {
 
     // ---- the move itself ---------------------------------------------------
     const job = (
-      await app.inject({ method: 'GET', url: `/api/v1/jobs/${jobId}`, headers: auth(ownerToken) })
+      await app.inject({ method: 'GET', url: `/api/v1/jobs/${jobId}`, headers: auth(driverToken) })
     ).json();
     const pickup = job.pickup as { lat: number; lng: number };
     const dropoff = job.dropoff as { lat: number; lng: number };
@@ -132,13 +132,13 @@ describe('cross-application: business to driver to operations', () => {
 
     // The delivery code is readable once the van is at the door, so it is read now.
     const atDoor = (
-      await app.inject({ method: 'GET', url: `/api/v1/jobs/${jobId}`, headers: auth(ownerToken) })
+      await app.inject({ method: 'GET', url: `/api/v1/business/organizations/${orgId}/shipments/${jobId}/delivery-code`, headers: auth(ownerToken) })
     ).json();
     const otp = await app.inject({
       method: 'POST',
       url: `/api/v1/jobs/${jobId}/pod/otp`,
       headers: auth(driverToken),
-      payload: { code: atDoor.podOtp },
+      payload: { code: atDoor.code },
     });
     expect(otp.statusCode).toBe(200);
     const proof = multipart({ lat: String(dropoff.lat), lng: String(dropoff.lng) }, [
@@ -156,11 +156,11 @@ describe('cross-application: business to driver to operations', () => {
     // The owner confirms receipt: the company closes its own move.
     const confirmed = await app.inject({
       method: 'POST',
-      url: `/api/v1/jobs/${jobId}/confirm-receipt`,
+      url: `/api/v1/business/organizations/${orgId}/shipments/${jobId}/confirm-receipt`,
       headers: auth(ownerToken),
     });
     expect(confirmed.statusCode).toBe(200);
-    expect(confirmed.json().status).toBe('completed');
+    expect(confirmed.json().shipment.status).toBe('completed');
 
     // ---- the company's numbers move with it --------------------------------
     const after = await app.inject({

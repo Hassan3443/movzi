@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:movzi_app/core/theme/tokens.dart';
+import 'package:movzi_app/data/api/api_exception.dart';
 import 'package:movzi_app/data/models/job.dart';
-import 'package:movzi_app/data/models/rating.dart';
 import 'package:movzi_app/data/repositories/job_repository.dart';
 import 'package:movzi_app/data/state/providers.dart';
 import 'package:movzi_app/l10n/app_localizations.dart';
@@ -50,7 +49,8 @@ void main() {
     // A pick wakes it.
     await tester.tap(find.byIcon(Icons.star_outline_rounded).at(3));
     await tester.pumpAndSettle();
-    expect(find.text(l10n.starsLabel('4')), findsOneWidget);
+    expect(find.byIcon(Icons.star_rounded), findsNWidgets(4));
+    expect(find.byIcon(Icons.star_outline_rounded), findsOneWidget);
     final PrimaryActionButton after =
         tester.widget<PrimaryActionButton>(find.byType(PrimaryActionButton));
     expect(after.onPressed, isNotNull);
@@ -59,5 +59,6 @@ void main() {
 
 class _Repo extends Fake implements JobRepository {
   @override
-  Future<Job> getJob(String id) async => throw Exception('offline');
+  Future<Job> getJob(String id) async => throw const ApiException(
+        failure: ApiFailure.network, code: 'network', message: 'offline');
 }

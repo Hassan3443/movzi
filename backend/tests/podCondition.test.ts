@@ -3,7 +3,7 @@
  * they prove nothing about the goods before loading. They are captured at pickup now, and
  * the proof checks that a baseline exists instead of asking for one again.
  */
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   DRIVER_PHONE,
   SHIPPER_PHONE,
@@ -21,14 +21,14 @@ let shipper: string;
 let driver: string;
 let png: Buffer;
 
-beforeAll(async () => {
+beforeEach(async () => {
   h = await makeApp();
   shipper = await login(h.app, SHIPPER_PHONE);
   driver = await login(h.app, DRIVER_PHONE);
   png = await pngBuffer();
 });
 
-afterAll(async () => {
+afterEach(async () => {
   await h.app.close();
 });
 

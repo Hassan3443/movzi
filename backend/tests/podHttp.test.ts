@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   DRIVER_PHONE,
   OPS_PHONE,
@@ -19,7 +19,7 @@ let driver: string;
 let ops: string;
 let png: Buffer;
 
-beforeAll(async () => {
+beforeEach(async () => {
   h = await makeApp();
   shipper = await login(h.app, SHIPPER_PHONE);
   driver = await login(h.app, DRIVER_PHONE);
@@ -27,7 +27,7 @@ beforeAll(async () => {
   png = await pngBuffer();
 });
 
-afterAll(async () => {
+afterEach(async () => {
   await h.app.close();
 });
 

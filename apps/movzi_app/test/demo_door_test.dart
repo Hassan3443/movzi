@@ -130,7 +130,7 @@ void main() {
 
     // Six seconds later the same wait has words, because the demo instance sleeps.
     await tester.pump(const Duration(seconds: 7));
-    expect(find.textContaining('السيرفر بيصحّى'), findsOneWidget);
+    expect(find.text('جاري الاتصال…'), findsOneWidget);
 
     pending.complete(_session());
     await tester.pumpAndSettle();

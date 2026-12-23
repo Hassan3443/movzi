@@ -158,7 +158,8 @@ describe('section 18: one business shipment, seven real sessions, twenty-two ste
     // dispatcher and not the owner. That is a real consequence of a company booking
     // on an employee's account: the coordinates and the delivery code live on the
     // booker's session. Read them there rather than pretend the owner has them.
-    const detail = (await get(`/api/v1/jobs/${jobId}`, dispatcher)).json();
+    expect((await get(`/api/v1/jobs/${jobId}`, dispatcher)).statusCode).toBe(403);
+    const detail = (await get(`/api/v1/jobs/${jobId}`, driver)).json();
     const pickup = detail.pickup as { lat: number; lng: number };
     const dropoff = detail.dropoff as { lat: number; lng: number };
     const advance = (to: string) => post(`/api/v1/jobs/${jobId}/advance`, driver, { to });
@@ -185,8 +186,8 @@ describe('section 18: one business shipment, seven real sessions, twenty-two ste
 
     // ---- 14. the driver submits delivery evidence -----------------------
     expect((await advance('at_dropoff')).statusCode).toBe(200);
-    const atDoor = (await get(`/api/v1/jobs/${jobId}`, dispatcher)).json();
-    const otp = await post(`/api/v1/jobs/${jobId}/pod/otp`, driver, { code: atDoor.podOtp });
+    const atDoor = (await get(`/api/v1/business/organizations/${orgId}/shipments/${jobId}/delivery-code`, dispatcher)).json();
+    const otp = await post(`/api/v1/jobs/${jobId}/pod/otp`, driver, { code: atDoor.code });
     expect(otp.statusCode).toBe(200);
     const proof = multipart({ lat: String(dropoff.lat), lng: String(dropoff.lng) }, [
       { field: 'photos', filename: 'door.png', mime: 'image/png', data: png },
@@ -209,16 +210,12 @@ describe('section 18: one business shipment, seven real sessions, twenty-two ste
     expect(delivered.statusCode).toBe(200);
 
     // ---- 16. receipt is confirmed --------------------------------------
-    // By the person who booked it, which is the rule today: confirm-receipt is the
-    // shipper's own action, and the shipper on a company move is the employee who
-    // booked it. The owner is refused, and that is asserted rather than hidden,
-    // because it is a real limit of a company booking on a personal account: if
-    // that employee leaves, nobody at the company can close the move. Reported to
-    // Hassan as an open decision, not changed here.
+    // Neither the owner nor the booking employee can close this via personal routes.
     expect((await post(`/api/v1/jobs/${jobId}/confirm-receipt`, owner)).statusCode).toBe(403);
-    const confirmed = await post(`/api/v1/jobs/${jobId}/confirm-receipt`, dispatcher);
+    expect((await post(`/api/v1/jobs/${jobId}/confirm-receipt`, dispatcher)).statusCode).toBe(403);
+    const confirmed = await post(`/api/v1/business/organizations/${orgId}/shipments/${jobId}/confirm-receipt`, owner);
     expect(confirmed.statusCode).toBe(200);
-    expect(confirmed.json().status).toBe('completed');
+    expect(confirmed.json().shipment.status).toBe('completed');
 
     // ---- 17. the report updates correctly, and adds up ------------------
     const range = `?from=${encodeURIComponent(new Date(Date.now() - 86_400_000).toISOString())}` +

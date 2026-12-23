@@ -41,7 +41,8 @@ Job _job() => Job.fromJson(<String, Object?>{
       'pickup': <String, Object?>{'address': '21 Nasr City St.'},
       'dropoff': <String, Object?>{'address': '8 Makram Ebeid St.', 'zoneId': 'zn_nasr_city'},
       'receiver': <String, Object?>{'name': 'Hoda Kamel', 'phone': '+201000000099'},
-      'pricing': <String, Object?>{'total': 388, 'paymentMethod': 'cod'},
+      'paymentMethod': 'cod',
+      'pricing': <String, Object?>{'total': 388},
       'podOtp': '4718',
     });
 
@@ -89,14 +90,22 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text(l.podWaiveConfirm));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(PrimaryActionButton, l.continueLabel));
+    await tester.tap(find.widgetWithText(PrimaryActionButton, l.podContinueToSignature));
     await tester.pumpAndSettle();
 
-    // Step 3: the pad, empty. The submit is dark and says why.
-    expect(find.byType(SignaturePad), findsOneWidget);
-    expect(find.text(l.podSignFirst), findsOneWidget);
-    PrimaryActionButton submit() => tester.widget<PrimaryActionButton>(
-        find.widgetWithText(PrimaryActionButton, l.podSubmit));
+    // The driver hands the phone to the recipient, who owns the only pad.
+    final handOver = find.text(l.podHandOver);
+    await tester.ensureVisible(handOver);
+    expect(find.text(l.podAgreement('Hoda Kamel')), findsOneWidget);
+    await tester.tap(handOver);
+    await tester.pumpAndSettle();
+    expect(find.text(l.recipientMeaning), findsOneWidget);
+    expect(find.textContaining('388'), findsWidgets);
+    final padFinder = find.byType(SignaturePad);
+    await tester.ensureVisible(padFinder);
+    FilledButton submit() => tester.widget<FilledButton>(find.ancestor(
+        of: find.text(l.recipientConfirm),
+        matching: find.byWidgetPredicate((w) => w is FilledButton)));
     expect(submit().onPressed, isNull);
 
     // A tap is not a signature: the receiver's finger has to move.
@@ -114,19 +123,11 @@ void main() {
     await pen.up();
     await tester.pumpAndSettle();
 
-    // The stroke reached the controller, so the button is live and the "sign
-    // first" line is gone.
     expect(submit().onPressed, isNotNull);
-    expect(find.text(l.podSignFirst), findsNothing);
-    expect(find.text(l.podAgreement('Hoda Kamel')), findsOneWidget);
-    // Cash on delivery says what changes hands, above the pad.
-    expect(find.textContaining('388'), findsWidgets);
-
-    // And clearing it takes the button back to dark: the gate is the ink, not
-    // the step the driver happens to be on.
-    await tester.tap(find.text(l.podSignatureClear));
+    final clear = find.text(l.podSignatureClear);
+    await tester.ensureVisible(clear);
+    await tester.tap(clear);
     await tester.pumpAndSettle();
     expect(submit().onPressed, isNull);
-    expect(find.text(l.podSignFirst), findsOneWidget);
   });
 }

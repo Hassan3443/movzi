@@ -76,6 +76,9 @@ void main() {
 
     // The approval is disabled, not a question: no "go anyway" path exists.
     final Finder approveButton = find.widgetWithText(FilledButton, l.opsApprove);
+    await tester.scrollUntilVisible(approveButton, 220,
+        scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
     expect(tester.widget<FilledButton>(approveButton).onPressed, isNull);
 
     // Tapping it changes nothing.
@@ -86,8 +89,13 @@ void main() {
     // The retry is offered in its place, and it asks the papers to be fetched again.
     // Named for what it does: the review asked for «إعادة تحميل المستند» where
     // «اعتمد برضه» used to sit.
-    expect(find.widgetWithText(OutlinedButton, l.opsReloadDoc), findsOneWidget);
-    await tester.tap(find.widgetWithText(OutlinedButton, l.opsReloadDoc));
+    await tester.scrollUntilVisible(find.text(l.opsReloadDoc), -150,
+        scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    expect(tester.widget<OutlinedButton>(find.ancestor(
+        of: find.text(l.opsReloadDoc),
+        matching: find.byWidgetPredicate((w) => w is OutlinedButton))).onPressed, isNotNull);
+    await tester.tap(find.text(l.opsReloadDoc));
     await tester.pumpAndSettle();
     expect(approvals, isEmpty);
   });

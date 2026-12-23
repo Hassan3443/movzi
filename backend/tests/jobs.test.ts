@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   DRIVER_PHONE,
   OPS_PHONE,
@@ -16,14 +16,14 @@ let shipper: string;
 let driver: string;
 let ops: string;
 
-beforeAll(async () => {
+beforeEach(async () => {
   h = await makeApp();
   shipper = await login(h.app, SHIPPER_PHONE);
   driver = await login(h.app, DRIVER_PHONE);
   ops = await login(h.app, OPS_PHONE);
 });
 
-afterAll(async () => {
+afterEach(async () => {
   await h.app.close();
 });
 
@@ -550,4 +550,17 @@ describe('post-trip adjustments', () => {
     });
     expect(res.statusCode).toBe(409);
   });
+});
+
+it('rejects a second assignment while keeping the other offer open', async () => {
+  const { job: first } = await makeJob(h.app, shipper);
+  const { job: second } = await makeJob(h.app, shipper);
+  const accept = (id: string) => h.app.inject({
+    method: 'POST', url: `/api/v1/jobs/${id}/accept`, headers: auth(driver),
+  });
+  expect((await accept(first.id)).statusCode).toBe(200);
+  const busy = await accept(second.id);
+  expect(busy.statusCode).toBe(409);
+  expect(busy.json().error.code).toBe('driver_busy');
+  expect(h.db.prepare('SELECT status FROM jobs WHERE id=?').get(second.id).status).toBe('requested');
 });

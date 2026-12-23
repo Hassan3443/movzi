@@ -72,13 +72,17 @@ async function capturePickup(id: string, pickup: { lat: number; lng: number }) {
 
 async function deliver(id: string, dropoff: { lat: number; lng: number }) {
   const job = await view(shipper, id);
-  const otp = await h.app.inject({
-    method: 'POST',
-    url: `/api/v1/jobs/${id}/pod/otp`,
-    headers: auth(driver),
-    payload: { code: job.podOtp },
-  });
-  expect(otp.statusCode).toBe(200);
+  if (job.podOtpVerified) {
+    expect(job.podOtp).toBeUndefined();
+  } else {
+    const otp = await h.app.inject({
+      method: 'POST',
+      url: `/api/v1/jobs/${id}/pod/otp`,
+      headers: auth(driver),
+      payload: { code: job.podOtp },
+    });
+    expect(otp.statusCode).toBe(200);
+  }
   const body = multipart({ lat: String(dropoff.lat), lng: String(dropoff.lng) }, [
     { field: 'photos', filename: 'door.png', mime: 'image/png', data: png },
     { field: 'signature', filename: 'sign.png', mime: 'image/png', data: png },
