@@ -1,5 +1,3 @@
-import 'dart:ui' show PathMetric;
-
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:movzi_app/core/material.dart';
@@ -428,10 +426,7 @@ class _AuthFooterState extends State<AuthFooter> {
   }
 }
 
-/// The brief's illustration: a small moving truck, a few boxes and a route,
-/// drawn in the brand's two colours. Vector, no text, no external asset, and
-/// excluded from the screen reader's walk because it says nothing the heading
-/// does not.
+/// One scalable, decorative illustration for both sign-in flows.
 class AuthIllustration extends StatelessWidget {
   const AuthIllustration({this.height = AuthSizes.illustrationHeight, super.key});
 
@@ -443,113 +438,107 @@ class AuthIllustration extends StatelessWidget {
       child: SizedBox(
         height: height,
         width: height * 1.45,
-        child: CustomPaint(painter: _MovePainter()),
+        child: const FittedBox(
+          fit: BoxFit.contain,
+          child: CustomPaint(
+            size: Size(300, 180),
+            painter: _MovePainter(),
+          ),
+        ),
       ),
     );
   }
 }
 
 class _MovePainter extends CustomPainter {
+  const _MovePainter();
+
   @override
   void paint(Canvas canvas, Size size) {
-    final double w = size.width;
-    final double h = size.height;
-    final Paint lime = Paint()..color = AuthColors.lime;
-    final Paint green = Paint()..color = AuthColors.primary;
-    final Paint tint = Paint()..color = AuthColors.tint;
-    final Paint line = Paint()
-      ..color = AuthColors.border
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2
-      ..strokeCap = StrokeCap.round;
+    const green = AuthColors.primary;
+    const lime = AuthColors.lime;
+    const ink = AuthColors.text;
+    const white = AuthColors.surface;
+    const mint = Color(0xFFDDEEDD);
+    final paint = Paint();
 
-    // A soft ground disc so the drawing sits on the page instead of floating.
-    canvas.drawCircle(Offset(w * 0.5, h * 0.62), h * 0.34, tint);
+    void panel(double x, double y, double w, double h, double r, Color color) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(Rect.fromLTWH(x, y, w, h), Radius.circular(r)),
+        paint..color = color,
+      );
+    }
 
-    // Route: a dashed path from behind the truck to a pin on the right.
-    final Path route = Path()
-      ..moveTo(w * 0.12, h * 0.74)
-      ..quadraticBezierTo(w * 0.34, h * 0.94, w * 0.62, h * 0.78);
-    for (final PathMetric metric in route.computeMetrics()) {
-      double distance = 0;
-      while (distance < metric.length) {
-        final double next = distance + 8;
-        canvas.drawPath(metric.extractPath(distance, next.clamp(0, metric.length)), line);
-        distance = next + 6;
+    void parcel(double x, double y, double w, double h, Color cardboard) {
+      panel(x, y, w, h, 3, const Color(0xFFA26B39));
+      panel(x + 1.5, y + 1.5, w - 3, h - 3, 2, cardboard);
+      panel(x + w / 2 - 5, y + 1, 10, h * 0.38, 0.8, const Color(0xFFFFF0C8));
+      panel(x + 6, y + h - 13, 14, 8, 1, white);
+      panel(x + 8, y + h - 11, 9, 1.6, 0.5, green);
+      panel(x + 8, y + h - 8, 6, 1.2, 0.5, green);
+    }
+
+    void wheel(double x) {
+      final hub = Offset(x, 142);
+      canvas.drawCircle(hub, 20, paint..color = ink);
+      canvas.drawCircle(hub, 15, paint..color = const Color(0xFF285245));
+      canvas.drawCircle(hub, 10, paint..color = white);
+      canvas.drawCircle(hub, 5, paint..color = green);
+    }
+
+    // A low skyline and road keep the load silhouette legible at phone size.
+    canvas.drawCircle(const Offset(153, 88), 80, paint..color = AuthColors.tint);
+    panel(29, 79, 34, 60, 4, mint);
+    panel(40, 70, 15, 12, 2, mint);
+    panel(216, 44, 36, 95, 4, mint);
+    panel(223, 37, 21, 11, 2, mint);
+    panel(251, 74, 25, 65, 4, mint);
+    for (final x in [223.0, 233.0, 243.0]) {
+      for (final y in [52.0, 64.0]) {
+        panel(x, y, 5, 7, 1, white);
       }
     }
+    panel(12, 137, 276, 3, 1.5, mint);
+    canvas.drawOval(const Rect.fromLTWH(27, 154, 247, 13), paint..color = mint);
 
-    // Two boxes, one behind the truck and one beside it.
-    void box(double x, double y, double s) {
-      final Rect rect = Rect.fromLTWH(x, y, s, s);
-      canvas.drawRRect(
-          RRect.fromRectAndRadius(rect, const Radius.circular(4)), Paint()..color = AuthColors.surface);
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(rect, const Radius.circular(4)),
-        Paint()
-          ..color = AuthColors.border
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.5,
-      );
-      canvas.drawLine(Offset(x + s / 2, y), Offset(x + s / 2, y + s), line..strokeWidth = 1.5);
-    }
+    // Sealed cartons rest on the bed, with the top parcel spanning the seam.
+    parcel(51, 65, 57, 44, const Color(0xFFFFCB82));
+    parcel(109, 65, 61, 44, const Color(0xFFEDAA60));
+    parcel(80, 23, 53, 42, const Color(0xFFFFD79B));
 
-    box(w * 0.30, h * 0.66, h * 0.16);
-    box(w * 0.36, h * 0.70, h * 0.12);
-
-    // The truck: a box body in deep green, a lime cab, two wheels.
-    final double truckY = h * 0.44;
-    final double truckH = h * 0.26;
-    final double truckW = w * 0.42;
-    final double x0 = w * 0.24;
-    final RRect body = RRect.fromRectAndRadius(
-      Rect.fromLTWH(x0, truckY, truckW * 0.66, truckH),
-      const Radius.circular(6),
-    );
-    canvas.drawRRect(body, green);
-    // The lime band along the body: the brand's one accent, not a gradient.
-    canvas.drawRect(
-      Rect.fromLTWH(x0 + 6, truckY + truckH * 0.55, truckW * 0.66 - 12, truckH * 0.16),
-      lime,
-    );
-    final Path cab = Path()
-      ..moveTo(x0 + truckW * 0.68, truckY + truckH * 0.30)
-      ..lineTo(x0 + truckW * 0.90, truckY + truckH * 0.30)
-      ..quadraticBezierTo(x0 + truckW, truckY + truckH * 0.36, x0 + truckW, truckY + truckH * 0.55)
-      ..lineTo(x0 + truckW, truckY + truckH)
-      ..lineTo(x0 + truckW * 0.68, truckY + truckH)
+    // Chassis, dropside and cab.
+    panel(40, 120, 220, 24, 5, ink);
+    panel(36, 103, 140, 26, 4, green);
+    panel(43, 110, 125, 4, 2, lime);
+    panel(43, 119, 125, 3, 1.5, const Color(0xFF337058));
+    final cab = Path()
+      ..moveTo(180, 132)
+      ..lineTo(180, 71)
+      ..quadraticBezierTo(180, 63, 188, 63)
+      ..lineTo(217, 63)
+      ..quadraticBezierTo(224, 63, 229, 70)
+      ..lineTo(247, 98)
+      ..lineTo(258, 103)
+      ..quadraticBezierTo(265, 106, 265, 114)
+      ..lineTo(265, 132)
       ..close();
-    canvas.drawPath(cab, lime);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(x0 + truckW * 0.74, truckY + truckH * 0.36, truckW * 0.14, truckH * 0.22),
-        const Radius.circular(3),
-      ),
-      Paint()..color = AuthColors.surface,
-    );
-    final Paint wheel = Paint()..color = AuthColors.text;
-    canvas.drawCircle(Offset(x0 + truckW * 0.18, truckY + truckH + 4), h * 0.045, wheel);
-    canvas.drawCircle(Offset(x0 + truckW * 0.84, truckY + truckH + 4), h * 0.045, wheel);
-    canvas.drawCircle(Offset(x0 + truckW * 0.18, truckY + truckH + 4), h * 0.018, Paint()..color = AuthColors.surface);
-    canvas.drawCircle(Offset(x0 + truckW * 0.84, truckY + truckH + 4), h * 0.018, Paint()..color = AuthColors.surface);
-
-    // The destination pin.
-    final double pinX = w * 0.80;
-    final double pinY = h * 0.26;
-    final Path pin = Path()
-      ..addOval(Rect.fromCircle(center: Offset(pinX, pinY), radius: h * 0.055))
-      ..addPath(
-        Path()
-          ..moveTo(pinX - h * 0.035, pinY + h * 0.03)
-          ..lineTo(pinX, pinY + h * 0.115)
-          ..lineTo(pinX + h * 0.035, pinY + h * 0.03)
-          ..close(),
-        Offset.zero,
-      );
-    canvas.drawPath(pin, green);
-    canvas.drawCircle(Offset(pinX, pinY), h * 0.02, Paint()..color = AuthColors.surface);
+    canvas.drawPath(cab, paint..color = lime);
+    final glass = Path()
+      ..moveTo(189, 72)
+      ..lineTo(218, 72)
+      ..lineTo(235, 98)
+      ..lineTo(189, 98)
+      ..close();
+    canvas.drawPath(glass, paint..color = green);
+    panel(195, 77, 4, 16, 2, const Color(0xFF538373));
+    panel(189, 105, 12, 4, 2, green);
+    panel(253, 111, 12, 8, 2, white);
+    panel(247, 129, 23, 10, 3, green);
+    panel(36, 128, 9, 8, 2, const Color(0xFFFF9665));
+    wheel(78);
+    wheel(223);
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _MovePainter oldDelegate) => false;
 }
