@@ -196,6 +196,10 @@ void main() {
     await _pump(tester, size: const Size(390, 844), locale: 'ar', textScale: 2);
     await expectLater(find.byType(MovziApp),
         matchesGoldenFile('goldens/auth/06_login_ar_text200.png'));
+    await tester.enterText(find.byType(TextField).first, '01012345678');
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(MovziApp),
+        matchesGoldenFile('goldens/auth/06b_login_ar_text200_filled.png'));
   });
 
   testWidgets('code step - Arabic', (WidgetTester tester) async {

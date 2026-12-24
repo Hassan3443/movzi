@@ -1,4 +1,4 @@
-import 'dart:async';
+import 'dart:async' hide Zone;
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
@@ -17,6 +17,13 @@ import 'package:movzi_app/ui/ops/ops_disputes_tab.dart';
 import 'package:movzi_app/ui/ops/ops_review.dart';
 import 'package:movzi_app/ui/ops/ops_kyc_tab.dart';
 import 'package:movzi_app/app.dart';
+import 'package:movzi_app/core/config/vehicle_classes.dart';
+import 'package:movzi_app/data/models/driver_profile.dart';
+import 'package:movzi_app/data/models/zone.dart';
+import 'package:movzi_app/data/state/request_flow_controller.dart';
+import 'package:movzi_app/ui/driver/onboarding/kyc_screen.dart';
+import 'package:movzi_app/ui/shipper/request/request_flow_screen.dart';
+import 'package:movzi_app/ui/shared/vehicle_class_icon.dart';
 import 'package:movzi_app/core/product.dart';
 import 'package:movzi_app/core/formatting/cairo_date.dart';
 import 'package:movzi_app/data/api/api_client.dart';
@@ -1329,8 +1336,38 @@ Future<void> _faces() async {
 final DateTime _fixedNow = DateTime.now().toUtc().copyWith(
     hour: 5, minute: 12, second: 0, millisecond: 0, microsecond: 0);
 
+// Use the real quote parser, controller and price screen with a deterministic
+// API response. Server tests cover load matching and the distance tariff.
+http.Response _fleetQuote(VehicleClassInfo vehicle) {
+  const km = 20;
+  final distance = (vehicle.perKm * km).round();
+  final total = vehicle.baseFare + distance;
+  final fee = (total * 0.15).round();
+  final tricycle = vehicle.code == 'V0';
+  return http.Response(
+    jsonEncode({
+      'quoteId': 'fleet-${vehicle.code}',
+      'expiresAt': _ago(const Duration(minutes: -15)).toIso8601String(),
+      'distanceKm': km,
+      'vehicle': {'code': vehicle.code, 'name': vehicle.englishName, 'nameAr': vehicle.arabicName},
+      'lineItems': [
+        {'code': 'base', 'label': 'Base fare', 'labelAr': 'أجرة الأساس', 'amount': vehicle.baseFare},
+        {'code': 'distance', 'label': 'Distance', 'labelAr': 'المسافة', 'amount': distance},
+      ],
+      'estimate': {'volumeM3': tricycle ? 0.27 : 3.6, 'weightKg': tricycle ? 36 : 450},
+      'subtotal': total, 'total': total, 'commission': fee, 'driverPayout': total - fee,
+      'alternatives': [
+        for (final other in VehicleCatalog.all.skip(VehicleCatalog.all.indexOf(vehicle) + 1))
+          {'vehicleCode': other.code, 'total': other.baseFare + (other.perKm * km).round()},
+      ],
+    }),
+    200, headers: const {'content-type': 'application/json; charset=utf-8'},
+  );
+}
+
 Future<void> _boot(WidgetTester tester,
-    {String role = 'shipper',
+    {VehicleClassInfo? fleetVehicle,
+    String role = 'shipper',
     bool signedIn = true,
     String locale = 'ar',
     Size size = const Size(390, 844),
@@ -1398,7 +1435,12 @@ Future<void> _boot(WidgetTester tester,
       apiClientProvider.overrideWithValue(ApiClient(
         baseUrl: 'http://seeded.invalid/api/v1',
         token: () => 'seeded-token',
-        httpClient: MockClient(_seed),
+        httpClient: MockClient((req) {
+          if (fleetVehicle != null && req.url.path.endsWith('/quotes')) {
+            return Future.value(_fleetQuote(fleetVehicle));
+          }
+          return _seed(req);
+        }),
       )),
     ],
     child: const MovziApp(),
@@ -1797,6 +1839,61 @@ void main() {
     expect(tester.takeException(), isNull);
     await shot(tester, '05_shipper_payments');
   });
+
+  for (final vehicle in [VehicleCatalog.tricycle, VehicleCatalog.dabbaba]) {
+    final small = vehicle.code == 'V0';
+    final slug = small ? 'tricycle' : 'dabbaba';
+    testWidgets('fleet booking $slug', (tester) async {
+      await _boot(tester, fleetVehicle: vehicle);
+      await tester.tap(find.text('حجز نقلة').last);
+      await tester.pumpAndSettle();
+      final flow = tester.element(find.byType(RequestFlowScreen));
+      final container = ProviderScope.containerOf(flow, listen: false);
+      final controller = container.read(requestFlowProvider.notifier);
+      controller.addItem(QuoteItemDraft(
+        category: small ? 'cartons' : 'stock', quantity: small ? 3 : 30,
+      ));
+      controller.setPickup(Zone.fromJson({'id': 'z1', 'name': 'Maadi', 'nameAr': 'المعادي'}), 'شارع 9');
+      controller.setDropoff(Zone.fromJson({'id': 'z2', 'name': 'Nasr City', 'nameAr': 'مدينة نصر'}), 'عباس العقاد');
+      final pending = controller.requestQuote();
+      await tester.pumpAndSettle();
+      expect(await pending, isTrue);
+      await tester.pumpAndSettle();
+      expect(container.read(requestFlowProvider).effectiveVehicleCode, vehicle.code);
+      expect(find.text(vehicle.arabicName).hitTestable(), findsWidgets);
+      expect(find.byWidgetPredicate((w) => w is VehicleClassIcon && w.code == vehicle.code), findsWidgets);
+      expect(find.textContaining(small ? '185' : '370'), findsWidgets);
+      await shot(tester, 'fleet_booking_$slug');
+    });
+
+    testWidgets('fleet driver $slug', (tester) async {
+      await _boot(tester, role: 'driver');
+      await _leaveActiveJob(tester);
+      // Accepted identity documents let us reach stage two without a camera.
+      final nav = tester.state<NavigatorState>(find.byType(Navigator).first);
+      unawaited(nav.push<void>(MaterialPageRoute<void>(
+        builder: (_) => const KycScreen(profile: DriverProfile(
+          id: 'drv_fleet', kycStatus: KycStatus.pendingKyc,
+          paperUrls: {'id_front': 'front', 'id_back': 'back', 'licence': 'licence'},
+        )),
+      )));
+      await tester.pumpAndSettle();
+      final kyc = find.byType(KycScreen);
+      final l10n = AppLocalizations.of(tester.element(kyc));
+      await tester.tap(find.descendant(of: kyc, matching: find.text(l10n.kycNext)));
+      await tester.pumpAndSettle();
+      final tile = find.byKey(ValueKey<String>('kyc-class-${vehicle.code}'));
+      final scroll = find.descendant(of: kyc, matching: find.byType(Scrollable)).first;
+      await tester.scrollUntilVisible(tile, 180, scrollable: scroll);
+      await Scrollable.ensureVisible(tester.element(tile), alignment: small ? 0.22 : 0.46);
+      await tester.pumpAndSettle();
+      await tester.tap(tile);
+      await tester.pumpAndSettle();
+      expect(find.descendant(of: tile, matching: find.byIcon(Icons.radio_button_checked_rounded)), findsOneWidget);
+      expect(find.text(vehicle.arabicName).hitTestable(), findsOneWidget);
+      await shot(tester, 'fleet_driver_$slug');
+    });
+  }
 
   testWidgets('07 request step what', (WidgetTester tester) async {
     await _boot(tester);

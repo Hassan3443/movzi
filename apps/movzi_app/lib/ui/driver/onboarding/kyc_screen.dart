@@ -4,6 +4,7 @@ import 'package:movzi_app/core/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/vehicle_classes.dart';
+import '../../../core/formatting/money_format.dart';
 import '../../../core/plates.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../data/models/driver_profile.dart';
@@ -701,6 +702,7 @@ class _KycScreenState extends ConsumerState<KycScreen> {
                   Padding(
                     padding: const EdgeInsets.only(bottom: AppSpacing.xxs),
                     child: InkWell(
+                      key: ValueKey<String>('kyc-class-${info.code}'),
                       onTap: () => setState(() => _vehicleCode = info.code),
                       borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
                       child: Container(
@@ -738,7 +740,7 @@ class _KycScreenState extends ConsumerState<KycScreen> {
                                   ),
                                   Text(
                                     l10n.vehicleCapacity(
-                                        '${info.payloadKg}', '${info.volumeM3}'),
+                                        MoneyFormat.number(info.payloadKg), MoneyFormat.volume(info.volumeM3)),
                                     style: theme.textTheme.bodySmall,
                                   ),
                                 ],

@@ -422,31 +422,22 @@ class _BusinessDashboardScreenState extends ConsumerState<BusinessDashboardScree
       ref.watch(workspaceControllerProvider).active?.can(capability) ?? false;
 
   Widget _primaryAction(BuildContext context, AppLocalizations l10n) {
-    // Hassan, section 1: a role that cannot book does not get a booking button. The
-    // permission-denied screen is a fallback for deep links, not a journey.
-    // The accountant and any other non-booking role gets the one action its
-    // work starts from instead: the reports it reconciles against. Same slot,
-    // same weight, no button the server would refuse.
     final bool books = _can('shipments.create');
-    // A role that does not book gets no button here at all. It used to get a
-    // reports button in this slot as well as the reports shortcut below and the
-    // reports tab in the bar: three doors to one room (Hassan, sections 14 and
-    // 18). The shortcut and the tab are enough.
     if (!books) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.fromLTRB(
           AppSpacing.screen, AppSpacing.xs, AppSpacing.screen, AppSpacing.xs),
-      // Tonal, not lime: the persistent bar already carries the one prominent
-      // booking action, and two lime buttons on one screen compete.
+      // Keep the lime accent for the permanent navigation action.
       child: FilledButton.icon(
         onPressed: widget.onNewMove,
         icon: const Icon(Icons.add_rounded, size: 20),
         label: Text(l10n.bizDashboardNewMove),
         style: FilledButton.styleFrom(
-          backgroundColor: AppColors.greenTint,
-          foregroundColor: AppColors.deepGreen,
-          elevation: 0,
-          minimumSize: const Size.fromHeight(46),
+          backgroundColor: AppColors.deepGreen,
+          foregroundColor: AppColors.onDark,
+          elevation: AppElevation.control,
+          shadowColor: AppElevation.shadow,
+          minimumSize: const Size.fromHeight(52),
           textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
         ),
       ),

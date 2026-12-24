@@ -22,6 +22,8 @@ echo [4/5] Flutter analysis
 call flutter analyze --no-fatal-infos >"%OUT%\flutter-analysis.txt" 2>&1
 call :record flutter-analysis %ERRORLEVEL%
 set "MOVZI_GOLDEN_CANDIDATES="
+call flutter test --reporter expanded test\fleet_controls_test.dart >"%OUT%\fleet-controls.txt" 2>&1
+call :record fleet-controls %ERRORLEVEL%
 dir /s /b /a-d "test\goldens\*.png" >nul 2>&1
 if errorlevel 1 goto :capture
 echo [5/5] Flutter tests and strict golden comparisons
@@ -37,6 +39,10 @@ call flutter test --reporter expanded --update-goldens >"%OUT%\flutter-tests.txt
 call :record flutter-tests-and-render %ERRORLEVEL%
 dir /s /b /a-d "%MOVZI_GOLDEN_CANDIDATES%\goldens\*.png" >"%OUT%\candidates.txt" 2>nul
 if errorlevel 1 call :record candidate-output 1
+if not exist "%MOVZI_GOLDEN_CANDIDATES%\goldens\auth\06b_login_ar_text200_filled.png" call :record missing-large-phone 1
+for %%F in (fleet_booking_tricycle fleet_booking_dabbaba fleet_driver_tricycle fleet_driver_dabbaba) do (
+  if not exist "%MOVZI_GOLDEN_CANDIDATES%\goldens\screens\%%F.png" call :record missing-%%F 1
+)
 >>"%OUT%\summary.txt" echo golden-comparison=PENDING - review candidates before approving references
 echo Candidate folder "%MOVZI_GOLDEN_CANDIDATES%\goldens"
 if "%RESULT%"=="0" set "RESULT=2"

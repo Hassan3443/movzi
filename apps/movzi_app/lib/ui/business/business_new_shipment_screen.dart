@@ -431,6 +431,7 @@ class _BusinessNewShipmentScreenState extends ConsumerState<BusinessNewShipmentS
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screen),
           child: Column(
+            spacing: AppSpacing.md,
             children: <Widget>[
               TextField(
                 controller: _receiverName,
@@ -438,6 +439,7 @@ class _BusinessNewShipmentScreenState extends ConsumerState<BusinessNewShipmentS
               ),
               TextField(
                 controller: _receiverPhone,
+                textDirection: TextDirection.ltr,
                 keyboardType: TextInputType.phone,
                 decoration: InputDecoration(labelText: l10n.bizNewReceiverPhone),
               ),
@@ -447,12 +449,13 @@ class _BusinessNewShipmentScreenState extends ConsumerState<BusinessNewShipmentS
               ),
               DropdownButtonFormField<Zone>(
                 initialValue: _dropoffZone,
+                isExpanded: true,
                 decoration: InputDecoration(labelText: l10n.bizNewArea),
                 items: <DropdownMenuItem<Zone>>[
                   for (final Zone zone in _zones)
                     DropdownMenuItem<Zone>(
                       value: zone,
-                      child: Text(zone.displayName(true)),
+                      child: Text(zone.displayName(l10n.isArabic)),
                     ),
                 ],
                 onChanged: (Zone? zone) => setState(() => _dropoffZone = zone),
@@ -472,6 +475,7 @@ class _BusinessNewShipmentScreenState extends ConsumerState<BusinessNewShipmentS
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screen),
           child: Column(
+            spacing: AppSpacing.md,
             children: <Widget>[
               TextField(
                 controller: _orderRef,

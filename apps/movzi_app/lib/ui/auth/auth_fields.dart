@@ -68,11 +68,63 @@ class _EgyptPhoneInputState extends State<EgyptPhoneInput> {
   @override
   Widget build(BuildContext context) {
     final bool invalid = widget.error != null;
+    final bool largeDigits = MediaQuery.textScalerOf(context).scale(18) > 24;
     final Color border = invalid
         ? AuthColors.error
         : _focused
             ? AuthColors.borderFocus
             : AuthColors.border;
+    const country = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        ExcludeSemantics(child: EgyptFlag()),
+        SizedBox(width: AppSpacing.xs),
+        Text(
+          PhoneFormat.countryCode,
+          textDirection: TextDirection.ltr,
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w500,
+            color: AuthColors.text,
+          ),
+        ),
+      ],
+    );
+    final field = Directionality(
+      textDirection: TextDirection.ltr,
+      child: TextField(
+        controller: widget.controller,
+        focusNode: _node,
+        enabled: widget.enabled,
+        keyboardType: TextInputType.phone,
+        textDirection: TextDirection.ltr,
+        textAlignVertical: TextAlignVertical.center,
+        textInputAction: TextInputAction.done,
+        autofillHints: const <String>[AutofillHints.telephoneNumber],
+        inputFormatters: const <TextInputFormatter>[PhoneInputFormatter()],
+        style: const TextStyle(
+          fontSize: 18,
+          fontWeight: FontWeight.w500,
+          color: AuthColors.text,
+        ),
+        decoration: InputDecoration(
+          isDense: true,
+          filled: false,
+          border: InputBorder.none,
+          enabledBorder: InputBorder.none,
+          focusedBorder: InputBorder.none,
+          contentPadding: EdgeInsets.zero,
+          hintText: widget.hint,
+          hintStyle: const TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w400,
+            color: AuthColors.textMuted,
+          ),
+        ),
+        onChanged: widget.onChanged,
+        onSubmitted: widget.onSubmitted,
+      ),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
@@ -91,7 +143,7 @@ class _EgyptPhoneInputState extends State<EgyptPhoneInput> {
           child: AnimatedContainer(
             duration: AuthMotion.focus,
             curve: AuthMotion.curve,
-            height: AuthSizes.fieldHeight,
+            constraints: const BoxConstraints(minHeight: AuthSizes.fieldHeight),
             decoration: BoxDecoration(
               color: widget.enabled ? AuthColors.surface : AuthColors.disabledBackground,
               borderRadius: BorderRadius.circular(AuthSizes.radiusField),
@@ -100,63 +152,28 @@ class _EgyptPhoneInputState extends State<EgyptPhoneInput> {
                 width: _focused || invalid ? 2 : 1,
               ),
             ),
-            padding: const EdgeInsetsDirectional.only(start: 16, end: 12),
-            child: Row(
-              children: <Widget>[
-                // The flag carries the country; a phone icon beside it would say the
-                // same thing twice.
-                const ExcludeSemantics(child: EgyptFlag()),
-                const SizedBox(width: AppSpacing.xs),
-                Text(
-                  PhoneFormat.countryCode,
-                  textDirection: TextDirection.ltr,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w500,
-                    color: AuthColors.text,
+            padding: largeDigits
+                ? const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: AppSpacing.xs)
+                : const EdgeInsetsDirectional.only(start: 16, end: 12),
+            child: largeDigits
+                ? Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      country,
+                      const Divider(height: AppSpacing.sm, color: AuthColors.border),
+                      field,
+                    ],
+                  )
+                : Row(
+                    children: <Widget>[
+                      country,
+                      const SizedBox(width: AppSpacing.sm),
+                      Container(width: 1, height: 24, color: AuthColors.border),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(child: field),
+                    ],
                   ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Container(width: 1, height: 24, color: AuthColors.border),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: Directionality(
-                    textDirection: TextDirection.ltr,
-                    child: TextField(
-                    controller: widget.controller,
-                    focusNode: _node,
-                    enabled: widget.enabled,
-                    keyboardType: TextInputType.phone,
-                    textDirection: TextDirection.ltr,
-                    textAlignVertical: TextAlignVertical.center,
-                    textInputAction: TextInputAction.done,
-                    autofillHints: const <String>[AutofillHints.telephoneNumber],
-                    inputFormatters: const <TextInputFormatter>[PhoneInputFormatter()],
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w500,
-                      color: AuthColors.text,
-                    ),
-                    decoration: InputDecoration(
-                      isDense: true,
-                      filled: false,
-                      border: InputBorder.none,
-                      enabledBorder: InputBorder.none,
-                      focusedBorder: InputBorder.none,
-                      hintText: widget.hint,
-                      hintStyle: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w400,
-                        color: AuthColors.textMuted,
-                      ),
-                    ),
-                    onChanged: widget.onChanged,
-                    onSubmitted: widget.onSubmitted,
-                    ),
-                  ),
-                ),
-              ],
-            ),
           ),
         ),
         if (invalid) ...<Widget>[
