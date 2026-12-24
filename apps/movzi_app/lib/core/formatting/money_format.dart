@@ -45,6 +45,9 @@ abstract final class MoneyFormat {
   }
 
   /// Plain number with grouping, for distances, counts and percentages.
+  static String volume(double value) =>
+      NumberFormat('#,##0.##', 'en_US').format(value);
+
   static String number(num value, {int decimals = 0}) {
     return NumberFormat.decimalPatternDigits(
       locale: 'en_US',

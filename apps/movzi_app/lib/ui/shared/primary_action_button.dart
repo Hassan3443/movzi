@@ -75,9 +75,15 @@ class PrimaryActionButton extends StatelessWidget {
     // The outline is a border, not a colour, so it has to be drawn on the shape
     // the Material uses; a BorderSide passed through a decoration would be
     // clipped at the corners.
-    final BorderSide border = tone == ActionTone.outline && enabled
-        ? const BorderSide(color: AppColors.deepGreen, width: 1.4)
-        : BorderSide.none;
+    final bool raised = enabled && (tone == ActionTone.primary || tone == ActionTone.lime);
+    final BorderSide border = !enabled
+        ? BorderSide.none
+        : BorderSide(
+            color: tone == ActionTone.danger
+                ? AppColors.danger.withValues(alpha: 0.55)
+                : tone == ActionTone.quiet ? AppColors.outline : AppColors.deepGreen,
+            width: tone == ActionTone.outline ? 1.4 : 1,
+          );
 
     final Widget content = busy
         ? Column(mainAxisSize: MainAxisSize.min, children: [
@@ -123,6 +129,9 @@ class PrimaryActionButton extends StatelessWidget {
           constraints: BoxConstraints(minWidth: expand ? double.infinity : 0, minHeight: minHeight),
           child: Material(
             color: background,
+            elevation: raised ? AppElevation.control : AppElevation.flat,
+            shadowColor: AppElevation.shadow,
+            surfaceTintColor: Colors.transparent,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
               side: border,

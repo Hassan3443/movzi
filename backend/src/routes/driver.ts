@@ -19,13 +19,13 @@ import {
   requestRemittance,
   walletFor,
 } from '../domain/ledger.js';
-import { getVehicle, type VehicleCode } from '../domain/vehicles.js';
+import { getVehicle, VEHICLE_CODES, type VehicleCode } from '../domain/vehicles.js';
 import { driverAreasJson, setDriverAreas } from '../domain/areas.js';
 import { cashFor, cashJson, confirmCash, CASH_STATUSES, type CashStatus } from '../domain/cash.js';
 import { loadJob, serializeJob } from '../domain/jobs.js';
 
 const ProfilePatch = z.object({
-  vehicleCode: z.enum(['V1', 'V2', 'V3']).optional(),
+  vehicleCode: z.enum(VEHICLE_CODES).optional(),
   plate: z.string().min(3).max(20).optional(),
   photoId: z.string().optional(),
 });
@@ -161,8 +161,8 @@ export function registerDriverRoutes(app: FastifyInstance, db: DB, auth: ReturnT
     const body = await readMultipart(req);
     const vehicleCode = body.fields.vehicleCode;
     const plate = body.fields.plate;
-    if (!vehicleCode || !['V1', 'V2', 'V3'].includes(vehicleCode)) {
-      throw badRequest('vehicleCode: required, one of V1, V2, V3');
+    if (!vehicleCode || !VEHICLE_CODES.some((code) => code === vehicleCode)) {
+      throw badRequest('vehicleCode: required, one of ' + VEHICLE_CODES.join(', '));
     }
     if (!plate || plate.trim().length < 3) throw badRequest('plate: required');
     if (!isValidPlate(plate)) {

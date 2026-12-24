@@ -55,6 +55,8 @@ const WHEEL_Y = 19.6;
 const WHEEL_R = 2.5;
 
 const SPECS = {
+  V0: { boxTop: 10, boxLeft: 2, boxRight: 15, cabRight: 25, wheels: [8, 26] },
+  V4: { boxTop: 12, boxLeft: 1, boxRight: 16, cabRight: 31, wheels: [6, 25] },
   V1: { boxTop: 9, boxLeft: 5, boxRight: 15, cabRight: 26, wheels: [9, 21.5] },
   V2: { boxTop: 6, boxLeft: 2.5, boxRight: 17.5, cabRight: 29, wheels: [7, 24] },
   V3: { boxTop: 2.8, boxLeft: 0.6, boxRight: 20, cabRight: 31.4, wheels: [5, 19.5, 26.5] },
@@ -70,7 +72,9 @@ export function vehicleSvg(code, cls = 'veh-ico') {
   return `<svg class="${cls}" viewBox="0 0 32 24" width="32" height="24" aria-hidden="true" focusable="false">
       <rect x="${s.boxLeft}" y="15.8" width="${s.cabRight - s.boxLeft}" height="2.6" rx="0.9" fill="currentColor"/>
       <rect x="${s.boxLeft}" y="${s.boxTop}" width="${s.boxRight - s.boxLeft}" height="${FLOOR - s.boxTop}" rx="1.1" fill="currentColor"/>
-      <path d="${cab}" fill="currentColor"/>
+      ${code === 'V0'
+        ? '<path d="M18 7H21L26 19M16 13H20M18 13V17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'
+        : '<path d="' + cab + '" fill="currentColor"/>'}
       ${wheels}
     </svg>`;
 }

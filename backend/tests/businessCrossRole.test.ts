@@ -50,8 +50,8 @@ describe('cross-application: business to driver to operations', () => {
     const orgId = orgRes.json().organization.id;
     const branch = await addBranch(app, ownerToken, orgId, { name: 'معرض العبور' });
 
-    // A load that fits the smallest class, so the seeded V1 driver can take it.
-    const quote = await quoteFor(app, ownerToken, { items: [{ category: 'boxes', quantity: 3 }] });
+    // A load that fits the light class, so the seeded V1 driver can take it.
+    const quote = await quoteFor(app, ownerToken, { items: [{ category: 'boxes', quantity: 10 }] });
     const booked = await bookShipment(app, ownerToken, orgId, branch.id, {
       quote,
       orderRef: 'ORD-9001',

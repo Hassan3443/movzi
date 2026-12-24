@@ -23,7 +23,7 @@ function feedCard(job) {
       <div class="meta">
         <span>${ui.num(job.distanceKm)} ${lang() === 'ar' ? 'كم' : 'km'}</span>
         <span>${ui.esc(ui.dt(job.scheduledAt))}</span>
-        <span>${ui.esc(job.vehicle.code)}</span>
+        <span>${ui.esc(ui.vehicleNameForCode(job.vehicle.code))}</span>
         <span>${job.items.map((i) => `${ui.num(i.quantity)} ${ui.esc(tc(i.category))}`).join(' · ')}</span>
       </div>
       <div class="row" style="margin-top:8px">

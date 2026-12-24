@@ -1,6 +1,8 @@
 import 'package:movzi_app/core/material.dart';
 
+import '../../core/formatting/money_format.dart';
 import '../../core/theme/tokens.dart';
+import 'vehicle_class_icon.dart';
 
 /// The load, drawn inside the truck.
 ///
@@ -19,6 +21,7 @@ class TruckLoadBar extends StatelessWidget {
     required this.over,
     required this.arabic,
     this.caption,
+    this.vehicleCode,
     super.key,
   });
 
@@ -31,6 +34,7 @@ class TruckLoadBar extends StatelessWidget {
   final bool over;
   final bool arabic;
   final String? caption;
+  final String? vehicleCode;
 
   @override
   Widget build(BuildContext context) {
@@ -78,6 +82,9 @@ class TruckLoadBar extends StatelessWidget {
             theme: theme,
           ),
           const SizedBox(height: AppSpacing.xs),
+          if (vehicleCode == 'V0' || vehicleCode == 'V4')
+            VehicleClassIcon(code: vehicleCode!, size: 88)
+          else
           AspectRatio(
             aspectRatio: 320 / 152,
             // The load is a widget laid out inside the cargo box's own rect, not a fill
@@ -157,7 +164,7 @@ class TruckLoadBar extends StatelessWidget {
   /// spelled-out unit does not fit the cargo block. The meter directly above
   /// carries the unit for both languages.
   String _volumeLabel() {
-    return volumeM3.toStringAsFixed(volumeM3 == volumeM3.roundToDouble() ? 0 : 1);
+    return MoneyFormat.volume(volumeM3);
   }
 }
 
@@ -311,7 +318,7 @@ class _LoadMeter extends StatelessWidget {
   }
 }
 
-String _n(double v) => v == v.roundToDouble() ? '${v.round()}' : v.toStringAsFixed(1);
+String _n(double v) => MoneyFormat.volume(v);
 
 extension on _LoadMeter {
   /// The share of the capacity this measurement uses. A whole number is printed

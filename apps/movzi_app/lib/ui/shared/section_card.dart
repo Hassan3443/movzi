@@ -55,10 +55,13 @@ class SectionCard extends StatelessWidget {
     final radius = BorderRadius.circular(AppSpacing.radiusCard);
     return Material(
       color: AppColors.surface,
+      elevation: onTap == null ? AppElevation.flat : AppElevation.control,
+      shadowColor: AppElevation.shadow,
+      surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: radius,
         side: BorderSide(
-          color: highlighted ? AppColors.deepGreen : AppColors.divider,
+          color: highlighted ? AppColors.deepGreen : onTap != null ? AppColors.outline : AppColors.divider,
           width: highlighted ? 1.6 : 1,
         ),
       ),

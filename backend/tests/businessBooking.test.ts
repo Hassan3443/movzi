@@ -69,6 +69,7 @@ describe('business booking', () => {
     const branch = await addBranch(app, token, orgId);
 
     const small = await quoteFor(app, token, { items: [{ category: 'boxes', quantity: 2 }] });
+    expect(small.vehicle.code).toBe('V0');
     const large = await quoteFor(app, token, {
       items: [
         { category: 'wardrobe', quantity: 3, weightKg: 90 },

@@ -3,7 +3,7 @@ import { config } from '../config.js';
 import { demoState } from './health.js';
 import { seed } from './seed.js';
 import { verifySeed } from './verify.js';
-import { SEED_ACCOUNTS } from './data.js';
+import { DRIVERS, SEED_ACCOUNTS } from './data.js';
 
 const db = openDb(config.dbPath);
 
@@ -44,6 +44,20 @@ function assertSafeToSeed(): void {
 
 try {
   if (config.demo && process.argv.includes('--if-empty') && demoState(db) === 'ready') {
+    // Add only missing fixtures to a recognised demo. Never replace a sign-up
+    // or change the class, availability or KYC state of an existing driver.
+    if (db.prepare("SELECT 1 FROM migrations WHERE name = '002_seed'").get()) {
+      db.transaction(() => {
+        const at = new Date().toISOString();
+        for (const d of DRIVERS.filter(d => d.vehicle === 'V0' || d.vehicle === 'V4')) {
+          if (db.prepare('SELECT 1 FROM users WHERE id = ? OR phone = ?').get(d.id, d.phone)) continue;
+          db.prepare('INSERT INTO users (id, phone, name, role, created_at) VALUES (?, ?, ?, ?, ?)')
+            .run(d.id, d.phone, d.name, 'driver', at);
+          db.prepare('INSERT INTO drivers (user_id, vehicle_code, plate, kyc_status, available, zone_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+            .run(d.id, d.vehicle, d.plate, d.kyc, 1, d.zone, at);
+        }
+      })();
+    }
     console.log('Existing demo schema found. Skipping destructive seed.');
   } else {
     assertSafeToSeed();

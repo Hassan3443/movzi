@@ -647,7 +647,7 @@ class _PhotoTileButton extends StatelessWidget {
             height: AppSpacing.photo,
             decoration: BoxDecoration(
               borderRadius: radius,
-              border: Border.all(color: AppColors.divider, width: 1.4),
+              border: Border.all(color: AppColors.outline, width: 1.4),
             ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,

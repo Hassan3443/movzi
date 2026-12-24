@@ -13,7 +13,7 @@ import {
 import { getVehicle, VEHICLES } from '../src/domain/vehicles.js';
 
 describe('pricing engine', () => {
-  it('prices all three classes from the SPEC tariff', () => {
+  it('prices the original three classes from the SPEC tariff', () => {
     // V1: 120 + 9.5*20 = 310, above the 250 minimum.
     const v1 = priceJob({ vehicleCode: 'V1', distanceKm: 20 });
     expect(v1.subtotal).toBe(310);
@@ -104,10 +104,21 @@ describe('pricing engine', () => {
     expect(sameCity.priceFrom).toBeUndefined();
   });
 
+  it('prices new classes for local and long trips including return legs', () => {
+    for (const code of ['V0', 'V4'] as const) {
+      const v = getVehicle(code);
+      expect(priceJob({vehicleCode: code, distanceKm: 1}).total).toBe(v.minimum);
+      const long = priceJob({vehicleCode: code, distanceKm: 500});
+      expect(long.total).toBe(v.baseFare + 500 * v.perKm);
+      expect(long.commission + long.driverPayout).toBe(long.total);
+      expect(returnLegFor(code, 500, 'Cairo', 'Alexandria').available).toBe(true);
+    }
+  });
+
   it('offers the next classes up, each priced above the chosen one', () => {
     const base = priceJob({ vehicleCode: 'V1', distanceKm: 25, needsLoadingHelp: true });
     const alternatives = alternativesFor({ vehicleCode: 'V1', distanceKm: 25, needsLoadingHelp: true });
-    expect(alternatives.map((a) => a.vehicleCode)).toEqual(['V2', 'V3']);
+    expect(alternatives.map((a) => a.vehicleCode)).toEqual(['V4', 'V2', 'V3']);
     for (const alt of alternatives) {
       const priced = priceJob({ vehicleCode: alt.vehicleCode, distanceKm: 25, needsLoadingHelp: true });
       expect(alt.total).toBe(priced.total);

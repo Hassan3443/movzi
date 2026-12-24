@@ -300,7 +300,11 @@ abstract final class AppTypography {
 }
 
 abstract final class AppElevation {
-  static const double flat = 0, overlay = 4;
+  static const double flat = 0, control = 2, overlay = 4;
+  static const Color shadow = Color(0x550B3D2E);
+  static const List<BoxShadow> lift = <BoxShadow>[
+    BoxShadow(color: Color(0x240B3D2E), offset: Offset(0, 3), blurRadius: 7),
+  ];
 }
 
 abstract final class AppMotion {

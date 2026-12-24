@@ -1,5 +1,6 @@
 import type { DB } from '../db/index.js';
 import { walletFor, ledgerTotals, checkJobLedgerInvariant } from '../domain/ledger.js';
+import { DRIVERS } from './data.js';
 import { BUSINESS_SEED } from './business.js';
 
 export interface SeedSummary {
@@ -184,7 +185,7 @@ export function verifySeed(db: DB): SeedSummary {
   };
 
   if (summary.zones !== 14) fail(`expected 14 zones, got ${summary.zones}`);
-  if (summary.drivers !== 9) fail(`expected 9 drivers, got ${summary.drivers}`);
+  if (summary.drivers !== DRIVERS.length) fail(`expected ${DRIVERS.length} drivers, got ${summary.drivers}`);
   // Seven now: one of them has booked nothing, which is the state a new customer's
   // home shows and the demo has to be able to open.
   if (summary.shippers !== 7 + BUSINESS_SEED.shippers) {

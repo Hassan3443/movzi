@@ -118,7 +118,7 @@ class _Box extends StatelessWidget {
             ? AppColors.deepGreen
             : filled
                 ? AppColors.greenMid
-                : AppColors.divider;
+                : AppColors.outline;
     return Container(
       width: 58,
       height: 68,

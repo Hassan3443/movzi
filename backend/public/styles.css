@@ -435,3 +435,11 @@ table.tbl tr:last-child td{border-bottom:0}
   .sim-pane .between,.sim-pane .row,.hero .row {flex-wrap:wrap}
   .sim-pane canvas,.sim-pane input {max-width:100%}
 }
+
+/* Keep decorative separators light. Only interactive surfaces get depth. */
+.btn:not(.ghostbtn):not(.outline):not(:disabled) {
+  box-shadow: 0 3px 7px rgba(11,61,46,.15), inset 0 0 0 1px rgba(11,61,46,.26);
+}
+.btn:not(.ghostbtn):enabled:active { transform:translateY(1px); box-shadow:none }
+.btn.outline, .input:not(:focus), select.input:not(:focus), textarea.input:not(:focus) { border-color:#788b82 }
+.btn:focus-visible { outline:2px solid var(--green); outline-offset:3px }

@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import type { DB } from '../db/index.js';
 import { notFound } from '../lib/errors.js';
+import { VEHICLES } from '../domain/vehicles.js';
 import { findZone } from '../domain/zones.js';
 
 /**
@@ -50,7 +51,7 @@ export function registerReceiptRoutes(app: FastifyInstance, db: DB) {
       // Amounts are stored in whole pounds, the way the app prints them.
       const egp = (pounds: number) => `${pounds.toLocaleString('en-US')} ج.م`;
       // The class codes are internal: V1 is ربع نقل to everyone who books one.
-      const classes: Record<string, string> = { V1: 'ربع نقل', V2: 'نص نقل', V3: 'جامبو' };
+      const classes: Record<string, string> = Object.fromEntries(VEHICLES.map((v) => [v.code, v.name]));
       // One reference shape across the product, the same rule the app uses:
       // drop the namespace, drop the seed's zero padding, then keep the last
       // six characters. A receipt that named a move differently from the

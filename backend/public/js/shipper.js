@@ -531,7 +531,7 @@ function jobCard(job) {
         ${ui.badge(job.status)}
       </div>
       <div class="meta">
-        <span>${ui.esc(job.vehicle.code)}</span>
+        <span>${ui.esc(ui.vehicleNameForCode(job.vehicle.code))}</span>
         <span>${ui.num(job.distanceKm)} ${lang() === 'ar' ? 'كم' : 'km'}</span>
         <span dir="ltr">${ui.esc(ui.dt(job.scheduledAt))}</span>
         ${job.driver ? `<span>${ui.esc(job.driver.name)}</span>` : ''}
@@ -551,7 +551,7 @@ function tripCard(job) {
     ? `<div class="trip-driver">
          <span class="avatar">${ui.esc(job.driver.name.slice(0, 1))}</span>
          <div class="grow"><strong>${ui.esc(job.driver.name)}</strong>
-           <div class="tiny muted">${ui.esc(job.driver.plate || '')} · ${ui.esc(job.driver.vehicleCode || '')}</div></div>
+           <div class="tiny muted">${ui.esc(job.driver.plate || '')} · ${ui.esc(ui.vehicleNameForCode(job.driver.vehicleCode))}</div></div>
          <span class="badge lime">${icon('star', 'ico sm')} ${job.driver.rating ?? '—'}</span>
        </div>`
     : `<div class="small muted" style="margin-top:10px">${ui.esc(t('noDriverForClass'))}</div>`;
@@ -559,7 +559,7 @@ function tripCard(job) {
     <div class="card trip-card">
       <div class="between"><span class="tag">${ui.esc(t('homeTitle'))}</span>${ui.badge(job.status)}</div>
       <div class="trip-route">${ui.esc(ui.zoneName(job.pickup))} <span class="arrow">${ui.arrow()}</span> ${ui.esc(ui.zoneName(job.dropoff))}</div>
-      <div class="meta"><span>${ui.esc(job.vehicle.code)}</span><span>${ui.num(job.distanceKm)} ${lang() === 'ar' ? 'كم' : 'km'}</span><span dir="ltr">${ui.esc(ui.dt(job.scheduledAt))}</span><span class="money">${ui.money(job.pricing.total)}</span></div>
+      <div class="meta"><span>${ui.esc(ui.vehicleNameForCode(job.vehicle.code))}</span><span>${ui.num(job.distanceKm)} ${lang() === 'ar' ? 'كم' : 'km'}</span><span dir="ltr">${ui.esc(ui.dt(job.scheduledAt))}</span><span class="money">${ui.money(job.pricing.total)}</span></div>
       ${job.driver ? driver : ''}
       <div class="row" style="margin-top:14px">
         <a class="btn lime grow" href="#/job/${ui.esc(job.id)}">${ui.esc(t('trackMove'))} ${ui.arrow()}</a>
@@ -810,7 +810,7 @@ export async function renderJobDetail(host, id) {
   }
   const driver = job.driver
     ? `<div class="card tight" style="margin-top:12px"><div class="between"><div><div class="tag">${ui.esc(t('driver'))}</div>
-        <strong>${ui.esc(job.driver.name)}</strong><div class="small muted">${ui.esc(job.driver.plate || '')} · ${ui.esc(job.driver.vehicleCode || '')}</div></div>
+        <strong>${ui.esc(job.driver.name)}</strong><div class="small muted">${ui.esc(job.driver.plate || '')} · ${ui.esc(ui.vehicleNameForCode(job.driver.vehicleCode))}</div></div>
         <div class="right">
           <div class="badge lime">${icon('star', 'ico sm')} ${job.driver.rating ?? '—'}</div>
           ${job.driver.phone ? `<a class="btn sm outline" style="margin-top:8px" href="tel:${ui.esc(job.driver.phone)}">${icon('phone', 'ico sm')} ${ui.esc(t('callDriver'))}</a>` : ''}

@@ -245,10 +245,15 @@ export function registerAuthRoutes(app: FastifyInstance, db: DB, auth: ReturnTyp
   // a visitor never has to type an OTP. Otherwise this route returns 404.
   app.get('/demo/accounts', async () => {
     if (!config.demo) throw new ApiError(404, 'not_found', 'Not found');
-    const { SEED_ACCOUNTS } = await import('../seed/data.js');
+    const { SEED_ACCOUNTS, DRIVERS } = await import('../seed/data.js');
     // The switcher must only offer accounts the demo sign-in can actually open:
     // /demo/session refuses ops and admin on purpose.
-    return SEED_ACCOUNTS.filter((a) => a.role !== 'ops' && a.role !== 'admin');
+    const exists = db.prepare("SELECT 1 FROM users WHERE id = ? AND phone = ? AND role = 'driver' AND closed_at IS NULL");
+    return SEED_ACCOUNTS.filter((a) => {
+      if (a.role !== 'driver') return a.role !== 'ops' && a.role !== 'admin';
+      const driver = DRIVERS.find(d => d.phone === a.phone);
+      return driver && exists.get(driver.id, a.phone);
+    });
   });
 
   /**
@@ -262,16 +267,19 @@ export function registerAuthRoutes(app: FastifyInstance, db: DB, auth: ReturnTyp
     const body = parse(RequestBody, req.body);
     const phone = normalizePhone(body.phone);
     if (!phone) throw new ApiError(400, 'invalid_phone', 'That is not an Egyptian mobile number');
-    const { SEED_ACCOUNTS } = await import('../seed/data.js');
+    const { SEED_ACCOUNTS, DRIVERS } = await import('../seed/data.js');
     const seeded = SEED_ACCOUNTS.find((a) => a.phone === phone);
     if (!seeded) throw forbidden('Only the seeded demo accounts can sign in this way');
     if (seeded.role === 'ops' || seeded.role === 'admin') {
       throw forbidden('The ops account is not available through the demo sign-in');
     }
     const user = db
-      .prepare('SELECT id, phone, name, role FROM users WHERE phone = ?')
+      .prepare('SELECT id, phone, name, role FROM users WHERE phone = ? AND closed_at IS NULL')
       .get(phone) as { id: string; phone: string; name: string; role: Role } | undefined;
-    if (!user) throw new ApiError(404, 'not_found', 'That demo account is not seeded on this server');
+    if (!user || user.role !== seeded.role ||
+        (seeded.role === 'driver' && !DRIVERS.some(d => d.id === user.id && d.phone === phone))) {
+      throw new ApiError(404, 'not_found', 'That demo account is not seeded on this server');
+    }
     const token = newToken();
     const at = nowIso();
     const expiresAt = isoFromNow(config.demoTokenTtlMinutes * 60 * 1000);

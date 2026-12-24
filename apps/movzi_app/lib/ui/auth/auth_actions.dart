@@ -57,6 +57,8 @@ class _AuthPrimaryButtonState extends State<AuthPrimaryButton> {
             height: AuthSizes.buttonHeight,
             decoration: BoxDecoration(
               color: background,
+              boxShadow: enabled && !_down ? AppElevation.lift : null,
+              border: enabled ? Border.all(color: AppColors.deepGreen) : null,
               borderRadius: BorderRadius.circular(AuthSizes.radiusField),
             ),
             child: Material(

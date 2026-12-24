@@ -20,7 +20,7 @@ const NEXT = {
   in_transit: 'at_dropoff',
 };
 /** The seeded approved driver for each class (seed/data.ts), one per class. */
-const DRIVER_BY_CLASS = { V1: '+201000000020', V2: '+201000000021', V3: '+201000000022' };
+const DRIVER_BY_CLASS = { V0: '+201000000044', V1: '+201000000020', V4: '+201000000045', V2: '+201000000021', V3: '+201000000022' };
 const ACTIVE = ['assigned', 'en_route_pickup', 'at_pickup', 'loaded', 'in_transit', 'at_dropoff'];
 
 const state = {

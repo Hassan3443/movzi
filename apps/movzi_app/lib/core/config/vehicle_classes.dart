@@ -1,9 +1,4 @@
-/// The three vehicle classes, as the market names them.
-///
-/// Codes, payloads and prices come from SPEC.md section 4. The Arabic names
-/// are the ones a customer in Egypt actually uses: nobody asks for a "box
-/// truck", they ask for a جامبو. The English names are the same three steps
-/// on the same scale, not translations of the vehicle body.
+/// Mirrors the server catalogue in ascending capacity order.
 class VehicleClassInfo {
   const VehicleClassInfo({
     required this.code,
@@ -18,13 +13,13 @@ class VehicleClassInfo {
     required this.englishDescription,
   });
 
-  /// Wire code: `V1`, `V2`, `V3`.
+  /// Stable wire code, independent of catalogue position.
   final String code;
 
-  /// ربع نقل / نص نقل / جامبو.
+  /// Market name shown in Arabic.
   final String arabicName;
 
-  /// Light / Medium / Jumbo.
+  /// Market name shown in English.
   final String englishName;
 
   final int payloadKg;
@@ -47,6 +42,19 @@ class VehicleClassInfo {
 }
 
 abstract final class VehicleCatalog {
+  static const VehicleClassInfo tricycle = VehicleClassInfo(
+    code: 'V0',
+    arabicName: 'تروسيكل',
+    englishName: 'Cargo tricycle',
+    payloadKg: 200,
+    volumeM3: 0.75,
+    baseFare: 65,
+    perKm: 6,
+    minimumFare: 130,
+    arabicDescription: 'كراتين وطلبات صغيرة',
+    englishDescription: 'Small boxes and parcels',
+  );
+
   static const VehicleClassInfo light = VehicleClassInfo(
     code: 'V1',
     arabicName: 'ربع نقل',
@@ -58,6 +66,19 @@ abstract final class VehicleCatalog {
     minimumFare: 250,
     arabicDescription: 'تلاجة، غسالة، كنبة، كراتين شقة صغيرة',
     englishDescription: 'Fridge, washer, sofa, a few boxes',
+  );
+
+  static const VehicleClassInfo dabbaba = VehicleClassInfo(
+    code: 'V4',
+    arabicName: 'دبابة',
+    englishName: 'Dabbaba pickup',
+    payloadKg: 1000,
+    volumeM3: 4,
+    baseFare: 150,
+    perKm: 11,
+    minimumFare: 300,
+    arabicDescription: 'بضاعة محلات وحمولات متوسطة',
+    englishDescription: 'Shop supplies and mid-size loads',
   );
 
   static const VehicleClassInfo medium = VehicleClassInfo(
@@ -86,12 +107,14 @@ abstract final class VehicleCatalog {
     englishDescription: 'The largest light load: full stock or big furniture',
   );
 
-  static const List<VehicleClassInfo> all = <VehicleClassInfo>[light, medium, jumbo];
+  static const List<VehicleClassInfo> all = <VehicleClassInfo>[tricycle, light, dabbaba, medium, jumbo];
 
   /// The old body-style names the API and the demo fixtures still carry. A
   /// reviewer reading «van» in an Arabic queue is reading an internal code, and
-  /// the class it means is not a guess: it is the same three steps.
+  /// the class it means is not a guess: these aliases keep their original meaning.
   static const Map<String, String> _legacy = <String, String>{
+    'TRICYCLE': 'V0',
+    'DABBABA': 'V4',
     'PICKUP': 'V1',
     'LIGHT': 'V1',
     'VAN': 'V2',

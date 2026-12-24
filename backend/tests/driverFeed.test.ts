@@ -34,6 +34,22 @@ const feed = async (token: string) => {
 };
 
 describe('the driver feed', () => {
+  it('matches both new classes across cities without a special range limit', async () => {
+    for (const [code, phone, category, quantity] of [
+      ['V0', '+201000000044', 'cartons', 3],
+      ['V4', '+201000000045', 'stock', 30],
+    ] as const) {
+      const token = await login(h.app, phone);
+      const { job } = await makeJob(h.app, shipper, {
+        pickupZoneId: 'zn_nasr_city', dropoffZoneId: 'zn_alexandria',
+        items: [{ category, quantity }],
+      });
+      expect(job.vehicle.code).toBe(code);
+      expect((await feed(token)).map(j => j.id)).toContain(job.id);
+      expect((await feed(v1Driver)).map(j => j.id)).not.toContain(job.id);
+    }
+  });
+
   it('offers a driver the unassigned job in their own class, and not one in another', async () => {
     const { job: light } = await makeJob(h.app, shipper, { pickupZoneId: 'zn_nasr_city', dropoffZoneId: 'zn_heliopolis' });
     expect(light.vehicle.code).toBe('V1');

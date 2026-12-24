@@ -35,7 +35,7 @@ async function boot() {
 function heroVehicles() {
   const list = vehicles.length
     ? vehicles
-    : [{ code: 'V1', payloadKg: 750, volumeM3: 3 }, { code: 'V2', payloadKg: 1200, volumeM3: 9 }, { code: 'V3', payloadKg: 2500, volumeM3: 18 }];
+    : [{ code: 'V0', payloadKg: 200, volumeM3: 0.75 }, { code: 'V1', payloadKg: 750, volumeM3: 3 }, { code: 'V4', payloadKg: 1000, volumeM3: 4 }, { code: 'V2', payloadKg: 1200, volumeM3: 9 }, { code: 'V3', payloadKg: 2500, volumeM3: 18 }];
   return list
     .map(
       (v, i) => `

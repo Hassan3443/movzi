@@ -99,7 +99,7 @@ const dict = {
     jobsToday: 'طلبات اليوم', commission: 'عمولة', settlement: 'التسوية',
     categories: { furniture: 'أثاث', appliance: 'أجهزة', cartons: 'كراتين', stock: 'بضاعة', electronics: 'إلكترونيات', mattress: 'مراتب', building_materials: 'مواد بناء', other: 'أخرى' },
     quantity: 'الكمية', addItem: 'إضافة', items: 'الأصناف', status: 'الحالة',
-    vehicleLight: 'ربع نقل', vehicleMedium: 'نص نقل', vehicleJumbo: 'جامبو',
+    vehicleTricycle: 'تروسيكل', vehicleDabbaba: 'دبابة', vehicleLight: 'ربع نقل', vehicleMedium: 'نص نقل', vehicleJumbo: 'جامبو',
     voiceTitle: 'تسجيل الطلب بالصوت',
     voiceHint: 'اضغط على الميكروفون واذكر ما تنقله ومسار النقلة.',
     voiceListening: 'جارٍ الاستماع…',
@@ -253,7 +253,7 @@ const dict = {
     jobsToday: 'Jobs today', commission: 'Commission', settlement: 'Settlement',
     categories: { furniture: 'Furniture', appliance: 'Appliances', cartons: 'Cartons', stock: 'Shop stock', electronics: 'Electronics', mattress: 'Mattresses', building_materials: 'Building materials', other: 'Other' },
     quantity: 'Quantity', addItem: 'Add', items: 'Items', status: 'Status',
-    vehicleLight: 'Light', vehicleMedium: 'Medium', vehicleJumbo: 'Jumbo',
+    vehicleTricycle: 'Cargo tricycle', vehicleDabbaba: 'Dabbaba pickup', vehicleLight: 'Light', vehicleMedium: 'Medium', vehicleJumbo: 'Jumbo',
     voiceTitle: 'Record the request by voice',
     voiceHint: 'Tap the microphone and state what you are moving and the route.',
     voiceListening: 'Listening…',
@@ -406,7 +406,7 @@ export function tc(category) {
 export function statusText(status) {
   return statusLabel[lang()][status] || statusLabel.en[status] || status;
 }
-export const VEHICLE_NAME_KEY = { V1: 'vehicleLight', V2: 'vehicleMedium', V3: 'vehicleJumbo' };
+export const VEHICLE_NAME_KEY = { V0: 'vehicleTricycle', V1: 'vehicleLight', V4: 'vehicleDabbaba', V2: 'vehicleMedium', V3: 'vehicleJumbo' };
 export function vehicleLabel(code) {
   return t(VEHICLE_NAME_KEY[code] || 'vehicle');
 }

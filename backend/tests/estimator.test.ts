@@ -2,6 +2,19 @@ import { describe, expect, it } from 'vitest';
 import { estimateWithRules, estimate, setEstimator, resetEstimator } from '../src/domain/estimator.js';
 
 describe('photo-to-quote estimator', () => {
+  it('checks both capacity boundaries in catalogue order, not numeric code order', () => {
+    const pick = (declaredVolumeM3: number, declaredWeightKg: number) =>
+      estimateWithRules({ items: [{category: 'cartons', quantity: 1}], declaredVolumeM3, declaredWeightKg }).vehicleCode;
+    expect(pick(0.75, 200)).toBe('V0');
+    expect(pick(0.76, 200)).toBe('V1');
+    expect(pick(0.75, 201)).toBe('V1');
+    expect(pick(3, 750)).toBe('V1');
+    expect(pick(3, 751)).toBe('V4');
+    expect(pick(4, 1000)).toBe('V4');
+    expect(pick(4.01, 1000)).toBe('V2');
+    expect(pick(4, 1001)).toBe('V2');
+  });
+
   it('picks ربع نقل / V1 for a fridge and a few cartons', () => {
     const e = estimateWithRules({ items: [{ category: 'fridge', quantity: 1 }, { category: 'cartons', quantity: 6 }] });
     expect(e.vehicleCode).toBe('V1');
@@ -11,12 +24,11 @@ describe('photo-to-quote estimator', () => {
     expect(e.reasonAr).toContain('ربع نقل');
   });
 
-  it('picks نص نقل / V2 for shop stock', () => {
+  it('scales from Dabbaba to medium for shop stock', () => {
     const e = estimateWithRules({ items: [{ category: 'stock', quantity: 30 }] });
     expect(e.volumeM3).toBe(3.6);
     expect(e.weightKg).toBe(450);
-    // 3.6 m3 is over ربع نقل's 3 m3, so the load moves up to نص نقل.
-    expect(e.vehicleCode).toBe('V2');
+    expect(e.vehicleCode).toBe('V4');
     const bigger = estimateWithRules({ items: [{ category: 'stock', quantity: 60 }] });
     expect(bigger.volumeM3).toBe(7.2);
     expect(bigger.vehicleCode).toBe('V2');

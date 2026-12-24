@@ -762,12 +762,7 @@ class AccountScreen extends ConsumerWidget {
         children: <Widget>[
           DetailRow(
             label: l10n.kycVehicleClass,
-            value: driver?.vehicleCode == null
-                ? '—'
-                : VehicleCatalog.all
-                    .firstWhere((VehicleClassInfo info) => info.code == driver!.vehicleCode,
-                        orElse: () => VehicleCatalog.all.first)
-                    .name(arabic: arabic),
+            value: VehicleCatalog.byCode(driver?.vehicleCode)?.name(arabic: arabic) ?? '—',
           ),
           DetailRow(label: l10n.kycPlate, value: driver?.plate ?? '—'),
           // What the driver is judged by and what he has done, on the page he

@@ -713,7 +713,7 @@ class _KycScreenState extends ConsumerState<KycScreen> {
                           border: Border.all(
                             color: _vehicleCode == info.code
                                 ? AppColors.greenMid
-                                : AppColors.divider,
+                                : AppColors.outline,
                           ),
                           borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
                         ),

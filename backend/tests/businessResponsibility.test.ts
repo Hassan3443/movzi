@@ -76,7 +76,7 @@ async function company() {
 }
 
 async function bookAs(token: string, orgId: string, branchId: string, orderRef: string) {
-  const quote = await quoteFor(app, token, { items: [{ category: 'boxes', quantity: 3 }] });
+  const quote = await quoteFor(app, token, { items: [{ category: 'boxes', quantity: 10 }] });
   const res = await post(`/api/v1/business/organizations/${orgId}/shipments`, token, {
     quoteId: quote.quoteId,
     locationId: branchId,

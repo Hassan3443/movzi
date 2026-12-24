@@ -1,9 +1,10 @@
 /**
- * Vehicle classes. Codes, payloads, volumes and prices come from SPEC.md §4.
+ * Vehicle classes. Ordered by capacity, never numeric code. V0 and V4 use provisional demo tariffs.
  * Names are the Egyptian market names (Arabic-first product), with the English
  * short label used in the English UI.
  */
-export type VehicleCode = 'V1' | 'V2' | 'V3';
+export const VEHICLE_CODES = ['V0', 'V1', 'V4', 'V2', 'V3'] as const;
+export type VehicleCode = (typeof VEHICLE_CODES)[number];
 export type VehiclePhase = 'launch' | 'later';
 
 export interface VehicleClass {
@@ -19,8 +20,7 @@ export interface VehicleClass {
   minimum: number;
   /**
    * launch = bookable now; later = roadmap only (the client renders these disabled).
-   * Every v1 class is launch: Light and Medium carry the product, Jumbo covers the
-   * big load. Cold transport, heavy transport and full home moving are later phases
+   * Every catalogue entry is live in the demo. Cold transport, heavy transport and full home moving are later phases
    * and are deliberately not vehicle classes.
    */
   phase: VehiclePhase;
@@ -29,6 +29,19 @@ export interface VehicleClass {
 }
 
 export const VEHICLES: VehicleClass[] = [
+  {
+    code: 'V0',
+    name: 'تروسيكل',
+    nameEn: 'Cargo tricycle',
+    payloadKg: 200,
+    volumeM3: 0.75,
+    baseFare: 65,
+    perKm: 6,
+    minimum: 130,
+    phase: 'launch',
+    tagline: 'Small boxes and parcels',
+    taglineAr: 'كراتين وطلبات صغيرة',
+  },
   {
     code: 'V1',
     name: 'ربع نقل',
@@ -41,6 +54,19 @@ export const VEHICLES: VehicleClass[] = [
     phase: 'launch',
     tagline: 'Fridge, sofa, one room of furniture',
     taglineAr: 'تلاجة، كنبة، أوضة عفش',
+  },
+  {
+    code: 'V4',
+    name: 'دبابة',
+    nameEn: 'Dabbaba pickup',
+    payloadKg: 1000,
+    volumeM3: 4,
+    baseFare: 150,
+    perKm: 11,
+    minimum: 300,
+    phase: 'launch',
+    tagline: 'Shop supplies and mid-size loads',
+    taglineAr: 'بضاعة محلات وحمولات متوسطة',
   },
   {
     code: 'V2',

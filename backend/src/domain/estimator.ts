@@ -119,6 +119,7 @@ function plural(label: string, qty: number): string {
 export function estimateWithRules(input: EstimatorInput): Estimate {
   const notes: string[] = [];
   const items: ItemEstimate[] = [];
+  let unknownSize = false;
   let volumeM3 = 0;
   let weightKg = 0;
 
@@ -146,6 +147,7 @@ export function estimateWithRules(input: EstimatorInput): Estimate {
     });
 
     if (!known) {
+      if (!dimsDeclared && !input.declaredVolumeM3) unknownSize = true;
       notes.push(
         `Category "${item.category}" is not in the catalogue; estimated as general cargo (${rule.volumeM3} m³, ${rule.weightKg} kg per unit).`,
       );
@@ -172,7 +174,11 @@ export function estimateWithRules(input: EstimatorInput): Estimate {
     weightKg = round2(input.declaredWeightKg);
   }
 
-  const fitting = VEHICLES.find((v) => volumeM3 <= v.volumeM3 && weightKg <= v.payloadKg);
+  // An unknown item (for example a piano) has a small placeholder volume.
+  // Keep the old light-truck floor until the customer supplies its size.
+  const fitting = VEHICLES.find((v) =>
+    !(unknownSize && v.code === 'V0') && volumeM3 <= v.volumeM3 && weightKg <= v.payloadKg,
+  );
   const largest = VEHICLES[VEHICLES.length - 1];
   const chosen = fitting ?? largest;
   const overflow = !fitting;

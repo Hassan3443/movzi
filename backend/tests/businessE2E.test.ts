@@ -108,7 +108,7 @@ describe('section 18: one business shipment, seven real sessions, twenty-two ste
 
     // ---- 7. a real quotation is generated --------------------------------
     const quote = await quoteFor(app, dispatcher, {
-      items: [{ category: 'boxes', quantity: 4 }],
+      items: [{ category: 'boxes', quantity: 10 }],
     });
     expect(quote.total).toBeGreaterThan(0);
 

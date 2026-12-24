@@ -168,7 +168,7 @@ class _StepPriceState extends ConsumerState<StepPrice> {
                 Text(
                   l10n.vehicleCapacity(
                     MoneyFormat.number(chosen.payloadKg),
-                    MoneyFormat.number(chosen.volumeM3),
+                    MoneyFormat.volume(chosen.volumeM3),
                   ),
                   style: theme.textTheme.bodySmall?.copyWith(color: AppColors.onDarkMuted),
                 ),
@@ -219,6 +219,7 @@ class _StepPriceState extends ConsumerState<StepPrice> {
         if (quote.volumeM3 > 0 || quote.weightKg > 0) ...<Widget>[
           const SizedBox(height: AppSpacing.md),
           TruckLoadBar(
+            vehicleCode: chosen?.code,
             volumePct: chosen != null && chosen.volumeM3 > 0
                 ? (quote.volumeM3 / chosen.volumeM3) * 100
                 : 0,
@@ -355,5 +356,5 @@ class _StepPriceState extends ConsumerState<StepPrice> {
 
   /// A volume with one decimal only when it has one: 0.9, 3.
   String _volume(double value) =>
-      MoneyFormat.number(value, decimals: value == value.roundToDouble() ? 0 : 1);
+      MoneyFormat.volume(value);
 }

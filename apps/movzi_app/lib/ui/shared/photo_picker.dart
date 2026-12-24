@@ -313,7 +313,7 @@ class AddPhotoTile extends StatelessWidget {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
               border: Border.all(
-                color: filled ? AppColors.success : AppColors.divider,
+                color: filled ? AppColors.success : AppColors.outline,
                 width: filled ? 2 : 1.4,
               ),
             ),

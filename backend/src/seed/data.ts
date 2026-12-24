@@ -1,3 +1,4 @@
+import type { VehicleCode } from '../domain/vehicles.js';
 import type { EstimatorItem } from '../domain/estimator.js';
 
 export interface SeedAccount {
@@ -29,6 +30,16 @@ export const SEED_ACCOUNTS: SeedAccount[] = [
     labelAr: 'سائق',
     note: 'Light truck · approved KYC · Nile Transport',
     noteAr: 'ربع نقل · توثيق مقبول · نيل ترانسبورت',
+  },
+  {
+    phone: '+201000000044', name: 'Ali Adel', role: 'driver',
+    label: 'Driver', labelAr: 'سائق',
+    note: 'Cargo tricycle · approved KYC', noteAr: 'تروسيكل · توثيق مقبول',
+  },
+  {
+    phone: '+201000000045', name: 'Ziad Samir', role: 'driver',
+    label: 'Driver', labelAr: 'سائق',
+    note: 'Dabbaba pickup · approved KYC', noteAr: 'دبابة · توثيق مقبول',
   },
   // MOVZI Business: the four people of the demo company. One number each, because a
   // business is a membership, not a second account (section 3).
@@ -113,8 +124,8 @@ export const SEED_ACCOUNTS: SeedAccount[] = [
     role: 'driver',
     label: 'Driver',
     labelAr: 'سائق',
-    note: 'Light truck · approved KYC',
-    noteAr: 'ربع نقل · توثيق مقبول',
+    note: 'Medium truck · approved KYC',
+    noteAr: 'نص نقل · توثيق مقبول',
   },
   {
     phone: '+201000000043',
@@ -122,8 +133,8 @@ export const SEED_ACCOUNTS: SeedAccount[] = [
     role: 'driver',
     label: 'Driver',
     labelAr: 'سائق',
-    note: 'Light truck · approved KYC',
-    noteAr: 'ربع نقل · توثيق مقبول',
+    note: 'Jumbo · approved KYC',
+    noteAr: 'جامبو · توثيق مقبول',
   },
   {
     phone: '+201000000001',
@@ -143,7 +154,7 @@ export interface DriverSeed {
   id: string;
   name: string;
   phone: string;
-  vehicle: 'V1' | 'V2' | 'V3';
+  vehicle: VehicleCode;
   plate: string;
   kyc: 'approved' | 'submitted' | 'pending_kyc';
   available: boolean;
@@ -162,6 +173,8 @@ export const DRIVERS: DriverSeed[] = [
   // moment he signs in. Plates are unique and do not collide with the six above.
   { id: 'usr_drv_tarek_sobhy', name: 'Tarek Sobhy', phone: '+201000000041', vehicle: 'V1', plate: 'SLM 6142', kyc: 'approved', available: true, zone: 'zn_nasr_city', fleet: 'flt_nile' },
   { id: 'usr_drv_amr_gamal', name: 'Amr Gamal', phone: '+201000000042', vehicle: 'V2', plate: 'DOK 2870', kyc: 'approved', available: true, zone: 'zn_maadi', fleet: 'flt_nile' },
+  { id: 'usr_drv_ali', name: 'Ali Adel', phone: '+201000000044', vehicle: 'V0', plate: 'MVZ 7044', kyc: 'approved', available: true, zone: 'zn_nasr_city', fleet: null },
+  { id: 'usr_drv_ziad', name: 'Ziad Samir', phone: '+201000000045', vehicle: 'V4', plate: 'MVZ 7045', kyc: 'approved', available: true, zone: 'zn_nasr_city', fleet: null },
   { id: 'usr_drv_hossam_nabil', name: 'Hossam Nabil', phone: '+201000000043', vehicle: 'V3', plate: 'ZAG 5507', kyc: 'approved', available: true, zone: 'zn_new_cairo', fleet: null },
 ];
 

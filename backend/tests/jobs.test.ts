@@ -44,7 +44,7 @@ describe('quoting and booking', () => {
     expect(quote.lineItems.length).toBeGreaterThanOrEqual(3);
     expect(quote.total).toBe(quote.lineItems.reduce((s: number, li: { amount: number }) => s + li.amount, 0));
     expect(quote.commission + quote.driverPayout).toBe(quote.total);
-    expect(quote.alternatives.map((a: { vehicleCode: string }) => a.vehicleCode)).toEqual(['V2', 'V3']);
+    expect(quote.alternatives.map((a: { vehicleCode: string }) => a.vehicleCode)).toEqual(['V4', 'V2', 'V3']);
     expect(quote.returnLeg.available).toBe(false);
     expect(quote.estimate.volumeM3).toBeGreaterThan(0);
   });

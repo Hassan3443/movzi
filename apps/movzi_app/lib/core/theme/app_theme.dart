@@ -52,7 +52,7 @@ abstract final class AppTheme {
       onErrorContainer: AppColors.danger,
       surface: AppColors.surface,
       onSurface: AppColors.ink,
-      outline: AppColors.divider,
+      outline: AppColors.outline,
       shadow: Color(0x1A0B3D2E),
     );
 
@@ -98,6 +98,9 @@ abstract final class AppTheme {
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
+          elevation: AppElevation.control,
+          shadowColor: AppElevation.shadow,
+          surfaceTintColor: Colors.transparent,
           backgroundColor: AppColors.deepGreen,
           foregroundColor: AppColors.onDark,
           disabledBackgroundColor: AppColors.divider,
@@ -108,6 +111,17 @@ abstract final class AppTheme {
             borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
           ),
           textStyle: themed.labelLarge,
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          elevation: AppElevation.control,
+          shadowColor: AppElevation.shadow,
+          surfaceTintColor: Colors.transparent,
+          minimumSize: Size(minTouch, minTouch),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+          ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -143,11 +157,11 @@ abstract final class AppTheme {
         errorStyle: themed.bodySmall?.copyWith(color: AppColors.danger),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-          borderSide: const BorderSide(color: AppColors.divider),
+          borderSide: const BorderSide(color: AppColors.outline, width: 1.2),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-          borderSide: const BorderSide(color: AppColors.divider),
+          borderSide: const BorderSide(color: AppColors.outline, width: 1.2),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
@@ -165,7 +179,7 @@ abstract final class AppTheme {
       chipTheme: ChipThemeData(
         backgroundColor: AppColors.surface,
         selectedColor: AppColors.limeTint,
-        side: const BorderSide(color: AppColors.divider),
+        side: const BorderSide(color: AppColors.outline, width: 1.2),
         labelStyle: themed.labelMedium,
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: AppSpacing.xs),
         shape: RoundedRectangleBorder(

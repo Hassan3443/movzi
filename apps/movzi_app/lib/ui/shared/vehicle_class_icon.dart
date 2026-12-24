@@ -2,13 +2,7 @@ import 'package:movzi_app/core/material.dart';
 
 import '../../core/theme/tokens.dart';
 
-/// The three vehicle classes as drawn silhouettes: a short quarter truck, a
-/// half truck with a longer box, and the jumbo with the tallest box and a
-/// tandem rear axle.
-///
-/// Drawn here instead of taken from Material's icon set, which has no
-/// three-step truck family: the only small vehicle glyph it offers is a food
-/// delivery scooter, and a customer picking a truck should not be shown one.
+/// Side profiles share a baseline and mirror together in RTL.
 class VehicleClassIcon extends StatelessWidget {
   const VehicleClassIcon({
     required this.code,
@@ -40,6 +34,7 @@ class VehicleClassIcon extends StatelessWidget {
 
 class _TruckSpec {
   const _TruckSpec({
+    this.tricycle = false,
     required this.boxTop,
     required this.boxLeft,
     required this.boxRight,
@@ -47,6 +42,7 @@ class _TruckSpec {
     required this.wheels,
   });
 
+  final bool tricycle;
   final double boxTop;
   final double boxLeft;
   final double boxRight;
@@ -56,6 +52,17 @@ class _TruckSpec {
 
 _TruckSpec _specFor(String code) {
   switch (code) {
+    case 'V0':
+      return const _TruckSpec(
+        tricycle: true,
+        boxTop: 10, boxLeft: 2, boxRight: 15, cabRight: 25,
+        wheels: <double>[8, 26],
+      );
+    case 'V4':
+      return const _TruckSpec(
+        boxTop: 12, boxLeft: 1, boxRight: 16, cabRight: 31,
+        wheels: <double>[6, 25],
+      );
     case 'V2':
       return const _TruckSpec(
         boxTop: 6,
@@ -136,14 +143,26 @@ class _TruckPainter extends CustomPainter {
       ),
       body,
     );
-    final Path cab = Path()
-      ..moveTo(cabLeft, cabTop)
-      ..lineTo(spec.cabRight - 6.4, cabTop)
-      ..lineTo(spec.cabRight, cabTop + _windshieldRun)
-      ..lineTo(spec.cabRight, _floor)
-      ..lineTo(cabLeft, _floor)
-      ..close();
-    canvas.drawPath(cab, body);
+    if (spec.tricycle) {
+      final Paint frame = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = 2
+        ..color = color;
+      canvas.drawLine(const Offset(21, 7), const Offset(26, 19), frame);
+      canvas.drawLine(const Offset(18, 7), const Offset(22, 7), frame);
+      canvas.drawLine(const Offset(16, 13), const Offset(20, 13), frame);
+      canvas.drawLine(const Offset(18, 13), const Offset(18, 17), frame);
+    } else {
+      final Path cab = Path()
+        ..moveTo(cabLeft, cabTop)
+        ..lineTo(spec.cabRight - 6.4, cabTop)
+        ..lineTo(spec.cabRight, cabTop + _windshieldRun)
+        ..lineTo(spec.cabRight, _floor)
+        ..lineTo(cabLeft, _floor)
+        ..close();
+      canvas.drawPath(cab, body);
+    }
 
     final Paint rim = Paint()
       ..style = PaintingStyle.stroke

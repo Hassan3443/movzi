@@ -7,7 +7,7 @@ import '../../data/models/quote.dart';
 import '../../l10n/app_localizations.dart';
 import 'vehicle_class_icon.dart';
 
-/// The three classes, as cards the customer can switch between.
+/// Vehicle classes, as cards the customer can switch between.
 ///
 /// The estimator picks one and the customer is never asked to choose up front;
 /// this is where they change the recommendation if they disagree. A class the
@@ -48,7 +48,7 @@ class VehicleClassPicker extends StatelessWidget {
               recommendedLabel: l10n.recommendedVehicle,
               capacityLabel: l10n.vehicleCapacity(
                 MoneyFormat.number(info.payloadKg),
-                MoneyFormat.number(info.volumeM3),
+                MoneyFormat.volume(info.volumeM3),
               ),
             ),
           ),
@@ -98,7 +98,7 @@ class _ClassCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final TextTheme text = Theme.of(context).textTheme;
     final Color border =
-        selected ? AppColors.deepGreen : (enabled ? AppColors.divider : AppColors.divider);
+        selected ? AppColors.deepGreen : (enabled ? AppColors.outline : AppColors.divider);
     return Opacity(
       opacity: enabled ? 1 : 0.55,
       child: Material(

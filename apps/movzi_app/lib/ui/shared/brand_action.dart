@@ -134,7 +134,13 @@ class BrandActionButton extends StatelessWidget {
     );
     return Material(
       color: onPressed == null ? AppColors.greenTint : AppColors.lime,
-      borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+      elevation: onPressed == null ? AppElevation.flat : AppElevation.control,
+      shadowColor: AppElevation.shadow,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+        side: onPressed == null ? BorderSide.none : const BorderSide(color: AppColors.deepGreen),
+      ),
       child: InkWell(
         onTap: onPressed,
         borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
