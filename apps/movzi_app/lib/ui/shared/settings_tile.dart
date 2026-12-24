@@ -56,34 +56,33 @@ class SettingsTile extends StatelessWidget {
             const SizedBox(width: AppSpacing.sm),
             Expanded(
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  Text(
-                    label,
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w500,
-                      color: ink,
-                    ),
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: AppSpacing.sm,
+                    runSpacing: 2,
+                    children: [
+                      Text(label, style: theme.textTheme.bodyLarge?.copyWith(
+                        fontSize: 15, fontWeight: FontWeight.w500, color: ink,
+                      )),
+                      if (value != null)
+                        Text(value!, style: theme.textTheme.bodySmall?.copyWith(
+                            fontSize: 14, color: AppColors.inkMuted)),
+                    ],
                   ),
                   if (subtitle != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 2),
-                      child: Text(subtitle!,
-                          style: theme.textTheme.bodySmall
-                              ?.copyWith(color: AppColors.inkMuted)),
+                      child: Text(subtitle!, style: theme.textTheme.bodySmall
+                          ?.copyWith(color: AppColors.inkMuted)),
                     ),
                 ],
               ),
             ),
-            if (value != null)
-              Padding(
-                padding: const EdgeInsetsDirectional.only(end: AppSpacing.xs),
-                child: Text(value!,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                        fontSize: 14, color: AppColors.inkMuted)),
-              ),
+            const SizedBox(width: AppSpacing.xs),
             if (switchValue != null)
               Switch.adaptive(
                 value: switchValue!,
@@ -93,7 +92,7 @@ class SettingsTile extends StatelessWidget {
             else if (trailing != null)
               trailing!
             else if (onTap != null)
-              const Icon(Icons.chevron_left_rounded,
+              const Icon(Icons.chevron_right_rounded,
                   size: AppSpacing.iconMd, color: AppColors.inkMuted),
           ],
         ),

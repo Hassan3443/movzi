@@ -252,7 +252,7 @@ class WalletBalanceCard extends StatelessWidget {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final TextTheme text = Theme.of(context).textTheme;
     return Container(
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
         color: AppColors.deepGreen,
         borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
@@ -279,23 +279,25 @@ class WalletBalanceCard extends StatelessWidget {
           ),
           Text(
             _money(availableToWithdraw < 0 ? 0 : availableToWithdraw),
-            style: text.displayMedium?.copyWith(
+            style: text.headlineMedium?.copyWith(
               color: AppColors.onDark,
               fontWeight: FontWeight.w700,
             ),
           ),
-          const SizedBox(height: AppSpacing.sm),
-          Wrap(
-            spacing: AppSpacing.md,
-            runSpacing: AppSpacing.xs,
-            children: <Widget>[
-              _Stat(label: l10n.walletTotalBalance, value: _money(balance)),
-              if (pendingPayout > 0)
-                _Stat(label: l10n.walletPendingWithdrawals, value: _money(pendingPayout)),
-              if (commissionOwed > 0)
-                _Stat(label: l10n.walletCommissionDue, value: _money(commissionOwed)),
-            ],
-          ),
+          if (balance != availableToWithdraw || pendingPayout > 0 || commissionOwed > 0) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Wrap(
+              spacing: AppSpacing.md,
+              runSpacing: AppSpacing.xs,
+              children: <Widget>[
+                _Stat(label: l10n.walletTotalBalance, value: _money(balance)),
+                if (pendingPayout > 0)
+                  _Stat(label: l10n.walletPendingWithdrawals, value: _money(pendingPayout)),
+                if (commissionOwed > 0)
+                  _Stat(label: l10n.walletCommissionDue, value: _money(commissionOwed)),
+              ],
+            ),
+          ],
           const SizedBox(height: AppSpacing.md),
           if (!payoutEnabled)
             Text(
@@ -368,10 +370,12 @@ class CashCommissionCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
+          if (periodLabel != null) ...[
+            Text(periodLabel!, style: text.labelSmall?.copyWith(color: AppColors.inkMuted)),
+            const SizedBox(height: AppSpacing.xs),
+          ],
           DetailRow(
-            label: periodLabel == null
-                ? l10n.walletCashCollected
-                : '${l10n.walletCashCollected} · $periodLabel',
+            label: l10n.walletCashCollected,
             value: hidden ? '••••' : MoneyFormat.egp(cashCollected, arabic: arabic),
           ),
           DetailRow(

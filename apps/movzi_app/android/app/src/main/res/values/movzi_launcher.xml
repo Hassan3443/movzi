@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="movzi_icon_bg">#0B3D2E</color>
+    <color name="movzi_icon_body">#A2FE31</color>
+    <color name="movzi_icon_cab">#FFFFFF</color>
+</resources>

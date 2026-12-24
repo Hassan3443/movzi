@@ -13,7 +13,8 @@
     <application
         android:label="@string/app_name"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/movzi_launcher"
+        android:roundIcon="@mipmap/movzi_launcher_round">
         <activity
             android:name=".MainActivity"
             android:exported="true"

@@ -151,14 +151,10 @@ class DriverDestinationCard extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.xxs),
           Text(_place(l10n),
-              style: text.titleLarge?.copyWith(fontWeight: FontWeight.w700),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis),
+              style: text.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
           if (_address != null)
             Text(_address!,
-                style: text.bodyMedium?.copyWith(color: AppColors.inkMuted),
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis),
+                style: text.bodyMedium?.copyWith(color: AppColors.inkMuted)),
           if (job.scheduledAt != null) ...<Widget>[
             const SizedBox(height: AppSpacing.xxs),
             Text(
@@ -250,7 +246,8 @@ class DriverContactTile extends StatelessWidget {
                     style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis),
-                Text(role, style: text.labelSmall?.copyWith(color: AppColors.inkMuted)),
+                if (name != null && name.trim().isNotEmpty)
+                  Text(role, style: text.labelSmall?.copyWith(color: AppColors.inkMuted)),
               ],
             ),
           ),

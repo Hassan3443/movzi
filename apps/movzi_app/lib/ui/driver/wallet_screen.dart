@@ -14,7 +14,6 @@ import '../shared/movzi_empty_state.dart';
 import '../shared/move_status_tabs.dart';
 import '../shared/offline_banner.dart';
 import '../shared/section_card.dart';
-import '../shared/status_badge.dart';
 import '../shared/wide_page.dart';
 import 'widgets/wallet_panels.dart';
 import '../shared/job_card.dart';
@@ -517,69 +516,53 @@ class _EntryRow extends StatelessWidget {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final TextTheme text = Theme.of(context).textTheme;
     final int amount = entry.driverAmount;
-    final bool credit = amount > 0;
+    // The server's settlement marker is informational. Showing another
+    // credit would count the original payout twice.
+    final marker = entry.kind == WalletEntryKind.payoutSettled;
+    final title = Text(_label(l10n, entry.kind),
+        style: text.titleSmall?.copyWith(fontWeight: FontWeight.w600));
+    final value = Text(
+      hidden ? '••••' : MoneyFormat.signedEgp(amount, arabic: arabic),
+      textAlign: TextAlign.end,
+      style: text.titleSmall?.copyWith(
+        fontWeight: FontWeight.w700,
+        color: amount == 0 ? AppColors.inkMuted
+            : amount > 0 ? AppColors.success : AppColors.danger,
+      ),
+    );
+    final metaStyle = text.labelSmall?.copyWith(color: AppColors.inkMuted);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
       child: Row(
-        children: <Widget>[
-          Icon(_icon(entry.kind), size: 20, color: AppColors.inkMuted),
+        children: [
+          Icon(_icon(entry.kind), size: 20,
+              color: marker ? AppColors.success : AppColors.inkMuted),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                // Two lines: «عمولة كاش مستحقة» and «سحب على المحفظة» are the
-                // whole difference between money owed and money taken, and cut to
-                // one line both read «عمولة كاش مس...» and «سحب على المح...».
-                Text(_label(l10n, entry.kind),
-                    style: text.titleSmall?.copyWith(fontWeight: FontWeight.w600),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis),
-                // A Wrap, not a Row: the date and the reference each stay on one
-                // piece, and a narrow column drops the reference to its own line
-                // instead of breaking the date into four.
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
                 Wrap(
-                  spacing: AppSpacing.xxs,
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.xxs,
+                  children: [title, if (!marker) value],
+                ),
+                const SizedBox(height: AppSpacing.xxs),
+                Wrap(
+                  spacing: AppSpacing.xs,
                   runSpacing: 2,
-                  children: <Widget>[
-                    Text(
-                      CairoDate.dayOrDate(entry.at, arabic: arabic),
-                      style: text.labelSmall?.copyWith(color: AppColors.inkMuted),
-                    ),
+                  children: [
+                    Text(CairoDate.dayOrDate(entry.at, arabic: arabic), style: metaStyle),
                     if (entry.jobId != null)
-                      // The reference is Latin and reads left to right even in an
-                      // Arabic line: joined into one string it came out "#Z-2277".
-                      Text(
-                        '#${MoveRef.shortRef(entry.jobId!)}',
-                        textDirection: TextDirection.ltr,
-                        style: text.labelSmall?.copyWith(color: AppColors.inkMuted),
-                      ),
+                      Text('#${MoveRef.shortRef(entry.jobId!)}',
+                          textDirection: TextDirection.ltr, style: metaStyle),
                   ],
                 ),
               ],
             ),
           ),
-          const SizedBox(width: AppSpacing.xs),
-          if (amount == 0)
-            // A settlement badge is a sentence, not a number: at a large text
-            // scale it is the widest thing in the row and has to give way.
-            Flexible(
-              child: StatusBadge(
-                  label: l10n.entryPayoutSettled, tone: StatusTone.neutral, dense: true),
-            )
-          else
-            Flexible(
-              child: Text(
-                hidden ? '••••' : MoneyFormat.signedEgp(amount, arabic: arabic),
-                textAlign: TextAlign.end,
-                maxLines: 2,
-                style: text.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: credit ? AppColors.success : AppColors.danger,
-                ),
-              ),
-            ),
         ],
       ),
     );
@@ -649,6 +632,7 @@ class _EarningRow extends StatelessWidget {
               ],
             ),
           ),
+          const SizedBox(width: AppSpacing.xs),
           Flexible(
             child: Column(
             crossAxisAlignment: CrossAxisAlignment.end,
@@ -664,7 +648,6 @@ class _EarningRow extends StatelessWidget {
                       : l10n.platformCommissionShort(
                           MoneyFormat.egp(row.commission, arabic: arabic)),
                   style: text.labelSmall?.copyWith(color: AppColors.inkMuted),
-                  maxLines: 2,
                   textAlign: TextAlign.end,
                 ),
             ],

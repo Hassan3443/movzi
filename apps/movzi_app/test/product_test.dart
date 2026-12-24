@@ -208,15 +208,8 @@ void main() {
     final debit = find.textContaining('−30');
     await tester.scrollUntilVisible(debit, 150, scrollable: find.byType(Scrollable).first);
     expect(debit, findsOneWidget);
-    // Used to expect the settlement marker row («إضافة أرباح النقلة») and its
-    // «+0». The wallet stopped printing markers: a row that moves no money in a
-    // column the driver adds up is the reason the column could never reach the
-    // balance. The marker is now expected to be absent, and the movement that
-    // did move the money is what the list carries.
-    // A row that moves no money is a status event now, not a financial row: it
-    // carries the settlement badge instead of a «+0» in the column the driver
-    // adds up.
-    expect(find.text(l.entryPayoutSettled), findsWidgets);
+    // The marker appears once, with no second label in the amount column.
+    expect(find.text(l.entryPayoutSettled), findsOneWidget);
     expect(find.textContaining('+0'), findsNothing);
     await tester.ensureVisible(find.text(l.jobEarnings));
     await tester.pumpAndSettle();

@@ -211,9 +211,9 @@ class _JobFeedScreenState extends ConsumerState<JobFeedScreen> {
                     PopupMenuItem<_FeedSort>(
                         value: _FeedSort.pickupTime, child: Text(l10n.sortPickupTime)),
                   ],
-                  child: const Padding(
-                    padding: EdgeInsets.all(AppSpacing.xs),
-                    child: Icon(Icons.swap_vert_rounded),
+                  child: const SizedBox.square(
+                    dimension: 48,
+                    child: Center(child: Icon(Icons.swap_vert_rounded)),
                   ),
                 ),
               ],

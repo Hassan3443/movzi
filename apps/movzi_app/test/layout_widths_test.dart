@@ -5,6 +5,8 @@ import 'package:movzi_app/core/theme/app_theme.dart';
 import 'package:movzi_app/data/models/job.dart';
 import 'package:movzi_app/l10n/app_localizations.dart';
 import 'package:movzi_app/ui/shared/job_card.dart';
+import 'package:movzi_app/ui/shared/settings_tile.dart';
+import 'package:movzi_app/ui/driver/widgets/request_card.dart';
 import 'package:movzi_app/ui/driver/wallet_screen.dart';
 import 'package:movzi_app/data/models/wallet.dart';
 import 'package:movzi_app/data/models/zone.dart';
@@ -72,6 +74,54 @@ void main() {
         expect(tester.takeException(), isNull);
       });
     }
+  }
+
+  for (final locale in ['ar', 'en']) {
+    testWidgets('driver offer and mixed-script account at 320 px, 160% $locale', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 900);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(MaterialApp(
+        theme: AppTheme.driver(),
+        locale: Locale(locale),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        home: MediaQuery(
+          data: const MediaQueryData(size: Size(320, 900), textScaler: TextScaler.linear(1.6)),
+          child: Scaffold(
+            body: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Column(children: [
+                SettingsTile(
+                  icon: Icons.person_outline,
+                  label: locale == 'ar' ? 'البيانات الشخصية' : 'Personal details',
+                  value: 'Mahmoud Abdel-Rahman',
+                  onTap: () {},
+                ),
+                DriverRequestCard(
+                  job: move(), arabic: locale == 'ar', onAccept: () {}, onDetails: () {},
+                ),
+              ]),
+            ),
+          ),
+        ),
+      ));
+      await tester.pumpAndSettle();
+      final l = AppLocalizations.of(tester.element(find.byType(DriverRequestCard)));
+      final details = find.text(l.requestDetails);
+      await tester.ensureVisible(details);
+      await tester.pumpAndSettle();
+      await tester.tap(details);
+      await tester.pumpAndSettle();
+      expect(find.text(l.fareDetails), findsOneWidget);
+      expect(find.text('Mahmoud Abdel-Rahman'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
   }
 
   // The wallet hero is the screen whose strip overflowed at 1.6, so it gets the

@@ -9,7 +9,6 @@ import '../../../data/state/jobs_controller.dart';
 import '../../../data/state/zones_controller.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../shared/section_card.dart';
-import '../../shared/status_badge.dart';
 import '../onboarding/kyc_screen.dart';
 
 /// Whether this driver is taking work, in one place.
@@ -128,45 +127,27 @@ class _DriverAvailabilityTileState extends ConsumerState<DriverAvailabilityTile>
       inactiveTrackColor: AppColors.outline,
     );
 
-    if (widget.compact) {
-      return SectionCard(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.xs),
-        child: Row(
-          children: <Widget>[
-            Icon(
-              available ? Icons.bolt_rounded : Icons.pause_circle_outline_rounded,
-              color: available ? AppColors.success : AppColors.inkMuted,
-              size: 20,
-            ),
-            const SizedBox(width: AppSpacing.xs),
-            Expanded(
-              child: Text(l10n.requestsAvailability,
-                  style: text.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
-            ),
-            StatusBadge(
-              label: available ? l10n.requestsEnabled : l10n.requestsDisabled,
-              tone: available ? StatusTone.success : StatusTone.neutral,
-              dense: true,
-            ),
-            control,
-          ],
-        ),
-      );
-    }
-
+    final stateLabel = Text(
+      available ? l10n.requestsEnabled : l10n.requestsDisabled,
+      style: text.bodySmall?.copyWith(
+        color: available ? AppColors.success : AppColors.inkMuted,
+        fontWeight: FontWeight.w600,
+      ),
+    );
     // One control: the row toggles, the switch mirrors it, and the word beside
     // the title says the state. It used to carry a title, a sentence explaining
     // the switch, and a second card below with the same sentence and a button
     // that did the same thing (Hassan, section 15).
     return SectionCard(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      highlighted: available,
+      padding: EdgeInsets.symmetric(
+          horizontal: AppSpacing.md, vertical: widget.compact ? AppSpacing.xs : AppSpacing.sm),
+      highlighted: !widget.compact && available,
       onTap: _busy ? null : () => _toggle(!available),
       child: Row(
         children: <Widget>[
           Container(
-            width: 40,
-            height: 40,
+            width: widget.compact ? 32 : 40,
+            height: widget.compact ? 32 : 40,
             decoration: BoxDecoration(
               color: available ? AppColors.successTint : AppColors.greenTint,
               borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
@@ -181,19 +162,16 @@ class _DriverAvailabilityTileState extends ConsumerState<DriverAvailabilityTile>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text(l10n.requestsAvailability,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-                const SizedBox(height: 2),
-                // The state is a word under the label, not a badge competing
-                // with the switch for the row: the label wrapped in two.
-                Text(available ? l10n.requestsEnabled : l10n.requestsDisabled,
-                    style: text.bodySmall?.copyWith(
-                        color: available ? AppColors.success : AppColors.inkMuted,
-                        fontWeight: FontWeight.w600)),
-                // The one fact worth a line: where he is visible right now.
-                if (available && zone != null) ...<Widget>[
+                Wrap(
+                  spacing: AppSpacing.xs,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(l10n.requestsAvailability,
+                        style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                    stateLabel,
+                  ],
+                ),
+                if (!widget.compact && available && zone != null) ...<Widget>[
                   Text(l10n.feedAvailableBody(zone.displayName(l10n.isArabic)),
                       style: text.bodySmall?.copyWith(color: AppColors.inkMuted)),
                 ],

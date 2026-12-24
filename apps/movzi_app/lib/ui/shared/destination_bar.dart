@@ -122,8 +122,9 @@ class _DestinationShellState extends State<DestinationShell> {
           // With a disc the row starts at the bar's top edge: the surface
           // begins `lift` lower, so the disc is the part that rises out of it.
           padding: EdgeInsetsDirectional.fromSTEB(
-              AppSpacing.xs, lift > 0 ? 0 : AppSpacing.xs, AppSpacing.xs, AppSpacing.xs),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: slots),
+              AppSpacing.xs, lift > 0 || !_raised ? 0 : AppSpacing.xs,
+              AppSpacing.xs, _raised ? AppSpacing.xs : 0),
+          child: Row(crossAxisAlignment: _raised ? CrossAxisAlignment.end : CrossAxisAlignment.center, children: slots),
         ),
       ),
     ]);
@@ -210,7 +211,8 @@ class _DestinationShellState extends State<DestinationShell> {
                       color: active ? AppColors.greenTint : Colors.transparent,
                       borderRadius: BorderRadius.circular(13),
                     ),
-                    child: Icon(page.icon, size: 24, color: ink),
+                    alignment: Alignment.center,
+                    child: Icon(page.icon, size: 22, color: ink),
                   ),
                   if (labelled) ...<Widget>[
                     const SizedBox(height: 2),

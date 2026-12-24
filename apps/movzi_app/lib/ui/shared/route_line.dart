@@ -134,22 +134,16 @@ class _Row extends StatelessWidget {
   Widget build(BuildContext context) {
     final TextTheme text = Theme.of(context).textTheme;
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: detail == null ? CrossAxisAlignment.center : CrossAxisAlignment.start,
       children: <Widget>[
-        Padding(
-          padding: const EdgeInsets.only(top: 2),
-          child: Icon(icon, size: 16, color: color),
-        ),
+        Icon(icon, size: 16, color: color),
         const SizedBox(width: AppSpacing.xs),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              Text(title,
-                  style: style ?? text.bodyLarge,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis),
+              Text(title, style: style ?? text.bodyLarge),
               if (detail != null && detail!.trim().isNotEmpty)
                 Text(detail!,
                     style: text.bodySmall?.copyWith(color: AppColors.inkMuted),

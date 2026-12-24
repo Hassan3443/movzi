@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- MOVZI logo-mark.svg, centered on the original 501 x 453 viewBox. -->
+    <group android:scaleX="0.111" android:scaleY="0.111"
+        android:translateX="21.8655" android:translateY="24.4185">
+        <path android:fillColor="@color/movzi_icon_body" android:fillType="evenOdd"
+            android:pathData="M227 95C268 56 314 40.5 357 40.5C457 40.5 539 117 539 216C539 246 532 273 519 297Q525 274 515 258L487 210C485 122 415 59 330 59Q274 59 227 95Z" />
+        <path android:fillColor="@color/movzi_icon_body" android:fillType="evenOdd"
+            android:pathData="M180.5 177.5C202 118 262 73.5 332 73.5C391 73.5 444 107 467 160C440 119 401 99 357 99C306 99 259 130 238.5 177Z" />
+        <path android:fillColor="@color/movzi_icon_body" android:fillType="evenOdd"
+            android:pathData="M40 239.5L126 228.5L127 224L98 220.5L140 215H194Q210 215 212 202Q214 189 229 189L391 188.5Q400 189 397.5 198L366.5 301Q364 309 356 309H283Q269 304 256 309Q234 313 233 335.5L183 336L178 334.5L122 327.5L172 320.5Q175 312 183 312H206C221 312 221 289 206 289H126L62 281L115 274Q117 265 127 265L234 264.5C251 264.5 251 239.5 234 239.5Z" />
+        <path android:fillColor="@color/movzi_icon_body" android:fillType="evenOdd"
+            android:pathData="M226 357Q294 407 371 374C389 365 395 364 414 372C436 383 451 371 480 358Q429 421 361 488Q352 496 343 488Q273 419 226 357Z" />
+        <path android:fillColor="@color/movzi_icon_cab" android:fillType="evenOdd"
+            android:pathData="M299 321.5H368Q373 321.5 375 316L403 223Q405 215.5 414 215.5H455Q468 215.5 475 227L504 274Q509 282 506 294L501 322Q498 339.5 481 339.5H466Q465 326 455 317C435 297 400 310 398 340H305Q305 331 299 321.5Z M420 238L412 267Q411 274 418 274H475Q483 274 479 266L461 237Q459 233 454 233H426Q421 233 420 238Z" />
+        <path android:fillColor="@color/movzi_icon_cab" android:fillType="evenOdd"
+            android:pathData="M270,341.5m-22.5,0a22.5,22.5 0,1 0,45 0a22.5,22.5 0,1 0,-45 0" />
+        <path android:fillColor="@color/movzi_icon_cab" android:fillType="evenOdd"
+            android:pathData="M432,341.5m-22.5,0a22.5,22.5 0,1 0,45 0a22.5,22.5 0,1 0,-45 0" />
+    </group>
+</vector>

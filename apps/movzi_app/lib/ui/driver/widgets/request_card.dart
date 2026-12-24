@@ -64,35 +64,31 @@ class _DriverRequestCardState extends State<DriverRequestCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    Text(l10n.netEarnings,
-                        style: text.labelSmall?.copyWith(color: AppColors.inkMuted)),
-                    MoneyText(
-                      net,
-                      arabic: arabic,
-                      style: text.displaySmall?.copyWith(
-                        color: AppColors.deepGreen,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                ),
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.xs,
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(l10n.netEarnings,
+                      style: text.labelSmall?.copyWith(color: AppColors.inkMuted)),
+                  MoneyText(net, arabic: arabic,
+                      style: text.headlineSmall?.copyWith(
+                          color: AppColors.deepGreen, fontWeight: FontWeight.w700)),
+                ],
               ),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
-                children: <Widget>[
+                mainAxisSize: MainAxisSize.min,
+                children: [
                   MoveRef(id: job.id),
-                  if (fresh) ...<Widget>[
+                  if (fresh) ...[
                     const SizedBox(height: AppSpacing.xxs),
-                    StatusBadge(
-                        label: l10n.requestNew, tone: StatusTone.success, dense: true),
+                    StatusBadge(label: l10n.requestNew, tone: StatusTone.success, dense: true),
                   ],
                 ],
               ),
@@ -103,10 +99,11 @@ class _DriverRequestCardState extends State<DriverRequestCard> {
             pickup: job.pickupLabel(arabic, l10n.pickupLabelShort),
             dropoff: job.dropoffLabel(arabic, l10n.dropoffLabelShort),
           ),
-          const SizedBox(height: AppSpacing.sm),
+          const Divider(height: AppSpacing.lg),
           Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.xxs,
+            spacing: AppSpacing.md,
+            runSpacing: AppSpacing.xs,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: <Widget>[
               if (job.distanceKm != null)
                 _Fact(
@@ -165,39 +162,38 @@ class _DriverRequestCardState extends State<DriverRequestCard> {
                   if (job.notes != null && job.notes!.trim().isNotEmpty) ...<Widget>[
                     const SizedBox(height: AppSpacing.xxs),
                     Text(job.notes!.trim(),
-                        style: text.bodySmall, maxLines: 3, overflow: TextOverflow.ellipsis),
+                        style: text.bodySmall),
                   ],
                 ],
               ),
             ),
           ],
           const SizedBox(height: AppSpacing.sm),
-          Row(
-            children: <Widget>[
-              Expanded(
-                flex: 3,
-                child: PrimaryActionButton(
-                  label: l10n.acceptMove,
-                  icon: Icons.check_rounded,
-                  tone: ActionTone.lime,
-                  busy: widget.busy,
-                  onPressed: widget.onAccept,
-                ),
-              ),
-              const SizedBox(width: AppSpacing.xs),
-              Expanded(
-                flex: 2,
-                child: PrimaryActionButton(
-                  label: l10n.requestDetails,
-                  tone: ActionTone.quiet,
-                  onPressed: () {
-                    setState(() => _open = !_open);
-                    widget.onDetails();
-                  },
-                ),
-              ),
-            ],
-          ),
+          LayoutBuilder(builder: (context, bounds) {
+            final accept = PrimaryActionButton(
+              label: l10n.acceptMove,
+              icon: Icons.check_rounded,
+              tone: ActionTone.lime,
+              busy: widget.busy,
+              onPressed: widget.onAccept,
+            );
+            final details = PrimaryActionButton(
+              label: l10n.requestDetails,
+              tone: ActionTone.quiet,
+              onPressed: () {
+                setState(() => _open = !_open);
+                widget.onDetails();
+              },
+            );
+            if (bounds.maxWidth < 260 || MediaQuery.textScalerOf(context).scale(16) > 20) {
+              return Column(crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: AppSpacing.xs, children: [accept, details]);
+            }
+            return Row(spacing: AppSpacing.xs, children: [
+              Expanded(flex: 3, child: accept),
+              Expanded(flex: 2, child: details),
+            ]);
+          }),
         ],
       ),
     );
@@ -217,11 +213,10 @@ class _Fact extends StatelessWidget {
       children: <Widget>[
         Icon(icon, size: 16, color: AppColors.inkMuted),
         const SizedBox(width: AppSpacing.xxs),
-        Text(text,
-            style: Theme.of(context)
-                .textTheme
-                .bodySmall
-                ?.copyWith(color: AppColors.inkMuted)),
+        Flexible(
+          child: Text(text,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.inkMuted)),
+        ),
       ],
     );
   }

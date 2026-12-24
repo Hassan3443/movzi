@@ -12,7 +12,6 @@ import '../../shared/job_card.dart';
 import '../../shared/job_status_labels.dart';
 import '../../shared/primary_action_button.dart';
 import '../../shared/zone_label.dart';
-import '../../shared/money_text.dart';
 import '../../shared/route_line.dart';
 import '../../shared/section_card.dart';
 import '../../shared/status_badge.dart';
@@ -44,40 +43,44 @@ class DriverDailySummary extends ConsumerWidget {
               .where((EarningsRow row) => row.paymentMethod == 'cod')
               .fold<int>(0, (int sum, EarningsRow row) => sum + row.payout);
           final bool hasCash = earnings.rows.any((EarningsRow row) => row.paymentMethod == 'cod');
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              Text(
-                l10n.dailyEarnings,
-                style: text.bodySmall?.copyWith(color: AppColors.inkMuted),
-              ),
-              MoneyText(
-                earnings.total,
-                arabic: l10n.isArabic,
-                style: text.displaySmall?.copyWith(color: AppColors.deepGreen),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: _Metric(
-                      label: l10n.dailyMoves,
-                      value: '${earnings.jobs}',
-                      icon: Icons.check_circle_outline_rounded,
-                    ),
-                  ),
-                  if (hasCash)
-                    Expanded(
-                      child: _Metric(
-                        label: l10n.dailyCash,
-                        value: MoneyFormat.egp(cash, arabic: l10n.isArabic),
-                        icon: Icons.payments_outlined,
-                      ),
-                    ),
+          return LayoutBuilder(builder: (context, bounds) {
+            final stacked = bounds.maxWidth < 240 ||
+                MediaQuery.textScalerOf(context).scale(16) > 21;
+            final metrics = <Widget>[
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(l10n.dailyEarnings, textAlign: TextAlign.center,
+                      style: text.bodySmall?.copyWith(color: AppColors.inkMuted)),
+                  Text(MoneyFormat.egp(earnings.total, arabic: l10n.isArabic),
+                      textAlign: TextAlign.center,
+                      style: text.headlineSmall?.copyWith(
+                          color: AppColors.deepGreen, fontWeight: FontWeight.w700)),
                 ],
               ),
-            ],
-          );
+              _Metric(
+                label: l10n.dailyMoves,
+                value: '${earnings.jobs}',
+                icon: Icons.check_circle_outline_rounded,
+              ),
+            ];
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (stacked)
+                  Column(spacing: AppSpacing.sm, children: metrics)
+                else
+                  Row(spacing: AppSpacing.xs, children: [
+                    for (final metric in metrics) Expanded(child: metric),
+                  ]),
+                if (hasCash) ...[
+                  const Divider(height: AppSpacing.lg),
+                  DetailRow(label: l10n.dailyCash,
+                      value: MoneyFormat.egp(cash, arabic: l10n.isArabic)),
+                ],
+              ],
+            );
+          });
         },
       ),
     );
@@ -94,22 +97,20 @@ class _Metric extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final TextTheme text = Theme.of(context).textTheme;
-    return Row(
-      children: <Widget>[
-        Icon(icon, size: 18, color: AppColors.inkMuted),
-        const SizedBox(width: AppSpacing.xxs),
-        Flexible(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Text(value, style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-              Text(label,
-                  style: text.labelSmall?.copyWith(color: AppColors.inkMuted),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis),
-            ],
-          ),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(label, textAlign: TextAlign.center,
+            style: text.bodySmall?.copyWith(color: AppColors.inkMuted)),
+        Wrap(
+          alignment: WrapAlignment.center,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: AppSpacing.xxs,
+          children: [
+            Icon(icon, size: 18, color: AppColors.greenMid),
+            Text(value, style: text.headlineSmall?.copyWith(
+                color: AppColors.deepGreen, fontWeight: FontWeight.w700)),
+          ],
         ),
       ],
     );
@@ -173,14 +174,17 @@ class DriverActiveMoveCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Row(
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: AppSpacing.xs,
+            runSpacing: AppSpacing.xs,
             children: <Widget>[
               StatusBadge(
                 label: jobStatusLabel(l10n, job.status, asDriver: true),
                 tone: _tone(job.status),
                 icon: jobStatusIcon(job.status),
               ),
-              const Spacer(),
               MoveRef(id: job.id),
             ],
           ),
@@ -189,14 +193,10 @@ class DriverActiveMoveCard extends StatelessWidget {
               style: text.labelSmall?.copyWith(color: AppColors.inkMuted)),
           const SizedBox(height: 2),
           Text(destination,
-              style: text.titleLarge?.copyWith(fontWeight: FontWeight.w700),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis),
+              style: text.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
           if (destinationDetail != null)
             Text(destinationDetail,
-                style: text.bodySmall?.copyWith(color: AppColors.inkMuted),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis),
+                style: text.bodySmall?.copyWith(color: AppColors.inkMuted)),
           const SizedBox(height: AppSpacing.sm),
           Wrap(
             spacing: AppSpacing.md,
@@ -265,11 +265,10 @@ class _Fact extends StatelessWidget {
       children: <Widget>[
         Icon(icon, size: 16, color: AppColors.inkMuted),
         const SizedBox(width: AppSpacing.xxs),
-        Text(label,
-            style: Theme.of(context)
-                .textTheme
-                .bodySmall
-                ?.copyWith(color: AppColors.inkMuted)),
+        Flexible(
+          child: Text(label,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.inkMuted)),
+        ),
       ],
     );
   }
@@ -331,14 +330,10 @@ class DriverHomeEmpty extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Text(title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
                   if (body != null) ...<Widget>[
                     const SizedBox(height: 2),
                     Text(body,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                         style: text.bodySmall?.copyWith(color: AppColors.inkMuted)),
                   ],
                 ],

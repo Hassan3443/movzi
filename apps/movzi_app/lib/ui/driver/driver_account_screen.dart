@@ -77,10 +77,10 @@ class DriverAccountScreen extends ConsumerWidget {
             ],
           )
         else
-          ...groups,
+          Column(spacing: AppSpacing.md, children: groups),
         const SizedBox(height: AppSpacing.md),
         Center(
-          child: Text('MOVZI ${l10n.appName}',
+          child: Text(l10n.appName,
               style: Theme.of(context)
                   .textTheme
                   .labelSmall
@@ -110,7 +110,7 @@ class DriverAccountScreen extends ConsumerWidget {
       DriverProfile? profile) {
     final TextTheme text = Theme.of(context).textTheme;
     final String name = user?.name?.trim().isNotEmpty == true ? user!.name!.trim() : (user?.phone ?? '—');
-    final String initial = name.characters.first.toUpperCase();
+    final String initial = name.isEmpty ? '—' : name.characters.first.toUpperCase();
     final StatusTone tone = switch (profile?.kycStatus) {
       KycStatus.approved => StatusTone.success,
       KycStatus.rejected => StatusTone.danger,
@@ -128,64 +128,57 @@ class DriverAccountScreen extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Row(
-            children: <Widget>[
-              CircleAvatar(
-                radius: 26,
-                backgroundColor: AppColors.deepGreen,
-                child: Text(initial,
-                    style: text.titleLarge?.copyWith(color: AppColors.onDark)),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    Text(name,
-                        style: text.titleLarge?.copyWith(fontWeight: FontWeight.w700),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis),
-                    Text(isolateLtr(user?.phone ?? ''),
-                        style: text.bodySmall?.copyWith(color: AppColors.inkMuted)),
-                    const SizedBox(height: AppSpacing.xxs),
-                    StatusBadge(
-                      label: verification,
-                      tone: tone,
-                      icon: tone == StatusTone.success
-                          ? Icons.verified_rounded
-                          : Icons.pending_outlined,
-                      dense: true,
-                    ),
-                  ],
-                ),
-              ),
-            ],
+          Center(
+            child: CircleAvatar(
+              radius: 24,
+              backgroundColor: AppColors.deepGreen,
+              child: Text(initial, style: text.titleLarge?.copyWith(color: AppColors.onDark)),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(isolateValue(name), textAlign: TextAlign.center,
+              style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+          if (user != null && user.name?.trim().isNotEmpty == true)
+            Text(isolateLtr(user.phone), textAlign: TextAlign.center,
+                style: text.bodySmall?.copyWith(color: AppColors.inkMuted)),
+          const SizedBox(height: AppSpacing.xxs),
+          Center(
+            child: StatusBadge(
+              label: verification,
+              tone: tone,
+              icon: tone == StatusTone.success
+                  ? Icons.verified_rounded
+                  : Icons.pending_outlined,
+              dense: true,
+            ),
           ),
           const SizedBox(height: AppSpacing.sm),
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => _editProfile(context, ref, l10n, user),
-                  icon: const Icon(Icons.edit_outlined, size: 18),
-                  label: Text(l10n.editProfile),
-                ),
+          LayoutBuilder(builder: (context, bounds) {
+            final actions = <Widget>[
+              OutlinedButton.icon(
+                onPressed: () => _editProfile(context, ref, l10n, user),
+                icon: const Icon(Icons.edit_outlined, size: 18),
+                label: Text(l10n.editProfile, textAlign: TextAlign.center),
               ),
-              const SizedBox(width: AppSpacing.xs),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => Navigator.of(context).push<void>(
-                    MaterialPageRoute<void>(
-                      builder: (_) => KycScreen(profile: profile ?? const DriverProfile(id: '', kycStatus: KycStatus.pendingKyc)),
-                    ),
+              OutlinedButton.icon(
+                onPressed: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute<void>(
+                    builder: (_) => KycScreen(profile: profile ??
+                        const DriverProfile(id: '', kycStatus: KycStatus.pendingKyc)),
                   ),
-                  icon: const Icon(Icons.badge_outlined, size: 18),
-                  label: Text(l10n.editPapers),
                 ),
+                icon: const Icon(Icons.badge_outlined, size: 18),
+                label: Text(l10n.editPapers, textAlign: TextAlign.center),
               ),
-            ],
-          ),
+            ];
+            if (bounds.maxWidth < 360 || MediaQuery.textScalerOf(context).scale(16) > 18) {
+              return Column(crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: AppSpacing.xs, children: actions);
+            }
+            return Row(spacing: AppSpacing.xs, children: [
+              for (final action in actions) Expanded(child: action),
+            ]);
+          }),
         ],
       ),
     );
@@ -199,7 +192,7 @@ class DriverAccountScreen extends ConsumerWidget {
         SettingsTile(
           icon: Icons.person_outline_rounded,
           label: l10n.personalData,
-          value: user?.name?.trim().isNotEmpty == true ? user!.name!.trim() : null,
+          subtitle: user?.name?.trim().isNotEmpty == true ? isolateValue(user!.name!.trim()) : null,
           onTap: () => _editProfile(context, ref, l10n, user),
         ),
         SettingsTile(

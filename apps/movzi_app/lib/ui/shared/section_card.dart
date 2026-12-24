@@ -124,13 +124,14 @@ class DetailRow extends StatelessWidget {
           // English screen, so the row chose one line and the value ran past the
           // card's edge.
           final TextDirection direction = Directionality.of(context);
+          final scaler = MediaQuery.textScalerOf(context);
           final double labelWidth =
-              _measure(label, labelStyle, constraints.maxWidth, direction);
+              _measure(label, labelStyle, constraints.maxWidth, direction, scaler);
           final double valueWidth =
-              _measure(value, valueStyle, constraints.maxWidth, direction);
-          if (labelWidth + valueWidth + AppSpacing.sm <= constraints.maxWidth) {
+              _measure(value, valueStyle, constraints.maxWidth, direction, scaler);
+          if (labelWidth + valueWidth + AppSpacing.md <= constraints.maxWidth) {
             return Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: <Widget>[
                 Expanded(child: Text(label, style: labelStyle)),
                 const SizedBox(width: AppSpacing.sm),
@@ -152,12 +153,15 @@ class DetailRow extends StatelessWidget {
   }
 
   static double _measure(
-      String text, TextStyle style, double maxWidth, TextDirection direction) {
+      String text, TextStyle style, double maxWidth, TextDirection direction, TextScaler scaler) {
     final TextPainter painter = TextPainter(
       text: TextSpan(text: text, style: style),
       textDirection: direction,
+      textScaler: scaler,
       maxLines: 1,
     )..layout(maxWidth: maxWidth);
-    return painter.width;
+    final width = painter.didExceedMaxLines ? maxWidth : painter.width;
+    painter.dispose();
+    return width;
   }
 }

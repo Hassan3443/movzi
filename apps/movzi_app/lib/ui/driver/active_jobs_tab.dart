@@ -205,9 +205,10 @@ class _DriverHomeHeader extends ConsumerWidget {
     // The name is the driver's own, in whatever script they typed it. Isolated
     // so a right-to-left name inside the English sentence keeps its own order
     // instead of dragging the comma and the sentence around with it.
-    final String greeting = name.isEmpty
+    final String firstName = name.split(RegExp(r'\s+')).first;
+    final String greeting = firstName.isEmpty
         ? l10n.driverGreetingPlain
-        : l10n.driverGreetingTitle('\u2068$name\u2069');
+        : l10n.driverGreetingTitle('\u2068$firstName\u2069');
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
       child: Row(
@@ -219,14 +220,8 @@ class _DriverHomeHeader extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                // Two lines: "Welcome," plus a full name does not fit one line
-                // beside the mark and the account button.
                 Text(greeting,
-                    style: text.titleLarge?.copyWith(fontWeight: FontWeight.w700),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis),
-                Text(l10n.driverHomeTitle,
-                    style: text.labelSmall?.copyWith(color: AppColors.inkMuted)),
+                    style: text.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
               ],
             ),
           ),
