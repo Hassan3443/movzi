@@ -83,7 +83,8 @@ class TruckLoadBar extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.xs),
           if (vehicleCode == 'V0' || vehicleCode == 'V4')
-            VehicleClassIcon(code: vehicleCode!, size: 88)
+            // Loosen the stretched column's width so the icon stays 88 x 88.
+            Center(child: VehicleClassIcon(code: vehicleCode!, size: 88))
           else
           AspectRatio(
             aspectRatio: 320 / 152,

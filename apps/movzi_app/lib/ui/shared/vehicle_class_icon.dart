@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:movzi_app/core/material.dart';
 
 import '../../core/theme/tokens.dart';
@@ -112,7 +114,7 @@ class _TruckPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final double scale = size.width / _viewWidth;
+    final double scale = math.min(size.width / _viewWidth, size.height / _viewHeight);
     final Paint body = Paint()
       ..style = PaintingStyle.fill
       ..color = color;
@@ -120,7 +122,10 @@ class _TruckPainter extends CustomPainter {
     const double cabTop = _floor - _cabHeight;
 
     canvas.save();
-    canvas.translate(0, (size.height - _viewHeight * scale) / 2);
+    canvas.translate(
+      (size.width - _viewWidth * scale) / 2,
+      (size.height - _viewHeight * scale) / 2,
+    );
     canvas.scale(scale);
 
     canvas.drawRRect(

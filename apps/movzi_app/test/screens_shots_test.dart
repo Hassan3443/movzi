@@ -23,6 +23,7 @@ import 'package:movzi_app/data/models/zone.dart';
 import 'package:movzi_app/data/state/request_flow_controller.dart';
 import 'package:movzi_app/ui/driver/onboarding/kyc_screen.dart';
 import 'package:movzi_app/ui/shipper/request/request_flow_screen.dart';
+import 'package:movzi_app/ui/shared/truck_load_bar.dart';
 import 'package:movzi_app/ui/shared/vehicle_class_icon.dart';
 import 'package:movzi_app/core/product.dart';
 import 'package:movzi_app/core/formatting/cairo_date.dart';
@@ -1861,7 +1862,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(container.read(requestFlowProvider).effectiveVehicleCode, vehicle.code);
       expect(find.text(vehicle.arabicName).hitTestable(), findsWidgets);
-      expect(find.byWidgetPredicate((w) => w is VehicleClassIcon && w.code == vehicle.code), findsWidgets);
+      final icon = find.descendant(
+        of: find.byType(TruckLoadBar),
+        matching: find.byWidgetPredicate(
+          (w) => w is VehicleClassIcon && w.code == vehicle.code,
+        ),
+      );
+      expect(icon, findsOneWidget);
+      expect(tester.getSize(icon), const Size.square(88));
       expect(find.textContaining(small ? '185' : '370'), findsWidgets);
       await shot(tester, 'fleet_booking_$slug');
     });
