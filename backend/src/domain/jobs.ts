@@ -503,17 +503,15 @@ export function serializeJob(
     assignedAt: job.assigned_at,
     atPickupAt: job.at_pickup_at,
     pickedUpAt: job.picked_up_at,
-    // The customer's own confirmation that the goods arrived, recorded as an event
-    // because it is a fact about the delivery, not a state the move passes through.
-    // The driver's POD closes the move; this says the person who owns the goods
-    // accepted them. Null on every move nobody has confirmed yet.
+    // Only the shipper or an authorized company member can confirm receipt.
+    // Operations can complete a job without either event.
     shipperConfirmedAt:
       (
         db
-          .prepare(
-            "SELECT at FROM job_events WHERE job_id = ? AND type = 'shipper_confirmed' ORDER BY at ASC LIMIT 1",
-          )
-          .get(job.id) as { at: string } | undefined
+          .prepare('SELECT at FROM job_events WHERE job_id = ? AND type = ? ORDER BY at ASC LIMIT 1')
+          .get(job.id, job.organization_id ? 'org_receipt_confirmed' : 'shipper_confirmed') as
+          | { at: string }
+          | undefined
       )?.at ?? null,
     deliveredAt: job.delivered_at,
     completedAt: job.completed_at,

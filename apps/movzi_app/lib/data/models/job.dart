@@ -553,6 +553,8 @@ class Job {
         'podOtpVerified': podOtpVerified,
         'needsLoadingHelp': needsLoadingHelp,
         'stairsFloors': stairsFloors,
+        if (shipperConfirmedAt != null)
+          'shipperConfirmedAt': shipperConfirmedAt!.toUtc().toIso8601String(),
         'events': events.map((JobEvent e) => e.toJson()).toList(),
         if (proof != null) 'proof': proof!.toJson(),
         if (rating != null) 'rating': rating!.toJson(),

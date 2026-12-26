@@ -166,6 +166,9 @@ describe('section 9: the organization owns the shipment', () => {
     expect(body.status).toBe('completed');
     // The actor is recorded, and it says on whose behalf.
     expect(body.responsibility.confirmation.actorName).toBeTruthy();
+    const driverView = await get(`/api/v1/jobs/${shipment.id}`, c.driver);
+    expect(driverView.statusCode).toBe(200);
+    expect(driverView.json().shipperConfirmedAt).toBeTruthy();
     // A second confirmation changes nothing and writes no second event.
     const again = await post(
       `/api/v1/business/organizations/${c.orgId}/shipments/${shipment.id}/confirm-receipt`,

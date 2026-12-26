@@ -253,10 +253,14 @@ class AppLocalizations {
   String get stageComingToPickup => _s("stageComingToPickup");
   String get stageOnTheWay => _s("stageOnTheWay");
   String get stageDelivered => _s("stageDelivered");
+  String get stageReceived => _s("stageReceived");
   String get stageRequestedShort => _s("stageRequestedShort");
   String get stageComingToPickupShort => _s("stageComingToPickupShort");
   String get stageOnTheWayShort => _s("stageOnTheWayShort");
   String get stageDeliveredShort => _s("stageDeliveredShort");
+  String get stageReceivedShort => _s("stageReceivedShort");
+  String get stageAwaitingReceipt => _s("stageAwaitingReceipt");
+  String get stageClosedUnconfirmed => _s("stageClosedUnconfirmed");
   String get stageCancelled => _s("stageCancelled");
   String get stageDisputed => _s("stageDisputed");
   String get statusNow => _s("statusNow");
@@ -2228,10 +2232,14 @@ class AppLocalizations {
       "stageComingToPickup": "السواق في طريقه للتحميل",
       "stageOnTheWay": "في الطريق",
       "stageDelivered": "تم التسليم",
+      "stageReceived": "تم الاستلام",
       "stageRequestedShort": "الطلب",
-      "stageComingToPickupShort": "جاي للتحميل",
+      "stageComingToPickupShort": "التحميل",
       "stageOnTheWayShort": "في الطريق",
-      "stageDeliveredShort": "تم التسليم",
+      "stageDeliveredShort": "التسليم",
+      "stageReceivedShort": "الاستلام",
+      "stageAwaitingReceipt": "في انتظار تأكيد الاستلام",
+      "stageClosedUnconfirmed": "النقلة اتقفلت من غير تأكيد العميل",
       "stageCancelled": "النقلة ملغية",
       "stageDisputed": "فيه شكوى مفتوحة",
       "statusNow": "الحالة الحالية",
@@ -4095,10 +4103,14 @@ class AppLocalizations {
       "stageComingToPickup": "Coming to pick up",
       "stageOnTheWay": "On the way",
       "stageDelivered": "Delivered",
-      "stageRequestedShort": "Requested",
-      "stageComingToPickupShort": "To pickup",
+      "stageReceived": "Received",
+      "stageRequestedShort": "Request",
+      "stageComingToPickupShort": "Pickup",
       "stageOnTheWayShort": "On the way",
-      "stageDeliveredShort": "Delivered",
+      "stageDeliveredShort": "Delivery",
+      "stageReceivedShort": "Receipt",
+      "stageAwaitingReceipt": "Waiting for receipt confirmation",
+      "stageClosedUnconfirmed": "Closed without customer confirmation",
       "stageCancelled": "This move was cancelled",
       "stageDisputed": "A dispute is open",
       "statusNow": "Status now",

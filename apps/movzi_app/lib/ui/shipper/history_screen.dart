@@ -429,7 +429,10 @@ class _MoveDetail extends StatelessWidget {
               MoveRef(id: move.id),
             ]),
             const SizedBox(height: AppSpacing.md),
-            JobStageTracker(status: move.status, arabic: l10n.isArabic),
+            JobStageTracker(
+              status: move.status,
+              receiptConfirmed: move.shipperConfirmedAt != null,
+            ),
             const SizedBox(height: AppSpacing.md),
             SectionCard(
               title: l10n.summaryTitle,

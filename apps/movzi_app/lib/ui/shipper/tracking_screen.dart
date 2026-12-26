@@ -359,15 +359,9 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
                 if (job.status != JobStatus.cancelled && job.status != JobStatus.expired)
                   SectionCard(
                     title: l10n.statusTimeline,
-                    // Four stages, with the exact state under them: the customer does not
-                    // need at_pickup and loaded as separate steps, the driver does.
                     child: JobStageTracker(
                       status: job.status,
-                      arabic: l10n.isArabic,
-                      // A disputed move is a side state. It left the ladder at
-                      // the stage it had reached, and the tracker has to show
-                      // that far: a delivered-then-disputed move used to print
-                      // four empty dots, as if it never left the request.
+                      receiptConfirmed: job.shipperConfirmedAt != null,
                       reachedStage: _furthestStage(job),
                     ),
                   ),
@@ -1102,7 +1096,7 @@ JobStage? _furthestStage(Job job) {
   JobStage? furthest;
   for (final JobEvent event in job.events) {
     if (isSideState(event.status)) continue;
-    final JobStage stage = stageOfStatus(event.status);
+    final JobStage stage = stageOfStatus(event.status, receiptConfirmed: job.shipperConfirmedAt != null);
     if (furthest == null || stage.index > furthest.index) furthest = stage;
   }
   return furthest;

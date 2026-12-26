@@ -5,14 +5,10 @@ import '../../data/models/job.dart';
 import '../../l10n/app_localizations.dart';
 import 'job_status_labels.dart';
 
-/// The four stages a customer or a receiver cares about, and the mapping from the eleven
-/// API states into them. Written once here, the way the web keeps it in one table, so the
-/// two surfaces cannot disagree about which stage a state belongs to.
-///
-/// Cancellation, expiry and a dispute are not stages: they are a banner over the tracker.
-enum JobStage { requested, comingToPickup, onTheWay, delivered }
+/// Delivery is recorded by the driver. Receipt requires a customer event.
+enum JobStage { requested, comingToPickup, onTheWay, delivered, received }
 
-JobStage stageOfStatus(JobStatus status) {
+JobStage stageOfStatus(JobStatus status, {required bool receiptConfirmed}) {
   switch (status) {
     case JobStatus.draft:
     case JobStatus.quoted:
@@ -33,8 +29,9 @@ JobStage stageOfStatus(JobStatus status) {
     case JobStatus.atDropoff:
       return JobStage.onTheWay;
     case JobStatus.delivered:
-    case JobStatus.completed:
       return JobStage.delivered;
+    case JobStatus.completed:
+      return receiptConfirmed ? JobStage.received : JobStage.delivered;
     case JobStatus.cancelled:
     case JobStatus.expired:
     case JobStatus.disputed:
@@ -57,12 +54,12 @@ String jobStageLabel(AppLocalizations l10n, JobStage stage) {
       return l10n.stageOnTheWay;
     case JobStage.delivered:
       return l10n.stageDelivered;
+    case JobStage.received:
+      return l10n.stageReceived;
   }
 }
 
-/// The label a stage wears in the horizontal strip. Four equal columns only
-/// work while each label fits its own column, so the strip uses a short form and
-/// the full sentence is what the stacked list shows on a narrow screen.
+/// Compact labels name the steps without claiming a future action happened.
 String jobStageShortLabel(AppLocalizations l10n, JobStage stage) {
   switch (stage) {
     case JobStage.requested:
@@ -73,27 +70,26 @@ String jobStageShortLabel(AppLocalizations l10n, JobStage stage) {
       return l10n.stageOnTheWayShort;
     case JobStage.delivered:
       return l10n.stageDeliveredShort;
+    case JobStage.received:
+      return l10n.stageReceivedShort;
   }
 }
 
-/// Four stages in a row with the exact state underneath. This is the customer's and the
-/// receiver's view; the driver keeps the detailed timeline, because the difference between
-/// at_pickup and loaded is their work.
 class JobStageTracker extends StatelessWidget {
   const JobStageTracker({
     this.asDriver = false,
     required this.status,
-    this.arabic = true,
+    required this.receiptConfirmed,
     this.reachedStage,
     super.key,
   });
 
   final JobStatus status;
-  final bool arabic;
+  final bool receiptConfirmed;
 
   /// Where the move had got to when a side state (cancelled, expired, disputed)
   /// took it off the ladder. Without it a delivered-then-disputed move showed
-  /// four empty dots, as if it had never left the request.
+  /// empty dots, as if it had never left the request.
   final JobStage? reachedStage;
 
   /// The driver reading his own job: the assigned state is his, not a notice
@@ -105,39 +101,33 @@ class JobStageTracker extends StatelessWidget {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final ThemeData theme = Theme.of(context);
     final bool side = isSideState(status);
-    final JobStage stage = stageOfStatus(status);
-    String stageText(JobStage item, {bool short = false}) {
-      if (item == JobStage.comingToPickup &&
-          (status == JobStatus.loaded || status == JobStatus.atPickup)) {
-        return jobStatusLabel(l10n, status, asDriver: asDriver);
-      }
-      return short ? jobStageShortLabel(l10n, item) : jobStageLabel(l10n, item);
-    }
-    // A delivered trip has passed every stage, including the last one: leaving the last
-    // dot in the "current" ink reads as still in progress on a finished trip.
-    // The dot and the chip must say the same thing. at_dropoff is the delivery
-    // stage in progress - the van is at the door, the code has not been given -
-    // so the last dot is current there, not the middle one.
-    // at_dropoff used to jump the customer's tracker to the last dot, so a van
-    // standing at the door read "تم التسليم" to the customer while the driver's
-    // timeline still had the delivery ahead of them: the same move, two stages,
-    // one screen each. Arrival is not delivery, so the last dot stays pending
-    // until the job is actually delivered, and the exact state under the dots
-    // says "وصل لمكان التسليم" in the meantime.
+    final JobStage stage = stageOfStatus(status, receiptConfirmed: receiptConfirmed);
     final JobStage? furthest = side ? reachedStage : stage;
-    // Reaching the delivery stage is the driver's report, not the customer's
-    // confirmation: the last dot stays current until the move is completed, so a
-    // customer with a confirm button under the tracker is never shown a finished
-    // trip. The driver's own screen is the exception - the delivery was his step.
-    final bool awaitingCustomer =
-        !asDriver && status != JobStatus.completed;
-    final int reached = furthest == null
-        ? -1
-        : (furthest == JobStage.delivered
-            ? (awaitingCustomer
-                ? JobStage.values.length - 1
-                : JobStage.values.length)
-            : furthest.index);
+    final bool received = receiptConfirmed && furthest == JobStage.received;
+    final bool delivered = furthest == JobStage.delivered || received;
+    final int lastReached = furthest?.index ?? -1;
+    bool done(int index) => index < lastReached || (index == lastReached && delivered);
+    bool current(int index) => !delivered && index == lastReached;
+
+    String stageText(JobStage item) {
+      if (item.index > lastReached) return jobStageShortLabel(l10n, item);
+      if (item == JobStage.comingToPickup) {
+        if (done(item.index)) return l10n.statusLoaded;
+        if (status == JobStatus.loaded || status == JobStatus.atPickup) {
+          return jobStatusLabel(l10n, status, asDriver: asDriver);
+        }
+      }
+      return jobStageLabel(l10n, item);
+    }
+
+    // Every host already shows the precise job status in its heading.
+    // The only extra information here is the customer's receipt decision.
+    final String? detail = switch (status) {
+      JobStatus.completed => received ? l10n.receiptConfirmedTitle : l10n.stageClosedUnconfirmed,
+      JobStatus.delivered when asDriver => l10n.podSuccessPending,
+      JobStatus.delivered => l10n.stageAwaitingReceipt,
+      _ => null,
+    };
     const List<JobStage> stages = JobStage.values;
 
     return Column(
@@ -166,65 +156,61 @@ class JobStageTracker extends StatelessWidget {
         ],
         LayoutBuilder(
           builder: (BuildContext context, BoxConstraints constraints) {
-            // Four equal columns only hold while each one is wide enough for its
-            // label. On a 320-wide phone the labels are wider than their columns,
-            // so «السواق في طريقه للتحميل» runs into «في الطريق» and the first
-            // label slides under its own dot. Below that width the strip becomes
-            // a list: one stage per row, dot at the start, label beside it.
-            // The breakpoint is the screen, not the card: a 414 phone with a
-            // 350-wide card still has room for four short columns, and it keeps
-            // the strip horizontal the way a wider screen does.
-            final double screenWidth = MediaQuery.sizeOf(context).width;
-            final bool stacked = screenWidth <= 360;
+            // Use the actual card width, including when inside a desktop pane.
+            final double fontSize = theme.textTheme.labelSmall?.fontSize ?? 12;
+            final double scale = MediaQuery.textScalerOf(context).scale(fontSize) / fontSize;
+            final bool stacked =
+                constraints.maxWidth < stages.length * 60 * scale.clamp(1.0, double.infinity);
+            final Widget strip;
             if (stacked) {
-              return Column(
+              strip = Column(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
                   for (int i = 0; i < stages.length; i++)
                     _StageRow(
                       label: stageText(stages[i]),
-                      done: reached >= 0 && i < reached,
-                      current: reached >= 0 && i == reached,
+                      done: done(i),
+                      current: current(i),
+                      first: i == 0,
                       last: i == stages.length - 1,
-                      filledBefore: reached >= i,
+                      filledAfter: lastReached > i,
+                    ),
+                ],
+              );
+            } else {
+              strip = Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  for (int i = 0; i < stages.length; i++)
+                    Expanded(
+                      child: _StagePip(
+                        label: jobStageShortLabel(l10n, stages[i]),
+                        done: done(i),
+                        current: current(i),
+                        first: i == 0,
+                        last: i == stages.length - 1,
+                        // A connector belongs to the pair of stages it joins, so it is inked
+                        // only when both ends are reached. Drawn per pip it used to leave a
+                        // green stub hanging off the first and last dot.
+                        filledBefore: lastReached >= i,
+                        filledAfter: lastReached > i,
+                      ),
                     ),
                 ],
               );
             }
-            return Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                for (int i = 0; i < stages.length; i++)
-                  Expanded(
-                    child: _StagePip(
-                      label: stageText(stages[i], short: true),
-                      done: reached >= 0 && i < reached,
-                      current: reached >= 0 && i == reached,
-                      first: i == 0,
-                      last: i == stages.length - 1,
-                      // A connector belongs to the pair of stages it joins, so it is inked
-                      // only when both ends are reached. Drawn per pip it used to leave a
-                      // green stub hanging off the first and last dot.
-                      filledBefore: reached >= i,
-                      filledAfter: reached >= i + 1,
-                    ),
-                  ),
+            if (detail == null || (stacked && received)) return strip;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                strip,
+                const SizedBox(height: AppSpacing.sm),
+                Text(detail, style: theme.textTheme.bodySmall?.copyWith(color: AppColors.inkMuted)),
               ],
             );
           },
         ),
-        // The exact state under the dots only when it says more than the stage
-        // the dots already name: «وصل لمكان التسليم» is worth a line, «في الطريق
-        // للتسليم» under a lit «في الطريق» is the same sentence twice (Hassan,
-        // section 7).
-        if (jobStatusLabel(l10n, status, asDriver: asDriver) !=
-            stageText(stage)) ...<Widget>[
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            jobStatusLabel(l10n, status, asDriver: asDriver),
-            style: theme.textTheme.bodySmall?.copyWith(color: AppColors.inkMuted),
-          ),
-        ],
       ],
     );
   }
@@ -272,13 +258,10 @@ class _StagePip extends StatelessWidget {
               decoration: BoxDecoration(
                 // Current is the same green as done, ringed, so the tracker reads
                 // as one family with one place you are standing in.
-                color: current
-                    ? AppColors.greenMid
-                    : (done ? AppColors.deepGreen : AppColors.divider),
+                color:
+                    current ? AppColors.greenMid : (done ? AppColors.deepGreen : AppColors.divider),
                 shape: BoxShape.circle,
-                border: current
-                    ? Border.all(color: AppColors.deepGreen, width: 2)
-                    : null,
+                border: current ? Border.all(color: AppColors.deepGreen, width: 2) : null,
               ),
               child: done ? const Icon(Icons.check_rounded, size: 16, color: Colors.white) : null,
             ),
@@ -297,8 +280,6 @@ class _StagePip extends StatelessWidget {
           label,
           textAlign: TextAlign.center,
           softWrap: true,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
           style: theme.textTheme.labelSmall?.copyWith(
             color: filled ? AppColors.ink : AppColors.inkMuted,
             fontWeight: filled ? FontWeight.w700 : FontWeight.w500,
@@ -317,20 +298,29 @@ class _StageRow extends StatelessWidget {
     required this.label,
     required this.done,
     required this.current,
+    required this.first,
     required this.last,
-    required this.filledBefore,
+    required this.filledAfter,
   });
 
   final String label;
   final bool done;
   final bool current;
+  final bool first;
   final bool last;
-  final bool filledBefore;
+  final bool filledAfter;
 
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final bool filled = done || current;
+    Widget connector(bool visible, bool active) => Expanded(
+          child: Container(
+            width: 2,
+            color:
+                !visible ? Colors.transparent : (active ? AppColors.deepGreen : AppColors.divider),
+          ),
+        );
     return IntrinsicHeight(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -339,6 +329,7 @@ class _StageRow extends StatelessWidget {
             width: 26,
             child: Column(
               children: <Widget>[
+                connector(!first, filled),
                 Container(
                   width: 26,
                   height: 26,
@@ -347,41 +338,28 @@ class _StageRow extends StatelessWidget {
                         ? AppColors.greenMid
                         : (done ? AppColors.deepGreen : AppColors.divider),
                     shape: BoxShape.circle,
-                    border: current
-                        ? Border.all(color: AppColors.deepGreen, width: 2)
-                        : null,
+                    border: current ? Border.all(color: AppColors.deepGreen, width: 2) : null,
                   ),
-                  child: done
-                      ? const Icon(Icons.check_rounded, size: 16, color: Colors.white)
-                      : null,
+                  child:
+                      done ? const Icon(Icons.check_rounded, size: 16, color: Colors.white) : null,
                 ),
-                if (!last)
-                  Expanded(
-                    child: Container(
-                      width: 2,
-                      color: filledBefore ? AppColors.deepGreen : AppColors.divider,
-                    ),
-                  ),
+                connector(!last, filledAfter),
               ],
             ),
           ),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Padding(
-              padding: EdgeInsets.only(bottom: last ? 0 : AppSpacing.sm),
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
               child: Align(
                 alignment: AlignmentDirectional.centerStart,
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Text(
-                    label,
-                    softWrap: true,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: filled ? AppColors.ink : AppColors.inkMuted,
-                      fontWeight: current
-                          ? FontWeight.w700
-                          : (done ? FontWeight.w600 : FontWeight.w500),
-                    ),
+                child: Text(
+                  label,
+                  softWrap: true,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: filled ? AppColors.ink : AppColors.inkMuted,
+                    fontWeight:
+                        current ? FontWeight.w700 : (done ? FontWeight.w600 : FontWeight.w500),
                   ),
                 ),
               ),

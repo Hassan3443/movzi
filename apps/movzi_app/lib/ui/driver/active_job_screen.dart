@@ -559,7 +559,11 @@ class _ActiveJobScreenState extends ConsumerState<ActiveJobScreen> {
       const OfflineBanner(),
       DriverStageHeader(job: job, nextStep: nextStep),
       const SizedBox(height: AppSpacing.sm),
-      JobStageTracker(status: job.status, arabic: l10n.isArabic, asDriver: true),
+      JobStageTracker(
+        status: job.status,
+        receiptConfirmed: job.shipperConfirmedAt != null,
+        asDriver: true,
+      ),
       if (job.dispute != null) ...<Widget>[
         const SizedBox(height: AppSpacing.md),
         _DisputeNotice(dispute: job.dispute!),

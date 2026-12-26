@@ -1,4 +1,6 @@
 import 'package:movzi_app/core/material.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
+import 'package:flutter/gestures.dart' show GestureBinding, PointerScrollEvent, PointerSignalEvent;
 
 import '../../core/theme/tokens.dart';
 import 'wide_page.dart';
@@ -85,7 +87,7 @@ class TwoPanePage extends StatelessWidget {
 /// 3. Form: one column of inputs, capped to a reading width, with the action
 /// pinned in a bar at the foot of the screen so it never floats mid page and
 /// never scrolls away from the fields it commits.
-class FormPage extends StatelessWidget {
+class FormPage extends StatefulWidget {
   const FormPage({
     required this.body,
     required this.action,
@@ -107,8 +109,64 @@ class FormPage extends StatelessWidget {
   final double maxWidth;
 
   @override
+  State<FormPage> createState() => _FormPageState();
+}
+
+class _FormPageState extends State<FormPage> {
+  /// The form column's own scroll position. The column owns the scrolling, so
+  /// the page can hand it wheel and trackpad input that landed somewhere else.
+  final ScrollController _form = ScrollController();
+
+  @override
+  void dispose() {
+    _form.dispose();
+    super.dispose();
+  }
+
+  // Let the scrollable under the pointer consume the signal first. Only use
+  // the form as a fallback for empty space or a summary that cannot scroll.
+  Widget _wheelGoesToForm(Widget child) {
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerSignal: (PointerSignalEvent event) {
+        if (event is! PointerScrollEvent || event.scrollDelta.dy == 0) return;
+        // AnimatedSwitcher can briefly attach both the old and the new step.
+        if (_form.positions.length != 1) return;
+        final ScrollPosition position = _form.position;
+        if (!position.hasContentDimensions || !position.hasPixels ||
+            !position.physics.shouldAcceptUserOffset(position)) {
+          return;
+        }
+        final double delta = event.scrollDelta.dy;
+        if ((delta > 0 && position.extentAfter == 0) ||
+            (delta < 0 && position.extentBefore == 0)) {
+          return;
+        }
+        GestureBinding.instance.pointerSignalResolver.register(event, (_) {
+          if (mounted && _form.positions.length == 1 && _form.position == position) {
+            position.pointerScroll(delta);
+          }
+        });
+      },
+      child: child,
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
     final bool wide = MediaQuery.sizeOf(context).width >= AppBreakpoints.wide;
+    final Widget? aside = widget.aside;
+    final double maxWidth = widget.maxWidth;
+    final double asideWidth = widget.asideWidth;
+    final Widget action = widget.action;
+    // The column's scroll view has to be the one this page can drive, whatever
+    // platform it runs on: on web and desktop a ListView does not attach to a
+    // PrimaryScrollController unless the page says so.
+    final Widget body = PrimaryScrollController(
+      controller: _form,
+      automaticallyInheritForPlatforms: <TargetPlatform>{defaultTargetPlatform},
+      child: widget.body,
+    );
     final Widget column = WidePage(
       padding: EdgeInsets.zero,
       child: WideColumn(maxWidth: maxWidth, child: body),
@@ -128,7 +186,7 @@ class FormPage extends StatelessWidget {
                     const double gutter = AppSpacing.lg;
                     final double colWidth =
                         (box.maxWidth - asideWidth - gutter).clamp(0.0, maxWidth);
-                    return Center(
+                    return _wheelGoesToForm(Center(
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -141,7 +199,7 @@ class FormPage extends StatelessWidget {
                           SizedBox(width: asideWidth, child: aside),
                         ],
                       ),
-                    );
+                    ));
                   }),
                 ),
         ),
